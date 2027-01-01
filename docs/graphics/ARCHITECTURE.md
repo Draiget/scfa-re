@@ -50,9 +50,9 @@ src/scfa/
     Device.hpp, ...         PORT, today: the graphics card
     FitPass.{h,cpp}         adapter on Device, today: the finished picture into the window
     upscale/
-      Upscaler.h            PORT: from the drawn picture to the wanted one
-      SharpUpscaler         adapter on Device, today RenderScalePass
-      TemporalUpscaler      adapter on Device, today a part of moho/render/TemporalAA
+      Upscaler.h            PORT, today: from the drawn picture of a view to the wanted one
+      TemporalUpscaler      adapter on Device, today; moho/render/TemporalAA moves the camera and fills its input
+    RenderScalePass         the own sharp one, today: every frame that no other upscaler makes
     backends/               ADAPTERS
       common/                 shared by adapters; decides nothing for the game
       d3d9/ d3d10/ d3d11/ d3d12/ dxgi/ vulkan/     today
@@ -123,7 +123,7 @@ The plan names stages, not passes. An adapter may do several stages in one pass 
 
 ## 3D resolution and its upscalers
 
-"3D resolution" says how many pixels are drawn. **Who makes the full picture of them is exchangeable,** and the player's setting does not change with it.
+"3D resolution" says how many pixels are drawn. **Who makes the full picture of them is exchangeable,** and the player's setting does not change with it. The port is [`Upscaler.h`](../../src/scfa/gal/upscale/Upscaler.h); it holds what the own temporal one needs, and the rest of this comes with the first upscaler that asks for it: the facts, the motion picture, the near and far plane, the exposure, the frame's time.
 
 ```cpp
 struct UpscalerFacts      // what an adapter says of itself on this card, once at the start
@@ -221,7 +221,7 @@ Each part leaves the game drawing as before, and can go out alone.
 
 1. **The rule on includes,** with each of today's exceptions named in a list that only gets shorter.
 2. **The core:** `scfa/view`, begun with `ScreenSpaces`, with `DynamicResolution` moved in. The same as part 4 of [Resolution and size](RESOLUTION_AND_SIZE.md#the-way-in-parts).
-3. **The port `Upscaler`** with today's two behind it. Both also work before the world is drawn, so three pieces are cut apart first: the targets of the drawn size, the jitter before drawing, the enlarging after it. The same pictures, byte for byte.
+3. **The port `Upscaler`** (today) with the own temporal one behind it, and the own sharp one for the frames that it refuses. The jitter before drawing stays with the camera, in `TemporalAA`; the enlarging after it is the upscaler's. The same pictures as before.
 4. **The motion picture:** the camera and units. The own temporal upscaler has both already, without the picture.
 5. **FSR 3.1 from source,** as the first upscaler from outside, compared with the own one in picture and time.
 6. **`Device` without Direct3D types.**

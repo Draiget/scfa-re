@@ -3,7 +3,8 @@
 // A picture of another size than its window (Head::mFitted, src/scfa/gal/FitPass.h) on real Direct3D 11, Direct3D 12
 // and Vulkan devices, with a window that is shown only where that matters. What the window gets is read from the file
 // that the renderers write for diagnostics (SCFA_GAL_DUMP_DIR), and compared with the same filters worked out here. A
-// renderer without a device on this computer is skipped.
+// renderer without a device on this computer is skipped. The upscalers of a view (src/scfa/gal/upscale) are tried here
+// too, as they need the same.
 
 #include <gtest/gtest.h>
 
@@ -19,17 +20,25 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include "moho/render/GpuArrayStream.h"
+#include "moho/render/UnitMotionGrid.h"
 #include "platform/EnvNames.h"
 #include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/Head.hpp"
+#include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PlacedResources.h"
+#include "scfa/gal/RenderScalePass.h"
+#include "scfa/gal/RenderTarget.hpp"
 #include "scfa/gal/RenderTargetContext.hpp"
+#include "scfa/gal/upscale/TemporalUpscaler.h"
 #include "scfa/view/ScreenSpaces.h"
 
 namespace
@@ -861,4 +870,155 @@ TEST_P(
       }
     }
   }
+}
+
+/**
+ * A world drawn into the corner of its view fills the view, made by our temporal upscaler, and by the sharp one where
+ * that refuses: on a renderer that cannot, or for a frame.
+ */
+TEST_P(
+  FitPass,
+  AWorldInAViewsCornerFillsTheViewWhoeverEnlargesIt
+)
+{
+  constexpr Extent kView{256, 128};
+  constexpr std::array<std::uint32_t, 4> kColors{0xC04020, 0x20C040, 0x4020C0, 0xC0C020};
+  if (!Start(kView, kView, false)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  const scfa::gal::OutputContext head = *mDevice->GetHeadOutputContext(0U);
+  const scfa::gal::RenderTargetContext size(kView.width, kView.height, head.surface->GetContext()->format_);
+  const std::shared_ptr<scfa::gal::RenderTarget> world = mDevice->CreateRenderTarget(&size);
+  ASSERT_NE(world, nullptr);
+
+  scfa::gal::TemporalUpscaler upscaler;
+  const bool can = GetParam() != DeviceApi::Direct3D11;
+  EXPECT_TRUE(upscaler.Prepare(*mDevice, {}, kView, can));
+  EXPECT_FALSE(upscaler.Prepare(*mDevice, {}, kView, can)) << "nothing changed: its last frames stay";
+  EXPECT_FALSE(upscaler.Prepare(*mDevice, {}, {640, 360}, can)) << "it has the memory: the programs stay";
+  if (!can) {
+    EXPECT_FALSE(upscaler.Usable());
+  }
+  for (const int frame : {0, 1, 2, 3}) {
+    // Blocks of 64x32 pixels in the upper left quarter, and a colour round them that must not show.
+    const scfa::gal::OutputContext drawing(world, head.depthStencil);
+    mDevice->ClearTarget(&drawing);
+    FillAll(0xFF00FF);
+    for (int block = 0; block < 4; ++block) {
+      Fill({64 * (block % 2), 32 * (block / 2), 64, 32}, kColors[static_cast<std::size_t>(block + frame) % 4U]);
+    }
+    mDevice->ClearTarget(&head);
+    FillAll(0x000000);
+    mDevice->Clear(false, true, false, 0U, 1.0f, 0);
+
+    scfa::gal::UpscaleInput input{.colour = *world};
+    input.drawn = {0, 0, kView.width / 2, kView.height / 2};
+    input.view = {0, 0, kView.width, kView.height};
+    input.movers.square = 64;
+    input.viewProjection = scfa::gal::Matrix::Identity();
+    input.inverseViewProjection = scfa::gal::Matrix::Identity();
+    const bool refuses = frame == 2;
+    if (refuses) {
+      input.view.width = 4; // too small for it
+      EXPECT_FALSE(upscaler.Upscale(input));
+      EXPECT_FALSE(upscaler.HasHistory()) << "the frame that it did not make is not one to go on from";
+      input.view.width = kView.width;
+    }
+    const bool made = !refuses && upscaler.Upscale(input);
+    EXPECT_EQ(made, upscaler.Usable() && !refuses);
+    if (!made) {
+      EXPECT_TRUE(
+        scfa::gal::RenderScalePass::Instance().Enlarge(
+          *mDevice, 0U, *world, input.drawn, input.view, frame == 1 ? 0.2f : 0.0f
+        )
+      );
+    }
+    const Image shown = Shown();
+    ASSERT_EQ(shown.size, kView);
+    for (int block = 0; block < 4; ++block) {
+      const std::uint32_t color = kColors[static_cast<std::size_t>(block + frame) % 4U];
+      for (const auto& [x, y] : {std::pair{8, 8}, std::pair{64, 32}, std::pair{119, 55}}) {
+        const Color& pixel = shown.Near(128 * (block % 2) + x, 64 * (block / 2) + y);
+        for (std::size_t channel = 0; channel < pixel.size(); ++channel) {
+          EXPECT_NEAR(pixel[channel], static_cast<double>((color >> (8U * channel)) & 0xFFU), kRounding)
+            << "frame " << frame << ", block " << block << " at " << x << "," << y;
+        }
+      }
+    }
+  }
+  scfa::gal::RenderScalePass::Instance().Release();
+}
+
+/**
+ * Stripes that move by half their period each frame keep their contrast where the upscaler is told of the unit that
+ * carries them, and lose it where it is not: the movers of its input reach what makes the picture.
+ */
+TEST_P(
+  FitPass,
+  AMoverKeepsItsStripesWhereTheUpscalerKnowsOfIt
+)
+{
+  constexpr Extent kView{256, 128};
+  constexpr int kSquare = moho::UnitMotionGrid::kSquare;
+  constexpr int kColumns = kView.width / kSquare;
+  constexpr std::uint32_t kSquares = kColumns * (kView.height / kSquare);
+  constexpr int kStep = 2; // pixels a frame, to the right; a stripe and its gap are two of them each
+  if (!Start(kView, kView, false)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  scfa::gal::TemporalUpscaler upscaler;
+  (void)upscaler.Prepare(*mDevice, {}, kView, GetParam() != DeviceApi::Direct3D11);
+  if (!upscaler.Usable()) {
+    EXPECT_EQ(GetParam(), DeviceApi::Direct3D11);
+    GTEST_SKIP() << "this renderer has no temporal upscaler";
+  }
+  const scfa::gal::OutputContext head = *mDevice->GetHeadOutputContext(0U);
+  const scfa::gal::RenderTargetContext size(kView.width, kView.height, head.surface->GetContext()->format_);
+  const std::shared_ptr<scfa::gal::RenderTarget> world = mDevice->CreateRenderTarget(&size);
+  ASSERT_NE(world, nullptr);
+
+  // One unit as large as the view, over a ground far below it; the camera's matrices are the identity.
+  const moho::MovingUnitRows unit{
+    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, -0.5f}},
+    {{1.0f, 0.0f, 0.0f, -2.0f * kStep / kView.width}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}},
+    {-10.0f, -10.0f, -10.0f, -10.0f}
+  };
+  std::vector<std::uint32_t> squares(kSquares, (kSquares << 8U) | 1U);
+  squares.push_back(0U);
+  moho::GpuArrayStream units("TestUnits", sizeof(unit));
+  moho::GpuArrayStream tiles("TestUnitTiles", sizeof(std::uint32_t));
+
+  double contrast[2]{};
+  for (const bool told : {false, true}) {
+    upscaler.Forget();
+    for (int frame = 0; frame < 6; ++frame) {
+      const scfa::gal::OutputContext drawing(world, head.depthStencil);
+      mDevice->ClearTarget(&drawing);
+      FillAll(0x303030);
+      for (int x = (frame % 2) * kStep; x < kView.width; x += 2 * kStep) {
+        Fill({x, 0, kStep, kView.height}, 0xD0D0D0);
+      }
+      mDevice->ClearTarget(&head);
+      FillAll(0x000000);
+      mDevice->Clear(false, true, false, 0U, 0.5f, 0);
+
+      scfa::gal::UpscaleInput input{.colour = *world};
+      input.drawn = {0, 0, kView.width, kView.height};
+      input.view = input.drawn;
+      input.viewProjection = scfa::gal::Matrix::Identity();
+      input.inverseViewProjection = scfa::gal::Matrix::Identity();
+      input.movers.square = kSquare;
+      if (told) {
+        input.movers = {units.Update(&unit, 1U), tiles.Update(squares.data(), squares.size()), kColumns, kSquare};
+      }
+      ASSERT_TRUE(upscaler.Upscale(input));
+    }
+    const Image shown = Shown();
+    ASSERT_EQ(shown.size, kView);
+    for (int x = 32; x < 224; ++x) {
+      contrast[told ? 1 : 0] += std::abs(shown.Near(x, 64)[1] - shown.Near(x + kStep, 64)[1]) / 192.0;
+    }
+  }
+  EXPECT_GT(contrast[1], 150.0) << "the stripes are drawn 160 apart";
+  EXPECT_LT(contrast[0], 0.8 * contrast[1]) << "without the unit, the last frames are read beside them";
 }

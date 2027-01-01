@@ -18,7 +18,7 @@
 #include "../StockEffects.h"
 #include "moho/render/HdrShader.h"
 #include "moho/render/lighting/ModernLighting.h"
-#include "moho/render/TemporalAAShader.h"
+#include "scfa/gal/upscale/TemporalUpscalerShader.h"
 #include "moho/render/WideBloomShader.h"
 #include "moho/render/WeatherD3D9.h"
 #include "moho/render/WeatherShader.h"
@@ -315,7 +315,7 @@ TEST(
   BlendsTheGlowAmount
 )
 {
-  const std::string_view taa(moho::kTemporalAAShaderSource);
+  const std::string_view taa(scfa::gal::kTemporalAAShaderSource);
   EXPECT_NE(taa.find("clamp(history.a, glowRange.x, glowRange.y)"), std::string_view::npos);
   EXPECT_EQ(taa.find("float4(result, drawn.a)"), std::string_view::npos);
 }

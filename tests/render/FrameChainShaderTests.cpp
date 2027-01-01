@@ -49,7 +49,7 @@
 #include "moho/render/SkyRows.h"
 #include "moho/render/SnowBlocks.h"
 #include "moho/render/SkySimShader.h"
-#include "moho/render/TemporalAAShader.h"
+#include "scfa/gal/upscale/TemporalUpscalerShader.h"
 #include "moho/render/UnitMotionGrid.h"
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
@@ -1365,10 +1365,10 @@ TEST(
 )
 {
   ASSERT_NE(TheGpu().device, nullptr);
-  EXPECT_EQ(moho::JitterPlaces(1.0f), 8U);
-  EXPECT_EQ(moho::JitterPlaces(2.0f / 3.0f), 18U);
-  EXPECT_EQ(moho::JitterPlaces(0.5f), 32U);
-  EXPECT_EQ(moho::JitterPlaces(1.0f / 3.0f), 8U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(1.0f), 8U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(2.0f / 3.0f), 18U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(0.5f), 32U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(1.0f / 3.0f), 8U);
   struct Case
   {
     const char* name;
@@ -2108,7 +2108,7 @@ TEST(
     for (const bool words16 : {false, true}) {
       bindings.reads[0] = (words16 ? packed : wide).read.Get();
       const std::string source =
-        std::string(words16 ? "#define TAA_PACKED 1\n#define TAA_SHARP 1\n" : "") + moho::kTemporalAAShaderSource;
+        std::string(words16 ? "#define TAA_PACKED 1\n#define TAA_SHARP 1\n" : "") + scfa::gal::kTemporalAAShaderSource;
       const auto resolve = [&](const std::string& text, std::vector<float>& distance) {
         const Buffer out = TheGpu().MakeBuffer(words16 ? 8U : 16U, history.size());
         const Buffer outDistance = TheGpu().MakeBuffer(4U, history.size());
@@ -2193,8 +2193,8 @@ TEST(
   bindings.reads[1] = distance.read.Get();
   bindings.reads[4] = frameRead.Get();
   bindings.reads[6] = depthRead.Get();
-  const std::string source =
-    std::string("#define TAA_PACKED 1\n#define TAA_SHARP 1\n#define TAA_TILES 1\n") + moho::kTemporalAAShaderSource;
+  const std::string source = std::string("#define TAA_PACKED 1\n#define TAA_SHARP 1\n#define TAA_TILES 1\n") +
+    scfa::gal::kTemporalAAShaderSource;
   const auto resolve = [&](const std::string& text, ID3D11UnorderedAccessView* const picture) {
     const Buffer out = TheGpu().MakeBuffer(8U, pixels);
     const Buffer outDistance = TheGpu().MakeBuffer(4U, pixels);
@@ -2236,10 +2236,10 @@ TEST(
   TheResolveWritesTexturesOnlyWhereTheCardCan
 )
 {
-  EXPECT_EQ(moho::TaaTexturesFor(1, true), 1);
-  EXPECT_EQ(moho::TaaTexturesFor(1, false), 0);
-  EXPECT_EQ(moho::TaaTexturesFor(0, true), 0);
-  EXPECT_EQ(moho::TaaTexturesFor(-1, true), 0);
+  EXPECT_EQ(scfa::gal::TaaTexturesFor(1, true), 1);
+  EXPECT_EQ(scfa::gal::TaaTexturesFor(1, false), 0);
+  EXPECT_EQ(scfa::gal::TaaTexturesFor(0, true), 0);
+  EXPECT_EQ(scfa::gal::TaaTexturesFor(-1, true), 0);
 }
 
 namespace
@@ -2342,7 +2342,7 @@ namespace
       bindings.reads[6] = depthRead.Get();
       bindings.writes[0] = out.write.Get();
       bindings.writes[1] = outDistance.write.Get();
-      TheGpu().Dispatch(defines + moho::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
+      TheGpu().Dispatch(defines + scfa::gal::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
       if (frame == kFrames - 1) {
         before = TheGpu().Read<Colour>(history);
       }
@@ -2386,10 +2386,10 @@ TEST(
 )
 {
   ASSERT_NE(TheGpu().device, nullptr);
-  EXPECT_EQ(moho::JitterPlaces(1.0f), 8U);
-  EXPECT_EQ(moho::JitterPlaces(2.0f / 3.0f), 18U);
-  EXPECT_EQ(moho::JitterPlaces(0.5f), 32U);
-  EXPECT_EQ(moho::JitterPlaces(1.0f / 3.0f), 8U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(1.0f), 8U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(2.0f / 3.0f), 18U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(0.5f), 32U);
+  EXPECT_EQ(scfa::gal::JitterPlaces(1.0f / 3.0f), 8U);
   struct Case
   {
     float share;
@@ -2415,7 +2415,7 @@ TEST(
     const float contrast = each.uncovered < kResolveFrames ? 0.3f : 1.0f;
     const ResolveResult plain = ResolveError("", each.share, 8U, each.pan, each.uncovered, contrast);
     const ResolveResult sharp = ResolveError(
-      "#define TAA_SHARP 1\n", each.share, moho::JitterPlaces(each.share), each.pan, each.uncovered, contrast
+      "#define TAA_SHARP 1\n", each.share, scfa::gal::JitterPlaces(each.share), each.pan, each.uncovered, contrast
     );
     std::printf(
       "share %.2f, %.2f pixels a frame, uncovered for %d: %.1f of 255 plain, %.1f sharp\n",
@@ -2527,7 +2527,7 @@ namespace
       bindings.reads[6] = depthRead.Get();
       bindings.writes[0] = out.write.Get();
       bindings.writes[1] = outDistance.write.Get();
-      TheGpu().Dispatch(defines + moho::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
+      TheGpu().Dispatch(defines + scfa::gal::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
       history = out;
       distance = outDistance;
     }
@@ -2680,7 +2680,7 @@ namespace
       depth = depthOf(unit ? kAbove - kTall : kAbove);
       return unit ? 0.25f + FineLines(across * 1.1f, down * 1.1f) : 0.3f + 0.2f * (FineLines(y, x) - 0.5f);
     };
-    const std::uint32_t places = moho::JitterPlaces(share);
+    const std::uint32_t places = scfa::gal::JitterPlaces(share);
     const auto halton = [](std::uint32_t index, const std::uint32_t base) {
       float fraction = 1.0f;
       float result = 0.0f;
@@ -2768,7 +2768,7 @@ namespace
       bindings.writes[0] = out.write.Get();
       bindings.writes[1] = outDistance.write.Get();
       TheGpu().Dispatch(
-        defines + "#define TAA_SHARP 1\n" + moho::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight
+        defines + "#define TAA_SHARP 1\n" + scfa::gal::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight
       );
       history = out;
       distance = outDistance;
@@ -3094,7 +3094,7 @@ TEST(
     bound.reads[6] = read;
     bound.writes[0] = out.write.Get();
     bound.writes[1] = outDistance.write.Get();
-    TheGpu().Dispatch(std::string(define) + moho::kTemporalAAShaderSource, "TaaCS", bound, kWidth, kHeight);
+    TheGpu().Dispatch(std::string(define) + scfa::gal::kTemporalAAShaderSource, "TaaCS", bound, kWidth, kHeight);
     reach = TheGpu().Read<float>(outDistance);
     return TheGpu().Read<float>(out);
   };

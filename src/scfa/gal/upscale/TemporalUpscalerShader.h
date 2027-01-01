@@ -4,14 +4,14 @@
 
 // Added in our engine implementation.
 //
-// Added in our engine implementation (`ren_Taa`, TemporalAA.h): temporal anti-aliasing. The world is drawn with its
-// projection moved by a sub-pixel offset that changes every frame (a Halton (2, 3) sequence, `JitterPlaces`); `TaaCS`
-// rebuilds each pixel's world point from the depth and this frame's camera, finds where it was in the last frame's
-// (unshifted) view, reads the history there (bilinear), clips it to the colour range of the pixel's 3x3 neighbourhood
-// this frame (mean +- 1.25 standard deviations, in YCoCg) so a unit that moved doesn't leave a trail, and blends it
-// in. The result is the new history and, through `TaaCompositeVS`/`PS`, the frame. Alpha (the glow amount the bloom
-// reads) is blended the same way, its history clipped to the neighbourhood's range: taken from this frame alone it
-// moved with the offset, and thin glowing lines and units a pixel wide blinked in the bloom at every frame. With
+// Added in our engine implementation (`ren_Taa`, TemporalUpscaler.h): temporal anti-aliasing. The world is drawn with
+// its projection moved by a sub-pixel offset that changes every frame (a Halton (2, 3) sequence, `JitterPlaces`);
+// `TaaCS` rebuilds each pixel's world point from the depth and this frame's camera, finds where it was in the last
+// frame's (unshifted) view, reads the history there (bilinear), clips it to the colour range of the pixel's 3x3
+// neighbourhood this frame (mean +- 1.25 standard deviations, in YCoCg) so a unit that moved doesn't leave a trail, and
+// blends it in. The result is the new history and, through `TaaCompositeVS`/`PS`, the frame. Alpha (the glow amount the
+// bloom reads) is blended the same way, its history clipped to the neighbourhood's range: taken from this frame alone
+// it moved with the offset, and thin glowing lines and units a pixel wide blinked in the bloom at every frame. With
 // `ren_RenderScale` under 1 the world is drawn into a smaller area and this pass rebuilds the full view from it
 // (temporal upscaling).
 //
@@ -55,7 +55,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace moho
+namespace scfa::gal
 {
   /**
    * How many offsets a world drawn at `share` of the view's size takes in turn (`ren_TaaSharp`): 8 at full size, and as
@@ -499,4 +499,4 @@ float4 TaaCompositePS(float4 position : SV_Position) : SV_Target
     return TaaLoad(HistoryIn[cell.y * size.x + cell.x]);
 }
 )hlsl";
-} // namespace moho
+} // namespace scfa::gal

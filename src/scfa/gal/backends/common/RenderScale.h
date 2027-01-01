@@ -10,6 +10,7 @@
 #include "platform/PlatformDefines.h"
 #include "scfa/gal/backends/common/ColourGrade.h"
 #include "scfa/view/RenderShare.h"
+#include "scfa/view/ScreenSpaces.h"
 
 /**
  * Added in our engine implementation: render scale. The 3D world is drawn into a target that is a fraction of the
@@ -137,16 +138,7 @@ namespace scfa::gal
     return std::max(1U, static_cast<std::uint32_t>(scaled));
   }
 
-  /**
-   * Integer pixel rectangle (x, y, width, height).
-   */
-  struct RenderScaleRect
-  {
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-  };
+  using RenderScaleRect = view::Area;
 
   /**
    * The rectangle of the scaled target that stands for `window` (a view's pixel rectangle in the window): origin

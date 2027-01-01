@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "scfa/gal/PipelineDefer.h"
+#include "scfa/gal/RenderScalePass.h"
 #include "platform/EnvNames.h"
 #include "moho/app/NetworkPanel.h"
 #include "moho/app/AppPrivate.h"
@@ -1811,6 +1812,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   // and grading then read, or stays in a texture of its own that they read instead (ren_TaaTextures).
   bool direct = false;
   scfa::gal::RenderTarget* resolvedFrame = nullptr;
+  bool enlarged = false;
   int directView[4]{};
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
     const bool takesDirect = moho::PostRenderer::Get().TakesDirect();
@@ -1822,7 +1824,17 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
       device->GetView(&viewPos, &viewSize, &viewMinZ, &viewMaxZ);
       const moho::ScaledWorldDepth worldDepth =
         sScaledWorldScope != nullptr ? sScaledWorldScope->ResolvedDepth() : moho::ScaledWorldDepth{};
-      temporal = taa.Resolve(copy, worldDepth, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
+      const scfa::gal::RenderScaleRect view{viewPos.x, viewPos.y, viewSize.x, viewSize.y};
+      const scfa::gal::RenderScaleRect drawn = taa.DrawnRect();
+      temporal = taa.Resolve(copy, worldDepth, view, !takesDirect);
+      if (!temporal && (drawn.width < view.width || drawn.height < view.height)) {
+        // It was not made, and the world fills a corner of the view: the sharp upscaler makes this frame from it. The
+        // post effects sharpen the view afterwards where ren_Sharpen asks for it.
+        const float sharpness = moho::ren_Sharpen > 0.0f ? 0.0f : moho::ren_RenderScaleSharpness;
+        enlarged = scfa::gal::RenderScalePass::Instance().Enlarge(
+          *device->GetGalDevice(), static_cast<std::uint32_t>(mHead), copy, drawn, view, sharpness
+        );
+      }
       direct = temporal && takesDirect;
       resolvedFrame = direct ? taa.ResolvedFrame() : nullptr;
       if (direct) {
@@ -1830,7 +1842,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
           const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
           device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
           device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
-          taa.DrawResult(viewPos.x, viewPos.y, viewSize.x, viewSize.y);
+          taa.DrawResult(view);
         }
         device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
       }
@@ -1840,7 +1852,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
       directView[3] = viewSize.y;
     });
   }
-  if (inFrameCopy && !temporal) {
+  if (inFrameCopy && !temporal && !enlarged) {
     // No history to blend with after all: the picture goes into the head as it is, for the passes below.
     moho::math::Vector2i viewPos{};
     moho::math::Vector2i viewSize{};
