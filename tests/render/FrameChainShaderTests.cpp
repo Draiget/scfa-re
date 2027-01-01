@@ -3224,6 +3224,43 @@ namespace
   }
 
   /**
+   * The weather passes' constants for one view.
+   */
+  [[nodiscard]] std::vector<float> WeatherConstants(
+    const WeatherCase& now,
+    const DirectX::XMMATRIX& forward,
+    const DirectX::XMMATRIX& inverse
+  )
+  {
+    std::vector<float> constants;
+    Append(constants, forward);
+    Append(constants, inverse);
+    Append(constants, {kLeft, kTop, kWidth, kHeight});
+    Append(constants, {now.eye[0], now.eye[1], now.eye[2], 1.0f});
+    Append(constants, {kWaterLevel, now.groundDrawn, now.curve, now.propsCarry});
+    Append(constants, {0.0f, 0.0f, 0.0f, now.dim > 0.0f ? 12.3f : 0.0f});
+    Append(constants, {0.0f, 0.0f, 0.0f, 0.0f});
+    Append(constants, {0.48f, 0.64f, 0.6f, now.flash});
+    Append(constants, {0.9f, 0.85f, 0.7f, now.wet});
+    Append(constants, {0.5f, 0.55f, 0.6f, now.snow});
+    Append(constants, {0.56f, 0.67f, 0.89f, now.dim});
+    Append(constants, {kMap, kMap, 0.0f, 0.0f});
+    // the sun's shadow map over the whole map, seen from above
+    Append(constants, {1.0f / 128.0f, 0.0f, 0.0f, 0.0f});
+    Append(constants, {0.0f, 0.0f, -0.01f, 0.0f});
+    Append(constants, {0.0f, 1.0f / 128.0f, 0.0f, 0.0f});
+    Append(constants, {-1.0f, -1.0f, 0.5f, 1.0f});
+    Append(constants, {1.0f, 0.1f, 0.12f, 0.15f});
+    constants.resize(constants.size() + 36U, 0.0f); // no cascades
+    Append(constants, {1.3f, 1.2f, 1.0f, 1.2f});
+    Append(constants, {0.2f, 0.25f, 0.3f, now.dim > 0.0f ? 0.7f : 0.0f});
+    Append(constants, {1.0f, 0.97f, 0.92f, now.onUnits});
+    Append(constants, {0.24f, 0.2f, 1.0f, 1.0f});
+    constants.resize(constants.size() + 8U, 0.0f); // no lightning struck
+    return constants;
+  }
+
+  /**
    * The largest difference of a colour between two pictures, in display levels, and how many pixels differ by more.
    */
   struct WeatherOff
@@ -3424,32 +3461,8 @@ TEST(
     const auto depthTexture = gpu.MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
 
     Bindings bindings;
-    std::vector<float>& constants = bindings.constants;
-    Append(constants, forward);
-    Append(constants, inverse);
-    Append(constants, {kLeft, kTop, kWidth, kHeight});
-    Append(constants, {now.eye[0], now.eye[1], now.eye[2], 1.0f});
-    Append(constants, {kWaterLevel, now.groundDrawn, now.curve, now.propsCarry});
-    Append(constants, {0.0f, 0.0f, 0.0f, now.dim > 0.0f ? 12.3f : 0.0f});
-    Append(constants, {0.0f, 0.0f, 0.0f, 0.0f});
-    Append(constants, {0.48f, 0.64f, 0.6f, now.flash});
-    Append(constants, {0.9f, 0.85f, 0.7f, now.wet});
-    Append(constants, {0.5f, 0.55f, 0.6f, now.snow});
-    Append(constants, {0.56f, 0.67f, 0.89f, now.dim});
-    Append(constants, {kMap, kMap, 0.0f, 0.0f});
-    // the sun's shadow map over the whole map, seen from above
-    Append(constants, {1.0f / 128.0f, 0.0f, 0.0f, 0.0f});
-    Append(constants, {0.0f, 0.0f, -0.01f, 0.0f});
-    Append(constants, {0.0f, 1.0f / 128.0f, 0.0f, 0.0f});
-    Append(constants, {-1.0f, -1.0f, 0.5f, 1.0f});
-    Append(constants, {1.0f, 0.1f, 0.12f, 0.15f});
-    constants.resize(constants.size() + 36U, 0.0f); // no cascades
-    Append(constants, {1.3f, 1.2f, 1.0f, 1.2f});
-    Append(constants, {0.2f, 0.25f, 0.3f, now.dim > 0.0f ? 0.7f : 0.0f});
-    Append(constants, {1.0f, 0.97f, 0.92f, now.onUnits});
-    Append(constants, {0.24f, 0.2f, 1.0f, 1.0f});
-    constants.resize(constants.size() + 8U, 0.0f); // no lightning struck
-    ASSERT_EQ(constants.size(), 152U);
+    bindings.constants = WeatherConstants(now, forward, inverse);
+    ASSERT_EQ(bindings.constants.size(), 152U);
 
     Bindings field = bindings;
     field.reads[1] = heights.read.Get();
@@ -3562,6 +3575,90 @@ TEST(
       EXPECT_LT(apart.largest, 3.1f);
       EXPECT_LT(apart.pixels, kWidth * kHeight / 100);
       EXPECT_LT(CompareWeather(expected, atOnce).largest, 3.1f);
+    }
+  }
+}
+
+/**
+ * The terrain effect draws the ground 1.0005 times as far off as it is. Land a quarter of a unit over the water still
+ * gets wet from a high camera, with no rain rings on it, and the ground under the water still stays as it is.
+ */
+TEST(
+  WeatherSurfaceTiles,
+  LowGroundIsToldFromTheWaterFromFarAway
+)
+{
+  using namespace DirectX;
+  Gpu& gpu = TheGpu();
+  ASSERT_NE(gpu.device, nullptr);
+  const std::string source(moho::kWeatherShaderSource);
+  WeatherCase now{"from high above", {128.0f, 600.0f, 128.0f}, 1.5f, 0.0f};
+  now.wet = 1.0f;
+  now.dim = 1.0e-3f; // rain falls
+  const XMMATRIX forward = XMMatrixMultiply(
+    XMMatrixLookToLH(
+      XMVectorZero(),
+      XMVectorSet(0.0f, -std::sin(now.pitch), std::cos(now.pitch), 0.0f),
+      XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f)
+    ),
+    XMMatrixPerspectiveFovLH(1.0f, static_cast<float>(kWidth) / static_cast<float>(kHeight), 6.0f, 17600.0f)
+  );
+  const XMMATRIX inverse = XMMatrixInverse(nullptr, forward);
+  const std::vector<Colour> frame(static_cast<std::size_t>(kTargetWidth * kTargetHeight), {0.5f, 0.5f, 0.5f, 1.0f});
+  const auto frameTexture = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), frame.data());
+  for (const float over : {0.25f, -0.25f}) {
+    SCOPED_TRACE(over);
+    const auto sample = static_cast<std::uint32_t>((kWaterLevel + over) * 128.0f);
+    const std::vector<std::uint32_t> packed(static_cast<std::size_t>(kMap * kMap / 2), sample << 16U | sample);
+    const Buffer heights = gpu.MakeBuffer(4U, packed.size(), packed.data());
+    const Buffer info = gpu.MakeBuffer(8U, static_cast<std::size_t>(kMap / 2 * (kMap / 2)));
+    std::vector<float> depth(frame.size(), 1.0f);
+    for (int y = 0; y < kHeight; ++y) {
+      for (int x = 0; x < kWidth; ++x) {
+        const float ndcX = (static_cast<float>(x) + 0.5f) / kWidth * 2.0f - 1.0f;
+        const float ndcY = 1.0f - (static_cast<float>(y) + 0.5f) / kHeight * 2.0f;
+        XMFLOAT3 ray{};
+        XMStoreFloat3(&ray, XMVector3TransformCoord(XMVectorSet(ndcX, ndcY, 0.5f, 1.0f), inverse));
+        const float along = 1.0005f * (now.eye[1] - kWaterLevel - over) / -ray.y;
+        XMFLOAT3 clip{};
+        XMStoreFloat3(
+          &clip, XMVector3TransformCoord(XMVectorSet(ray.x * along, ray.y * along, ray.z * along, 1.0f), forward)
+        );
+        depth[Place(x, y)] = clip.z;
+      }
+    }
+    const auto depthTexture = gpu.MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+    Bindings bindings;
+    bindings.constants = WeatherConstants(now, forward, inverse);
+    bindings.reads[1] = heights.read.Get();
+    Bindings field = bindings;
+    field.writes[1] = info.write.Get();
+    gpu.Dispatch(source, "FieldInfoCS", field, kMap / 2, kMap / 2);
+    bindings.reads[2] = info.read.Get();
+    bindings.reads[4] = frameTexture.Get();
+    bindings.reads[5] = frameTexture.Get();
+    bindings.reads[6] = depthTexture.Get();
+    const auto pixels = static_cast<std::size_t>(kWidth * kHeight);
+    const Buffer surface = gpu.MakeBuffer(4U, pixels * 2U);
+    const Buffer rings = gpu.MakeBuffer(4U, pixels * 2U);
+    bindings.writes[0] = surface.write.Get();
+    gpu.Dispatch(source, "SurfaceCS", bindings, kWidth, kHeight);
+    bindings.writes[0] = rings.write.Get();
+    gpu.Dispatch(source, "WaterRainCS", bindings, kWidth, kHeight);
+    const std::vector<std::uint32_t> ground = gpu.Read<std::uint32_t>(surface);
+    const std::vector<std::uint32_t> water = gpu.Read<std::uint32_t>(rings);
+    std::size_t wet = 0U;
+    std::size_t rained = 0U;
+    for (std::size_t i = 0U; i < pixels; ++i) {
+      wet += (ground[i * 2U] >> 24U) >= 12U ? 1U : 0U; // a twentieth darker, at least
+      rained += (water[i * 2U + 1U] & 0xFFFFFFU) != 0U ? 1U : 0U;
+    }
+    std::printf("%+.2f over the water: %zu of %zu pixels wet, %zu with rain on the water\n", over, wet, pixels, rained);
+    EXPECT_EQ(wet, over > 0.0f ? pixels : 0U);
+    if (over > 0.0f) {
+      EXPECT_EQ(rained, 0U);
+    } else {
+      EXPECT_GT(rained, 0U);
     }
   }
 }

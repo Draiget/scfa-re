@@ -730,6 +730,18 @@ float GroundShare(float3 p, float over)
     return saturate(1.0 - (over - lerp(0.2, 0.4, bandFar)) / lerp(0.4, 2.0, bandFar));
 }
 
+// The terrain effect draws the ground (the map's, and the land outside it) this many times as far from the camera as it
+// is, so that far land doesn't flicker through the water (TerrainErrorScale in terrain.fx). Seen from 1200 units that is
+// 0.6 units lower: ground a little over the water would count as lying under it.
+static const float kGroundPushedBack = 1.0005;
+
+// How high a point of the scene lies, where `ground` of it (GroundShare) is ground.
+float HeightInWorld(float3 p, float ground)
+{
+    precise const float y = lerp(p.y, Eye.y + (p.y - Eye.y) / kGroundPushedBack, ground);
+    return y;
+}
+
 // Whether the ground's own snow pass drew all there is to draw on a pixel with this share of ground: nothing is wet.
 // Where trees draw no snow of their own (Box.w 0), one inside the ground band has still to be told from the ground.
 bool GroundIsDone(bool inside, float ground)
@@ -764,8 +776,9 @@ void SurfaceMarksCS(uint3 id : SV_DispatchThreadID, uint3 tile : SV_GroupID, uin
             const bool inside = OnMap(p);
             // past 300 units the cold haze begins
             draws = draws || length(Eye.xyz - p) > 300.0;
-            [branch] if (!draws && p.y >= Box.x + 0.05) {
-                draws = !GroundIsDone(inside, inside ? GroundShare(p, over) : 1.0);
+            const float ground = inside ? GroundShare(p, over) : 1.0;
+            [branch] if (!draws && HeightInWorld(p, ground) >= Box.x + 0.05) {
+                draws = !GroundIsDone(inside, ground);
                 [branch] if (!draws && Box.w < 0.5) {
                     draws = FoliageAt(pixel, p, last) > 0.0;
                 }
@@ -810,7 +823,8 @@ void SurfaceLayers(uint2 id, const bool marked, out float4 layers, out float3 li
         const bool inside = OnMap(p);
         const float ground = inside ? GroundShare(p, p.y - FieldHeightAt(p.xz)) : 1.0;
         // Water (the sea, lakes) is drawn after this pass, and shows the bed through it: nothing below its surface.
-        const bool dry = p.y < Box.x + 0.05;
+        const float height = HeightInWorld(p, ground);
+        const bool dry = height < Box.x + 0.05;
         // Ground takes its slope from the heightfield (smooth across the terrain mesh's triangles, which the depth
         // shows as facets); units keep the depth's, which is worked out only where it counts.
         float3 n = float3(0.0, 1.0, 0.0);
@@ -919,7 +933,7 @@ void SurfaceLayers(uint2 id, const bool marked, out float4 layers, out float3 li
             const float edge = lerp(lerp(1.12, 0.5, snow), unitEdge, onUnit) + (drift - 0.5) * 0.18;
             const float melt = 1.0 - snow;
             // the ground's bare strip along the water (Box.x), as the ground pass leaves it; units keep theirs
-            const float bank = p.y - Box.x - 0.05;
+            const float bank = height - Box.x - 0.05;
             const float tilt = sqrt(saturate(1.0 - fieldInfo.y * fieldInfo.y)) / max(fieldInfo.y, 0.05);
             const float shore = saturate(1.0 - bank / clamp(3.5 * tilt, 0.2, 1.2)) * (1.0 - onUnit);
             const float patches = saturate((drift * 0.85 + 0.3 - melt * 1.15 - 0.12 * melt * onUnit - shore * 1.3) / 0.2);
@@ -1066,7 +1080,8 @@ void WaterRainCS(uint3 id : SV_DispatchThreadID)
     float3 light = 0.0;
     if (Box.x > -1.0e8 && dir.y < -1.0e-4 && Eye.y > Box.x) {
         const float tWater = (Box.x - Eye.y) / dir.y;
-        if (sky || tWater < length(target - Eye.xyz)) {
+        // what lies under the water is ground (kGroundPushedBack); a hull's last half unit there shows no ripples
+        if (sky || tWater < length(target - Eye.xyz) / kGroundPushedBack) {
             const float3 p = Eye.xyz + dir * tWater;
             const float distance = tWater;
             float roughness;
