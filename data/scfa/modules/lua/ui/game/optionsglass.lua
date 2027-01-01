@@ -10,6 +10,7 @@ local Edit = import('/lua/maui/edit.lua').Edit
 local Group = import('/lua/maui/group.lua').Group
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local UIUtil = import('/lua/ui/uiutil.lua')
+local WrapText = import('/lua/maui/text.lua').WrapText
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
@@ -32,6 +33,7 @@ local kTabIcons = {
     '<path d="M3 4h18v12H3zM9 20h6M12 16v4"/>',
     '<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
 }
+local kHintStep = 18 -- between two lines of the hint
 local kHint = Lang.Mark('Point at an option to see what it does.')
 
 local Px, Argb = Glass.Px, Glass.Argb
@@ -190,7 +192,6 @@ function Build(panel, dialog, onPlace)
     local scroll = nil -- Glass.ScrollArea handle for the options list
     local lastGeom = nil
     local points = {} -- where the rows' parts are, in window design pixels (unscrolled), by option key
-    local hintText
 
     local frame = Frame.Attach(panel, 'holo', skin, 0)
     local Layout, PaintRows, OnWheel -- made below; the areas call them
@@ -199,21 +200,68 @@ function Build(panel, dialog, onPlace)
     local Depth, Pin, Picture, Solid = canvas.Depth, canvas.Pin, canvas.Picture, canvas.Solid
     local Text, Area, Clear = canvas.Text, canvas.Area, canvas.Clear
 
-    -- The hint line: the option's help, cut to the line's width (the whole text is FAF's tooltip).
-    local hintWidth = 0
-    local function Hint(text)
-        if hintText then
-            hintText:SetText(OptionsPage.FitLine(hintText, text ~= '' and text or Lang.T(kHint), hintWidth))
+    -- The hint under the list: the option's whole help, wrapped. The list leaves room for `hint.rows` lines of it; a longer
+    -- text grows up over the list's end, or hangs from its top when the row it is about (`rowY`, unscrolled) is there.
+    local hint = { rows = 1, width = 0, lines = {}, longest = {} } -- longest: the widest help in screen pixels, by UI scale
+    local function Hint(text, rowY)
+        if not hint.text or not lastGeom then
+            return
+        end
+        Clear(hint.lines)
+        local g = lastGeom
+        local lines = WrapText(text ~= '' and text or Lang.T(kHint), hint.width, function(piece)
+            return hint.text:GetStringAdvance(piece)
+        end)
+        local most = math.max(1, math.floor((g.lh + 40) / kHintStep) + hint.rows - 1)
+        while table.getn(lines) > most do
+            table.remove(lines)
+        end
+        local count = table.getn(lines)
+        local y = g.bot - 18 - (math.max(count, hint.rows) - 1) * kHintStep
+        local d = nil
+        if count > hint.rows then
+            local top = y - 25
+            if rowY and rowY - (scroll and scroll:ScrollPos() or 0) + g.RH > top then
+                top = g.top
+                y = top + 25
+            end
+            d = 42
+            Solid(hint.lines, g.L + 1, top, W - 46, count * kHintStep + 20, 40, 'f6060b0e')
+            Solid(hint.lines, g.L + 8, top == g.top and top + count * kHintStep + 19 or top, W - 60, 1, 41, Argb(T.dim, 0.6))
+        end
+        for i, line in lines do
+            Text(hint.lines, g.L + 50, y + (i - 1) * kHintStep, line, 14.5, Argb(T.soft), false, nil, d)
         end
     end
 
+    -- Made ready for the window's size. How many lines of help the list leaves room for: what the longest one takes, no
+    -- more than three, and one while the window is so low that the list needs the room.
+    function hint.Ready(layer)
+        Clear(hint.lines)
+        -- draws nothing itself: it has the hint's font, for measuring
+        hint.text = Text(layer, 0, 0, '', 14.5, Argb(T.soft))
+        local px = Px()
+        hint.width = math.floor((W - 44 - 20 - 50) * px)
+        if not hint.longest[px] then
+            local wide = 0
+            for _, key in tabs do
+                for _, row in Rows(data[key]) do
+                    wide = math.max(wide, row.k ~= 'h' and hint.text:GetStringAdvance(OptionsPage.Help(row.item) or '') or 0)
+                end
+            end
+            hint.longest[px] = wide
+        end
+        local room = math.floor((H - 102 - 129 - 46 - 4 * 39 - 8) / kHintStep) + 1
+        -- lines end at words, so they hold a little less than their width
+        hint.rows = math.max(1, math.min(3, room, math.ceil(hint.longest[px] * 1.07 / math.max(1, hint.width))))
+    end
 
     -- The list's geometry for the window's size (metal.js options()).
     local function Geometry()
         local g = {}
         g.L, g.R = 22, W - 22
         g.top, g.bot = 129, H - 102
-        g.lh = g.bot - g.top - 46
+        g.lh = g.bot - g.top - 46 - (hint.rows - 1) * kHintStep
         g.per = math.max(3, math.floor((g.lh - 8) / 39))
         g.RH = math.min(46, (g.lh - 8) / g.per)
         g.cols = W >= 1400 and 2 or 1
@@ -348,7 +396,7 @@ function Build(panel, dialog, onPlace)
             if event.Type == 'MouseEnter' then
                 hover.row = item.key
                 Lit(true)
-                Hint(help)
+                Hint(help, yy)
             elseif event.Type == 'MouseExit' then
                 if hover.row == item.key then
                     hover.row = nil
@@ -364,7 +412,7 @@ function Build(panel, dialog, onPlace)
             if event.Type == 'MouseEnter' then
                 hover.row = item.key
                 Lit(true)
-                Hint(help)
+                Hint(help, yy)
             elseif event.Type == 'MouseExit' then
                 if hover.row == item.key then
                     hover.row = nil
@@ -686,6 +734,7 @@ function Build(panel, dialog, onPlace)
             scroll = nil
         end
         Clear(layer)
+        hint.Ready(layer)
         local g = Geometry()
         if lastGeom then
             view.scroll = view.scroll * g.RH / lastGeom.RH -- the same row at the top: a row's height goes with the window's
@@ -759,14 +808,13 @@ function Build(panel, dialog, onPlace)
                 Clear(warning)
             end,
         })
-        -- The hint line.
-        Solid(layer, g.L + 8, g.bot - 43, W - 44 - 36, 1, 3, Argb(T.dim, 0.35))
-        Picture(layer, g.L + 22, g.bot - 34, 22, 22, 4, 'info', function()
-            return '<g transform="translate(' .. N(g.L + 24) .. ' ' .. N(g.bot - 32) .. ') scale(.75)" fill="none" stroke="#' ..
+        -- The hint's place: its lines come from Hint().
+        local hintTop = g.top + g.lh
+        Solid(layer, g.L + 8, hintTop + 3, W - 44 - 36, 1, 3, Argb(T.dim, 0.35))
+        Picture(layer, g.L + 22, hintTop + 12, 22, 22, 4, 'info', function()
+            return '<g transform="translate(' .. N(g.L + 24) .. ' ' .. N(hintTop + 14) .. ') scale(.75)" fill="none" stroke="#' ..
                 T.glow .. '" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1.6"/></g>'
         end)
-        hintText = Text(layer, g.L + 50, g.bot - 18, Lang.T(kHint), 14.5, Argb(T.soft))
-        hintWidth = math.floor((g.R - 20 - g.L - 50) * Px())
         -- Reset, Ok, Cancel, Apply.
         local bw = math.min(189, (W - 66 - 42) / 4)
         local b0 = cx0 - (bw * 4 + 42) / 2
@@ -835,6 +883,7 @@ function Build(panel, dialog, onPlace)
     dialog.ScrollPos = function() return scroll and scroll:ScrollPos() or 0 end
     dialog.Laid = function() return laid end
     dialog.Hovered = function() return hover.row end
+    dialog.Hint = Hint
     dialog.ShowTab = function(key)
         if view.data[key] then
             view.tab = key
