@@ -727,7 +727,9 @@ namespace platform::window::sdl
 #endif
   }
 
-  float ScreenMillimetres()
+  float GlassMillimetres(
+    const int pixels
+  )
   {
 #if SCFA_PLATFORM_ANDROID // the display's numbers are the app's to say (GameActivity.screenNumbers)
     platform::touch::screen_size::Display display;
@@ -749,8 +751,9 @@ namespace platform::window::sdl
       env->DeleteLocalRef(numbers);
     }
     );
-    return static_cast<float>(platform::touch::screen_size::ShortSideMm(display));
+    return static_cast<float>(platform::touch::screen_size::WindowShortSideMm(display, pixels));
 #else
+    (void)pixels;
     return 0.0f;
 #endif
   }

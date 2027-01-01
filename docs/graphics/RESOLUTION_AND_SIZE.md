@@ -219,6 +219,7 @@ The root frame, which Lua lays everything out in, is only as large as what a cam
 | A picture or a film behind the whole interface | drawn larger by that much: `UI_ReachOfPicture` |
 | A finger or the mouse there | it means what lies at the nearest edge of the interface, and on the map the very pixel under it: `UI_HitsOnScreen` |
 
+- **The touch controls count pixels, Lua counts units.** What one tells the other is converted on the way: [`UI_PlacesToScreen`](../../src/moho/ui/UiPlacement.h) and [`Griff_Shown`](../../src/moho/ui/GriffShown.cpp).
 - **Android says what the hole takes** ([`GameSurface`](../../android/app/src/main/java/dev/draiget/scfare/GameSurface.java)), the same for both ways of holding the phone. `SDL_GetWindowSafeArea` is not asked: it also takes off the strips in which Android watches for its swipes, and a phone has no room to spare for those.
 - **Rounded corners are not taken off.** Their radius is known from Android 12 on; whether a button of ours is cut by one was not tried.
 - **Not on macOS:** SDL gives the camera strip of the whole screen there, also if the window starts below it, and nobody tried which of the two holds for the game's full screen.
@@ -249,7 +250,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Interface size | 80 to 200 %, on touch screens to 400 %, chosen in [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua). With a mouse the engine enlarges: Lua sees units alone, and [`UiPlacement.h`](../../src/moho/ui/UiPlacement.h) says how many pixels each has. On touch screens Lua does it: sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not | - |
 | Interface size at Auto | the system's scale of the display the window is on, also when it changes, whatever the resolution is: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
 | Frame rate limit | the display's rate and its parts, fixed numbers, Unlimited; any other number with `/maxfps`. A profile without one starts at the display's rate: [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) | - |
-| Phones and tablets | the whole screen; [`SC_PrimaryAdapter`](../../src/moho/app/ResolutionCommands.cpp) ignores the size; the match at two thirds of the system's scale; the interface keeps off a camera hole ([Safe area](#the-safe-area)); the activity is [not resizable](../../android/app/src/main/AndroidManifest.xml) | - |
+| Phones and tablets | the whole screen; [`SC_PrimaryAdapter`](../../src/moho/app/ResolutionCommands.cpp) ignores the size; the match at two thirds of the system's scale; the interface keeps off a camera hole ([Safe area](#the-safe-area)); the window [may change its size](#a-window-that-changes-its-size) | - |
 | The display the game is on, and its kind | [`APP_MainDisplay`](../../src/moho/app/MainDisplay.h): what Windows, Linux, macOS and Android tell of it goes through the port [`Display.h`](../../src/platform/Display.h) into a [`DisplayRecord`](../../src/scfa/view/DisplayRecord.h), and [`JudgeDisplay`](../../src/scfa/view/DisplayKind.h) gives the kind. The log names both ("display: the game is on ..."). No size depends on the kind yet | - |
 | The plan: what the choices come to on this display and card | [`ResolveScreen`](../../src/scfa/view/ResolveScreen.h), asked through [`APP_ScreenPlan`](../../src/moho/app/FrameSpaces.h). Who brings a resolution to the display, where Interface size starts and what Default 3D resolution comes to are decided there; the sizes of a frame's 3D targets still in [`RenderScale.cpp`](../../src/moho/render/RenderScale.cpp), by the same [`RenderShare.h`](../../src/scfa/view/RenderShare.h), since the menu's battle and each view have sizes of their own | - |
 | The spaces 3D, interface units and interface pixels, Interface resolution | nothing | - |
@@ -298,6 +299,10 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | One saved size for each kind of display | a laptop and its television need different ones | one for all; or one for each display, which puts its identity into the profile |
 | The limit starts at the display's rate | frames above it are hardly seen, but paid for with heat and noise | Unlimited: Adaptive would never have time to spare |
 
+### A window that changes its size
+
+A phone is unfolded, or the game stands beside another app: the app is not started again, and the picture takes the window's new size as it does on a computer. A finger is measured in millimetres of glass, so the glass is measured again with each new size: [`WindowShortSideMm`](../../src/platform/touch/ScreenSize.h).
+
 ## Known holes
 
 | Hole | What could happen | Meanwhile |
@@ -307,7 +312,8 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | A USB-C to HDMI adapter may look like DisplayPort on Windows; not tried | a television without "TV" in its name starts as today | one change |
 | Mirroring cannot be told on Linux and Android; wireless displays were not examined | a start as at a desk | one change |
 | Android on a television: the app has no entry for a television's start screen; not tried there | not known | the rule's first line covers the size |
-| Android may letterbox or rescale the game after folding and offer a restart, which ends the match | a lost match; read in Android's documents, not tried | nothing, until part 8 |
+| The camera hole, folding and the window beside another app were not tried on a device | Android may do something else than its documents say | nothing |
+| Beside another app the window can be higher than wide, which neither FAF's interface nor ours is laid out for | panels overlap until the game has the screen to itself again | Android is told the least size, 480 x 270 dp, but keeps to it only for windows that float |
 | Mods that mix pixels and units | panels in wrong places | the trial before part 6 found none in our own code, FAF's and four interface mods. Sizes that the engine draws on the map in pixels, as the economy overlay and painted lines, take the number of pixels from a hook of FAF's file |
 | A smaller Resolution and 3D below 100 % together | the world is enlarged twice, softer than once | never at the defaults |
 
@@ -324,7 +330,7 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | in part on `master`: the engine enlarges, except on touch screens; the start is the system's scale | 4 | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit | on `master` for Windows and Linux. macOS keeps the path of its own that #947 gave it, where a resolution is that of the 3D picture alone: there too the interface is sharp, and as large at every resolution. Android does not offer Resolution yet | 5, 6, and its trial | [#1113](https://github.com/Draiget/scfa-re/issues/1113) |
-| 8. Android: a window that may change, the safe area | the safe area on `master`; the window not begun | 4 | [#1113](https://github.com/Draiget/scfa-re/issues/1113) |
+| 8. Android: a window that may change, the safe area | on `master`, not tried on a phone | 4 | [#1113](https://github.com/Draiget/scfa-re/issues/1113) |
 | 9. 3D resolution above 100 %, with its ceiling | on `master` | 2 | - |
 | 10. Interface resolution | not begun | 7, and its measured cost | - |
 
