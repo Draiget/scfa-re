@@ -6,10 +6,11 @@
 //
 // HLSL for `ren_Weather` (Weather.h): rain, snow and storms drawn by the client.
 //  - `PrecipitationVS`/`PS`: instanced quads, one per drop or flake, in a box around the camera. Each particle's
-//    place is a hash of its index plus its fall since time 0, wrapped into the box, so particles keep their place in
-//    the world while the box follows the camera. Rain is a streak along the fall over a short exposure time, flakes
-//    are soft dots that sway; both keep at least a minimum width in pixels and fade at the box's edges and at
-//    strategic zoom. Depth-tested against the scene, so terrain and units hide what lies behind them.
+//    place is a hash of its index plus the way all have fallen so far, wrapped into the box, so particles keep their
+//    place in the world while the box follows the camera, and when the wind changes. The newest ones fade in. Rain is a
+//    streak along the fall over a short exposure time, flakes are soft dots that sway; both keep at least a minimum
+//    width in pixels and fade at the box's edges and at strategic zoom. Depth-tested against the scene, so terrain and
+//    units hide what lies behind them.
 //  - `SurfaceCS` reads the scene depth: the ground's slope from neighbouring depths, its height against the map's
 //    heightfield (whether the pixel is ground or a unit), and a noise mask for puddles. It writes one packed colour
 //    and opacity per pixel: rain darkens the ground and fills puddles in flat spots with the sky's colour, snow covers
@@ -49,7 +50,7 @@ cbuffer WeatherConstants : register(b0)
     float4 SunColor;   // the sun's light, then wetness (0..1)
     float4 Ambient;    // the ambient light, then snow cover (0..1)
     float4 SkyTint;    // the sky's colour (display values), then how much the rain dims the light (0..1)
-    float4 Grid;       // heightfield width and depth, particles, the projection's vertical scale
+    float4 Grid;       // heightfield width and depth, particles that show, the projection's vertical scale
     row_major float4x4 ShadowMatrix; // SurfaceCS: world to the sun's clip space, the effects' ShadowMatrix
     float4 ShadowParams;             // 1 when ShadowMap holds this frame's sun shadow, then the map's shadow fill colour
     float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
@@ -59,7 +60,8 @@ cbuffer WeatherConstants : register(b0)
     // (SurfaceCS, 0 none, 1 as much as the ground)
     float4 DayTint;
     // SurfaceCS, wet ground: how much it darkens, how much deeper its colour gets (-1 without SceneColour), the sheen
-    // of rough ground, and how far puddles spread
+    // of rough ground, and how far puddles spread. PrecipitationVS: how far the particles have fallen, wrapped into the
+    // box, and how many of them fade in
     float4 WetLook;
     // SurfaceCS and WaterRainCS: where lightning struck and how strong its light on the land is now (0 none), the
     // stronger one first
@@ -109,7 +111,7 @@ ParticleOut PrecipitationVS(uint vertexId : SV_VertexID, uint instanceId : SV_In
     const float3 seed = Hash3(instanceId);
     const float time = Fall.w;
     const float size = Box.w;
-    float3 world = seed * size * 4.0 + Fall.xyz * time;
+    float3 world = seed * size * 4.0 + WetLook.xyz;
     if (Particle.x > 1.5) {
         // Flakes sway.
         world.x += sin(time * 1.3 + seed.x * 40.0) * 0.4;
@@ -181,7 +183,8 @@ ParticleOut PrecipitationVS(uint vertexId : SV_VertexID, uint instanceId : SV_In
         seen = lerp(1.0, 0.35, steep * steep);
     }
     const float flash = Sun.w;
-    o.color = float4(saturate(lit + flash), Particle.w * edgeFade * Eye.w * lerp(0.35, 1.0, thin) * seen);
+    const float shows = saturate((Grid.z - instanceId) / WetLook.w); // DropShows in WeatherClock.h
+    o.color = float4(saturate(lit + flash), Particle.w * edgeFade * Eye.w * lerp(0.35, 1.0, thin) * seen * shows);
     return o;
 }
 

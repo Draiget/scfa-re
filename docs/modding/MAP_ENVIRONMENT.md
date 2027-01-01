@@ -118,12 +118,20 @@ stay where they grow: what the ground is, is read from its colour in the map's o
 |---|---|---|
 | `kind` | `'clear'` | `'clear'`, `'rain'`, `'snow'` or `'storm'`: one kind all game. |
 | `amount` | `1` | How much falls, 0.1 to 3. |
-| `ramp` | `60` | Seconds for the ground to become wet or snowed over, and twice that to dry or melt. |
+| `ramp` | `60` | Seconds of full rain or snow for the ground to become wet or snowed over, and twice that to dry or melt. |
 | `programme` | none | A list of up to 16 steps `{ minute, kind, amount }`: from that minute of game time on, that weather. With a programme, `kind` and `amount` above are not used. |
 | `loopMinutes` | `0` | With a programme: it starts again after this many minutes; `0` plays it once and keeps the last step. |
 
 Snow covers the ground and melts again over the ramp; rain wets the ground and fills puddles, runs down units and
 buildings, and hazes the far land; a storm adds lightning.
+
+Weather comes and goes slowly, one part after the other, in real time. The air thickens and the light dims first,
+then single drops fall, then more of them, then the ground gets wet; a storm grows out of that rain, and its lightning
+starts when it is well on. When it goes, the storm dies down and the drops thin out first, then the light comes back,
+then the air clears, and the ground dries last. While rain turns to snow both fall. A storm takes 25 seconds to come out
+of a clear sky and to go, rain and snow about 17; a player sets that with `ren_WeatherChangeSeconds` (`0`: at once). A
+step of a programme starts the change, so leave a minute or more between two steps. In a game that begins with weather,
+or that a replay enters at another moment, it is there from the first picture.
 
 ### Lightning
 
@@ -223,6 +231,16 @@ local now = GetEnvironment()
 A wrong value (a word where a number belongs, a field name the engine does not know) is named in the game's log
 with its place in the table, and the rest of the table is used.
 
+`now.weather` is the kind that was asked for last, also while it is still coming in.
+
+## How changes come
+
+A new `SetEnvironment` call never makes the picture jump. Fog, haze, their colour, exposure, and the night's light and
+colour glide to what it asks over `ren_WeatherChangeSeconds` of real time (25 by default), and a call on the way there
+bends the glide. An hour that is set, or a day that is switched on or off, moves the sun there in about 6 seconds, the
+short way round the clock. What moves by itself isn't held back: the hour of a running day and the mist at dawn are
+always the moment's own. In the first second of a game, and after a jump in a replay, everything counts at once.
+
 ## Trying a map
 
 Start the map, open the console and set what the player would set in Options:
@@ -241,7 +259,8 @@ minutes. The log says at the start of the game whether the map's environment fil
 
 A day costs no frame time that could be measured. The sun's direction moves in steps of a quarter of a degree
 (`ren_DayNightStep`), because the fog's shafts of light and the hills' baked shadows are worked out again for each
-new direction; its colour changes every frame.
+new direction; its colour changes every frame. On its way to an hour that was picked it moves at most 30 times a second,
+in steps of at least half a degree.
 
 Measured in one battle view at 1920x1080 (GPU time per frame, `tests/featab/steps_daycost.lua`):
 

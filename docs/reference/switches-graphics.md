@@ -204,9 +204,10 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_SkySimTint` | `ren_SkySim`: 0 the computed colours, 1 the map's sky and horizon colours with the computed brightness<br><sub>Default: 0.7 · At start: `/con` · Applies: live</sub> |
 | `ren_Weather` | On Direct3D 9 the terrain mesh carries the wet ground, snow (the same ground pass) and flashes<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherAmount` | `ren_Weather`: how many drops or flakes fall, 0.1 to 3<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_WeatherChangeSeconds` | `ren_Weather` and the map environment: seconds of real time for a storm to come out of a clear sky or to go<br><sub>Default: 25 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherHold` | Holds the weather whatever `ren_Weather`, the map or the lobby's host say: 0 none, 1 rain, 2 snow, 3 a storm<br><sub>Default: -1 · At start: `/con`, and the weather button beside the map's buttons in a game · Applies: live</sub> |
 | `ren_WeatherPuddles` | `ren_Weather` rain: how far puddles spread in hollows and on level ground, 0 (none) to 3<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
-| `ren_WeatherRampSeconds` | `ren_Weather`: seconds of real time, none of it in a pause, for the ground to become fully wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
+| `ren_WeatherRampSeconds` | `ren_Weather`: seconds of real time, none of it in a pause, for full rain or snow to make the ground wet or snowed over<br><sub>Default: 60 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowDebug` | `ren_Weather` snow: 1 shows the ground's normal the snow pass reads, as colour<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowOnUnits` | `ren_Weather` snow, not on Direct3D 9: how much of it lies on units, buildings and rocks, 0 (none) to 1 (as much as on the ground)<br><sub>Default: -1 · At start: `/con` · Applies: live</sub> |
 | `ren_WeatherSnowQuads` | `ren_Weather` snow on the ground, Direct3D 12 and Vulkan: how the snow is worked out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

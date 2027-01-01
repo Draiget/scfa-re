@@ -1330,12 +1330,14 @@ add_test(NAME modern_lighting_patch COMMAND scfa_modern_lighting_tests)
 
 # The map environment's arithmetic (src/moho/render/environment/EnvironmentModel, docs/modding/MAP_ENVIRONMENT.md):
 # the hour from game time, the light at an hour, weather programmes, fog at dawn, exposure at night; and the weather's
-# time, which stands in a pause (src/moho/render/WeatherClock.h); a storm's strikes and the shape of a bolt
+# time, which stands in a pause, and how it comes and goes (src/moho/render/WeatherClock.h); how the environment gets
+# to a new wish (src/moho/render/environment/Glide.h); a storm's strikes and the shape of a bolt
 # (src/moho/render/lightning/LightningModel); what a lobby's weather options mean (LobbyEnvironment); and which views
 # hold no water (LowGround). Pure C++.
 #
 #   cmake --build --preset clang-x64-release --target scfa_environment_tests
 add_executable(scfa_environment_tests EXCLUDE_FROM_ALL environment/EnvironmentModelTests.cpp
+               environment/GlideTests.cpp
                environment/LightningTests.cpp
                environment/LobbyEnvironmentTests.cpp
                environment/LowGroundTests.cpp

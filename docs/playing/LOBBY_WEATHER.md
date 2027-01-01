@@ -23,6 +23,8 @@ In the lobby, click the button **Set weather and time** on the map's card; once 
 
 The weather goes by the game's clock, so it starts to rain for all players at the same moment, and again in the replay. Lightning strikes at places and moments that are the same for everyone too. Each picture shows only a few strikes, those near its camera, so one player can see a bolt that another's picture leaves out. Each game draws its own order, so two games on one map don't have the same weather.
 
+It doesn't switch from one moment to the next. The sky darkens, then the first drops fall, then more, then the ground gets wet, and a storm grows out of the rain; this takes about 17 seconds for rain or snow and 25 for a thunderstorm, and as long to go again, with the ground drying last. A game with one weather from the start begins in the middle of it.
+
 ## Keeping your own
 
 **Options > Video > Host's weather and time** on Off shows your own **Weather** and **Day and night** instead, whatever the host picked. You can switch it during the game.
@@ -33,7 +35,7 @@ A strike lights the land in one soft rise and fall, and two strikes are at least
 
 ## Changing it during the game
 
-With the updated visuals on (Options > Interface), a button with a cloud and a sun stands right of the four ping buttons beside the map. A left click opens a small window that picks the weather and the hour, 0:00 to 24:00; the window can be moved and stays open while you play. A right click hides the weather at once, or shows it again (rain, where the game has none). Only you see what you pick, it wins over the options, the map and the host, and the next game starts without it. **Auto** in the window gives the choice back. On Direct3D 11 the window sets only the hour.
+With the updated visuals on (Options > Interface), a button with a cloud and a sun stands right of the four ping buttons beside the map. A left click opens a small window that picks the weather and the hour, 0:00 to 24:00; the window can be moved and stays open while you play. A right click hides the weather, or shows it again (rain, where the game has none). What you pick comes in about 8 seconds, and the sun moves to an hour you pick in about 6. Only you see what you pick, it wins over the options, the map and the host, and the next game starts without it. **Auto** in the window gives the choice back. On Direct3D 11 the window sets only the hour.
 
 ## Players without it
 
