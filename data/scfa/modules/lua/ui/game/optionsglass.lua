@@ -128,14 +128,6 @@ local function SliderText(item, value)
     return tostring(math.floor((value or 0) + 0.5))
 end
 
-local function OnLike(key)
-    return key == true or key == 1 or (type(key) == 'string' and (string.lower(key) == 'on' or string.lower(key) == 'true'))
-end
-
-local function OffLike(key)
-    return key == false or key == 0 or (type(key) == 'string' and (string.lower(key) == 'off' or string.lower(key) == 'false'))
-end
-
 local function StateIndex(item, value)
     for i, state in item.custom.states do
         if OptionsPage.SameState(state.key, value) then
@@ -432,7 +424,7 @@ function Build(panel, dialog, onPlace)
             if r.pill then
                 -- The switch shows off on the left and on, lit, on the right, whatever order the option lists them in.
                 local order = { 1, 2 }
-                if OnLike(states[1].key) and OffLike(states[2].key) then
+                if OptionsPage.OrderedStates(item)[1] ~= states[1] then
                     order = { 2, 1 }
                 end
                 v = order[1] == v and 1 or 2
