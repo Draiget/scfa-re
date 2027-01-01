@@ -14,10 +14,10 @@ const LAPTOP = { high: 768, input: 'pointer', name: 'laptop', wide: 1366 } as co
 const PHONE = { high: 844, input: 'touch', name: 'phone', wide: 390 } as const;
 const VALUES = OPTIONS.find(({ key }) => key === 'TeamSpawn')?.values ?? [];
 
-const LIST = `[role="listbox"][aria-label="${SPAWN}"]`;
+const LIST = `[role="menu"][aria-label="${SPAWN}"]`;
 
 const choicesIn = (room: Element): readonly HTMLElement[] => [
-  ...room.querySelectorAll<HTMLElement>(`${LIST} [role="option"]`),
+  ...room.querySelectorAll<HTMLElement>(`${LIST} [role="menuitemradio"]`),
 ];
 
 /** Presses the choice with this index by the mouse. */
@@ -45,7 +45,7 @@ const wayIn = async (room: Element): Promise<HTMLElement> => {
   await act(() => {
     buttonOf(room, texts['actions/more']).click();
   });
-  return ofName('[role="option"]') ?? buttonOf(room, SPAWN);
+  return ofName('[role="menuitemradio"]') ?? buttonOf(room, SPAWN);
 };
 
 const ROOMS = [
@@ -72,7 +72,7 @@ describe('where the players begin', () => {
 
     await press(room, SPAWN);
 
-    await expect.poll(() => room.querySelector(`${LIST} [aria-selected="true"]`)?.textContent).toBe(VALUES.at(-1));
+    await expect.poll(() => room.querySelector(`${LIST} [aria-checked="true"]`)?.textContent).toBe(VALUES.at(-1));
   });
 
   it('sets the game option of the same name', async () => {

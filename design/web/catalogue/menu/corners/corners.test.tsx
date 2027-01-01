@@ -16,7 +16,7 @@ const press = async (name: RegExp | string): Promise<void> => {
 };
 
 const choose = async (name: RegExp | string): Promise<void> => {
-  await userEvent.click(page.getByRole('option', { name }));
+  await userEvent.click(page.getByRole('menuitemradio', { name }));
 };
 
 const windowOver = (place: HTMLElement): HTMLDialogElement | null => place.querySelector('dialog');
@@ -115,7 +115,7 @@ describe('the corners of the main menu', () => {
       const place = await shown(screen);
       await press(MORE);
 
-      const ways = [...place.querySelectorAll('[role="option"]')].map(({ textContent }) => textContent);
+      const ways = [...place.querySelectorAll('[role="menuitemradio"]')].map(({ textContent }) => textContent);
 
       expect(ways).toStrictEqual(
         expect.arrayContaining([...ASIDES.map(({ label }) => label), texts['menu/exit-game']]),

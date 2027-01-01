@@ -72,12 +72,12 @@ describe('the arrow keys on a page over the room', () => {
     const room = await opened();
     buttonOf(room, 'Victory Condition').click();
 
-    await expect.poll(() => room.querySelector('[role="listbox"]')).not.toBeNull();
+    await expect.poll(() => room.querySelector('[role="menu"]')).not.toBeNull();
 
     const before = nameOfKeys();
     await userEvent.keyboard('{ArrowDown}');
 
     expect(nameOfKeys()).not.toBe(before);
-    expect(document.activeElement?.getAttribute('role')).toBe('option');
+    expect(document.activeElement?.getAttribute('role')).toBe('menuitemradio');
   });
 });

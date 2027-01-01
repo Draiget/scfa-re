@@ -31,7 +31,7 @@ const isAboveOf = (frame: Element, height: number): boolean => {
 
 /** The keys go to the value in force, in the middle of the list: nothing around the list scrolls for it. */
 const giveKeysToChosen = (list: HTMLElement): void => {
-  const chosen = list.querySelector<HTMLElement>('[aria-selected="true"]');
+  const chosen = list.querySelector<HTMLElement>('[aria-checked="true"]');
   if (chosen !== null) {
     list.scrollTop = chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2;
     chosen.focus({ preventScroll: true });
@@ -43,7 +43,7 @@ const useOpenList = (): OpenList => {
   const [isOpen, setOpen] = useState(false);
   const [isAbove, setAbove] = useState(false);
   useLayoutEffect(() => {
-    const list = frame.current?.querySelector('[role="listbox"]');
+    const list = frame.current?.querySelector('[role="menu"]');
     if (isOpen && frame.current !== null && list instanceof HTMLElement) {
       setAbove(isAboveOf(frame.current, list.offsetHeight));
       giveKeysToChosen(list);

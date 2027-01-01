@@ -14,7 +14,7 @@ interface Around extends Omit<ChoiceListProperties, 'onChoose'> {
 }
 
 const ChoiceList = ({ choices, label, onChoose, width = first.width }: Around): JSX.Element => (
-  <div aria-label={label} class={styles['frame']} data-width={width} role="listbox">
+  <div aria-label={label} class={styles['frame']} data-width={width} role="menu">
     {choices.map((choice) => (
       <ChoiceItem choice={choice} key={choice.value} onChoose={onChoose} />
     ))}

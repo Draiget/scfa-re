@@ -16,7 +16,7 @@ const SIDES: Readonly<Partial<Record<string, Side>>> = {
 const CONTROLS = 'button:not(:disabled), input:not(:disabled)';
 
 const controlsIn = (page: Element): readonly HTMLElement[] => {
-  const list = page.querySelector('[role="listbox"]');
+  const list = page.querySelector('[role="menu"]');
   return [...(list ?? page).querySelectorAll<HTMLElement>(CONTROLS)].filter((control) => control.checkVisibility());
 };
 

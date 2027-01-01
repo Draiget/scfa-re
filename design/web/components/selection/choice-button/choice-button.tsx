@@ -19,7 +19,7 @@ interface Around extends Omit<ChoiceButtonProperties, 'onChoose'> {
 const ChoiceButton = ({ choices, label, onChoose }: Around): JSX.Element => {
   const { close, frame, isAbove, isOpen, toggle } = useOpenList();
   const shown = choices.find(({ chosen }) => chosen === true)?.label ?? '';
-  const marks = useMemo(() => ({ 'aria-expanded': String(isOpen), 'aria-haspopup': 'listbox' }), [isOpen]);
+  const marks = useMemo(() => ({ 'aria-expanded': String(isOpen), 'aria-haspopup': 'menu' }), [isOpen]);
   const choose = useCallback(
     (value: string): void => {
       onChoose(value);

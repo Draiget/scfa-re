@@ -7,6 +7,7 @@ import { expectedSchema } from '#checks/source/form.ts';
 import type { Definition, Definitions } from '#checks/source/definitions.ts';
 import { at, refuse } from '#checks/source/refusal.ts';
 import type { Document } from '#checks/source/text.ts';
+import { checkFamily } from './family.ts';
 
 /** From the general to the special: a later one has the last word, and a token stands in one of them. */
 const ORDER = ['reference', 'faction', 'space', 'input', 'motion', 'player'];
@@ -151,6 +152,7 @@ const checkFiles = (entry: Document, documents: ReadonlyMap<string, Document>): 
   );
   const missing = [...named].filter((name) => !documents.has(name));
   return [
+    ...checkFamily(documents),
     ...forgotten.map((document) => refuse({ allowed: 'a file that source.json names', document, keys: [] })),
     ...missing.map((name) => ({ place: entry.name, says: `${name}: is no file; allowed: files that are there` })),
   ];

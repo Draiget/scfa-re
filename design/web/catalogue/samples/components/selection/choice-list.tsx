@@ -15,7 +15,7 @@ const withNotes = [
 ] as const;
 
 const sample: Sample = {
-  control: { name: texts['players/title'], role: 'option' },
+  control: { name: texts['players/title'], role: 'menuitemradio' },
   given: { choices, label: texts['players/title'], onChoose: nothing },
   layout: 'column',
   scenes: {

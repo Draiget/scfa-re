@@ -21,33 +21,27 @@ const drawnSelector = (selector: string, state: string, pseudo: string): string 
 const isHolder = (rule: unknown): rule is CSSGroupingRule | CSSStyleRule =>
   rule instanceof CSSGroupingRule || rule instanceof CSSStyleRule;
 
-const drawnRules = (rule: unknown): readonly string[] => {
+const drawnSelectors = (rule: unknown): readonly string[] => {
   if (!(rule instanceof CSSStyleRule) || rule.selectorText.includes(DRAWN)) {
     return [];
   }
   return Object.entries(PSEUDO)
     .filter(([, pseudo]) => rule.selectorText.includes(pseudo))
-    .map(
-      ([state, pseudo]) =>
-        `${drawnSelector(rule.selectorText, state, pseudo)} ${rule.cssText.slice(rule.cssText.indexOf('{'))}`,
-    );
+    .map(([state, pseudo]) => drawnSelector(rule.selectorText, state, pseudo));
 };
 
 const drawIn = (holder: unknown): void => {
   if (!(holder instanceof CSSStyleSheet || isHolder(holder))) {
     return;
   }
-  const rules = [...holder.cssRules];
-  if (rules.some((rule) => rule instanceof CSSStyleRule && rule.selectorText.includes(DRAWN))) {
-    return;
-  }
-  // From the last to the first, so that each new rule stands right behind the one that it draws.
-  for (const [back, rule] of rules.toReversed().entries()) {
+  for (const rule of holder.cssRules) {
     if (isHolder(rule)) {
       drawIn(rule);
     }
-    for (const text of drawnRules(rule)) {
-      holder.insertRule(text, rules.length - back);
+    const drawn = drawnSelectors(rule);
+    if (drawn.length > 0 && rule instanceof CSSStyleRule) {
+      // The rule itself holds for the drawn state too, so nothing of it is copied.
+      rule.selectorText = [rule.selectorText, ...drawn].join(', ');
     }
   }
 };

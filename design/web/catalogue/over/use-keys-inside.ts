@@ -4,7 +4,15 @@ import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 /** What takes the keys, the first of them that the window has. */
-const TAKERS = ['input', '[aria-selected="true"]', '[role="option"]', '[role="checkbox"]', 'footer button', 'button'];
+const TAKERS = [
+  'input',
+  '[aria-selected="true"]',
+  '[aria-checked="true"]',
+  '[role="menuitemradio"]',
+  '[role="checkbox"]',
+  'footer button',
+  'button',
+];
 
 const giveKeys = (window: Element | null | undefined): void => {
   const nearest = window?.querySelector<HTMLElement>('[data-nearest] button');

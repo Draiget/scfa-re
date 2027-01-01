@@ -34,12 +34,19 @@ const lettersThatLack = (family: string, weight: string, style: string): readonl
     return first !== second;
   });
 
-const faces = [...document.fonts].map((face) => ({
-  face,
-  faceStyle: face.style,
-  family: face.family.replaceAll('"', ''),
-  weight: face.weight,
-}));
+/** The faces that the browser takes for words of this weight, leaning or not. */
+const takenFor = async (font: string): Promise<readonly FontFace[]> => await document.fonts.load(font);
+
+/** A face leans when the browser takes it for leaning words alone. */
+const faces = await Promise.all(
+  [...document.fonts].map(async (face) => {
+    const family = face.family.replaceAll('"', '');
+    const words = `${face.weight} 20px "${family}"`;
+    const [leaning, upright] = await Promise.all([takenFor(`italic ${words}`), takenFor(words)]);
+    const faceStyle = leaning.includes(face) && !upright.includes(face) ? 'italic' : 'normal';
+    return { face, faceStyle, family, weight: face.weight };
+  }),
+);
 
 describe('the typeface', () => {
   it('has a file for more than one weight and for the italic face', () => {

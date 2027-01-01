@@ -79,7 +79,7 @@ describe('the game options', () => {
     await press(room, VICTORY);
     await press(room, 'Supremacy');
 
-    expect(room.querySelector('[role="listbox"]')).toBeNull();
+    expect(room.querySelector('[role="menu"]')).toBeNull();
     expect(row.textContent).toMatch(/4 changed.*Supremacy/u);
 
     await press(room, texts['rules/defaults']);
@@ -121,7 +121,7 @@ describe('the game options', () => {
     await press(room, VICTORY);
     await userEvent.keyboard('{Escape}');
 
-    expect(room.querySelector('[role="listbox"]')).toBeNull();
+    expect(room.querySelector('[role="menu"]')).toBeNull();
     expect(room.querySelector('section[data-closes]:not([data-leaving])')).not.toBeNull();
   });
 

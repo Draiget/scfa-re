@@ -32,9 +32,9 @@ const GameTags = ({
   return (
     <span class={styles['frame']} title={labels.length > 0 ? labels.join(', ') : undefined}>
       {locked && (
-        <span class={styles['lock']} role="img" aria-label={texts['games/password']} title={texts['games/password']}>
+        <figure class={styles['lock']} aria-label={texts['games/password']} title={texts['games/password']}>
           <Drawing class={styles['sign']} drawn={icons.action.lock} />
-        </span>
+        </figure>
       )}
       {friend && <Tag label={texts['games/friend']} />}
       {clientServer && <Tag label={texts['games/client-server']} />}

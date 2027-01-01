@@ -38,7 +38,7 @@ interface ButtonsAsked {
 }
 
 /** Its press opens a list of its own, and only a choice of that list asks for something. */
-const opensItsList = (button: HTMLButtonElement): boolean => button.getAttribute('aria-haspopup') === 'listbox';
+const opensItsList = (button: HTMLButtonElement): boolean => button.getAttribute('aria-haspopup') === 'menu';
 
 const openedList = async (button: HTMLButtonElement): Promise<readonly HTMLElement[]> => {
   if (button.getAttribute('aria-expanded') !== 'true') {
@@ -46,7 +46,7 @@ const openedList = async (button: HTMLButtonElement): Promise<readonly HTMLEleme
       button.click();
     });
   }
-  return [...(button.parentElement?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+  return [...(button.parentElement?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
 };
 
 /** How often each choice of the list asks for something. A choice closes the list, so it is opened anew for each. */

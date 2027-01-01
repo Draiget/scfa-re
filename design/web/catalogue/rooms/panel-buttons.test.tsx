@@ -17,7 +17,7 @@ const beyond =
       (one) =>
         one.scrollHeight > one.clientHeight &&
         /auto|scroll/u.test(getComputedStyle(one).overflowY) &&
-        one.querySelector('[role="listbox"]') === null,
+        one.querySelector('[role="menu"]') === null,
     );
     return height > high || width > wide || isScrolled
       ? [`${String(Math.round(width))} by ${String(Math.round(height))}`]

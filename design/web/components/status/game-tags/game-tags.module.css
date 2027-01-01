@@ -16,6 +16,7 @@
   }
 
   .lock {
+    margin: 0;
     display: inline-flex;
     flex: none;
     color: var(--state-warn);

@@ -24,7 +24,7 @@ const shown = async (screen: Screen, still: boolean, opened: Opened): Promise<HT
     render(undefined, host);
     render(h(OverScreen, { children: built, from: fromOf(opened.kind, all.form), onClose: all.onClose }), host);
   });
-  const panel = host.querySelector<HTMLElement>('dialog section, dialog [role="listbox"]');
+  const panel = host.querySelector<HTMLElement>('dialog section, dialog [role="menu"]');
   if (panel === null) {
     throw new TypeError(`the panel ${opened.kind} is not drawn`);
   }

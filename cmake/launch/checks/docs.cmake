@@ -7,3 +7,6 @@ scfa_check_only_on_github("a pull request's pages are taken as they are, and mas
   "tools/docs/build.py release" "tools/docs/build.py next"
   "echo" "exit" "key=" "umask" "export GIT_SSH_COMMAND" "remote=" "title=" "git -c user.name" "git push" "done"
   "if" "fi" "for attempt")
+# check-files builds and tests design/ on every computer already; this one is its copy with the address of the website.
+scfa_check_only_on_github("the address of the preview is that of the website, which only GitHub writes"
+  "npm ci --ignore-scripts" "npm run build -- --base")

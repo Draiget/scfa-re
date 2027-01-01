@@ -23,7 +23,7 @@ interface Around {
 
 const ChoiceItem = ({ choice, onChoose }: Around): JSX.Element => {
   const { chosen = false, label, note, value } = choice;
-  const marks = useMemo(() => ({ 'aria-selected': String(chosen), role: 'option' }), [chosen]);
+  const marks = useMemo(() => ({ 'aria-checked': String(chosen), role: 'menuitemradio' }), [chosen]);
   const spoken = [label, note].filter((one) => one !== undefined).join(', ');
   const choose = useCallback((): void => {
     onChoose(value);
