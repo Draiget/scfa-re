@@ -49,6 +49,7 @@
 #include "moho/render/SkyRows.h"
 #include "moho/render/SnowBlocks.h"
 #include "moho/render/SkySimShader.h"
+#include "scfa/gal/upscale/MoversShader.h"
 #include "scfa/gal/upscale/TemporalUpscalerShader.h"
 #include "moho/render/UnitMotionGrid.h"
 #include "moho/render/WeatherShader.h"
@@ -2107,8 +2108,8 @@ TEST(
     bindings.reads[6] = depthRead.Get();
     for (const bool words16 : {false, true}) {
       bindings.reads[0] = (words16 ? packed : wide).read.Get();
-      const std::string source =
-        std::string(words16 ? "#define TAA_PACKED 1\n#define TAA_SHARP 1\n" : "") + scfa::gal::kTemporalAAShaderSource;
+      const std::string source = std::string(words16 ? "#define TAA_PACKED 1\n#define TAA_SHARP 1\n" : "") +
+        scfa::gal::kMoversShaderSource + scfa::gal::kTemporalAAShaderSource;
       const auto resolve = [&](const std::string& text, std::vector<float>& distance) {
         const Buffer out = TheGpu().MakeBuffer(words16 ? 8U : 16U, history.size());
         const Buffer outDistance = TheGpu().MakeBuffer(4U, history.size());
@@ -2194,7 +2195,7 @@ TEST(
   bindings.reads[4] = frameRead.Get();
   bindings.reads[6] = depthRead.Get();
   const std::string source = std::string("#define TAA_PACKED 1\n#define TAA_SHARP 1\n#define TAA_TILES 1\n") +
-    scfa::gal::kTemporalAAShaderSource;
+    scfa::gal::kMoversShaderSource + scfa::gal::kTemporalAAShaderSource;
   const auto resolve = [&](const std::string& text, ID3D11UnorderedAccessView* const picture) {
     const Buffer out = TheGpu().MakeBuffer(8U, pixels);
     const Buffer outDistance = TheGpu().MakeBuffer(4U, pixels);
@@ -2342,7 +2343,13 @@ namespace
       bindings.reads[6] = depthRead.Get();
       bindings.writes[0] = out.write.Get();
       bindings.writes[1] = outDistance.write.Get();
-      TheGpu().Dispatch(defines + scfa::gal::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
+      TheGpu().Dispatch(
+        defines + scfa::gal::kMoversShaderSource + scfa::gal::kTemporalAAShaderSource,
+        "TaaCS",
+        bindings,
+        kWidth,
+        kHeight
+      );
       if (frame == kFrames - 1) {
         before = TheGpu().Read<Colour>(history);
       }
@@ -2527,7 +2534,13 @@ namespace
       bindings.reads[6] = depthRead.Get();
       bindings.writes[0] = out.write.Get();
       bindings.writes[1] = outDistance.write.Get();
-      TheGpu().Dispatch(defines + scfa::gal::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
+      TheGpu().Dispatch(
+        defines + scfa::gal::kMoversShaderSource + scfa::gal::kTemporalAAShaderSource,
+        "TaaCS",
+        bindings,
+        kWidth,
+        kHeight
+      );
       history = out;
       distance = outDistance;
     }
@@ -2768,7 +2781,11 @@ namespace
       bindings.writes[0] = out.write.Get();
       bindings.writes[1] = outDistance.write.Get();
       TheGpu().Dispatch(
-        defines + "#define TAA_SHARP 1\n" + scfa::gal::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight
+        defines + "#define TAA_SHARP 1\n" + scfa::gal::kMoversShaderSource + scfa::gal::kTemporalAAShaderSource,
+        "TaaCS",
+        bindings,
+        kWidth,
+        kHeight
       );
       history = out;
       distance = outDistance;
@@ -3094,7 +3111,13 @@ TEST(
     bound.reads[6] = read;
     bound.writes[0] = out.write.Get();
     bound.writes[1] = outDistance.write.Get();
-    TheGpu().Dispatch(std::string(define) + scfa::gal::kTemporalAAShaderSource, "TaaCS", bound, kWidth, kHeight);
+    TheGpu().Dispatch(
+      std::string(define) + scfa::gal::kMoversShaderSource + scfa::gal::kTemporalAAShaderSource,
+      "TaaCS",
+      bound,
+      kWidth,
+      kHeight
+    );
     reach = TheGpu().Read<float>(outDistance);
     return TheGpu().Read<float>(out);
   };
