@@ -2022,6 +2022,34 @@ texts.display_monitor = {
     ko = '게임이 전체 화면으로 전환되는 디스플레이입니다. “자동”은 창이 있는 디스플레이를 유지합니다.',
     kk = 'Ойын толық экранға өтетін дисплей. «Автоматты» терезе тұрған дисплейді қалдырады.',
 }
+texts.display_mode = {
+    us = '"Windowed" puts the game in a window. "Borderless window" covers the display and stays in sight behind other programs. "Full screen" covers it too, and makes room when you switch to another program: on Windows with one display the game is minimized. Alt+Enter switches between a window and full screen.',
+    ru = '«В окне» запускает игру в окне. «Окно без рамки» занимает весь дисплей и остаётся на виду за другими программами. «Полный экран» тоже занимает весь дисплей, но уступает место, когда вы переключаетесь на другую программу: в Windows с одним дисплеем игра сворачивается. Alt+Enter переключает между окном и полным экраном.',
+    de = '„Fenster“ zeigt das Spiel in einem Fenster. „Rahmenloses Fenster“ bedeckt den Bildschirm und bleibt hinter anderen Programmen sichtbar. „Vollbild“ bedeckt ihn auch und macht Platz, wenn Sie zu einem anderen Programm wechseln: Unter Windows mit nur einem Bildschirm wird das Spiel minimiert. Alt+Enter wechselt zwischen Fenster und Vollbild.',
+    fr = "« Fenêtré » met le jeu dans une fenêtre. « Fenêtre sans bordure » couvre l'écran et reste visible derrière les autres programmes. « Plein écran » le couvre aussi et laisse la place quand vous passez à un autre programme : sous Windows avec un seul écran, le jeu est réduit. Alt+Entrée passe de la fenêtre au plein écran et inversement.",
+    pl = '„W oknie” pokazuje grę w oknie. „Okno bez ramki” zajmuje cały ekran i pozostaje widoczne za innymi programami. „Pełny ekran” też go zajmuje, ale ustępuje miejsca, gdy przełączasz się do innego programu: w Windows z jednym ekranem gra się minimalizuje. Alt+Enter przełącza między oknem a pełnym ekranem.',
+    es = '«En ventana» pone el juego en una ventana. «Ventana sin bordes» cubre la pantalla y sigue a la vista detrás de otros programas. «Pantalla completa» también la cubre y deja sitio al cambiar a otro programa: en Windows con una sola pantalla, el juego se minimiza. Alt+Intro cambia entre ventana y pantalla completa.',
+    it = "«Finestra» mette il gioco in una finestra. «Finestra senza bordi» copre lo schermo e resta visibile dietro gli altri programmi. «Schermo intero» lo copre anch'esso e fa spazio quando passi a un altro programma: su Windows con un solo schermo il gioco viene ridotto a icona. Alt+Invio passa dalla finestra allo schermo intero e viceversa.",
+    cz = '„V okně“ zobrazí hru v okně. „Okno bez rámečku“ zakryje obrazovku a zůstane vidět za jinými programy. „Celá obrazovka“ ji zakryje také, ale ustoupí, když přepnete do jiného programu: ve Windows s jednou obrazovkou se hra minimalizuje. Alt+Enter přepíná mezi oknem a celou obrazovkou.',
+    cn = '“窗口化”在窗口中运行游戏。“无边框窗口”覆盖整个显示器，并在其他程序后面保持可见。“全屏”同样覆盖显示器，但在切换到其他程序时会让出屏幕：在只有一台显示器的 Windows 上，游戏会最小化。Alt+Enter 在窗口与全屏之间切换。',
+    tw = '「視窗化」在視窗中執行遊戲。「無邊框視窗」覆蓋整個顯示器，並在其他程式後方保持可見。「全螢幕」同樣覆蓋顯示器，但在切換到其他程式時會讓出畫面：在只有一台顯示器的 Windows 上，遊戲會最小化。Alt+Enter 在視窗與全螢幕之間切換。',
+    ko = '“창 모드”는 게임을 창에 표시합니다. “테두리 없는 창”은 디스플레이 전체를 덮고 다른 프로그램 뒤에서도 계속 보입니다. “전체 화면”도 디스플레이를 덮지만 다른 프로그램으로 전환하면 자리를 비켜 줍니다. 디스플레이가 하나인 Windows에서는 게임이 최소화됩니다. Alt+Enter로 창과 전체 화면을 전환합니다.',
+    kk = '«Терезеде» ойынды терезеде көрсетеді. «Жиексіз терезе» бүкіл дисплейді жабады және басқа бағдарламалардың артында көрініп тұрады. «Толық экран» де дисплейді жабады, бірақ басқа бағдарламаға ауысқанда орын береді: бір дисплейлі Windows жүйесінде ойын жиналады. Alt+Enter терезе мен толық экранның арасын ауыстырады.',
+}
+texts.picture_resolution = {
+    us = "How many pixels the game's picture has in Full screen and Borderless window. A smaller one is enlarged to the display: faster and less sharp, while the interface stays as large and sharp as it is. \"The display's own\" is the sharpest. In a window the picture always has the window's own pixels. To draw only the 3D view smaller, use 3D resolution.",
+    ru = 'Сколько пикселей в картинке игры в режимах «Полный экран» и «Окно без рамки». Меньшая картинка растягивается на весь дисплей: быстрее, но менее чётко, а интерфейс остаётся таким же крупным и чётким. «Как у дисплея» — самый чёткий вариант. В окне картинка всегда имеет размер окна. Чтобы уменьшить только трёхмерную картинку, используйте «Разрешение 3D».',
+    de = 'Wie viele Pixel das Bild des Spiels in „Vollbild“ und „Rahmenloses Fenster“ hat. Ein kleineres wird auf den Bildschirm vergrößert: schneller und weniger scharf, während die Oberfläche so groß und scharf bleibt, wie sie ist. „Wie der Bildschirm“ ist am schärfsten. In einem Fenster hat das Bild immer die Pixel des Fensters. Um nur die 3D-Ansicht kleiner zu zeichnen, nutzen Sie die 3D-Auflösung.',
+    fr = "Le nombre de pixels de l'image du jeu en « Plein écran » et en « Fenêtre sans bordure ». Une image plus petite est agrandie à l'écran : plus rapide et moins nette, tandis que l'interface garde sa taille et sa netteté. « Celle de l'écran » est la plus nette. Dans une fenêtre, l'image a toujours les pixels de la fenêtre. Pour ne réduire que la vue 3D, utilisez la résolution 3D.",
+    pl = 'Ile pikseli ma obraz gry w trybach „Pełny ekran” i „Okno bez ramki”. Mniejszy jest powiększany do ekranu: szybciej i mniej ostro, a interfejs pozostaje tak samo duży i ostry. „Jak ekran” jest najostrzejsze. W oknie obraz ma zawsze tyle pikseli co okno. Aby zmniejszyć tylko widok 3D, użyj rozdzielczości 3D.',
+    es = 'Cuántos píxeles tiene la imagen del juego en «Pantalla completa» y «Ventana sin bordes». Una menor se amplía hasta la pantalla: más rápida y menos nítida, mientras que la interfaz conserva su tamaño y nitidez. «La de la pantalla» es la más nítida. En una ventana, la imagen tiene siempre los píxeles de la ventana. Para reducir solo la vista 3D, usa la resolución 3D.',
+    it = "Quanti pixel ha l'immagine del gioco in «Schermo intero» e «Finestra senza bordi». Una più piccola viene ingrandita fino allo schermo: più veloce e meno nitida, mentre l'interfaccia resta grande e nitida com'è. «Quella dello schermo» è la più nitida. In una finestra l'immagine ha sempre i pixel della finestra. Per ridurre solo la vista 3D usa la risoluzione 3D.",
+    cz = 'Kolik pixelů má obraz hry v režimech „Celá obrazovka“ a „Okno bez rámečku“. Menší se zvětší na obrazovku: rychlejší a méně ostrý, zatímco rozhraní zůstane stejně velké a ostré. „Podle obrazovky“ je nejostřejší. V okně má obraz vždy pixely okna. Chcete-li zmenšit jen 3D pohled, použijte 3D rozlišení.',
+    cn = '游戏画面在“全屏”和“无边框窗口”下的像素数。较小的画面会放大到整个显示器：更快但不够清晰，界面的大小和清晰度保持不变。“显示器自身”最清晰。在窗口中，画面始终使用窗口自身的像素。若只想缩小 3D 视图，请使用 3D 分辨率。',
+    tw = '遊戲畫面在「全螢幕」和「無邊框視窗」下的像素數。較小的畫面會放大到整個顯示器：更快但較不清晰，介面的大小和清晰度維持不變。「顯示器本身」最清晰。在視窗中，畫面一律使用視窗本身的像素。若只想縮小 3D 視圖，請使用 3D 解析度。',
+    ko = '“전체 화면”과 “테두리 없는 창”에서 게임 화면의 픽셀 수입니다. 더 작으면 디스플레이 크기로 확대되어 더 빠르지만 덜 선명하며, 인터페이스의 크기와 선명도는 그대로입니다. “디스플레이와 같음”이 가장 선명합니다. 창에서는 화면이 항상 창의 픽셀을 그대로 씁니다. 3D 화면만 작게 그리려면 3D 해상도를 사용하세요.',
+    kk = "Ойын суретінің «Толық экран» мен «Жиексіз терезе» режимдеріндегі пиксель саны. Кішірек сурет дисплейге дейін үлкейтіледі: жылдамырақ, бірақ анықтығы төмен, ал интерфейс сол үлкен әрі анық күйінде қалады. «Дисплейдікі» — ең анығы. Терезеде суреттің пиксельдері әрқашан терезенікі. Тек 3D көріністі кішірейту үшін 3D ажыратымдылығын пайдаланыңыз.",
+}
 texts.shadow_filtering = {
     us = 'Softer shadows with smooth edges. From "Low" on, hills shade the ground behind them and a unit\'s shadow stops at the hill; from "High" on, shadows soften with distance from what casts them. "Off" keeps the original shadows.',
     ru = 'Более мягкие тени с гладкими краями. Начиная с «Низко» холмы затеняют землю за собой, а тень юнита обрывается у холма; начиная с «Высоко» тени размываются с удалением от того, что их отбрасывает. «Откл.» оставляет оригинальные тени.',
@@ -2093,18 +2121,18 @@ texts.water_particle_wakes = {
     kk = 'Жүзіп келе жатқан кеменің ақ ізі бірден артқы жағынан басталады. Өшірілсе, бастапқы із сақталады.',
 }
 texts.windowed_menu = {
-    us = 'Switches to a window in the menu and the lobby by itself, and back to your Primary Adapter display mode when a match starts.',
-    ru = 'Автоматически переключает игру в окно в меню и лобби и возвращает режим основного адаптера при начале матча.',
-    de = 'Wechselt im Menü und in der Lobby von selbst in den Fenstermodus und beim Start eines Spiels zurück zum Anzeigemodus des primären Adapters.',
-    fr = "Passe automatiquement en fenêtre dans le menu et le salon, puis revient au mode d'affichage de l'adaptateur principal au début d'une partie.",
-    pl = 'Automatycznie przełącza na okno w menu i lobby, a po rozpoczęciu meczu wraca do trybu wyświetlania głównego adaptera.',
-    es = 'Cambia automáticamente a ventana en el menú y la sala, y vuelve al modo de pantalla del adaptador principal al empezar una partida.',
-    it = "Passa automaticamente alla finestra nel menu e nella lobby, e torna alla modalità di visualizzazione dell'adattatore primario all'inizio di una partita.",
-    cz = 'V menu a lobby se sama přepne do okna a při začátku zápasu se vrátí k režimu zobrazení hlavního adaptéru.',
-    cn = '在菜单和大厅中自动切换为窗口模式，对局开始时恢复主适配器的显示模式。',
-    tw = '在選單和大廳中自動切換為視窗模式，對局開始時恢復主要介面卡的顯示模式。',
-    ko = '메뉴와 로비에서는 자동으로 창 모드로 전환하고, 경기가 시작되면 기본 어댑터의 디스플레이 모드로 돌아갑니다.',
-    kk = 'Мәзір мен лоббиде ойынды автоматты түрде терезеге ауыстырады, ал матч басталғанда негізгі адаптердің дисплей режимін қайтарады.',
+    us = 'Switches to a window in the menu and the lobby by itself, and back to your Display mode when a match starts.',
+    ru = 'Автоматически переключает игру в окно в меню и лобби и возвращает выбранный «Режим экрана» при начале матча.',
+    de = 'Wechselt im Menü und in der Lobby von selbst in den Fenstermodus und beim Start eines Spiels zurück zu Ihrem Anzeigemodus.',
+    fr = "Passe automatiquement en fenêtre dans le menu et le salon, puis revient à votre mode d'affichage au début d'une partie.",
+    pl = 'Automatycznie przełącza na okno w menu i lobby, a po rozpoczęciu meczu wraca do wybranego trybu ekranu.',
+    es = 'Cambia automáticamente a ventana en el menú y la sala, y vuelve a tu modo de pantalla al empezar una partida.',
+    it = "Passa automaticamente alla finestra nel menu e nella lobby, e torna alla tua modalità schermo all'inizio di una partita.",
+    cz = 'V menu a lobby se sama přepne do okna a při začátku zápasu se vrátí k vašemu režimu zobrazení.',
+    cn = '在菜单和大厅中自动切换为窗口模式，对局开始时恢复您选择的显示模式。',
+    tw = '在選單和大廳中自動切換為視窗模式，對局開始時恢復您選擇的顯示模式。',
+    ko = '메뉴와 로비에서는 자동으로 창 모드로 전환하고, 경기가 시작되면 선택한 화면 모드로 돌아갑니다.',
+    kk = 'Мәзір мен лоббиде ойынды автоматты түрде терезеге ауыстырады, ал матч басталғанда таңдалған экран режимін қайтарады.',
 }
 texts.touch_scheme = {
     us = 'How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what is still being tried out: a drag from a group\'s circle gives that group a route, a building\'s plan shows above the finger that rests, a rested finger drags a waypoint, and a tap beside an enemy or a wreck means it. A finger as the mouse: a tap clicks, a held finger is the right button, two fingers move the camera. Off: the first finger is a plain mouse.',
@@ -2221,6 +2249,15 @@ local titles = {
     display_monitor = {
         ru = 'Дисплей', de = 'Bildschirm', fr = 'Écran', pl = 'Ekran', es = 'Pantalla', it = 'Schermo',
         cz = 'Obrazovka', cn = '显示器', tw = '顯示器', ko = '디스플레이', kk = 'Дисплей',
+    },
+    display_mode = {
+        ru = 'Режим экрана', de = 'Anzeigemodus', fr = "Mode d'affichage", pl = 'Tryb ekranu', es = 'Modo de pantalla',
+        it = 'Modalità schermo', cz = 'Režim zobrazení', cn = '显示模式', tw = '顯示模式', ko = '화면 모드',
+        kk = 'Экран режимі',
+    },
+    picture_resolution = {
+        ru = 'Разрешение', de = 'Auflösung', fr = 'Résolution', pl = 'Rozdzielczość', es = 'Resolución',
+        it = 'Risoluzione', cz = 'Rozlišení', cn = '分辨率', tw = '解析度', ko = '해상도', kk = 'Ажыратымдылық',
     },
     graphics_adapter = {
         ru = 'Видеокарта', de = 'Grafikkarte', fr = 'Carte graphique', pl = 'Karta graficzna', es = 'Tarjeta gráfica',
@@ -3471,18 +3508,23 @@ local values = {
         cz = 'Automaticky (nejrychlejší)', cn = '自动（最快）', tw = '自動（最快）', ko = '자동(가장 빠름)',
         kk = 'Автоматты (ең жылдамы)',
     },
-    ['Borderless window (desktop resolution)'] = {
-        ru = 'Окно без рамки (экран)', de = 'Rahmenloses Fenster (Desktop)', fr = 'Fenêtre sans bordure (bureau)',
-        pl = 'Okno bez ramki (pulpit)', es = 'Ventana sin bordes (escritorio)', it = 'Finestra senza bordi (desktop)',
-        cz = 'Okno bez rámečku (plocha)', cn = '无边框窗口（桌面分辨率）', tw = '無邊框視窗（桌面解析度）', ko = '테두리 없는 창(바탕화면 해상도)',
-        kk = 'Жиексіз терезе (экран)',
+    ['Windowed'] = {
+        ru = 'В окне', de = 'Fenster', fr = 'Fenêtré', pl = 'W oknie', es = 'En ventana', it = 'Finestra', cz = 'V okně',
+        cn = '窗口化', tw = '視窗化', ko = '창 모드', kk = 'Терезеде',
     },
-    ['Borderless window (old default)'] = {
-        ru = 'Окно без рамки (прежнее)', de = 'Rahmenloses Fenster (früherer Standard)',
-        fr = 'Fenêtre sans bordure (ancien choix)', pl = 'Okno bez ramki (dawne domyślne)',
-        es = 'Ventana sin bordes (valor anterior)', it = 'Finestra senza bordi (vecchio valore)',
-        cz = 'Okno bez rámečku (dřívější)', cn = '无边框窗口（旧默认值）', tw = '無邊框視窗（舊預設值）', ko = '테두리 없는 창(이전 기본값)',
-        kk = 'Жиексіз терезе (бұрынғы)',
+    ['Borderless window'] = {
+        ru = 'Окно без рамки', de = 'Rahmenloses Fenster', fr = 'Fenêtre sans bordure', pl = 'Okno bez ramki',
+        es = 'Ventana sin bordes', it = 'Finestra senza bordi', cz = 'Okno bez rámečku', cn = '无边框窗口',
+        tw = '無邊框視窗', ko = '테두리 없는 창', kk = 'Жиексіз терезе',
+    },
+    ['Full screen'] = {
+        ru = 'Полный экран', de = 'Vollbild', fr = 'Plein écran', pl = 'Pełny ekran', es = 'Pantalla completa',
+        it = 'Schermo intero', cz = 'Celá obrazovka', cn = '全屏', tw = '全螢幕', ko = '전체 화면', kk = 'Толық экран',
+    },
+    ["The display's own"] = {
+        ru = 'Как у дисплея', de = 'Wie der Bildschirm', fr = "Celle de l'écran", pl = 'Jak ekran',
+        es = 'La de la pantalla', it = 'Quella dello schermo', cz = 'Podle obrazovky', cn = '显示器自身',
+        tw = '顯示器本身', ko = '디스플레이와 같음', kk = 'Дисплейдікі',
     },
     ['Buildings only'] = {
         ru = 'Только здания', de = 'Nur Gebäude', fr = 'Bâtiments uniquement', pl = 'Tylko budynki',

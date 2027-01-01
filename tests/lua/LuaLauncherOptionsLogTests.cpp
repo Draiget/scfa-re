@@ -196,6 +196,8 @@ namespace
       ) << query;
     }
     EXPECT_FALSE(Bool("return TitleHolds({ key = 'ui_scale', title = 'Interface size' }, 'render')"));
+    EXPECT_TRUE(Bool("return TitleHolds({ key = 'display_mode', title = 'Display mode' }, 'primary adapter')"));
+    EXPECT_TRUE(Bool("return TitleHolds({ key = 'picture_resolution', title = 'Resolution' }, 'primary adapter')"));
     EXPECT_FALSE(Bool("return TitleHolds(engines, 'scale')"));
 
     // The game's window lists what the search holds of every tab, and looks into the help too.

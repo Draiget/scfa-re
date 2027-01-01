@@ -579,6 +579,12 @@ do
 
     local baseGetCurrent = GetCurrent
     function GetCurrent()
+        -- Display mode and Resolution (issue #1113) come from `primary_adapter` in a profile without them, before FAF's
+        -- part fills in their defaults, and after another build of the game changed it.
+        local held = Prefs.GetFromCurrentProfile('options')
+        if held and import('/scfa/modules/lua/ui/screenmode.lua').Settle(held) then
+            Prefs.SetToCurrentProfile('options', held)
+        end
         local current = baseGetCurrent()
         if scfaDevice then
             ScfaFollowDeviceClass(current)
@@ -649,35 +655,40 @@ do
         if states then
             newDefault = ScfaStoredKey(states[scfaDevice.class])
         end
-        return baseSetCustomData(optionKey, newCustomData, newDefault)
+        baseSetCustomData(optionKey, newCustomData, newDefault)
+        if optionKey == 'picture_resolution' then
+            -- FAF's game interface looks for the display's fastest rate in the list of the row it replaced, and stops
+            -- with an error without one (AdjustFrameRate in gamemain.lua).
+            local overrides = GetPreference('options_overrides') or {}
+            overrides.primary_adapter = {
+                default = newDefault == 'display' and 'borderless' or newDefault,
+                custom = newCustomData,
+            }
+            SetPreference('options_overrides', overrides)
+        end
     end
 end
 
--- Issue #566: Alt+Enter (moho::APP_ToggleFullscreen) goes between a window and full screen. Leaving full screen
--- remembers its mode (a resolution or 'borderless'); going back takes it, or Borderless window the first time. With
--- `save` the choice is the profile's Primary Adapter, as the options screen would store it; a mode the command line
+-- Display mode and Resolution are applied together, and `primary_adapter` is saved with them (issue #1113).
+do
+    local baseSetCurrent = SetCurrent
+
+    function SetCurrent(newOptions, compareOptions)
+        import('/scfa/modules/lua/ui/screenmode.lua').Begin(newOptions, compareOptions or GetCurrent())
+        return baseSetCurrent(newOptions, compareOptions)
+    end
+end
+
+-- Issue #566: Alt+Enter (moho::APP_ToggleFullscreen) goes between a window and full screen (screenmode.lua). With
+-- `save` the choice is the profile's Display mode, as the options screen would store it; a mode the command line
 -- set (/windowed, /fullscreen, /borderless) is switched for this session only.
 function ScfaToggleFullscreen(fullscreen, save)
     local current = Prefs.GetFromCurrentProfile('options') or {}
-    local target
-    if fullscreen then
-        local mode = current.primary_adapter
-        if save and type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden' then
-            SetPreference('scfa_fullscreen_mode', mode)
-        end
-        target = 'windowed'
-    else
-        -- The profile can hold a full-screen mode while the menus are in a window (windowedmenu.lua): that is the one.
-        -- Not when the command line set the window (no `save`): the profile's mode was not asked for in this session.
-        local mode = current.primary_adapter
-        local held = save and type(mode) == 'string' and mode ~= 'windowed' and mode ~= 'overridden'
-        target = held and mode or GetPreference('scfa_fullscreen_mode') or 'borderless'
-    end
+    local target = import('/scfa/modules/lua/ui/screenmode.lua').Toggle(current, fullscreen, save)
     ConExecute('SC_PrimaryAdapter ' .. target)
     ConExecute('SC_SecondaryAdapter ' .. tostring(target == 'windowed'))
     import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(target)
     if save then
-        current.primary_adapter = target
         Prefs.SetToCurrentProfile('options', current)
         SavePreferences()
     end
@@ -689,7 +700,7 @@ end
 -- that it is done. The Android app has it in its icon's menu (Reset graphics), also for a game that runs.
 do
     local resetField = 'scfa_graphics_reset'
-    local kept = { primary_adapter = true, secondary_adapter = true, display_monitor = true }
+    local kept = { display_mode = true, picture_resolution = true, secondary_adapter = true, display_monitor = true }
     local baseApply = Apply
 
     --- Whether it could: the engine names the device's class.

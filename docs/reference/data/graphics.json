@@ -103,6 +103,40 @@
      "file": "data/scfa/lua/options/options.lua"
     },
     {
+     "key": "display_mode",
+     "title": "Display mode",
+     "from": "lua",
+     "states": [
+      {
+       "text": "Windowed",
+       "key": "windowed"
+      },
+      {
+       "text": "Borderless window",
+       "key": "borderless"
+      },
+      {
+       "text": "Full screen",
+       "key": "fullscreen"
+      }
+     ],
+     "default": "fullscreen",
+     "file": "data/scfa/lua/options/options.lua"
+    },
+    {
+     "key": "picture_resolution",
+     "title": "Resolution",
+     "from": "lua",
+     "states": [
+      {
+       "text": "The display's own",
+       "key": "display"
+      }
+     ],
+     "default": "display",
+     "file": "data/scfa/lua/options/options.lua"
+    },
+    {
      "key": "fps_limit",
      "from": "registry",
      "title": "Frame rate limit",

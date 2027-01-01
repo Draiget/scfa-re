@@ -72,6 +72,8 @@ end
 -- The names that options had before (#1113, and the rows that took another one in), by their keys: guides and older
 -- videos still call them so.
 local formerNames = {
+    display_mode = 'Primary Adapter',
+    picture_resolution = 'Primary Adapter',
     ui_scale = 'In-game UI scale',
     ui_scale_auto = 'Match in-game UI to display scale',
     menu_scale = 'Pre-game menu scale',
@@ -246,12 +248,17 @@ function StateName(state)
     return note and Text(state.text) .. ' (' .. note .. ')' or Text(state.text)
 end
 
---- A toggle's state text for `value`.
-local function StateText(item, value)
-    for _, state in item.custom and item.custom.states or {} do
+--- A toggle's state text for `value`. While the command line sets the option its list has only the engine's
+--- 'overridden' state, which then names it, not the saved value the list doesn't know.
+function StateText(item, value)
+    local states = item.custom and item.custom.states or {}
+    for _, state in states do
         if SameState(state.key, value) then
             return StateName(state)
         end
+    end
+    if states[1] and states[1].key == 'overridden' then
+        return StateName(states[1])
     end
     return tostring(value)
 end

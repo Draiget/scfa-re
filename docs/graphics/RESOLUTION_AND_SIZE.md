@@ -17,18 +17,19 @@ No option is called "scale": that word has meant both.
 
 | Setting | Changes | Values | Default | Saved as |
 |---|---|---|---|---|
-| **Resolution** | the pixels of the whole picture; not the interface, not the display | the display's, or smaller | the display's | `primary_adapter` |
+| **Resolution** | the pixels of the whole picture in Full screen and Borderless window; not the interface, not the display | the display's, or smaller | the display's | `picture_resolution` |
 | **3D resolution** | the pixels of the 3D view, as a share of the picture's width and height | Adaptive; 33 to 200 % | Adaptive | `render_scale` |
 | **Interface size** | how large panels and text are; no resolution | Auto; 80 to 400 %, as far as the match's panels fit | Auto | `ui_scale`, `ui_scale_auto` |
 | **Interface resolution** (advanced) | the pixels that the interface is drawn with; not its size | Auto; 50 to 100 % of the window | Auto | a new key |
 | Highest 3D resolution | how far up Adaptive may go | 100 to 200 % | 100 % | a new key |
 | Target frame rate | what Adaptive holds | any number | 60 | `render_scale_fps` |
 | Frame rate limit | the most frames in a second | any number; Unlimited | the display's rate | `fps_limit` |
-| Display mode | whether the game is in a window, covers the display, or covers it and gets out of the way | Windowed; Borderless window; Full screen | Full screen | `primary_adapter` |
+| Display mode | whether the game is in a window, covers the display, or covers it and gets out of the way | Windowed; Borderless window; Full screen | Full screen | `display_mode` |
 | Switch the display's mode (advanced) | lets Resolution change the display itself | Off; On, where a program can do it | Off | a new key |
 
 - **Above 100 % is only a higher 3D resolution.** No option is called "super resolution": the [product of that name](https://github.com/GPUOpen-Effects/FidelityFX-FSR2) does the opposite, it enlarges a picture of fewer pixels.
-- **Resolution is the picture in all three display modes,** with the same list. Borderless window and Full screen look alike; they differ in what happens [when another program takes the keyboard](#states-and-events).
+- **Resolution is the picture in Borderless window and Full screen,** with the same list. The two look alike; they differ in what happens [when another program takes the keyboard](#states-and-events). In a window the picture has the window's own pixels, and the choice waits for the next full screen.
+- **Both are saved in `primary_adapter` too,** the one key that FAF's own game and older builds know: [Display](../playing/DISPLAY.md#options-options--video).
 - **Display and Graphics card stay as they are.**
 - **The code holds the terms:** [`TitleFault`](../../src/moho/render/OptionNames.h) says what is wrong with a title, and a row names what it changes, in the registry ([`Feature::quantity`](../../src/moho/render/RenderFeatures.h)) or in [`options.lua`](../../data/scfa/lua/options/options.lua) (`quantity`). FAF's own rows keep the titles of the game's translations.
 
@@ -223,6 +224,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 
 | Piece | On `master` | In an open pull request |
 |---|---|---|
+| Display mode and Resolution | two rows, which the start, Alt+Enter and the console read by one rule: [`ScreenMode.h`](../../src/moho/app/ScreenMode.h), [`screenmode.lua`](../../data/scfa/modules/lua/ui/screenmode.lua) | - |
 | Full screen at another size | the display keeps its mode on Windows with Direct3D 11, 12 or Vulkan and on Linux: the picture is drawn at that size and fitted into the window by [`FitPass`](../../src/scfa/gal/FitPass.h), and the interface is drawn after that in the window's own pixels: [`InterfaceInWindow`](../../src/moho/render/InterfaceInWindow.h). Direct3D 9 switches the mode: [`SetFullscreenMode`](../../src/platform/sdl/WindowSdl.cpp). On macOS the size is that of the 3D picture alone and the interface stays sharp ([#947](https://github.com/Draiget/scfa-re/pull/947)) | - |
 | Switch the display's mode | the console variable `wnd_SwitchDisplayMode`, off; no option yet and not saved | - |
 | Window, area and picture of a frame | [`ScreenSpaces`](../../src/scfa/view/ScreenSpaces.h), asked by mouse, touch, text entry, the cursor and its lock: [`FrameSpaces`](../../src/moho/app/FrameSpaces.h) | - |
@@ -245,7 +247,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 |---|---|---|
 | First start | everything on Auto, by the display the window is on | the plan, over [Real cases](#real-cases) |
 | A saved resolution with a refresh rate above the display's | the resolution stays, the rate no longer counts: the display keeps the one it has. "Switch the display's mode" brings both back, also for a resolution chosen meanwhile, which is saved with the display's highest rate for it | exists: the saved keys, [`DefaultSizeTests`](../../tests/shell/DefaultSizeTests.cpp); by hand on a display |
-| Older profile | a saved frame rate limit stays, Off too, only a profile without one starts at the display's rate; `1024,768,60`, which FAF writes into each new profile, means the display's, and `1024,768,0`, which the list has since part 5, is a player's own choice; 100, Default and Automatic of `render_scale` become Adaptive; other values stay | pieces of old profiles |
+| Older profile | a saved frame rate limit stays, Off too, only a profile without one starts at the display's rate; `1024,768,60`, which FAF writes into each new profile, means the display's, and `1024,768,0`, which the list has since part 5, is a player's own choice; `borderless` stays Borderless window; 100, Default and Automatic of `render_scale` become Adaptive; other values stay | pieces of old profiles |
 | A place of a window saved in pixels, before the engine drew in units | places stay saved in pixels, as FAF's own game and older builds read them; an open window keeps its place on the screen when the size changes | exists: [`LuaUiScaleTests`](../../tests/lua/LuaUiScaleTests.cpp) |
 | A saved smaller size, first start with part 7 | its enlargement moves once into an Interface size that the player chose, to the nearest step, at most 200 %, and the saved places of the windows move with it: about the same layout as before. At Auto the interface gets the system's scale, as at every resolution | exists: [`LuaUiScaleTests`](../../tests/lua/LuaUiScaleTests.cpp) |
 | The size is larger than the window, or has another shape | the largest picture of that shape that fits; bars beside it | exists: the fit over all pairs, [`ScreenSpacesTests`](../../tests/view/ScreenSpacesTests.cpp), and on each renderer, [`FitPassTests`](../../tests/gal/FitPassTests.cpp) |
@@ -273,6 +275,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | The display keeps its mode on every system | other windows, other displays and the refresh rate stay as they were, also after a crash | switching it, as today: stays for Direct3D 9 and 10, and as an option |
 | Three display modes, not two | the list has Borderless window today, and players use it to keep the game in sight behind another program ([trial on a television](https://github.com/Draiget/scfa-re/pull/1112#issuecomment-8052341739)) | Windowed and Full screen alone: since the display keeps its mode, one of the two habits would be lost |
 | Resolution is the whole picture | it is what the word means in other games, and effects cost pixels too | the 3D view alone: that is 3D resolution |
+| In a window the picture has the window's pixels | since the interface is drawn after the fit, a smaller picture there saves what a lower 3D resolution saves | Resolution in a window too: black bars inside it, whenever the player pulls it to another shape |
 | The interface is drawn after the fit | text stays sharp at every Resolution | inside the picture: enlarged with it, and soft |
 | Interface size belongs to the engine | every panel and mod grows, also with fixed pixels ([#505](https://github.com/Draiget/scfa-re/issues/505)) | a factor in Lua: only code that goes through the layout helpers or multiplies by it follows |
 | Auto takes the system's scale first | it holds the player's own correction | millimetres alone: zero on projectors, a bare ratio on televisions, made up without an EDID |
@@ -301,8 +304,8 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 |---|---|---|---|
 | 1. Full screen covers its display again after another program changed the mode | on `master` | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 2. macOS keeps its mode; Adaptive with a target; the display's real rates | on `master`, except that a computer does not start on Adaptive yet | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
-| 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
-| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | on `master`, except that Resolution and Display mode are one row, Primary Adapter | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
+| 3. The names: registry, titles, texts, tests | on `master` | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
+| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | on `master` | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | in part on `master`: the engine enlarges, except on touch screens; the start is the system's scale | 4 | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit | on `master` for Windows and Linux. macOS keeps the path of its own that #947 gave it, where a resolution is that of the 3D picture alone: there too the interface is sharp, and as large at every resolution. Android does not offer Resolution yet | 5, 6, and its trial | [#1113](https://github.com/Draiget/scfa-re/issues/1113) |
