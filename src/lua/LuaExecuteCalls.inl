@@ -6,12 +6,6 @@
 //
 // No hook is set here: LeanTailHook has the instruction then.
 
-#if defined(TRACY_ENABLE) // luaD_precall has the zone of an engine function
-inline constexpr bool kLeanQuickCalls = false;
-#else
-inline constexpr bool kLeanQuickCalls = true;
-#endif
-
 /**
  * The results of a call done in place, from `from`, at the called function's slot `ra`, as luaD_poscall leaves them.
  */
@@ -40,6 +34,28 @@ inline constexpr bool kLeanQuickCalls = true;
 }
 
 /**
+ * LeanGiveResults for the one result `tag` and `valueBits`, whose own slot is `from`. It is written to both places from
+ * the registers: read back from memory just after its halves were stored, it would have to wait for them.
+ */
+[[clang::always_inline]] static inline void LeanGiveOne(
+  lua_State* const L,
+  const StkId ra,
+  const int nresults,
+  const StkId from,
+  const int tag,
+  const std::uint32_t valueBits
+) noexcept
+{
+  LuaSetWhole(from, tag, valueBits);
+  if (nresults == 1) [[likely]] {
+    LuaSetWhole(ra, tag, valueBits);
+    L->top = L->ci->top;
+    return;
+  }
+  LeanGiveResults(L, ra, nresults, from, 1);
+}
+
+/**
  * Where a call's arguments end.
  */
 #define SCFA_LEAN_ARGS_END() ((LuaGetArgB(i) != 0) ? ra + LuaGetArgB(i) : L->top)
@@ -57,8 +73,7 @@ if (top == ra + 1) [[unlikely]] {
   SCFA_LEAN_MAKE_CALL();
 }
 StkId const last = top - 1; // luaB_type names the last argument, in its slot
-LuaSetWhole(last, LUA_TSTRING, LuaPointerWord(L->l_G->typenames[last->tt]));
-LeanGiveResults(L, ra, LuaGetArgC(i) - 1, last, 1);
+LeanGiveOne(L, ra, LuaGetArgC(i) - 1, last, LUA_TSTRING, LuaPointerWord(L->l_G->typenames[last->tt]));
 SCFA_LEAN_NEXT();
 }
 
@@ -117,8 +132,8 @@ if (top == ra + 1 || ra[1].tt != LUA_TNUMBER) [[unlikely]] {
   SCFA_LEAN_MAKE_CALL();
 }
 const lu_byte kind = static_cast<GCObject*>(ra->value.p)->cl.c.builtinKind;
-LuaSetWholeNumber(top, platform::NanToPc(LeanMath(kind, platform::NanFromPc(ra[1].value.n))));
-LeanGiveResults(L, ra, LuaGetArgC(i) - 1, top, 1);
+const float result = platform::NanToPc(LeanMath(kind, platform::NanFromPc(ra[1].value.n)));
+LeanGiveOne(L, ra, LuaGetArgC(i) - 1, top, LUA_TNUMBER, std::bit_cast<std::uint32_t>(result));
 SCFA_LEAN_NEXT();
 }
 
@@ -144,8 +159,7 @@ for (const TObject* argument = ra + 2; argument < top; ++argument) {
     most = value;
   }
 }
-LuaSetWholeNumber(top, platform::NanToPc(most));
-LeanGiveResults(L, ra, LuaGetArgC(i) - 1, top, 1);
+LeanGiveOne(L, ra, LuaGetArgC(i) - 1, top, LUA_TNUMBER, std::bit_cast<std::uint32_t>(platform::NanToPc(most)));
 SCFA_LEAN_NEXT();
 }
 

@@ -152,12 +152,6 @@ namespace moho
   [[nodiscard]] int SCFA_GetSessionGameVersion() noexcept;
 
   /**
-   * Remembers the game version a replay was recorded with; the next replay session that begins
-   * plays with it. Called by `VCR_SetupReplaySession` after reading the header.
-   */
-  void SCFA_SetReplayGameVersion(int gameVersion) noexcept;
-
-  /**
    * Added in our engine implementation (player handicap): one player's income bonus in the current session, in
    * percent.
    */
@@ -168,13 +162,12 @@ namespace moho
   };
 
   /**
-   * Added in our engine implementation (issue #779): what a session's begin and a replay's setup set, for a sim run
-   * beside the game's (the sim-speed probe) to put back after it.
+   * Added in our engine implementation (issue #779): what a session's begin sets, for a sim run beside the game's
+   * (the sim-speed probe) to put back after it.
    */
   struct SScfaSessionState
   {
     int sessionGameVersion;
-    int replayGameVersion;
     std::uint32_t simFixes;
     std::vector<SScfaResourceBonus> resourceBonuses;
   };
@@ -183,10 +176,10 @@ namespace moho
   void SCFA_RestoreSessionState(const SScfaSessionState& state);
 
   /**
-   * Fixes the game version and the active simulation fixes for a session that is about to create its sim: the recorded
-   * version for a replay, the game data's version otherwise (`SCFA_GetGameDataVersion`).
+   * Fixes the game version and the active simulation fixes for a session that is about to create its sim: the version
+   * the replay carries (`mReplayGameVersion`), the game data's version otherwise (`SCFA_GetGameDataVersion`).
    */
-  void SCFA_BeginSession(bool isReplay, std::string_view scenarioInfoText = {});
+  void SCFA_BeginSession(const SWldSessionInfo& sessionInfo);
 
   /**
    * Added in our engine implementation (flow-field pathing): the key in a launch's `ScenarioInfo.Options` that says

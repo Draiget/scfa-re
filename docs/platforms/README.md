@@ -65,7 +65,7 @@ What a class forbids in a decision, in the simulation's files: a clock for a mea
 | [`math/conversions`](math/conversions.md) | 11 |
 | [`math/math-library`](math/math-library.md) | 6 |
 | [`math/simd`](math/simd.md) | 10 |
-| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 49 |
+| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 48 |
 | [`system/files-and-paths`](system/files-and-paths.md) | 7 |
 | [`system/network`](system/network.md) | 9 |
 | [`system/time`](system/time.md) | 128 |

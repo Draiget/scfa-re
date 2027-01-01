@@ -605,13 +605,23 @@ Arguments: dev         the player of the games is optimized, without
            both: cmake/settings/points.cmake. The last lines say what a run
            took, or why it saved none. `clean unused` and `clean cache`
            delete points.
+           --views <what>    Instead of the players' checksums it compares a
+                       server's game with the players' own: each game is
+                       played for nobody and once for each army, and has to
+                       be the same on every beat. After a change to the
+                       simulation, or to what a server sends. <what> is
+                       checksum: of the simulation
+                       oracle:   that, and what a server lets each army see
+                       packets:  that, and what a server sends each army;
+                                 it plays twice as many games
 Example:   scfa test release replays core
            scfa test debug replays 28257003 --around 2:12
 Time:      The build, then at least as long as the longest game. A line every
            half a minute shows how far each game is. The first run also downloads.
 Results:   In tmp/replays/dev, release or debug: report/report.md, results/results.jsonl, and the log
            of each replay that failed in results/logs. Those of a
-           stretch are in its folder stretch: stretch.jsonl and logs. The
+           stretch are in its folder stretch: stretch.jsonl and logs. Of
+           --views the folder views has the games that differ. The
            downloads stay in tmp/replays for the next run.
 Exit:      0 when every replay was compared and none failed that is not known
            to fail; else not 0, and the last lines say how to repeat only the
@@ -692,7 +702,9 @@ Results:   tmp/perf/<date and time>-<letters>.txt, one for each run; the last
            lines name it. On macOS the calls of each thread as a tree and,
            under "Sort by top of stack", the functions by the time they took;
            on Linux only the functions, for all threads of one name together;
-           on Windows those of the main and of the sim thread, and the frames.
+           on Windows those of the main and of the sim thread, and the frames;
+           beside it the calls of every thread as .folded, for a flame graph or
+           for build/sampler-tool/scfa_sampler, which says who calls what.
 Exit:      The game's own status, or that of the step that failed; 1 when the
            game ended well and there is no report.
 ```

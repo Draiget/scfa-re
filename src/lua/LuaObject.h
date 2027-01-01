@@ -434,6 +434,11 @@ namespace LuaPlus
     [[nodiscard]] const TObject* RawSlotByName(const char* name) const;
 
     /**
+     * Added in our engine implementation: `RawSlotByName` for a table that has no LuaObject.
+     */
+    [[nodiscard]] static const TObject* RawSlotByName(lua_State* state, Table* table, const char* name);
+
+    /**
      * Looks up a string key in a table object using the VM's interned-string
      * table path, then returns the raw table slot value as a LuaObject.
      */

@@ -129,7 +129,7 @@ namespace moho
   {
     const scfa::RRef ownerRef{};
     archive->Read(scfa::RTypeOf<ReconBlipMap>(), &mBlipMap, ownerRef);
-    RECON_DropBlipIndex(this); // Added in our engine implementation, sim_ReconBlipIndex
+    mBlipIndex.Drop(); // Added in our engine implementation, sim_ReconBlipIndex
     archive->Read(scfa::RTypeOf<fa::vector<ReconBlip*>>(), &mBblips, ownerRef);
     archive->Read(scfa::RTypeOf<fa::vector<ReconBlip*>>(), &mTempBlips, ownerRef);
     archive->ReadPointer(&mArmy, &ownerRef);

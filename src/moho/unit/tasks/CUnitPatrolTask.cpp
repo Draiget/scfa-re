@@ -555,6 +555,16 @@ namespace moho
         return PATROL_RefusedArmies(*army, energyStorageNearFull && massStorageNearFull);
       }
 
+      /**
+       * `Accepts`' test that a unit stands, which holds until `gUnitPlacesVersion` moves.
+       */
+      [[nodiscard]] static bool UnitMayCount(
+        const Entity& entity
+      ) noexcept
+      {
+        return !(entity.mVarDat.mLastTransform.pos_ != entity.mVarDat.mCurTransform.pos_);
+      }
+
       [[nodiscard]] const moho::math::Vector3f& From() const noexcept
       {
         return selfPos;

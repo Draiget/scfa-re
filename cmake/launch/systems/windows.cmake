@@ -38,9 +38,10 @@ set(SCFA_RUNNING_COMMANDS powershell -NoProfile -NonInteractive -Command
 # The debugger, with what stands between it and the program: LLVM's, which reads what the build writes.
 set(SCFA_DEBUGGER lldb --)
 
-# Starts a program and samples it until it ends; the report's name comes first. It needs a 64-bit Python.
-set(SCFA_PROFILER python scripts/perf/sampler64.py --run)
-set(SCFA_PROFILER_NEEDS python3)
+# Starts a program and samples it until it ends; the report's name comes first. Windows has no sampler that works without
+# an administrator, so it is a small program of ours, which `perf` builds first.
+set(SCFA_PROFILER build/sampler-tool/scfa_sampler run)
+set(SCFA_PROFILER_SOURCE tools/sampler)
 
 # What the Linux inside this system does for it, by command, and why (cmake/launch/wsl.cmake).
 set(SCFA_IN_WSL_test_races "clang-cl has no ThreadSanitizer")
@@ -239,12 +240,6 @@ function(scfa_system_health)
     scfa_tool_of(version WINDOWS llvm RELEASE)
     scfa_report(note "the compiler comes with LLVM ${version}"
       "winget install --exact --id LLVM.LLVM --version ${version}")
-  endif()
-  execute_process(COMMAND python -c "import sys; print(sys.maxsize)" OUTPUT_VARIABLE largest ERROR_QUIET
-    OUTPUT_STRIP_TRAILING_WHITESPACE)
-  if(largest STREQUAL "2147483647")
-    scfa_install_command(python install)
-    scfa_report(warning "python is a 32-bit one: `perf` needs one of 64 bits" "${install}")
   endif()
   scfa_wsl_lacks(lacks _)
   if(lacks)

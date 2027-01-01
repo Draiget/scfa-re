@@ -374,6 +374,19 @@ namespace moho
   extern bool task_WalkAheadUnits;
   extern bool task_QuietStages;
 
+#if SCFA_ARCH_64BIT // task_WalkAheadUnits
+  /**
+   * Added in our engine implementation (task_WalkAheadUnits): a line that a unit's tick reads at a fixed distance from
+   * one of its first two notes, so that it needs no note of its own.
+   */
+  struct STaskWalkUnitLine
+  {
+    std::uint8_t mNote;
+    std::int16_t mDistance;
+  };
+  extern const STaskWalkUnitLine kTaskWalkUnitLines[8];
+#endif
+
   /**
    * Added in our engine implementation (task_WalkAheadNested): the running task, a small object, tells its walk what
    * it reads, so that the walk of the next step asks for it a few threads before this one. Null notes are left out.
@@ -381,7 +394,8 @@ namespace moho
   void TaskWalkNote(std::span<const void* const> notes) noexcept;
   /**
    * Added in our engine implementation (task_WalkAheadUnits): the same for a task inside a large object (a unit),
-   * besides the lines around the task, which the walk asks for anyway.
+   * besides the lines around the task, which the walk asks for anyway. The first two notes are the unit's line that
+   * holds its parts' addresses and its animation actor.
    */
   void TaskWalkNoteMore(std::span<const void* const> notes) noexcept;
 

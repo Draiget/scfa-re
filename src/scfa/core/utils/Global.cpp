@@ -2405,9 +2405,10 @@ namespace
   }
 
   /**
-   * A block at an address of `alignment`, from the system's heap; FreeAligned gives it back.
+   * A block at an address of `alignment`, from the system's heap; FreeAligned gives it back. A build with
+   * ThreadSanitizer keeps its own operators and calls neither.
    */
-  [[nodiscard]] void* AskAligned(
+  [[nodiscard, maybe_unused]] void* AskAligned(
     const std::size_t size,
     const std::align_val_t alignment
   )
@@ -2423,7 +2424,7 @@ namespace
     });
   }
 
-  void FreeAligned(
+  [[maybe_unused]] void FreeAligned(
     void* const block
   ) noexcept
   {

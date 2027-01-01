@@ -34,7 +34,6 @@
 #include "moho/net/Common.h"
 #include "platform/Platform.h"
 #include "SSyncFilter.h"
-#include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
@@ -144,10 +143,7 @@ namespace moho
     )
       : mEntityId(entityId)
       , mVariableData(data)
-    {
-      // the copy constructor zeroes these four bytes, the assignment copies them
-      SIM_SharedWrite(mVariableData.mUsingAltFootprintSecondary, data.mUsingAltFootprintSecondary);
-    }
+    {}
 
     /**
      * Added in our engine implementation (`sim_SyncBuildOnce`): the record of `entityId` whose

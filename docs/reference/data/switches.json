@@ -387,6 +387,42 @@
   },
   {
    "names": [
+    "lua_QuickReturns"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next return)",
+   "text": "With `lua_TailDispatch`: a script function returns the short way also while a closure uses a local of a function further out, as in most of a long-running coroutine, because there is nothing to close in its own frame then. The same results and stack slots. 0: any such local on the thread sends every return the long way"
+  },
+  {
+   "names": [
+    "lua_TypeTests"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next call)",
+   "text": "With `lua_JoinedOps`, `lua_QuickCalls` and `lua_FastBuiltins`: a script's `type(x)` and the comparison of its result with a constant (`type(x) == 'table'`) run as one, in three jumps less. The same results and stack slots; another function under that name, a hook or a full stack takes the longer way. 0: the call and the comparison run one after the other"
+  },
+  {
+   "names": [
+    "lua_DeepIndex"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next read)",
+   "text": "With `lua_LeanIndex` and `lua_TailDispatch`: a name that an object and its class both lack is looked for in the up to 16 `__index` tables behind them in place, to a value or to nil at their end. The same values; a function as `__index` and longer chains take `luaV_index` as before. 0: only the first `__index` table is looked at in place"
+  },
+  {
+   "names": [
     "lua_Profile"
    ],
    "kind": "console variable",
@@ -420,6 +456,30 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`a + b`, `a - b` and `a * b` of two unit categories in a script: the new category is made empty and the operation writes its words straight into it. The same category, with one memory request instead of three. 0: the words are built on the side, copied into a result and copied again into the script's object"
+  },
+  {
+   "names": [
+    "sim_CategoryCallInPlace"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`EntityCategoryContains(category, unit)` in the simulation's scripts reads the category and the unit where the script put them, without temporary Lua references. The formation script calls it about 30 times for each unit of an order. Any other argument (a blueprint's name, a wrong type, a missing one) goes the whole way, with the same answers and errors"
+  },
+  {
+   "names": [
+    "sim_CategoryCallInPlaceCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_CategoryCallInPlace`: the whole call answers, and is compared with the answer read in place (`CATEGORYCALL mismatch` lines; a count every 65536 calls)"
   },
   {
    "names": [
@@ -1127,7 +1187,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit, with `task_WalkAhead`: a unit's tick notes its motion, velocity, animation and resource lines, so the walk also loads those of the units a few places ahead (same order)"
+   "text": "64-bit, with `task_WalkAhead`: a unit's tick notes its motion, velocity, animation and resource lines, so the walk also loads those of the units a few places ahead (same order), with the further lines of a unit and of its animation that nearly every tick reads"
   },
   {
    "names": [
@@ -1919,7 +1979,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: intel grids keep a bit per cell (cell not zero) next to the cell counts, written by the same rasters; the point visibility tests read the bit, an eighth of the memory. Rectangle tests still read the counts"
+   "text": "64-bit: intel grids keep a bit per cell (cell not zero) next to the cell counts, written by the same rasters; the visibility tests of points and of rectangles read the bits, an eighth of the memory; a rectangle reads the count itself only where the bit is set"
   },
   {
    "names": [
@@ -2259,6 +2319,30 @@
   },
   {
    "names": [
+    "sim_FormationSlotTable"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit that gets a place in a formation looks for the nearest free one, in up to 2,000 places around its own. Where its footprint fits (slope, water depth, terrain type, structures) comes from a table that all units of that shape share, in tiles of 32 x 32 cells that are worked out when first asked for and again after their ground changed. Only the places it fits on are looked at further. The first two rings are tested without the table unless their tiles are known. 0: each unit tests each place itself"
+  },
+  {
+   "names": [
+    "sim_FormationSlotTableCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_FormationSlotTable`: every search is made again without the table and compared (`FORMATIONSLOT mismatch` lines; a count every 1024 searches)"
+  },
+  {
+   "names": [
     "sim_FormationAhead"
    ],
    "kind": "console variable",
@@ -2447,7 +2531,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Recon blip lookup by entity id through a hash index instead of the blip map walk"
+   "text": "Recon blip lookup by entity id through a flat table (one cache line for most lookups) instead of the blip map walk"
   },
   {
    "names": [
@@ -2691,6 +2775,42 @@
   },
   {
    "names": [
+    "sim_GatherProjectileCells"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_GatherOccupiedCells`: a gather that asks only for projectiles visits only the grid cells that hold one, found from a bitmap of its own; a cell that only lies under shields is not walked. Same projectiles, same order"
+  },
+  {
+   "names": [
+    "sim_TargetRayLast"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A weapon's target search tests whether the ground blocks the shot only for a candidate that would become the best one so far, after the cheaper tests, instead of for every candidate. The test reads the terrain and changes nothing, so the same target comes out"
+  },
+  {
+   "names": [
+    "sim_TargetRayLastCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_TargetRayLast`, also runs every target search the other way and logs `TARGETRAY mismatch` when the chosen target or the random numbers drawn differ (slow; for tests)"
+  },
+  {
+   "names": [
     "sim_TargetSkipAllyCells"
    ],
    "kind": "console variable",
@@ -2724,6 +2844,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit: a patrolling unit's reclaim/attack search picks its nearest candidate without testing every shape in its leg's box. The grid keeps, for each block of 8 x 8 cells, its props with their positions, what their blueprints offer (reclaimable, energy, mass) and bounds around them; all patrols share these blocks, and one is filled again only after a prop entered, left or changed there. A search takes the blocks of its box by their least distance, leaves out those with nothing it wants or beside the leg, and stops when no block can hold a nearer prop. Then it gathers only units it could pick. A candidate's shape is tested against the box last, only when the candidate is nearer than the best so far. Among equally near ones the first the full gather meets wins, so the pick is the same"
+  },
+  {
+   "names": [
+    "sim_PatrolUnitBlocks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_PatrolCandidates`: the units a patrol could pick come from a table too, from the second search on that finds every unit where it was, as when an order starts many patrols in one step. It holds the standing units of each block of 8 x 8 cells; a block is filled when first looked at and again once a unit moved. A search takes the blocks from the nearest on and stops when none can hold a nearer unit. When two units in one cell are as near, the gather decides. `sim_PatrolCandidatesCheck` compares these answers as well"
   },
   {
    "names": [
@@ -12619,7 +12751,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "With `--view-packets`: one line per record of that army's packet, `beat lane id digest` (lanes `c` creations, `u` unit creations, `e` entity updates, `n` unit updates, `d` deletes, `x` erases), so two runs can be compared record by record. `scripts/server/view_packets_compare.py <folder>` compares each unfocused run with the run focused on the same army and, for every beat that differs, lists the records missing from the routed packet, extra in it, or changed. `--view-packets-entries-every <n>` writes the records of every nth beat only (a 14-minute 1v1 already writes about 130 MB per run); the lane digests still cover every beat"
+   "text": "With `--view-packets`: one line per record of that army's packet, `beat lane id digest` (lanes `c` creations, `u` unit creations, `e` entity updates, `n` unit updates, `d` deletes, `x` erases), so two runs can be compared record by record. `scfa_replays views --compare packets --records <n>` ([focus gate](../servers/FOCUS_GATE.md)) plays both and, for every beat that differs, lists the records missing from the routed packet, extra in it, or changed. `--view-packets-entries-every <n>` writes the records of every nth beat only (a 14-minute 1v1 already writes about 130 MB per run); the lane digests still cover every beat"
   },
   {
    "names": [
@@ -12920,7 +13052,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Server-mode build; turns on `--oracle-check`. Every beat, one line `beat army entities visible digest` per army the oracle is asked about: every army when unfocused (`--focus -1`, as the server asks), the focus army otherwise. The digest covers every entity's id, publication, visibility mode and `CanViewSee`. `scripts/server/oracle_digest_compare.py <unfocused> <focused>...` checks that each army's answers from the unfocused run equal those from the run focused on it"
+   "text": "Server-mode build; turns on `--oracle-check`. Every beat, one line `beat army entities visible digest` per army the oracle is asked about: every army when unfocused (`--focus -1`, as the server asks), the focus army otherwise. The digest covers every entity's id, publication, visibility mode and `CanViewSee`. `scfa test release replays --views oracle` checks that each army's answers from the unfocused run equal those from the run focused on it"
   },
   {
    "names": [
@@ -13395,7 +13527,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`). `tools/server-i2/i2.py` plays the server's replay with other builds (Windows x64, x86) at the same period and compares both files beat by beat; the checksums the server records in its replay are ignored on playback (source 255), hence the side files"
+   "text": "Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`). `scfa_replays server-game` ([tools/replays](../../tools/replays/README.md)) plays the server's replay with other builds (Windows x64, x86) at the same period and compares both files beat by beat; the checksums the server records in its replay are ignored on playback (source 255), hence the side files"
   },
   {
    "names": [
@@ -13407,7 +13539,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a shadow verifier: `tools/server-shadow/shadow.py` plays the game live as a referee (`MatchReferees`, `--observe`) with headless (`--replay gpgnet://<server>:<port>/<token> --digests`, flushed per line for a `gpgnet://` replay) and compares both as they come. It reports with the `verifier` op (`name`, `count` the beat, `results` `ok` / `mismatch` / `stopped`, `reason`): the server sends a `verifier` event, and a mismatch prints `VERIFIER <name>: MISMATCH at beat <n>: ...`, the admin's alert. At the default checksum period (every 50 beats) that is one event every 5 s"
+   "text": "Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a verifier: `scfa_replays server-watch` plays the game live as a referee (`MatchReferees`, `--observe`) with headless (`--replay gpgnet://<server>:<port>/<token> --digests`, flushed per line for a `gpgnet://` replay) and compares both as they come. It reports with the `verifier` op (`name`, `count` the beat, `results` `ok` / `mismatch` / `stopped`, `reason`): the server sends a `verifier` event, and a mismatch prints `VERIFIER <name>: MISMATCH at beat <n>: ...`, the admin's alert. At the default checksum period (every 50 beats) that is one event every 5 s"
   },
   {
    "names": [

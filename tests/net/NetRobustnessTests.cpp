@@ -23,6 +23,7 @@
 #include <limits>
 #include <memory>
 #include <new>
+#include <optional>
 #include <random>
 #include <span>
 #include <string>
@@ -39,6 +40,7 @@
 #include "lua/LuaParser.h"
 #include "lua/LuaPrimitives.h"
 #include "moho/misc/FileWaitHandleSet.h"
+#include "moho/misc/LaunchInfoBase.h"
 #include "moho/sim/CVFSImpl.h"
 #include "moho/sim/FafGameVersion.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -2415,6 +2417,23 @@ namespace
   }
 
   /**
+   * Begins a session with that launch: a replay recorded on `replayGameVersion`, or a new game without one.
+   */
+  void BeginSessionOf(
+    const std::string& scenarioInfoText,
+    const std::optional<int> replayGameVersion = std::nullopt
+  )
+  {
+    const auto launchInfo = std::make_shared<LaunchInfoNew>();
+    launchInfo->mScenarioInfo.assign_owned(std::string_view(scenarioInfoText)); // it holds zero bytes
+    SWldSessionInfo sessionInfo{};
+    sessionInfo.mLaunchInfo = launchInfo;
+    sessionInfo.mIsReplay = replayGameVersion.has_value();
+    sessionInfo.mReplayGameVersion = replayGameVersion;
+    SCFA_BeginSession(sessionInfo);
+  }
+
+  /**
    * Added in our engine implementation (player handicap): a session has the income bonuses its launch names while the
    * lobby option is on, whole percents up to the largest one; the next session starts without them.
    */
@@ -2445,7 +2464,7 @@ namespace
     };
     const std::uint32_t bit = 1u << static_cast<std::uint32_t>(EScfaSimFix::ResourceBonus);
     for (const bool record : {false, true}) {
-      SCFA_BeginSession(false, launch("On", record));
+      BeginSessionOf(launch("On", record));
       EXPECT_NE(gScfaSessionSimFixes & bit, 0u);
       EXPECT_EQ(SCFA_SessionResourceBonus("Weaker"), 30);
       EXPECT_EQ(SCFA_SessionResourceBonus("Fraction"), 20);
@@ -2455,12 +2474,12 @@ namespace
       EXPECT_EQ(SCFA_SessionResourceBonus("Someone else"), 0);
       EXPECT_EQ(SCFA_SessionResourceBonus(""), 0);
 
-      SCFA_BeginSession(false, launch("Off", record));
+      BeginSessionOf(launch("Off", record));
       EXPECT_EQ(gScfaSessionSimFixes & bit, 0u);
       EXPECT_EQ(SCFA_SessionResourceBonus("Weaker"), 0);
     }
-    SCFA_BeginSession(false, launch("On", true));
-    SCFA_BeginSession(false, "");
+    BeginSessionOf(launch("On", true));
+    BeginSessionOf("");
     EXPECT_EQ(SCFA_SessionResourceBonus("Weaker"), 0);
     SCFA_RestoreSessionState(saved);
   }
@@ -2509,19 +2528,23 @@ namespace
     };
 
     // A replay without the record takes its fixes from its recorded version; with it, from the record alone.
-    SCFA_SetReplayGameVersion(3836);
-    SCFA_BeginSession(true, scenarioText([](auto&) {}));
+    BeginSessionOf(scenarioText([](auto&) {}), 3836);
     EXPECT_EQ(
       gScfaSessionSimFixes, bit(EScfaSimFix::AimLeadOncePerTick) | bit(EScfaSimFix::TargetPointCollisionCentre)
     );
-    SCFA_BeginSession(true, scenarioText([](auto& o) {
+    BeginSessionOf(
+      scenarioText([](auto& o) {
       o.SetString(kScfaSimFixesOption, "ShieldRepair");
-    }));
+    }),
+      3836
+    );
     EXPECT_EQ(gScfaSessionSimFixes, bit(EScfaSimFix::ShieldRepair));
-    SCFA_SetReplayGameVersion(3841);
-    SCFA_BeginSession(true, scenarioText([](auto& o) {
+    BeginSessionOf(
+      scenarioText([](auto& o) {
       o.SetString(kScfaSimFixesOption, "");
-    }));
+    }),
+      3841
+    );
     EXPECT_EQ(gScfaSessionSimFixes, 0u);
 
     // What a launch needs and this build doesn't have: headless refuses such a recording (issue #1173).
@@ -2570,7 +2593,7 @@ namespace
     });
     EXPECT_EQ(withoutUnitRules.find("UnitRuleFixes"), std::string::npos);
     EXPECT_NE(withoutUnitRules.find("SiloLoadsWhilePaused"), std::string::npos);
-    SCFA_BeginSession(false, launch);
+    BeginSessionOf(launch);
     EXPECT_EQ(SCFA_SimFixNames(gScfaSessionSimFixes), recorded);
 
     // Put back after another sim ran in between, with the income bonuses of its player handicap.
@@ -2583,16 +2606,16 @@ namespace
         o.SetObject(kScfaResourceBonusOption, bonuses);
       };
     };
-    SCFA_BeginSession(false, scenarioText(bonus(30.0f)));
+    BeginSessionOf(scenarioText(bonus(30.0f)));
     const SScfaSessionState handicapped = SCFA_SaveSessionState();
-    SCFA_BeginSession(false, launch);
+    BeginSessionOf(launch);
     EXPECT_EQ(SCFA_SessionResourceBonus("Weak"), 0);
     SCFA_RestoreSessionState(handicapped);
     EXPECT_EQ(SCFA_SessionResourceBonus("Weak"), 30);
 
     // A switch still forces its fix over the record, as it does over the version.
     CON_Execute("sim_FixShieldRepair 0");
-    SCFA_BeginSession(false, launch);
+    BeginSessionOf(launch);
     CON_Execute("sim_FixShieldRepair -1");
     EXPECT_EQ(gScfaSessionSimFixes & bit(EScfaSimFix::ShieldRepair), 0u);
     EXPECT_NE(gScfaSessionSimFixes & bit(EScfaSimFix::InstantAssist), 0u);
@@ -2783,7 +2806,97 @@ namespace
     const std::string liveBeyond = refusal(beyond, "gpgnet://127.0.0.1:27051/watch-token");
     EXPECT_FALSE(refusedForData(liveBeyond));
     EXPECT_EQ(liveBeyond.find(versionRefusal), std::string::npos);
-    SCFA_SetReplayGameVersion(0);
+  }
+
+  /**
+   * Issue #1480: a replay plays with the version of its own header, whatever other replay is set up or put back
+   * between its setup and its begin (the sim-speed probe stops only when the player's replay begins).
+   */
+  void TestReplayVersionBelongsToItsSession()
+  {
+    const SScfaSessionState saved = SCFA_SaveSessionState();
+    const auto lengthPrefixed = [](const std::string& s) {
+      return Bytes{}.U32(static_cast<std::uint32_t>(s.size())).Raw(s).data;
+    };
+    const auto setup = [&lengthPrefixed](const int gameVersion, const int length) {
+      const std::string bytes = Bytes{}
+                                  .Str(("Supreme Commander v1.50." + std::to_string(gameVersion)).c_str())
+                                  .Str("\r\n")
+                                  .Raw("Replay v1.9\r\n")
+                                  .Str("/maps/x/x.scmap")
+                                  .Str("\r\n\x1a")
+                                  .Raw(lengthPrefixed(LuaTable(std::string{})))
+                                  .Raw(lengthPrefixed(LuaTable(LuaString("name") + LuaString("x"))))
+                                  .U8(1)
+                                  .Str("player")
+                                  .I32(0)
+                                  .U8(0)
+                                  .U8(1)
+                                  .Raw(lengthPrefixed(LuaTable(LuaString("PlayerName") + LuaString("p"))))
+                                  .U8(0)
+                                  .U8(0xFF)
+                                  .I32(1234)
+                                  .U8(0) // the game goes on by so many beats: a message of 7 bytes
+                                  .U8(7)
+                                  .U8(0)
+                                  .I32(length)
+                                  .data;
+      fa::string reason;
+      std::int32_t beats = 0;
+      std::unique_ptr<scfa::Stream> commands; // taken, so the setup makes no client manager
+      fa::auto_ptr<SWldSessionInfo> session = VCR_SetupReplaySessionFromStream(
+        std::make_unique<scfa::MemBufferStream>(scfa::CopyMemBuffer(bytes.data(), bytes.size())),
+        "game.scfareplay",
+        &reason,
+        &commands,
+        0,
+        &beats
+      );
+      EXPECT_NE(session.get(), nullptr) << reason.c_str();
+      EXPECT_EQ(beats, length);
+      return session;
+    };
+    const auto fixesOf = [](const int gameVersion) {
+      BeginSessionOf("", gameVersion);
+      return gScfaSessionSimFixes;
+    };
+
+    // Mounted data without lua/version.lua is the oldest version, 3835: neither replay's.
+    MountedFolder folder;
+    ASSERT_EQ(SCFA_GetGameDataVersion(), 3835);
+    const std::uint32_t oldFixes = fixesOf(3836);
+    const std::uint32_t newFixes = fixesOf(3841);
+    ASSERT_NE(oldFixes, newFixes);
+
+    // The probe plays its replay; the player opens another; the probe puts its state back; the player's replay begins.
+    const SScfaSessionState beforeProbe = SCFA_SaveSessionState();
+    const fa::auto_ptr<SWldSessionInfo> probe = setup(3836, 1000);
+    ASSERT_NE(probe.get(), nullptr);
+    SCFA_BeginSession(*probe);
+    EXPECT_EQ(SCFA_GetSessionGameVersion(), 3836);
+    EXPECT_EQ(gScfaSessionSimFixes, oldFixes);
+    const fa::auto_ptr<SWldSessionInfo> player = setup(3841, 20);
+    ASSERT_NE(player.get(), nullptr);
+    SCFA_RestoreSessionState(beforeProbe);
+    SCFA_BeginSession(*player);
+    EXPECT_EQ(SCFA_GetSessionGameVersion(), 3841);
+    EXPECT_EQ(gScfaSessionSimFixes, newFixes);
+
+    // Two replays set up before either begins each keep their own.
+    SCFA_BeginSession(*probe);
+    EXPECT_EQ(SCFA_GetSessionGameVersion(), 3836);
+    EXPECT_EQ(gScfaSessionSimFixes, oldFixes);
+
+    // The console's version wins over the header's; a session that is no replay (a rejoin loads its peer's recording)
+    // takes the game data's.
+    CON_Execute("sim_FafGameVersion 3840");
+    SCFA_BeginSession(*player);
+    CON_Execute("sim_FafGameVersion 0");
+    EXPECT_EQ(SCFA_GetSessionGameVersion(), 3840);
+    player->mIsReplay = false;
+    SCFA_BeginSession(*player);
+    EXPECT_EQ(SCFA_GetSessionGameVersion(), 3835);
+    SCFA_RestoreSessionState(saved);
   }
 
 } // namespace
@@ -3111,6 +3224,13 @@ TEST(
 )
 {
   TestLiveStreamOtherGameDataRefused();
+}
+TEST(
+  Existing_NetRobustness,
+  ReplayVersionBelongsToItsSession
+)
+{
+  TestReplayVersionBelongsToItsSession();
 }
 TEST(
   Existing_NetRobustness,

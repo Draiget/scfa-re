@@ -43,6 +43,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   ThreadWorkTests.cpp
   GiveWayTests.cpp
   LoaderLiftWindowsTests.cpp
+  NtfsUpcaseWindowsTests.cpp
   ToolSampleTests.cpp
 )
 target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")

@@ -482,6 +482,8 @@ namespace moho
       bits.assign((bucketCount + 63u) / 64u, 0u);
     }
     mUnitArmyBits.assign(bucketCount, 0u);
+    mProjectileNodes.assign(bucketCount, 0u);
+    mProjectileBits.assign((bucketCount + 63u) / 64u, 0u);
 #endif
   }
 
@@ -505,6 +507,18 @@ namespace moho
           const auto bit = static_cast<std::uint32_t>(bucket);
           bits[bit >> 6u] |= 1ull << (bit & 63u);
         }
+      }
+    }
+    std::fill(mProjectileBits.begin(), mProjectileBits.end(), 0u);
+    for (int bucket = 0; bucket <= mLastIndex; ++bucket) {
+      std::uint16_t projectiles = 0u;
+      for (const EntityCollisionCellNode* node = mEntityBuckets[bucket]; node != nullptr; node = node->next) {
+        projectiles += (node->owner->mBucketFlags & ENTITYTYPE_Projectile) != 0u ? 1u : 0u;
+      }
+      const auto bit = static_cast<std::uint32_t>(bucket);
+      mProjectileNodes[bit] = projectiles;
+      if (projectiles != 0u) {
+        mProjectileBits[bit >> 6u] |= 1ull << (bit & 63u);
       }
     }
   }
@@ -654,6 +668,11 @@ namespace moho
     }
     const auto bit = static_cast<std::uint32_t>(bucketIndex);
     mOccupiedBits[OccupiedFamily(bucketHeads)][bit >> 6u] |= 1ull << (bit & 63u);
+    if ((shape->mBucketFlags & ENTITYTYPE_Projectile) != 0u && bucketHeads == mEntityBuckets) {
+      if (mProjectileNodes[bit]++ == 0u) {
+        mProjectileBits[bit >> 6u] |= 1ull << (bit & 63u);
+      }
+    }
     if (bucketHeads == mUnitBuckets) {
       mUnitArmyBits[static_cast<std::size_t>(bucketIndex)] |= UnitArmyBit(shape);
     }
@@ -823,6 +842,12 @@ namespace moho
     if (bucketHeads[bucketIndex] == nullptr) {
       const auto bit = static_cast<std::uint32_t>(bucketIndex);
       mOccupiedBits[OccupiedFamily(bucketHeads)][bit >> 6u] &= ~(1ull << (bit & 63u));
+    }
+    if ((shape->mBucketFlags & ENTITYTYPE_Projectile) != 0u && bucketHeads == mEntityBuckets) {
+      const auto bit = static_cast<std::uint32_t>(bucketIndex);
+      if (--mProjectileNodes[bit] == 0u) {
+        mProjectileBits[bit >> 6u] &= ~(1ull << (bit & 63u));
+      }
     }
     if (bucketHeads == mUnitBuckets) {
       // The removed unit's army may still have another unit here: the mask is the cell's remaining units' armies.
@@ -1028,6 +1053,14 @@ namespace moho
     &sim_GatherOccupiedCells
   );
 
+  bool sim_GatherProjectileCells = true;
+  TConVar<bool> gTConVar_sim_GatherProjectileCells(
+    "sim_GatherProjectileCells",
+    "64-bit, with sim_GatherOccupiedCells: a gather for projectiles alone visits only cells that hold one, not every "
+    "cell under a shield (same results, same order).",
+    &sim_GatherProjectileCells
+  );
+
   bool sim_TargetSkipAllyCells = true;
   TConVar<bool> gTConVar_sim_TargetSkipAllyCells(
     "sim_TargetSkipAllyCells",
@@ -1130,7 +1163,13 @@ namespace moho
       }
 
       if (includeDynamic) {
+        if (prefetch && nextIndex >= 0) {
+          __builtin_prefetch(entityBuckets[nextIndex]);
+        }
         for (EntityCollisionCellNode* node = entityBuckets[bucketIndex]; node; node = node->next) {
+          if (prefetch && node->next != nullptr) {
+            __builtin_prefetch(node->next);
+          }
           CollisionShapeBase* const shape = node->owner;
           if (((flagBits & shape->mBucketFlags) != 0u) && ClaimGatherShape(shape, useSharedMarks)) {
             outSpans.PushBack(shape);
@@ -1149,7 +1188,10 @@ namespace moho
     if (occupiedOnly) {
       const std::uint64_t* const unitBits = includeUnits ? manager.mOccupiedBits[0].data() : nullptr;
       const std::uint64_t* const propBits = includeProps ? manager.mOccupiedBits[1].data() : nullptr;
-      const std::uint64_t* const entityBits = includeDynamic ? manager.mOccupiedBits[2].data() : nullptr;
+      const bool projectilesOnly = sim_GatherProjectileCells && (flagBits & ENTITYTYPE_Entity) == 0u;
+      const std::uint64_t* const entityBits = !includeDynamic ? nullptr
+        : projectilesOnly                                     ? manager.mProjectileBits.data()
+                                                              : manager.mOccupiedBits[2].data();
       // Added in our engine implementation (sim_TargetSkipAllyCells): a units-only gather that drops `skipArmies`'
       // units skips a cell whose units are all theirs. Every unit that could come out of the gather and survive
       // the caller sits in a visited cell, and the visited cells keep their order, so those units come out in the
@@ -1297,6 +1339,7 @@ namespace moho
     if ((capsBits & std::to_underlying(EOccupancyCaps::OC_WATER)) != 0u) {
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, true);
     }
+    mFootprintFits.Forget(rect);
     sim->mPathTables->DirtyClusters(rect);
     UNIT_NoteGround(rect);
   }
@@ -1321,6 +1364,7 @@ namespace moho
     if ((capsBits & std::to_underlying(EOccupancyCaps::OC_WATER)) != 0u) {
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, false);
     }
+    mFootprintFits.Forget(rect);
     sim->mPathTables->DirtyClusters(rect);
     UNIT_NoteGround(rect);
   }
@@ -1563,6 +1607,15 @@ namespace moho
     &sim_PatrolCandidatesCheck
   );
 
+  bool sim_PatrolUnitBlocks = true;
+  TConVar<bool> gTConVar_sim_PatrolUnitBlocks(
+    "sim_PatrolUnitBlocks",
+    "64-bit, with sim_PatrolCandidates: when many patrols search in one step, they share a table of the standing units "
+    "of each block of the map and look at the nearest blocks first, instead of gathering every unit in their boxes "
+    "(same answer).",
+    &sim_PatrolUnitBlocks
+  );
+
   std::uint32_t gPropPlaceSerial = 0u;
   std::atomic<std::uint32_t> gPropPlaceGeneration = 0u;
 
@@ -1729,6 +1782,70 @@ namespace moho
       }
     }
     mPropBlockGeneration = generation;
+  }
+
+  bool EntityOccupationManager::BeginUnitBlocks()
+  {
+    const bool again = mUnitSearchVersion == gUnitPlacesVersion;
+    mUnitSearchVersion = gUnitPlacesVersion;
+    if (!again || !sim_PatrolUnitBlocks) {
+      return false;
+    }
+    if (mUnitBlocks.empty()) {
+      const int blocksZ = (mHeight + (1 << kPropBlockShift) - 1) >> kPropBlockShift;
+      mUnitBlocks.resize(static_cast<std::size_t>(PropBlocksInRow()) * static_cast<std::size_t>(blocksZ));
+      mBlockUnits.resize(mUnitBlocks.size());
+    }
+    return true;
+  }
+
+  void EntityOccupationManager::FillUnitBlock(
+    const std::uint32_t index,
+    const UnitCountsFn counts
+  )
+  {
+    const int blocksX = PropBlocksInRow();
+    const int startX = (static_cast<int>(index) % blocksX) << kPropBlockShift;
+    const int startZ = (static_cast<int>(index) / blocksX) << kPropBlockShift;
+    const int countX = std::min(1 << kPropBlockShift, mWidth - startX);
+    const int endZ = std::min(startZ + (1 << kPropBlockShift), mHeight);
+
+    std::vector<SBlockUnit>& units = mBlockUnits[index];
+    units.clear();
+    constexpr float kMost = std::numeric_limits<float>::infinity();
+    SUnitBlock block{.mPositions = {{kMost, kMost, kMost}, {-kMost, -kMost, -kMost}}, .mVersion = gUnitPlacesVersion};
+    for (int z = startZ; z < endZ; ++z) {
+      const int rowStart = startX + (z << mGridWidthShift);
+      for (std::uint32_t cells = CellBits(mOccupiedBits[0], rowStart, countX); cells != 0u; cells &= cells - 1u) {
+        const int cell = rowStart + std::countr_zero(cells);
+        for (const EntityCollisionCellNode* node = mUnitBuckets[cell]; node != nullptr; node = node->next) {
+          CollisionShapeBase* const shape = node->owner;
+          std::uint32_t first = 0u;
+          if (
+            PatrolFirstCell(*this, *shape, startX, startZ, countX, first) &&
+            first != static_cast<std::uint32_t>((z - startZ) * countX + (cell - rowStart))
+          ) {
+            continue; // taken at an earlier cell; one whose cells wrap is taken at each of them
+          }
+          Entity* const entity = CollisionShape<Entity>::OwnerOf(shape);
+          if (!counts(*entity)) {
+            continue;
+          }
+          const moho::math::Vector3f& position = entity->mVarDat.mCurTransform.pos_;
+          units.push_back({entity, position});
+          block.mArmies |= mUnitArmyBits[static_cast<std::size_t>(cell)];
+          // A coordinate that is no number moves nothing here; such a position is never the nearest.
+          moho::math::AxisAlignedBox3f& places = block.mPositions;
+          places.Min.x = position.x < places.Min.x ? position.x : places.Min.x;
+          places.Min.y = position.y < places.Min.y ? position.y : places.Min.y;
+          places.Min.z = position.z < places.Min.z ? position.z : places.Min.z;
+          places.Max.x = position.x > places.Max.x ? position.x : places.Max.x;
+          places.Max.y = position.y > places.Max.y ? position.y : places.Max.y;
+          places.Max.z = position.z > places.Max.z ? position.z : places.Max.z;
+        }
+      }
+    }
+    mUnitBlocks[index] = block;
   }
 
   void EntityOccupationManager::FillPropBlock(
@@ -2002,11 +2119,12 @@ namespace moho
     stats.mReadProps += readProps ? 1 : 0;
     if ((++stats.mChecked & 0xFFFu) == 0u) {
       scfa::Logf(
-        "PATROLCAND stats checked=%llu mismatches=%llu with-props=%llu hits=%llu",
+        "PATROLCAND stats checked=%llu mismatches=%llu with-props=%llu hits=%llu unit-blocks=%llu",
         static_cast<unsigned long long>(stats.mChecked),
         static_cast<unsigned long long>(stats.mMismatches),
         static_cast<unsigned long long>(stats.mReadProps),
-        static_cast<unsigned long long>(stats.mHits)
+        static_cast<unsigned long long>(stats.mHits),
+        static_cast<unsigned long long>(manager.mUnitBlockAnswers)
       );
     }
   }

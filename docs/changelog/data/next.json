@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "ee244bef95980975b48bc4d74fdd74e9d0c6738f",
+  "commit": "3e2970805fe36637bb415c0a9dbfa38c71130282",
   "areas": [
     {
       "name": "Speed",
@@ -40,6 +40,13 @@
           "text": "Fights with much smoke and fire run a little faster where the graphics card is the limit.",
           "commits": [
             "3cfb61a13"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Giving an order to a very large group of units causes a shorter pause.",
+          "commits": [
+            "ec56a7780"
           ]
         }
       ]
@@ -86,6 +93,20 @@
           "text": "Save Replay keeps your last match when you leave the next game while its map still loads.",
           "commits": [
             "0ba130d22"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Replays that are saved at the same moment no longer overwrite each other.",
+          "commits": [
+            "18746aa65"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A replay opened while the computer's speed test runs plays with its own game version.",
+          "commits": [
+            "83f1a9659"
           ]
         }
       ]
@@ -159,6 +180,13 @@
     "f7f2e3b50",
     "cfdc27938",
     "24980c3ec",
-    "67e985157"
+    "67e985157",
+    "8d73eb794",
+    "f103fa999",
+    "85e39cc93",
+    "50facc321",
+    "6b81dcb5b",
+    "b953218bd",
+    "3e2970805"
   ]
 }

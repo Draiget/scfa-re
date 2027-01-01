@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`ee244be`](https://github.com/Draiget/scfa-re/commit/ee244bef95980975b48bc4d74fdd74e9d0c6738f) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`3e29708`](https://github.com/Draiget/scfa-re/commit/3e2970805fe36637bb415c0a9dbfa38c71130282) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 7
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 9
 
 ## Speed
 
@@ -13,6 +13,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`ee244be`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Giving a patrol order to a large group of units no longer causes a long pause. <a href="https://github.com/Draiget/scfa-re/commit/26a6f1764" title="Commit 26a6f17"><img src="badges/commit.svg" alt="commit 26a6f17" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On a Linux server or PC with every core busy, the short pause a few times a minute that came with cleaning up script memory is smaller. <a href="https://github.com/Draiget/scfa-re/commit/72d3c7c1c" title="Commit 72d3c7c"><img src="badges/commit.svg" alt="commit 72d3c7c" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fights with much smoke and fire run a little faster where the graphics card is the limit. <a href="https://github.com/Draiget/scfa-re/commit/3cfb61a13" title="Commit 3cfb61a"><img src="badges/commit.svg" alt="commit 3cfb61a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Giving an order to a very large group of units causes a shorter pause. <a href="https://github.com/Draiget/scfa-re/commit/ec56a7780" title="Commit ec56a77"><img src="badges/commit.svg" alt="commit ec56a77" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -26,6 +27,8 @@ On master, in no release yet. Last change 2027-01-01 · up to [`ee244be`](https:
 ## Replays
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Save Replay keeps your last match when you leave the next game while its map still loads. <a href="https://github.com/Draiget/scfa-re/commit/0ba130d22" title="Commit 0ba130d"><img src="badges/commit.svg" alt="commit 0ba130d" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Replays that are saved at the same moment no longer overwrite each other. <a href="https://github.com/Draiget/scfa-re/commit/18746aa65" title="Commit 18746aa"><img src="badges/commit.svg" alt="commit 18746aa" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay opened while the computer's speed test runs plays with its own game version. <a href="https://github.com/Draiget/scfa-re/commit/83f1a9659" title="Commit 83f1a96"><img src="badges/commit.svg" alt="commit 83f1a96" height="14" align="absmiddle"></a>
 
 ## Graphics
 

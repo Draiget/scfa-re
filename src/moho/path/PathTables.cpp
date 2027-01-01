@@ -53,6 +53,7 @@
 #include "moho/sim/SimConVarAccess.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/sim/SimJobStream.h"
+#include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/task/CLuaTask.h"

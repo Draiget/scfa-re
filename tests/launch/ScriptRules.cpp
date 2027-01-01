@@ -1465,61 +1465,6 @@ namespace
     }
   }
 
-  constexpr const char* kSampler = "scripts/perf/sampler64.py";
-
-  /**
-   * The sampler of Windows measures with the clock that nobody sets, and looks at the game in every round.
-   */
-  Breaches SamplerThatMissesTheEnd(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    const std::string& text = texts.at(kSampler);
-    if (const std::size_t at = text.find("time.time()"); at != std::string::npos) {
-      breaches.push_back(
-        {kSampler,
-         1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(at), '\n')),
-         "time.time()",
-         "when the computer's clock is set back, `perf` goes on for as long after the game has ended",
-         "Use time.monotonic()"}
-      );
-    }
-    static const std::regex look(
-      R"(\n    while not ended:\n        now = [^\n]*\n        exited = k32\.WaitForSingleObject\(hp, 0\) == 0\n        ended = exited or )"
-    );
-    if (!std::regex_search(text, look)) {
-      breaches.push_back(
-        {kSampler,
-         1,
-         "a round does not begin with a look whether the game has ended",
-         "`perf` ends only when something else in the round happens to come",
-         "Ask WaitForSingleObject first in each round"}
-      );
-    }
-    return breaches;
-  }
-
-  TEST(
-    ScriptRules,
-    TheSamplerEndsWithTheGame
-  )
-  {
-    ExpectKept(SamplerThatMissesTheEnd);
-    ExpectFound(
-      SamplerThatMissesTheEnd,
-      Planted(Checkout(), kSampler, "now = time.monotonic()", "now = time.time()"),
-      kSampler,
-      "time.time()"
-    );
-    ExpectFound(
-      SamplerThatMissesTheEnd,
-      Planted(Checkout(), kSampler, "ended = exited or ", "ended = "),
-      kSampler,
-      "a round does not begin"
-    );
-  }
-
   // ---- What is left "for now" ----
 
   /**
@@ -1680,7 +1625,7 @@ namespace
       LeftForNow, with(".github/workflows/asan.yml", "# a hack"), ".github/workflows/asan.yml", "no issue is named"
     );
     ExpectFound(
-      LeftForNow, with("scripts/perf/sampler.py", "x = 1  # for now"), "scripts/perf/sampler.py", "no issue is named"
+      LeftForNow, with("tools/docs/build.py", "x = 1  # for now"), "tools/docs/build.py", "no issue is named"
     );
     for (const char* const said :
          {"# A workaround for https://github.com/llvm/llvm-project/issues/1",
@@ -1787,9 +1732,7 @@ namespace
           "from send2trash import send2trash"}) {
       ExpectFound(FillsATrash, with(script, line), script, "the system's trash");
     }
-    ExpectFound(
-      FillsATrash, with("scripts/perf/sampler.py", "os.system('gio trash x')"), "scripts/perf/sampler.py", "trash"
-    );
+    ExpectFound(FillsATrash, with("tools/docs/build.py", "os.system('gio trash x')"), "tools/docs/build.py", "trash");
     for (const char* const line :
          {"# Never call gio trash",
           "set(trash \"${dir}\")",

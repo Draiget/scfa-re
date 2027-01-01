@@ -337,7 +337,6 @@ namespace moho
     std::vector<SScfaResourceBonus> sSessionResourceBonuses; ///< of the current session, from its launch
 
     int sSessionGameVersion = kFafGameVersionLatest;
-    int sReplayGameVersion = 0;
   } // namespace
 
   bool SCFA_FlowFieldTestSwitches() noexcept
@@ -350,16 +349,9 @@ namespace moho
     return sSessionGameVersion;
   }
 
-  void SCFA_SetReplayGameVersion(
-    const int gameVersion
-  ) noexcept
-  {
-    sReplayGameVersion = gameVersion;
-  }
-
   SScfaSessionState SCFA_SaveSessionState()
   {
-    return {sSessionGameVersion, sReplayGameVersion, gScfaSessionSimFixes, sSessionResourceBonuses};
+    return {sSessionGameVersion, gScfaSessionSimFixes, sSessionResourceBonuses};
   }
 
   void SCFA_RestoreSessionState(
@@ -367,7 +359,6 @@ namespace moho
   )
   {
     sSessionGameVersion = state.sessionGameVersion;
-    sReplayGameVersion = state.replayGameVersion;
     gScfaSessionSimFixes = state.simFixes;
     sSessionResourceBonuses = state.resourceBonuses;
   }
@@ -665,17 +656,17 @@ namespace moho
   }
 
   void SCFA_BeginSession(
-    const bool isReplay,
-    const std::string_view scenarioInfoText
+    const SWldSessionInfo& sessionInfo
   )
   {
+    const std::string_view scenarioInfoText = SCFA_SessionScenarioText(sessionInfo);
     int gameVersion = 0;
     const char* source = "replay";
     if (sim_FafGameVersion != 0) {
       gameVersion = sim_FafGameVersion;
       source = "sim_FafGameVersion";
-    } else if (isReplay && sReplayGameVersion != 0) {
-      gameVersion = sReplayGameVersion;
+    } else if (sessionInfo.mIsReplay && sessionInfo.mReplayGameVersion) {
+      gameVersion = *sessionInfo.mReplayGameVersion;
     } else {
       gameVersion = SCFA_GetGameDataVersion();
       source = "game data";

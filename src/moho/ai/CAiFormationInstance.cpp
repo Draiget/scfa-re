@@ -24,6 +24,7 @@
 #include "legacy/algorithms/Sort.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/EFormationdStatusTypeInfo.h"
+#include "moho/ai/FormationSlotSearch.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTICommandVariableData.h"
@@ -50,6 +51,7 @@
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/sim/SimThreadRole.h"
 #include "moho/unit/SurfaceMotionMath.h"
 #include "moho/console/CConCommand.h"
 #include "moho/unit/UnitTickStamps.h"
@@ -1108,24 +1110,19 @@ namespace
   }
 
   /**
-   * The four-way slot test `CAiFormationInstance::FindSlotFor` runs on the requested position and on every spiral
-   * candidate: the footprint fits the occupancy grid, the unit may move there.
+   * What `CAiFormationInstance::FindSlotFor` asks of a position the unit's footprint fits on: the unit may move there,
+   * it lies in the unit's area, and no other unit of the formation has it.
    */
   [[nodiscard]] bool FormationSlotIsFree(
     const moho::CAiFormationInstance& formation,
     const moho::SCoordsVec2& position,
-    const moho::SFootprint& footprint,
     const std::int32_t maxSize,
     const bool useWholeMap,
     const std::int32_t layer,
     moho::Unit* const unit
   )
   {
-    moho::COGrid* const grid = formation.mSim->mOGrid;
-    if (std::to_underlying(footprint.FitsAt(position, *grid)) == 0u) {
-      return false;
-    }
-    if (!UnitCanMoveAt(unit, position, grid)) {
+    if (!UnitCanMoveAt(unit, position, formation.mSim->mOGrid)) {
       return false;
     }
     if (!formation.mSim->mMapData->IsWithin(
@@ -3986,13 +3983,72 @@ namespace moho
     }
   }
 
+  bool sim_FormationSlotTable = true;
+  TConVar<bool> gTConVar_sim_FormationSlotTable(
+    "sim_FormationSlotTable",
+    "A unit that looks for a free place in its formation reads where its footprint fits from a table that all units of "
+    "that shape share, instead of testing the ground of up to 2,000 places itself (same places).",
+    &sim_FormationSlotTable
+  );
+  bool sim_FormationSlotTableCheck = false;
+  TConVar<bool> gTConVar_sim_FormationSlotTableCheck(
+    "sim_FormationSlotTableCheck",
+    "With sim_FormationSlotTable: every place found is compared with the one a search without the table finds "
+    "(FORMATIONSLOT mismatch lines; counts every 1024 searches).",
+    &sim_FormationSlotTableCheck
+  );
+
+  namespace
+  {
+    /**
+     * Added in our engine implementation (sim_FormationSlotTableCheck): the search again, every place tested.
+     */
+    template <class IsFree>
+    void CheckSlotSearch(
+      const COGrid& grid,
+      const SFootprint& footprint,
+      const SCoordsVec2& from,
+      const IsFree& isFree,
+      const bool found,
+      const SCoordsVec2& slot
+    )
+    {
+      static std::uint64_t searches = 0u;
+      static std::uint64_t mismatches = 0u;
+      SCoordsVec2 tested = from;
+      const bool testedFound = (std::to_underlying(footprint.FitsAt(from, grid)) != 0u && isFree(from)) ||
+        FORMATION_FindSlotAround(grid, nullptr, footprint, from, isFree, tested);
+      if (found != testedFound || (found && (slot.x != tested.x || slot.z != tested.z))) {
+        ++mismatches;
+        scfa::Warnf(
+          "FORMATIONSLOT mismatch around %g,%g: %d %g,%g, tested %d %g,%g",
+          from.x,
+          from.z,
+          found ? 1 : 0,
+          slot.x,
+          slot.z,
+          testedFound ? 1 : 0,
+          tested.x,
+          tested.z
+        );
+      }
+      if (++searches % 1024u == 0u) {
+        scfa::Logf(
+          "FORMATIONSLOT %llu searches compared, %llu mismatches, %llu tiles",
+          static_cast<unsigned long long>(searches),
+          static_cast<unsigned long long>(mismatches),
+          static_cast<unsigned long long>(grid.mFootprintFits.Filled())
+        );
+      }
+    }
+  } // namespace
+
   /**
    * Hands `pos` straight back for units that cannot take a grid slot (no
    * runtime unit, dead, no command queue, guard formations, a scale below
-   * one, or the air layer). Otherwise reserves `pos` itself when it is free
-   * (`FormationSlotIsFree`), else the first free cell of an expanding
-   * square spiral around it (ring by ring, at most 2000 probes, each
-   * ring's inner rows sampled only at their two ends). When the spiral
+   * one, or the air layer). Otherwise reserves `pos` itself when the footprint
+   * fits there and it is free (`FormationSlotIsFree`), else the first such
+   * place of the square rings around it (`FORMATION_FindSlotAround`). When that
    * finds nothing, a busy follow-up command keeps `pos` (without reserving
    * it), and anything else falls back to the unit's own position.
    */
@@ -4017,28 +4073,22 @@ namespace moho
     const std::int32_t maxSize = std::max<std::int32_t>(footprint.mSizeX, footprint.mSizeZ);
     const bool useWholeMap = runtimeUnit->ArmyRef->UseWholeMap();
 
-    if (FormationSlotIsFree(*this, *pos, footprint, maxSize, useWholeMap, layer, runtimeUnit)) {
-      mSlots.push_back(SAssignedLocInfo(*pos, maxSize, layer));
-      *dest = *pos;
-      return dest;
+    COGrid& grid = *mSim->mOGrid;
+    const auto isFree = [&](const SCoordsVec2& place) {
+      return FormationSlotIsFree(*this, place, maxSize, useWholeMap, layer, runtimeUnit);
+    };
+    // Added in our engine implementation (sim_FormationSlotTable): the table belongs to the sim thread.
+    CFootprintFits* const table = sim_FormationSlotTable && !IsSimWorkerThread() ? &grid.mFootprintFits : nullptr;
+    SCoordsVec2 slot = *pos;
+    const bool found = (std::to_underlying(footprint.FitsAt(slot, grid)) != 0u && isFree(slot)) ||
+      FORMATION_FindSlotAround(grid, table, footprint, *pos, isFree, slot);
+    if (table != nullptr && sim_FormationSlotTableCheck) {
+      CheckSlotSearch(grid, footprint, *pos, isFree, found, slot);
     }
-
-    std::int32_t attempts = 0;
-    for (std::int32_t radius = 1; attempts < 2000; ++radius) {
-      for (std::int32_t dx = -radius; dx <= radius; ++dx) {
-        const std::int32_t step = (dx == -radius || dx == radius) ? 1 : radius * 2;
-        for (std::int32_t dz = -radius; dz <= radius; dz += step) {
-          ++attempts;
-          const SCoordsVec2 candidate{static_cast<float>(dx) + pos->x, static_cast<float>(dz) + pos->z};
-          if (!FormationSlotIsFree(*this, candidate, footprint, maxSize, useWholeMap, layer, runtimeUnit)) {
-            continue;
-          }
-
-          mSlots.push_back(SAssignedLocInfo(candidate, maxSize, layer));
-          *dest = candidate;
-          return dest;
-        }
-      }
+    if (found) {
+      mSlots.push_back(SAssignedLocInfo(slot, maxSize, layer));
+      *dest = slot;
+      return dest;
     }
 
     if (

@@ -68,6 +68,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaProfileTests.cpp
   LuaQuickCategoriesTests.cpp
   LuaQuickTablesTests.cpp
+  LuaShortWaysTests.cpp
   LuaGlobalCacheTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp

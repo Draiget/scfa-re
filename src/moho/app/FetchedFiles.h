@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "online/Zip.h"
+#include "platform/NewFile.h"
 
 /**
  * Added in our engine implementation: where the maps and mods go that the launcher downloads. On Android what the game
@@ -102,4 +103,11 @@ namespace moho::fetched
    * folder when it isn't there; after a failure nothing of the new file is left, and `path` is as it was.
    */
   [[nodiscard]] std::expected<void, std::string> WriteWhole(const std::filesystem::path& path, std::string_view bytes);
+
+  /**
+   * Writes `bytes` to a new file in `folder`, for its Publish or Replace to name. Makes the folder when it isn't there;
+   * after a failure nothing of the file is left.
+   */
+  [[nodiscard]] std::expected<platform::NewFile, std::string>
+  WriteNew(const std::filesystem::path& folder, std::string_view bytes);
 } // namespace moho::fetched

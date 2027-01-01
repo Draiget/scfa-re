@@ -14,6 +14,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/sim/CollisionShape.h"
+#include "moho/sim/FootprintFits.h"
 #include "moho/sim/SFootprint.h"
 #include "platform/PlatformDefines.h"
 #include "moho/math/Sphere3.h"
@@ -84,6 +85,7 @@ namespace moho
   extern std::atomic<std::uint32_t> gPropPlaceGeneration;
   extern bool sim_PatrolCandidates;
   extern bool sim_PatrolCandidatesCheck;
+  extern bool sim_PatrolUnitBlocks;
 
   /**
    * Added in our engine implementation (`sim_PatrolCandidates`): what a prop's blueprint offers a patrol, as bits.
@@ -116,6 +118,25 @@ namespace moho
     std::uint32_t mKinds = 0u;               // all their EPropKind bits
     std::uint32_t mSerial = 0u;              // `gPropPlaceSerial` when it was filled
     bool mFilled = false;
+  };
+
+  /**
+   * Added in our engine implementation (`sim_PatrolUnitBlocks`): a unit linked into a block of 8 x 8 cells.
+   */
+  struct SBlockUnit
+  {
+    Entity* mEntity;
+    moho::math::Vector3f mPosition;
+  };
+
+  /**
+   * Added in our engine implementation (`sim_PatrolUnitBlocks`): what the units of one block of 8 x 8 cells share.
+   */
+  struct SUnitBlock
+  {
+    moho::math::AxisAlignedBox3f mPositions{};  // around their positions
+    std::uint64_t mArmies = 0u;                 // their `UnitArmyBit`s; 0: no unit of use
+    std::uint64_t mVersion = ~std::uint64_t{0}; // `gUnitPlacesVersion` when it was filled
   };
 
   /**
@@ -205,6 +226,14 @@ namespace moho
     std::vector<std::uint64_t> mOccupiedBits[3];
 
     /**
+     * Added in our engine implementation, 64-bit builds only (`sim_GatherProjectileCells`): how many projectile nodes
+     * each entity bucket holds, and one bit per bucket that holds any. A shield is an entity in every cell under it, so
+     * a gather for projectiles alone would walk far more lists than hold one. Kept like `mOccupiedBits`.
+     */
+    std::vector<std::uint16_t> mProjectileNodes;
+    std::vector<std::uint64_t> mProjectileBits;
+
+    /**
      * The family slot of `mOccupiedBits` for `bucketHeads`, one of the three bucket arrays.
      */
     [[nodiscard]] int OccupiedFamily(const EntityCollisionCellNode* const* bucketHeads) const noexcept;
@@ -282,6 +311,41 @@ namespace moho
     {
       return (mWidth + (1 << kPropBlockShift) - 1) >> kPropBlockShift;
     }
+
+    /**
+     * Added in our engine implementation, 64-bit (`sim_PatrolUnitBlocks`): the units of each block, filled when a
+     * patrol first looks there and again once `gUnitPlacesVersion` moved. A unit is in every block it has a cell in.
+     */
+    std::vector<SUnitBlock> mUnitBlocks;
+    std::vector<std::vector<SBlockUnit>> mBlockUnits;
+    std::uint64_t mUnitSearchVersion = ~std::uint64_t{0}; // `gUnitPlacesVersion` at the last patrol search
+    std::uint64_t mUnitBlockAnswers = 0u;                 // searches answered by the blocks
+
+    /**
+     * False for a unit that no patrol wants as long as `gUnitPlacesVersion` stays.
+     */
+    using UnitCountsFn = bool (*)(const Entity&);
+
+    /**
+     * True, with the block table allocated, when no unit moved since the last patrol search: one alone isn't worth it.
+     */
+    [[nodiscard]] bool BeginUnitBlocks();
+
+    /**
+     * The units of block `index` as they are now.
+     */
+    const SUnitBlock& UpdateUnitBlock(
+      const std::uint32_t index,
+      const UnitCountsFn counts
+    )
+    {
+      SUnitBlock& block = mUnitBlocks[index];
+      if (block.mVersion != gUnitPlacesVersion) {
+        FillUnitBlock(index, counts);
+      }
+      return block;
+    }
+    void FillUnitBlock(std::uint32_t index, UnitCountsFn counts);
 
     /**
      * Whether a gather of `area` meets prop `a` before prop `b`; both have cells in it that don't wrap.
@@ -431,6 +495,7 @@ namespace moho
     scfa::BitArray2D terrainOccupation;
     scfa::BitArray2D waterOccupation;
     scfa::BitArray2D mOccupation;
+    CFootprintFits mFootprintFits; // sim_FormationSlotTable: whoever writes the two bitmaps above tells it
 
     /**
      * Releases the three occupancy bit-arrays and the embedded occupation

@@ -119,6 +119,107 @@ namespace moho
   }
 
   /**
+   * Added in our engine implementation (`sim_PatrolUnitBlocks`): `best` and `bestDistanceSq` after the units too, from
+   * the blocks of units that all patrols share. False, with nothing changed, when only a gather can tell.
+   */
+  template <class TSweep>
+  [[nodiscard]] bool PATROL_FindNearestUnit(
+    TSweep& sweep,
+    EntityOccupationManager& manager,
+    const SPatrolArea& area,
+    Entity*& best,
+    float& bestDistanceSq
+  )
+  {
+    constexpr int kShift = EntityOccupationManager::kPropBlockShift;
+    std::vector<std::pair<float, std::uint32_t>>& blocks = manager.mNearBlocks;
+    blocks.clear();
+    const std::uint64_t asked = ~sweep.RefusedArmies();
+    const moho::math::Vector3f& from = sweep.From();
+    const int lastX = (area.mStartX + area.mCountX - 1) >> kShift;
+    const int lastZ = (area.mStartZ + area.mCountZ - 1) >> kShift;
+    for (int z = area.mStartZ >> kShift; z <= lastZ; ++z) {
+      const int row = z * manager.PropBlocksInRow();
+      for (int x = area.mStartX >> kShift; x <= lastX; ++x) {
+        const auto index = static_cast<std::uint32_t>(row + x);
+        const SUnitBlock& block = manager.UpdateUnitBlock(index, &TSweep::UnitMayCount);
+        if ((block.mArmies & asked) == 0u) {
+          continue;
+        }
+        const moho::math::AxisAlignedBox3f& places = block.mPositions; // as for the props
+        const moho::math::Vector3f nearest{
+          std::min(std::max(from.x, places.Min.x), places.Max.x),
+          std::min(std::max(from.y, places.Min.y), places.Max.y),
+          std::min(std::max(from.z, places.Min.z), places.Max.z)
+        };
+        const float leastSq = sweep.WeightedDistanceSq(nearest, kLeastPatrolUnitWeight);
+        if (!(leastSq > bestDistanceSq)) {
+          blocks.emplace_back(leastSq >= 0.0f ? leastSq : 0.0f, index);
+        }
+      }
+    }
+    const auto later = [](const auto& a, const auto& b) {
+      return a.first > b.first;
+    };
+    std::make_heap(blocks.begin(), blocks.end(), later);
+    Entity* closest = best;
+    float nearSq = bestDistanceSq;
+    bool nearIsUnit = false;
+    for (; !blocks.empty() && !(blocks.front().first > nearSq); blocks.pop_back()) {
+      const std::uint32_t index = blocks.front().second;
+      std::pop_heap(blocks.begin(), blocks.end(), later);
+      for (const SBlockUnit& unit : manager.mBlockUnits[index]) {
+        float weight = 1.0f;
+        if (
+          unit.mEntity == closest || sweep.WeightedDistanceSq(unit.mPosition, kLeastPatrolUnitWeight) > nearSq ||
+          !sweep.Accepts(unit.mEntity, weight)
+        ) {
+          continue;
+        }
+        const float distanceSq = sweep.WeightedDistanceSq(unit.mPosition, weight);
+        const bool nearer = nearSq > distanceSq;
+        if (
+          (!nearer && (closest == nullptr || distanceSq != nearSq)) ||
+          !COGRID_BoxHitsEntity(area.mBox, area.mBounds, *unit.mEntity)
+        ) {
+          continue;
+        }
+        const CollisionShapeBase& cells = *unit.mEntity;
+        if (cells.mStartX + cells.mWidth > manager.mWidth || cells.mStartZ + cells.mHeight > manager.mHeight) {
+          return false; // its cells wrap: the gather knows whether it meets them
+        }
+        if (
+          cells.mStartX + cells.mWidth <= area.mStartX || cells.mStartX >= area.mStartX + area.mCountX ||
+          cells.mStartZ + cells.mHeight <= area.mStartZ || cells.mStartZ >= area.mStartZ + area.mCountZ
+        ) {
+          continue; // in the block, but in none of the box's cells
+        }
+        if (!nearer) {
+          // As near as the one found: the first that the gather meets, and in one cell a unit before a prop.
+          std::uint32_t walk = 0u;
+          std::uint32_t nearWalk = 0u;
+          if (
+            !COGRID_FirstCellWalkIndex(manager, area.mRect, *unit.mEntity, walk) ||
+            !COGRID_FirstCellWalkIndex(manager, area.mRect, *closest, nearWalk) || (nearIsUnit && walk == nearWalk)
+          ) {
+            return false;
+          }
+          if (walk > nearWalk) {
+            continue;
+          }
+        }
+        closest = unit.mEntity;
+        nearSq = distanceSq;
+        nearIsUnit = true;
+      }
+    }
+    best = closest;
+    bestDistanceSq = nearSq;
+    ++manager.mUnitBlockAnswers;
+    return true;
+  }
+
+  /**
    * Added in our engine implementation (`sim_PatrolCandidates`): the full gather's first nearest accepted hit in `box`,
    * with the box test last. False when a tie's order can't be told. What `sweep` answers may not depend on the order
    * of asking.
@@ -142,6 +243,9 @@ namespace moho
       wanted != 0u && !PATROL_FindNearestProp(sweep, manager, area, wanted, best, bestDistanceSq)
     ) {
       return false;
+    }
+    if (manager.BeginUnitBlocks() && PATROL_FindNearestUnit(sweep, manager, area, best, bestDistanceSq)) {
+      return true;
     }
     const Entity* bestProp = best;
 

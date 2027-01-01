@@ -653,6 +653,15 @@ namespace
           }
           __builtin_prefetch(note);
         }
+#if SCFA_ARCH_64BIT // task_WalkAheadUnits
+        if (thread->mAheadAddsNotes) {
+          for (const STaskWalkUnitLine& line : kTaskWalkUnitLines) {
+            if (const void* const note = thread->mAheadNotes[line.mNote]; note != nullptr) {
+              __builtin_prefetch(static_cast<const char*>(note) + line.mDistance);
+            }
+          }
+        }
+#endif
       }
       if (thread->mAheadHasNotes) {
         __builtin_prefetch(task + 64); // a small task's end, when it crosses a line

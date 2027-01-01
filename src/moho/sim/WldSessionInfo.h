@@ -7,6 +7,7 @@
 #include <exception>
 
 #include <memory>
+#include <optional>
 #include "scfa/core/utils/Sync.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
@@ -41,6 +42,12 @@ namespace moho
     bool mIsMultiplayer;
     IClientManager* mClientManager;
     std::uint32_t mSourceId;
+
+    /**
+     * Added in our engine implementation: the game version a replay plays with, from its header (`mIsReplay` sessions);
+     * `SCFA_BeginSession` reads it. In the session, so no other replay set up meanwhile can change it (issue #1480).
+     */
+    std::optional<int> mReplayGameVersion;
 
     /**
      * Releases owned client-manager bootstrap object, then tears down launch

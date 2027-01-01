@@ -1546,6 +1546,11 @@ namespace difffuzz
       moho::STIMap map(in[0], in[1]);
       moho::CIntelGrid grid(&map, in[2]);
       FillIntelCells(in, grid.mGrid.get(), grid.mWidth * grid.mHeight);
+#if SCFA_ARCH_64BIT
+      for (u32 z = 0; z < grid.mHeight; ++z) {
+        grid.RefreshBits(z, 0u, grid.mWidth); // sim_IntelGridBits: the test reads the bits, not the cells
+      }
+#endif
       scfa::Rect2i rect;
       std::memcpy(&rect, &in[5], 16);
       out[0] = grid.IsVisible(rect, false) ? 1u : 0u;

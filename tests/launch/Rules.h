@@ -158,7 +158,6 @@ namespace rules
             "ruff.toml",
             ".github/zizmor.yml",
             ".github/scripts/pr-labels.js",
-            "scripts/perf/sampler64.py",
             ".github/scripts/pr-sim-impact.js",
             "tools/release/Release.cmake",
             "tools/fa-lua/Refresh.cmake",

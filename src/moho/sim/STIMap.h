@@ -566,6 +566,10 @@ namespace moho
     TerrainTypes mTerrainTypes;
     TerrainTypeGrid mTerrainType;
     std::uint8_t mBlocking[0x100];
+    /**
+     * Added in our engine implementation: moves when a cell's terrain type changes, or which types block.
+     */
+    std::uint32_t mTerrainTypeRevision = 0u;
     std::uint8_t mWaterEnabled;
     float mWaterElevation;
     float mWaterElevationDeep;

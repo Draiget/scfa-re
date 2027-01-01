@@ -37,12 +37,13 @@ on:
       - "tests/shell/Mac*"
       - "tools/testwatch/**"
       - "tools/replays/**" # `scfa test <how> replays` builds it on a Mac, too
-      - "src/remote/SyncPolicy.*" # with this file of the engine
+      - "src/remote/SyncPolicy.*" # with these files of the engine
+      - "src/headless/SimProbeReplay.*"
+      - "src/headless/KeyframeFile.*"
       - "src/online/**"
       - "tests/platform/**"
       - "tests/launch/faf-client-linux.cmake"
       - "tools/release/linux/scfa-launch" # `scfa run` starts the game with it on a Mac, too
-      - "src/remote/SyncPolicy.*" # with this file of the engine
       - ".github/workflows/macos-vulkan.yml"
   push:
     branches: [master]

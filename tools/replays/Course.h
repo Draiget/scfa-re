@@ -48,6 +48,13 @@ namespace scfa::replays
      * pass, or incomplete when the game ended before its recording did.
      */
     [[nodiscard]] std::string WholeGame(std::optional<long long> beats);
+    /**
+     * Whether headless said so, or ended without its last word.
+     */
+    [[nodiscard]] bool Crashed() const
+    {
+      return crashed_.value_or(true);
+    }
 
     long long beat = -1; ///< the last one that was heard of
     bool ended = false;  ///< the recording did

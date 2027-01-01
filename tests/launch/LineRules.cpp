@@ -318,6 +318,7 @@ TEST(
     {"build dev game", {"--target linux-x64", "-DONE=1", "-DTWO=2"}, "cmake --build"},
     {"test dev server", {"--target linux-x64", "-R lua", "-j 3", "-LE slow"}, "ctest"},
     {"test release replays 28013263", {"--target linux-x64", "--from 1325", "--to 1345"}, "28013263"},
+    {"test release replays 28013263", {"--target linux-x64", "--views packets"}, "--compare packets"},
     {"play release game", {"--target linux-x64", "--processor any"}, "scfa_client"},
     {"play dev server", {"--map scmp_009", "--ais 3", "--target linux-x64"}, "/ownserver scmp_009 3"},
     {"package game", {"--target linux-x64", "--version 1.2.3", "--processor x86-64"}, "cmake --build"},

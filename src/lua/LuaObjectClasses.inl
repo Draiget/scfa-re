@@ -1793,6 +1793,30 @@ LuaObject LuaObject::GetByName(
   return (*this)[name];
 }
 
+namespace
+{
+  /**
+   * Whether `size` bytes are the same; 8 to 16 of them, as `_c_object` has, take two reads.
+   */
+  [[nodiscard]] bool SameTextOf(
+    const char* const a,
+    const char* const b,
+    const std::size_t size
+  ) noexcept
+  {
+    if (size - 8u > 8u) {
+      return std::memcmp(a, b, size) == 0;
+    }
+    std::uint64_t first[2];
+    std::uint64_t last[2];
+    std::memcpy(&first[0], a, 8u);
+    std::memcpy(&first[1], b, 8u);
+    std::memcpy(&last[0], a + size - 8u, 8u);
+    std::memcpy(&last[1], b + size - 8u, 8u);
+    return ((first[0] ^ first[1]) | (last[0] ^ last[1])) == 0u;
+  }
+} // namespace
+
 /**
  * Added in our engine implementation (lua_FastBindings), see the declaration:
  * `operator[](const char*)` without the result object.
@@ -1810,7 +1834,18 @@ const TObject* LuaObject::RawSlotByName(
   if (m_object.tt != LUA_TTABLE) {
     luaG_typeerror(lstate, &m_object, "index");
   }
+  return RawSlotByName(lstate, static_cast<Table*>(m_object.value.p), name);
+}
 
+/**
+ * Added in our engine implementation, see the declaration.
+ */
+const TObject* LuaObject::RawSlotByName(
+  lua_State* const lstate,
+  Table* const table,
+  const char* const name
+)
+{
   // The string that this thread found last for the same name. Where the table has it as a key it is a live string, and
   // its text tells whether its memory was used again; else it is looked for by its text as before.
   static thread_local struct
@@ -1819,8 +1854,8 @@ const TObject* LuaObject::RawSlotByName(
     const TString* string = nullptr;
     std::uint32_t word = 0;
     std::uint32_t hash = 0;
+    std::size_t length = 0;
   } last;
-  Table* const table = static_cast<Table*>(m_object.value.p);
   if (last.name == name && moho::lua_NameRecords) {
     const Node* node = &table->node[last.hash & ((1u << table->lsizenode) - 1u)];
     do {
@@ -1828,7 +1863,7 @@ const TObject* LuaObject::RawSlotByName(
         node->KeyIs(LUA_TSTRING) && static_cast<std::uint32_t>(node->KeyValue().b) == last.word &&
         node->i_val.tt != LUA_TNIL
       ) {
-        if (std::strcmp(last.string->str, name) == 0 && last.string->len == std::strlen(name)) {
+        if (last.string->len == last.length && SameTextOf(last.string->str, name, last.length + 1u)) {
           return &node->i_val;
         }
         break;
@@ -1841,7 +1876,9 @@ const TObject* LuaObject::RawSlotByName(
   if (internedKey == nullptr) {
     return nullptr;
   }
-  last = {name, internedKey, LuaPointerWord(internedKey), static_cast<std::uint32_t>(internedKey->hash)};
+  last = {
+    name, internedKey, LuaPointerWord(internedKey), static_cast<std::uint32_t>(internedKey->hash), std::strlen(name)
+  };
   return luaH_getstr(table, const_cast<TString*>(internedKey));
 }
 
