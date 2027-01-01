@@ -889,11 +889,13 @@ namespace
     Check(
       Distinct(r.atA) == 1000 && Distinct(r.atB) == 1000 && r.corrupt == 0, "every game datagram arrives unaltered"
     );
+    // Nothing is lost here, so all that comes is new: a lane made twice numbers its datagrams from 1 twice, and the
+    // peer drops the second ones as duplicates.
     std::println("    offerer: {}", r.a.laneReceived.Text());
     std::println("    answerer: {}", r.b.laneReceived.Text());
     Check(
-      r.a.laneReceived[scfa::remote::net::DatagramFate::Unauthenticated] == 0 &&
-        r.b.laneReceived[scfa::remote::net::DatagramFate::Unauthenticated] == 0,
+      r.a.laneReceived.Total() == r.a.laneReceived[scfa::remote::net::DatagramFate::Accepted] &&
+        r.b.laneReceived.Total() == r.b.laneReceived[scfa::remote::net::DatagramFate::Accepted],
       "no lane datagram refused"
     );
 

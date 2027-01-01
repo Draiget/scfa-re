@@ -1854,7 +1854,9 @@ namespace scfa::netlink
 
   remote::net::NetChannel& Link::LaneLocked()
   {
-    if (!mLane || mLaneReset.exchange(false)) {
+    // The flag goes down with the link's first lane too: left up, the next use made another, which numbered its
+    // datagrams from 1 again under the same key.
+    if (mLaneReset.exchange(false) || !mLane) {
       remote::net::ChannelConfig config;
       config.redundancy = static_cast<std::uint32_t>(mOptions.redundancy);
       // The link has its own liveness check (echoes); the lane never times out.
