@@ -1527,6 +1527,18 @@
   },
   {
    "names": [
+    "sim_SyncWalkWide"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_SyncWalkChunks`: the workers also prepare and write the records of units with entities attached to them (shields, build effects, cargo) and of projectiles, shields and script entities, which the sim thread synced one by one. Same packet, same dirty list; `sim_SyncWalkCheck` compares them too"
+  },
+  {
+   "names": [
     "sim_SkipUnreadSync"
    ],
    "kind": "console variable",

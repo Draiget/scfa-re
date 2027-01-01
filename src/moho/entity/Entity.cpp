@@ -2295,10 +2295,7 @@ namespace moho
     SyncEntityRecord(syncData, true);
   }
 
-  void Entity::SyncEntityRecord(
-    SSyncData* const syncData,
-    [[maybe_unused]] const bool mayBeShort // read by the 64-bit short record only
-  )
+  bool Entity::RefreshAttachmentIds()
   {
     constexpr std::uint32_t kInvalidEntityId = ToRaw(EEntityIdSentinel::Invalid);
 
@@ -2333,8 +2330,18 @@ namespace moho
     if (attachLines && sim_SyncAttachHint && mAttachedEntities.empty() && mVarDat.mAuxValueVector.empty()) {
       ClearTaskHint(kHintChildren); // sim_SyncAttachHint: seen empty
     }
+#endif
+    return attachLines && !mAttachedEntities.empty();
+  }
+
+  void Entity::SyncEntityRecord(
+    SSyncData* const syncData,
+    [[maybe_unused]] const bool mayBeShort // read by the 64-bit short record only
+  )
+  {
+    [[maybe_unused]] const bool noIds = !RefreshAttachmentIds();
+#if SCFA_ARCH_64BIT // sim_SyncEntityDelta
     if (syncData != nullptr && SyncEntityDeltaForPacket()) {
-      const bool noIds = !attachLines || mAttachedEntities.empty();
       if (mayBeShort && noIds && mEntityColdSent != 0u) {
         QueueEntityHotUpdate(syncData, id_, mVarDat, mVarDat.mRequestRefreshUI);
         return;
@@ -3120,6 +3127,31 @@ namespace moho
     sim.mDirtyOrder.Append(this, mDirtyPlace);
 #endif
   }
+
+#if SCFA_ARCH_64BIT // sim_SyncWalkWide
+  void Entity::PrepareEntitySyncWalk(
+    SSyncWalkResult& result
+  )
+  {
+    result.mKind = SSyncWalkResult::EKind::Serial;
+    Entity::UpdateVisibility();
+    const bool published = mOnDestroyDispatched == 0u && mVarDat.mVisibilityHidden != 0u;
+    if (published != (mInterfaceCreated != 0u)) {
+      return; // the client's entity is made or removed first
+    }
+    if (published) {
+      result.mKind = SSyncWalkResult::EKind::EntityOnly;
+      result.mEntityHasIds = RefreshAttachmentIds();
+      result.mEntityHot = !result.mEntityHasIds && mEntityColdSent != 0u && SyncEntityDeltaForPacket();
+      result.mRequestRefreshUI = mVarDat.mRequestRefreshUI;
+      result.mEntityId = id_;
+      result.mEntityData = &mVarDat;
+    } else {
+      result.mKind = SSyncWalkResult::EKind::Nothing;
+    }
+    mVarDat.mRequestRefreshUI = 0u;
+  }
+#endif
 
   void Entity::UnlinkDirty() noexcept
   {

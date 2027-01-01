@@ -937,9 +937,10 @@ namespace moho
 
     /**
      * Added in our engine implementation (`sim_ParallelSyncWalk`, on a sim worker): what `Sync` does after
-     * `RefreshSyncBlock` up to queueing the records, for a unit whose `Sync` touches nothing but itself.
+     * `RefreshSyncBlock` up to queueing the records, for a unit whose `Sync` touches nothing but itself. With
+     * `withAttached` (sim_SyncWalkWide) also for one that has entities attached to it.
      */
-    void PrepareSyncWalk(SSyncWalkResult& result);
+    void PrepareSyncWalk(SSyncWalkResult& result, bool withAttached = false);
 
     bool IsUnitState(EUnitState) const override;
 

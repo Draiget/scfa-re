@@ -871,6 +871,7 @@ void Sim::Sync(
     for (const SSyncWalkItem& item : sSyncWalk) {
       switch (item.mResult.mKind) {
       case SSyncWalkResult::EKind::Nothing:
+      case SSyncWalkResult::EKind::EntityOnly: // the walk in chunks only
         break;
       case SSyncWalkResult::EKind::Records:
 #if SCFA_ARCH_64BIT
