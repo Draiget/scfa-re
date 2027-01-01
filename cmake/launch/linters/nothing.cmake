@@ -25,17 +25,15 @@ scfa_lint_nothing(WHY "go vet and staticcheck look at whole packages: .github/wo
   FILES "*.go" go.mod go.sum)
 scfa_lint_nothing(WHY "the build of the Android app reads them, and stops at a mistake"
   FILES "*.java" "*.kts" "*.properties")
-scfa_lint_nothing(WHY "pages that people look at in a browser: `npm run check` in tools/dashboard looks at its types"
-  FILES "*.ts" "*.js" "*.css" "*.html")
-scfa_lint_nothing(WHY "parts of the design: `npm run check` in design runs TypeScript, oxlint and Biome over them"
-  FILES "*.tsx")
+scfa_lint_nothing(WHY "pages that people look at in a browser: `npm run check` in tools/dashboard and in design looks at them"
+  FILES "*.ts" "*.tsx" "*.js" "*.css" "*.html")
 scfa_lint_nothing(WHY "texts for people, which the review reads. tests/launch/GuideRules.cpp follows their links"
   FILES "*.md" "*.txt" LICENSE)
 scfa_lint_nothing(WHY "data and settings, which the program that reads them refuses when they are wrong"
-  FILES "*.json" "*.jsonc" "*.pem" "*.yaml" "*.yml" "*.toml" "*.xml" "*.tsv" "*.sets" "*.matches" "*.service" "*.example"
-    "*.in" "*.dockerignore" Dockerfile .editorconfig .shellcheckrc .git-blame-ignore-revs .gitattributes .gitignore .gitmodules
-    .ignore CODEOWNERS architecture.module)
+  FILES "*.json" "*.jsonc" "*.pem" "*.yaml" "*.yml" "*.toml" "*.xml" "*.tsv" "*.sets" "*.matches" "*.service"
+    "*.example" "*.in" "*.dockerignore" Dockerfile .editorconfig .shellcheckrc .git-blame-ignore-revs .gitattributes
+    .gitignore .gitmodules .ignore CODEOWNERS architecture.module)
 scfa_lint_nothing(WHY "changes to the code of others, exactly as git applies them"
   FILES "*.patch")
 scfa_lint_nothing(WHY "pictures, fonts and packed data, which have no text"
-  FILES "*.bin" "*.dds" "*.gz" "*.ico" "*.jpg" "*.pdf" "*.png" "*.profdata" "*.svg" "*.ttf" "*.zip")
+  FILES "*.avif" "*.bin" "*.dds" "*.gz" "*.ico" "*.jpg" "*.pdf" "*.png" "*.profdata" "*.svg" "*.ttf" "*.zip")
