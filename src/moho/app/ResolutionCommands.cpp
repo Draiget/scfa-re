@@ -120,10 +120,41 @@ namespace
   );
 
   /**
-   * The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
-   * window, for a window, and where the display switches to the resolution.
+   * The resolution that full screen took (APP_TakeResolution), and who brings it to the display; none for Borderless
+   * window, for a window, and where the display refused to switch.
    */
   moho::ScreenExtent sResolution;
+  scfa::view::ResolutionBy sResolutionBy = scfa::view::ResolutionBy::Window;
+
+  /**
+   * Whether the device fits a picture of `sResolution` into the window.
+   */
+  [[nodiscard]] bool HasFittedResolution() noexcept
+  {
+    return sResolutionBy == scfa::view::ResolutionBy::Fit;
+  }
+
+  /**
+   * Who would bring a resolution to the display in full screen as the settings and the device are now.
+   */
+  [[nodiscard]] scfa::view::ResolutionBy WhoShows(
+    const moho::ScreenExtent resolution
+  )
+  {
+    scfa::view::ScreenAbilities can;
+    can.switchesDisplay = platform::window::ChangesDisplayMode();
+#if !SCFA_PLATFORM_ANDROID // an app has the whole screen at its own size, and no resolution to choose
+    if (scfa::gal::Device::IsReady()) {
+      scfa::gal::Device& device = *scfa::gal::Device::GetInstance();
+      const scfa::gal::DeviceContext* const context = device.GetDeviceContext();
+      can.fitsPicture =
+        context != nullptr && moho::OneHeadMade(context->GetHeadCount()) && scfa::gal::FitPass::Supported(device);
+    }
+#endif
+    return scfa::view::WhoShowsResolution(
+      {.resolution = {resolution.width, resolution.height}, .switchesDisplay = wnd_SwitchDisplayMode}, can
+    );
+  }
 
   /**
    * The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
@@ -139,10 +170,13 @@ namespace
     const moho::ScreenExtent window
   )
   {
-    head.mFitted = sResolution.Known() && sResolution != window;
-    const moho::ScreenExtent picture = head.mFitted ? sResolution : window;
-    head.mWidth = static_cast<std::uint32_t>(picture.width);
-    head.mHeight = static_cast<std::uint32_t>(picture.height);
+    scfa::view::ScreenChoices choices;
+    scfa::view::ScreenAbilities can;
+    moho::APP_AddResolution(choices, can);
+    const scfa::view::ScreenPlan plan = scfa::view::ResolveScreen(choices, {}, can, {window.width, window.height});
+    head.mFitted = plan.spaces.Fitted();
+    head.mWidth = static_cast<std::uint32_t>(plan.spaces.Picture().width);
+    head.mHeight = static_cast<std::uint32_t>(plan.spaces.Picture().height);
   }
 
   constexpr const char* kPreviousWidthPrefKey = "Windows.Main.Previous.width";
@@ -314,6 +348,7 @@ namespace moho
       head.mFitted = false; // unless SizeFullscreenHead says so
       ScreenExtent viewport;
       sResolution = {};
+      sResolutionBy = scfa::view::ResolutionBy::Window;
       head.mWidth = static_cast<std::uint32_t>(wnd_DefaultCreateWidth);
       head.mHeight = static_cast<std::uint32_t>(wnd_DefaultCreateHeight);
       // Added in our engine implementation (issue #566): `borderless` is full screen at the
@@ -758,32 +793,45 @@ namespace moho
     const int refreshHz
   )
   {
-    const bool fits = APP_FitsResolution();
-    sResolution = fits ? resolution : ScreenExtent{};
-    return !fits &&
-      platform::window::SetFullscreenMode(
-        sMainWindow->GetPlatformWindow(), resolution.width, resolution.height, refreshHz
-      );
+    sResolution = resolution;
+    sResolutionBy = WhoShows(resolution);
+    if (HasFittedResolution()) {
+      return false;
+    }
+    const bool taken = platform::window::SetFullscreenMode(
+      sMainWindow->GetPlatformWindow(), resolution.width, resolution.height, refreshHz
+    );
+    if (!taken && sResolutionBy == scfa::view::ResolutionBy::Display) {
+      sResolution = {};
+      sResolutionBy = scfa::view::ResolutionBy::Window;
+    }
+    return taken;
   }
 
   bool APP_FitsResolution()
   {
-#if SCFA_PLATFORM_ANDROID // an app has the whole screen at its own size, and no resolution to choose
-    return false;
-#else
-    if (wnd_SwitchDisplayMode || !platform::window::ChangesDisplayMode() || !scfa::gal::Device::IsReady()) {
-      return false;
+    return WhoShows({1, 1}) == scfa::view::ResolutionBy::Fit; // any size
+  }
+
+  void APP_AddResolution(
+    scfa::view::ScreenChoices& choices,
+    scfa::view::ScreenAbilities& can
+  )
+  {
+    // What was taken stands, also when a setting changes until the next time.
+    choices.resolution = {sResolution.width, sResolution.height};
+    choices.switchesDisplay = sResolutionBy == scfa::view::ResolutionBy::Display;
+    can.fitsPicture = HasFittedResolution();
+    can.switchesDisplay = platform::window::ChangesDisplayMode();
+    if (!can.switchesDisplay) {
+      REN_GetPictureSize(&choices.resolution.width, &choices.resolution.height);
     }
-    scfa::gal::Device& device = *scfa::gal::Device::GetInstance();
-    const scfa::gal::DeviceContext* const context = device.GetDeviceContext();
-    return context != nullptr && OneHeadMade(context->GetHeadCount()) && scfa::gal::FitPass::Supported(device);
-#endif
   }
 
   void APP_GiveWayToOtherPrograms()
   {
 #if SCFA_PLATFORM_WINDOWS // On Linux the window manager and SDL handle focus loss.
-    if (sMainWindow == nullptr || !sResolution.Known() || platform::window::OwnDialog::IsOpen()) {
+    if (sMainWindow == nullptr || !HasFittedResolution() || platform::window::OwnDialog::IsOpen()) {
       return;
     }
     // A message box of Windows' in front of the game is the game's own too.

@@ -32,9 +32,10 @@ Where the game window goes, how it fills the screen, and which graphics card dra
 
 On Direct3D 11, 12 and Vulkan, on Windows and Linux, the resolution in Primary Adapter is that of the **picture**. The display keeps its mode, so other windows and displays stay as they are, and Alt+Tab takes no mode change ([#879](https://github.com/Draiget/scfa-re/issues/879)).
 
-- The game draws everything at that resolution, the interface too, and fits it into the window that covers the display: as large as its shape allows, in the middle, with **black bars** where the shapes differ. A resolution above the display's is made smaller.
-- The picture is enlarged with a Catmull-Rom filter, which keeps text sharper than the linear one. It is still softer than the display's own resolution.
-- **The interface** is a part of the picture and grows with it. Interface size follows the display takes that off: at 150 % and with a picture that is enlarged 1.5 times, the interface's size is 100 %, and panels are as large as at the display's own resolution. A picture that is enlarged by more than the scale has larger ones.
+- The game draws the battle at that resolution and fits it into the window that covers the display: as large as its shape allows, in the middle, with **black bars** where the shapes differ. A resolution above the display's is made smaller.
+- The picture is enlarged with a Catmull-Rom filter, which keeps edges sharper than the linear one. It is still softer than the display's own resolution.
+- **The interface** is drawn after that in the display's own pixels: sharp, and as large at every resolution. **Interface size follows the display** names the size that this comes to on the display, such as "On (150%)"; in a window too small for it, the size that fits.
+- **The log** names every size and what decided it in one line: `display: window 3840x2160; picture 1920x1080 (the resolution chosen) at 0,0 3840x2160; world 75 % (chosen); interface at Auto 150 % (the display's scale)`. "World" is the 3D picture, as a share of the picture's sides.
 - **The mouse** counts the picture's pixels. On a bar it scrolls the map as at the nearest edge, and a click does nothing. Lock Fullscreen Cursor To Window keeps it on the picture.
 - **Alt+Tab** on Linux leaves window visibility to SDL and the window manager. On Windows the game minimizes with one display and stays visible with a second display or in Borderless window mode. A minimized lobby goes on: its countdown runs, and the other players hear from it.
 - **Screenshots** by the console command `dump_Frame` have the picture's pixels, without the bars.

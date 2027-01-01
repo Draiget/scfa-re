@@ -40,7 +40,8 @@ src/scfa/
   view/                     CORE. Knows no card, no system, no class of the original game
     DisplayRecord.h           today: name, pixels, millimetres, scale, rate and connection of one display
     DisplayKind.{h,cpp}       today: monitor, television or hand
-    ResolveScreen.{h,cpp}     choices + display + card -> plan
+    ResolveScreen.{h,cpp}     today: choices + display + card -> the sizes in effect, each with its reason
+    RenderShare.h             today: what each 3D resolution comes to in a window
     ScreenSpaces.{h,cpp}      the sizes of one frame, and the only conversions; today: window, area and picture
     FramePlan.{h,cpp}         the stages of one frame, as data
     ChooseUpscaler.{h,cpp}    which upscaler: a pure function of card, system and choice

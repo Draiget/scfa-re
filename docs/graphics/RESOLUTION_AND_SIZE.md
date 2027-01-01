@@ -50,7 +50,7 @@ flowchart TB
 ```
 
 1. **Choice.** What the player set, or Auto. Only this is saved, and only the player changes it.
-2. **Plan.** One pure function, `ResolveScreen(choices, display record, card)`, gives the values in effect, each with its reason. The options show both: "Auto (now 150 %: the display's own scale)".
+2. **Plan.** One pure function, `ResolveScreen(choices, display record, card)`, gives the values in effect, each with its reason. The log has them in one line ("display: window 3840x2160; picture 1920x1080 (the resolution chosen) ..."), and the options show what Auto comes to: "On (150%)".
 3. **Spaces.** `ScreenSpaces`, made once at the start of a frame and never changed in it, holds every size and the only conversions between them.
 4. **Frame.** The world is drawn into the picture, the picture is fitted into the window, and the interface is drawn after that in the window's own pixels.
 5. **Adaptive** moves the 3D resolution, and later the Interface resolution, inside the plan's bounds. It never moves a choice, and never a size: buttons would slip away under the cursor.
@@ -234,7 +234,8 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Frame rate limit | the display's rate and its parts, fixed numbers, Unlimited; any other number with `/maxfps`. A profile without one starts at the display's rate: [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) | - |
 | Phones and tablets | the whole screen; [`SC_PrimaryAdapter`](../../src/moho/app/ResolutionCommands.cpp) ignores the size; the match at two thirds of the system's scale; no safe area; the activity is [not resizable](../../android/app/src/main/AndroidManifest.xml) | - |
 | The display the game is on, and its kind | [`APP_MainDisplay`](../../src/moho/app/MainDisplay.h): what Windows, Linux, macOS and Android tell of it goes through the port [`Display.h`](../../src/platform/Display.h) into a [`DisplayRecord`](../../src/scfa/view/DisplayRecord.h), and [`JudgeDisplay`](../../src/scfa/view/DisplayKind.h) gives the kind. The log names both ("display: the game is on ..."). No size depends on the kind yet | - |
-| `ResolveScreen`, the spaces 3D, interface units and interface pixels, Interface resolution | nothing | - |
+| The plan: what the choices come to on this display and card | [`ResolveScreen`](../../src/scfa/view/ResolveScreen.h), asked through [`APP_ScreenPlan`](../../src/moho/app/FrameSpaces.h). Who brings a resolution to the display, where Interface size starts and what Default 3D resolution comes to are decided there; the sizes of a frame's 3D targets still in [`RenderScale.cpp`](../../src/moho/render/RenderScale.cpp), by the same [`RenderShare.h`](../../src/scfa/view/RenderShare.h), since the menu's battle and each view have sizes of their own | - |
+| The spaces 3D, interface units and interface pixels, Interface resolution | nothing | - |
 
 ## States and events
 
@@ -300,8 +301,8 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 |---|---|---|---|
 | 1. Full screen covers its display again after another program changed the mode | on `master` | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 2. macOS keeps its mode; Adaptive with a target; the display's real rates | on `master`, except that a computer does not start on Adaptive yet | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
-| 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter, until part 4 | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
-| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: the display record and its kind, `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
+| 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
+| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | on `master`, except that Resolution and Display mode are one row, Primary Adapter | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | in part on `master`: the engine enlarges, except on touch screens; the start is the system's scale | 4 | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit | on `master` for Windows and Linux. macOS keeps the path of its own that #947 gave it, where a resolution is that of the 3D picture alone: there too the interface is sharp, and as large at every resolution. Android does not offer Resolution yet | 5, 6, and its trial | [#1113](https://github.com/Draiget/scfa-re/issues/1113) |

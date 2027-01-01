@@ -3,6 +3,7 @@
 #pragma once
 
 #include "platform/Window.h"
+#include "scfa/view/ResolveScreen.h"
 #include "scfa/view/ScreenSpaces.h"
 
 namespace scfa::gal
@@ -20,6 +21,12 @@ namespace moho
    * screen at a resolution of the picture's own (APP_TakeResolution).
    */
   [[nodiscard]] const scfa::view::ScreenSpaces& APP_ScreenSpaces() noexcept;
+
+  /**
+   * @brief The plan of the main window's screen: what was chosen, resolved for the display and the graphics card, each
+   * size with what decided it. The log names each one that lasts.
+   */
+  [[nodiscard]] scfa::view::ScreenPlan APP_ScreenPlan();
 
   /**
    * @brief Makes them: as a frame starts, and when the device was bound to other sizes in it (APP_BindDevice).

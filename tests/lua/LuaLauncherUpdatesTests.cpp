@@ -1053,7 +1053,8 @@ namespace
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/scfa/modules/lua/ui/restart.lua' then return { Listed = function(data) return data end } end
-        return path == '/scfa/modules/lua/ui/uiscale.lua' and { Steps = { 1, 2, 2.5 } } or {}
+        uiScale = uiScale or { Steps = { 1, 2, 2.5 } }
+        return path == '/scfa/modules/lua/ui/uiscale.lua' and uiScale or {}
       end
       options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } },
                   sound = { items = { { key = 'music_volume' }, { key = 'fx_volume' } } } }
@@ -1075,6 +1076,12 @@ namespace
     EXPECT_TRUE(Bool("return warned ~= nil and string.find(warned, 'saved defaults', 1, true) ~= nil"));
     EXPECT_TRUE(Bool("return options.menu == nil and view.ui ~= options.ui"));
     EXPECT_TRUE(Bool("return view.ui.items[1].key == 'ui_scale' and view.ui.items[2].key == 'ui_scale_auto'"));
+    // The switch that follows the display names the size that this comes to, as it is when the page is drawn.
+    Run("function LOC(text) return text end follows = view.ui.items[2].custom.states");
+    EXPECT_TRUE(Bool("return StateName(follows[1]) == StateName({ text = '<LOC _On>' })")) << "no scale known";
+    Run("uiScale.FollowedScale = function() return 1.1 end");
+    EXPECT_TRUE(Bool("return StateName(follows[1]) == StateName({ text = '<LOC _On>' }) .. ' (110%)'"));
+    EXPECT_TRUE(Bool("return StateName(follows[2]) == StateName({ text = '<LOC _Off>' })"));
     EXPECT_TRUE(Bool("return view.ui.items[3].key == 'gui_lifebar_only_damaged'"));
     EXPECT_EQ(Num("return table.getn(view.ui.items)"), 3.0);
     Run(R"(

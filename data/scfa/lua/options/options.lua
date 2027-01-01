@@ -1143,7 +1143,15 @@ do
                                 end,
                                 custom = {
                                     states = {
-                                        { text = "<LOC _On>", key = true },
+                                        {
+                                            text = "<LOC _On>",
+                                            key = true,
+                                            -- the size that it comes to on this display (optionspage.lua, StateName)
+                                            scfaNote = function()
+                                                local scale = UiScale.FollowedScale and UiScale.FollowedScale()
+                                                return scale and math.floor(scale * 100 + 0.5) .. '%'
+                                            end,
+                                        },
                                         { text = "<LOC _Off>", key = false },
                                     },
                                 },

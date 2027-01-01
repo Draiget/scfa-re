@@ -11,6 +11,7 @@
 #include "moho/app/IWinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/DefaultSize.h"
+#include "scfa/view/ResolveScreen.h"
 
 class ShellPoint;
 
@@ -58,6 +59,12 @@ namespace moho
    * switches to the resolution. Never on macOS, where it is the size of the 3D picture alone, and on Android.
    */
   [[nodiscard]] bool APP_FitsResolution();
+
+  /**
+   * @brief What the plan of the screen is made from (scfa/view/ResolveScreen.h), but for the 3D resolution: the
+   * resolution that full screen has now, and who can bring it to the display.
+   */
+  void APP_AddResolution(scfa::view::ScreenChoices& choices, scfa::view::ScreenAbilities& can);
 
   /**
    * @brief The main window goes full screen at a resolution, or in Borderless window without one: the only place that

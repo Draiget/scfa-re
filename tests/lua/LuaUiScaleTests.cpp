@@ -60,6 +60,8 @@ namespace
                 return inBattle
               end,
             }
+          elseif path == '/scfa/modules/lua/ui/launcher/launcher.lua' then
+            return { Current = function() return launcher end }
           elseif path == '/lua/maui/layouthelpers.lua' then
             return {
               GetPixelScaleFactor = function() return layout end,
@@ -608,6 +610,61 @@ namespace
     EXPECT_EQ(Num("return options.menu_scale"), 3.0);
     EXPECT_EQ(Num("return options.ui_scale"), 1.75);
     EXPECT_TRUE(Bool("return options.ui_scale_auto"));
+  }
+
+  /**
+   * What the options show beside "On" is what the match gets, not the display's scale alone.
+   */
+  TEST_F(
+    LuaUiScale,
+    TheFollowedSizeIsTheOneThatTheMatchGets
+  )
+  {
+    EXPECT_TRUE(Bool("return FollowedScale() == nil")) << "no scale known";
+    Run(kPhone);
+    Run("function Touch_Screen() return false end");
+    for (const char* const window :
+         {"3840, 2160, 1.5", "1280, 720, 1.5", "1024, 768, 2", "640, 400, 1", "1920, 1080, 1"}) {
+      Run(std::string("options = { ui_scale_auto = true } Window(") + window + ")");
+      Start();
+      Run("shown = FollowedScale() BeginScreen(false)");
+      EXPECT_EQ(Num("return shown"), Num("return layout")) << window;
+      Run("options.ui_scale_auto = false options.ui_scale = 0.8");
+      EXPECT_EQ(Num("return FollowedScale()"), Num("return shown")) << window << ": what it would come to";
+    }
+  }
+
+  /**
+   * The menus keep their size when the display's scale changes, but an open Options page names the match's.
+   */
+  TEST_F(
+    LuaUiScale,
+    AnOpenOptionsPageFollowsTheDisplayToo
+  )
+  {
+    Run(kPhone);
+    Run(R"(
+      function Touch_Screen() return false end
+      options = { ui_scale = 1, ui_scale_auto = true, menu_scale = 1 }
+      Window(3840, 2160, 1)
+      unsaved, calls = 0, ''
+      launcher = { page = 'options', optionsView = {
+        Changed = function() return unsaved end,
+        Load = function() calls = calls .. 'load ' end,
+        Refresh = function() calls = calls .. 'refresh ' end,
+      } }
+    )");
+    Start();
+    Run("OnDisplayScaleChanged(1.5)");
+    EXPECT_EQ(Num("return options.ui_scale"), 1.5);
+    EXPECT_EQ(Str("return calls"), "load refresh ");
+    // What the player changed and did not apply yet stays.
+    Run("unsaved, calls = 1, '' OnDisplayScaleChanged(2)");
+    EXPECT_EQ(Str("return calls"), "refresh ");
+    Run("calls = '' launcher.page = 'play' OnDisplayScaleChanged(1)");
+    EXPECT_EQ(Str("return calls"), "");
+    Run("launcher = nil OnDisplayScaleChanged(1.5)");
+    EXPECT_EQ(Num("return options.ui_scale"), 1.5);
   }
 
   TEST_F(

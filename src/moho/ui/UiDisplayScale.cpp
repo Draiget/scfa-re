@@ -79,11 +79,7 @@ namespace
    */
   [[nodiscard]] float CurrentDisplayScale()
   {
-    platform::window::Handle window = nullptr;
-    if (moho::sMainWindow != nullptr) {
-      window = platform::window::FromNativeHandle(reinterpret_cast<void*>(moho::sMainWindow->GetHandle()));
-    }
-    const float scale = platform::window::DisplayScale(window);
+    const float scale = moho::APP_ScreenPlan().interfaceScale;
     return moho::ui_EngineUnits && moho::REN_DrawsInterfaceInWindow() ? scale
                                                                       : moho::APP_ScreenSpaces().ScaleInPicture(scale);
   }

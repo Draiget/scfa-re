@@ -96,8 +96,9 @@ HudWidth = 860
 HudHeight = 410
 
 --- How many pixels of the window the engine draws a unit of the interface with (ScfaUi_InterfaceSize, issue #1113),
---- whatever the resolution of the picture is: given `pixels`, it does so from here on. Nil where the sizes are multiplied here: with the engine's `ui_EngineUnits` off, and on a
---- touch screen, whose wheel and gestures count in pixels.
+--- whatever the resolution of the picture is: given `pixels`, it does so from here on. Nil where the sizes are
+--- multiplied here: with the engine's `ui_EngineUnits` off, and on a touch screen, whose wheel and gestures count in
+--- pixels.
 local function EngineSize(pixels)
     local size = not onTouch and rawget(_G, 'ScfaUi_InterfaceSize')
     if not size then
@@ -249,8 +250,8 @@ local function MenuScale()
 end
 
 -- Keep the wheel and the build bar legible on a high-resolution tablet. The profile's scale stays unchanged.
-local function WheelScale(gameScale)
-    if not onTouch or Options().touch_scheme ~= 'griff_radial' or not FollowsDisplay() then
+local function WheelScale(gameScale, follows)
+    if not onTouch or Options().touch_scheme ~= 'griff_radial' or not (follows or FollowsDisplay()) then
         return gameScale
     end
     local width, height = WindowSize()
@@ -267,6 +268,13 @@ local function ScreenScale(gameScale)
     local text = tonumber(Options().menu_text_scale) or 0
     -- Percentages are absolute. Keep text within the fixed-height menu rows.
     return scale, text > 0 and math.min(text / scale, 1.5) or 1
+end
+
+--- The size a match has where it follows this display: smaller than the display's own scale in a window without the
+--- room for that. Nil while no scale is known. The options name it beside "On".
+function FollowedScale()
+    local display = DisplayScale()
+    return display and Effective(WheelScale(MatchScale(display), true))
 end
 
 --- The default `ui_scale` for this display (used for option defaults).
@@ -856,5 +864,16 @@ function OnDisplayScaleChanged(display)
     end
     local scale = MatchScale(display)
     SetOption('ui_scale', scale)
-    Apply(scale)
+    if Apply(scale) or not inMenu then
+        return
+    end
+    -- The menus have a size of their own and were not built again: an open Options page names the match's.
+    local launcher = import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+    local page = launcher and launcher.page == 'options' and launcher.optionsView
+    if page then
+        if page:Changed() == 0 then
+            page:Load()
+        end
+        page:Refresh()
+    end
 end

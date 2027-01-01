@@ -1361,6 +1361,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/RenderScalePass.cpp
   scfa/gal/FitPass.cpp
   scfa/view/DisplayKind.cpp
+  scfa/view/ResolveScreen.cpp
   scfa/view/ScreenSpaces.cpp
   scfa/gal/DxgiAdapterInfo.cpp
   scfa/gal/Effect.cpp

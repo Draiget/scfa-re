@@ -226,11 +226,17 @@ function SameState(key, value)
     return key == value
 end
 
+--- A toggle's state as the page names it: with what it comes to now, where it says so ("On (150%)").
+function StateName(state)
+    local note = state.scfaNote and state.scfaNote()
+    return note and Text(state.text) .. ' (' .. note .. ')' or Text(state.text)
+end
+
 --- A toggle's state text for `value`.
 local function StateText(item, value)
     for _, state in item.custom and item.custom.states or {} do
         if SameState(state.key, value) then
-            return Text(state.text)
+            return StateName(state)
         end
     end
     return tostring(value)
@@ -455,7 +461,7 @@ function Build(launcher, page)
             local fitsCompact = true
             for s = 1, 2 do
                 local cell = row.segments[s]
-                if not cell or cell.text:GetStringAdvance(Text(states[s].text)) > Scale(compactCell - 14) then
+                if not cell or cell.text:GetStringAdvance(StateName(states[s])) > Scale(compactCell - 14) then
                     fitsCompact = false
                 end
             end
@@ -467,7 +473,7 @@ function Build(launcher, page)
         local fits = count >= 2 and count <= 3
         for s = 1, count do
             local cell = row.segments[s]
-            if not fits or not cell or cell.text:GetStringAdvance(Text(states[s].text)) > Scale(width - 12) then
+            if not fits or not cell or cell.text:GetStringAdvance(StateName(states[s])) > Scale(width - 12) then
                 fits = false
             end
         end
@@ -479,7 +485,7 @@ function Build(launcher, page)
                 -- the closures keep copies: FA's Lua gives them the loop's own variables as nil once it is over
                 local at, this = s, cell
                 cell.key = state.key
-                Theme.SetText(cell.text, Text(state.text))
+                Theme.SetText(cell.text, StateName(state))
                 cell.Width:Set(Scale(width))
                 cell.Height:Set(Scale(32))
                 cell.Right:Set(function() return row.RightEdge() - Scale(size.right) - (count - at) * Scale(width + gap) end)
@@ -924,7 +930,7 @@ function Build(launcher, page)
             end
             local items = {}
             for _, state in OrderedStates(item) do
-                table.insert(items, { Text(state.text), key = state.key,
+                table.insert(items, { StateName(state), key = state.key,
                     color = SameState(state.key, view.pending[item.key]) and C.accent or C.text })
             end
             Widgets.Dropdown(row.choice, items, function(picked)

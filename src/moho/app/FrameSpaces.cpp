@@ -9,7 +9,10 @@
 #include <Windows.h>
 
 #include "moho/app/AppRuntimeTypes.h"
+#include "moho/app/CScApp.h"
+#include "moho/app/MainDisplay.h"
 #include "moho/render/InterfaceInWindow.h"
+#include "moho/render/RenderScale.h"
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/UiPlacement.h"
 #include "platform/shell/gdicmn.h"
@@ -80,6 +83,24 @@ namespace
     }
   }
 
+  /**
+   * Logs a plan once it has held for 30 frames: a window that is being resized has another one in each.
+   */
+  void LogPlan(
+    const scfa::view::ScreenPlan& plan
+  )
+  {
+    static std::optional<scfa::view::ScreenPlan> sLast;
+    static std::optional<scfa::view::ScreenPlan> sLogged;
+    static int sFrames = 0;
+    sFrames = sLast == plan ? sFrames + 1 : 0;
+    sLast = plan;
+    if (sFrames >= 30 && sLogged != plan && plan.spaces.Window().width > 0) {
+      sLogged = plan;
+      scfa::Logf("display: %s", scfa::view::Describe(plan).c_str());
+    }
+  }
+
   [[nodiscard]] std::uint32_t DownBit(
     const int button
   )
@@ -136,24 +157,21 @@ namespace moho
   {
     const std::optional<ScreenSpaces> now = SpacesNow();
     EnlargeInterfaceFor(now ? *now : sSpaces);
-    if (!now || *now == sSpaces) {
-      return;
+    if (now) {
+      sSpaces = *now;
     }
-    sSpaces = *now;
-    if (sSpaces.Fitted()) {
-      const Area area = sSpaces.PictureArea();
-      scfa::Logf(
-        "display: a picture of %dx%d stands at %d,%d %dx%d in the window of %dx%d; the display keeps its mode",
-        sSpaces.Picture().width,
-        sSpaces.Picture().height,
-        area.x,
-        area.y,
-        area.width,
-        area.height,
-        sSpaces.Window().width,
-        sSpaces.Window().height
-      );
+    LogPlan(APP_ScreenPlan());
+  }
+
+  scfa::view::ScreenPlan APP_ScreenPlan()
+  {
+    scfa::view::ScreenChoices choices;
+    scfa::view::ScreenAbilities can;
+    APP_AddResolution(choices, can);
+    if (scfa::gal::Device::IsReady()) {
+      REN_AddWorld(choices, can, sSpaces.Picture());
     }
+    return scfa::view::ResolveScreen(choices, APP_MainDisplay().record, can, sSpaces.Window());
   }
 
   bool APP_MouseToPicture(

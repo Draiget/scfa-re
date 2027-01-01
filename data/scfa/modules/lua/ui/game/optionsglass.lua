@@ -408,7 +408,7 @@ function Build(panel, dialog, onPlace)
                     local on = v == j + 1
                     local color = on and (j > 0 and 'ff04090b' or 'ffffffff') or Argb(T.soft)
                     local state = states[order[j + 1]]
-                    rText(list, x + j * w + w / 2, mid + 5, OptionsPage.Text(state.text), 14.5, color, true, 'middle')
+                    rText(list, x + j * w + w / 2, mid + 5, OptionsPage.StateName(state), 14.5, color, true, 'middle')
                     table.insert(pt.cells, { x + j * w + w / 2, mid })
                     rArea(list, x + j * w, mid - h / 2, w, h, 16, function(event)
                         Over(event)
@@ -444,7 +444,7 @@ function Build(panel, dialog, onPlace)
                     end
                     return s
                 end)
-                rText(list, c2, mid + 2.5, OptionsPage.Text(states[v].text), 15.5, 'ffffffff', true, 'middle')
+                rText(list, c2, mid + 2.5, OptionsPage.StateName(states[v]), 15.5, 'ffffffff', true, 'middle')
                 -- each bar picks its own state, the strip under the name divided between them
                 for j = 0, count - 1 do
                     local pick = j + 1
@@ -596,7 +596,8 @@ function Build(panel, dialog, onPlace)
         local rows = CurrentRows()
         for _, r in rows do
             local states = r.item.custom and r.item.custom.states
-            r.pill = r.k == 'st' and table.getn(states) == 2 and Fits(OptionsPage.Text(states[1].text)) and Fits(OptionsPage.Text(states[2].text))
+            r.pill = r.k == 'st' and table.getn(states) == 2 and Fits(OptionsPage.StateName(states[1]))
+                and Fits(OptionsPage.StateName(states[2]))
         end
         local placed, totalH = ColumnSplit(rows, g)
         -- inside the list, left of every row's own area

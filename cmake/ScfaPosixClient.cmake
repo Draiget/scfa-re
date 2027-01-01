@@ -665,10 +665,11 @@ endif()
 # which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows runs it (tests/view, tests/platform,
 # tests/app): no window and no graphics card.
 add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/view/DisplayKindTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/view/ResolveScreenTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/view/ScreenSpacesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/platform/DisplayFactsTests.cpp" "${PROJECT_SOURCE_DIR}/src/platform/Edid.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/linux/DrmConnectors.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/DisplayKind.cpp"
-  "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/view/ResolveScreen.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
 target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
 set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")

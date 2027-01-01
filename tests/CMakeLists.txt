@@ -1654,10 +1654,11 @@ set_tests_properties(quit_request PROPERTIES LABELS "Shell")
 # The core of the drawing code (src/scfa/view), without a graphics card or a window: the sizes of a frame and the kind
 # of a display. What a display says of itself (src/platform/Edid.h, src/platform/linux/DrmConnectors.h). And which
 # window sizes a profile may hold (src/moho/app/WindowSize.h).
-add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL view/DisplayKindTests.cpp view/ScreenSpacesTests.cpp
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL view/DisplayKindTests.cpp
+  view/ResolveScreenTests.cpp view/ScreenSpacesTests.cpp
   app/WindowSizeTests.cpp platform/DisplayFactsTests.cpp "${PROJECT_SOURCE_DIR}/src/platform/Edid.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/linux/DrmConnectors.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/DisplayKind.cpp"
-  "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/view/ResolveScreen.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
 target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
 set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
