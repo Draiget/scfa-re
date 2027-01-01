@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`c94e39d`](https://github.com/Draiget/scfa-re/commit/c94e39dcb39cf58122ffab153caafdf687cbd86b) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`051b21d`](https://github.com/Draiget/scfa-re/commit/051b21d680aa1e86951b1ce57b328bc993aa5b10) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 11
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 12
 
 ## Speed
 
@@ -31,6 +31,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`c94e39d`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Save Replay keeps your last match when you leave the next game while its map still loads. <a href="https://github.com/Draiget/scfa-re/commit/0ba130d22" title="Commit 0ba130d"><img src="badges/commit.svg" alt="commit 0ba130d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Replays that are saved at the same moment no longer overwrite each other. <a href="https://github.com/Draiget/scfa-re/commit/18746aa65" title="Commit 18746aa"><img src="badges/commit.svg" alt="commit 18746aa" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay opened while the computer's speed test runs plays with its own game version. <a href="https://github.com/Draiget/scfa-re/commit/83f1a9659" title="Commit 83f1a96"><img src="badges/commit.svg" alt="commit 83f1a96" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay or save interrupted while it gets its name no longer leaves an empty file in the list. <a href="https://github.com/Draiget/scfa-re/commit/051b21d68" title="Commit 051b21d"><img src="badges/commit.svg" alt="commit 051b21d" height="14" align="absmiddle"></a>
 
 ## Graphics
 

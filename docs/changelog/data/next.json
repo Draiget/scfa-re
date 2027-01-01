@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "c94e39dcb39cf58122ffab153caafdf687cbd86b",
+  "commit": "051b21d680aa1e86951b1ce57b328bc993aa5b10",
   "areas": [
     {
       "name": "Speed",
@@ -124,6 +124,13 @@
           "text": "A replay opened while the computer's speed test runs plays with its own game version.",
           "commits": [
             "83f1a9659"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A replay or save interrupted while it gets its name no longer leaves an empty file in the list.",
+          "commits": [
+            "051b21d68"
           ]
         }
       ]
