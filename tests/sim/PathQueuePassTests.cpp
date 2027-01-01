@@ -569,6 +569,7 @@ namespace
 
     void TearDown() override
     {
+      moho::CSimJobStream::Get().Close(); // or the program doesn't end after a test that left out its steps
       moho::sim_ParallelPath = true;
       moho::sim_ParallelPathCheck = false;
       moho::sim_ParallelPathJobLinks = true;
