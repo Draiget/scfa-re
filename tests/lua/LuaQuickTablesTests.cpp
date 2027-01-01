@@ -216,27 +216,44 @@ namespace
       return keys
     )lua");
     LuaPlus::LuaObject tables[2];
-    int sizes[32] = {};
+    const auto empty = [&] {
+      for (LuaPlus::LuaObject& table : tables) {
+        table.AssignNewTable(&state, 0, 0u);
+      }
+    };
+    const auto store = [&](const int key, const bool present, const float value) {
+      for (const bool quick : {false, true}) {
+        moho::lua_QuickRehash = quick;
+        tables[quick ? 1 : 0].PushStack(&state);
+        keys.PushStack(&state);
+        lua_rawgeti(raw, -1, key);
+        if (present) {
+          lua_pushnumber(raw, value);
+        } else {
+          lua_pushnil(raw);
+        }
+        lua_rawset(raw, -4);
+        lua_settop(raw, -3);
+      }
+    };
+
+    // Each size on purpose. Which nodes the keys get, and how large a table is that loses entries, depends on where
+    // the keys lie in memory; a table that only gains keys without an array part doubles whenever its last node goes.
+    for (int bits = 2; bits <= 13; ++bits) {
+      empty();
+      int key = 0;
+      for (int entry = 0; entry < 3 << (bits - 2); ++entry) {
+        ++key;
+        key += key % 9 == 7 ? 1 : 0; // the whole numbers from 1 on, which go to the array part
+        store(key, true, static_cast<float>(entry));
+      }
+      ASSERT_EQ(static_cast<const Table*>(tables[0].m_object.value.p)->lsizenode, bits);
+      ASSERT_NO_FATAL_FAILURE(ExpectSameNodes(tables[0], tables[1])) << "bits " << bits;
+    }
+
     for (const int most : {3, 20, 200, 700, 3000, 9000}) {
       for (int round = 0; round < (most < 1000 ? 40 : 6); ++round) {
-        for (LuaPlus::LuaObject& table : tables) {
-          table.AssignNewTable(&state, 0, 0u);
-        }
-        const auto store = [&](const int key, const bool present, const float value) {
-          for (const bool quick : {false, true}) {
-            moho::lua_QuickRehash = quick;
-            tables[quick ? 1 : 0].PushStack(&state);
-            keys.PushStack(&state);
-            lua_rawgeti(raw, -1, key);
-            if (present) {
-              lua_pushnumber(raw, value);
-            } else {
-              lua_pushnil(raw);
-            }
-            lua_rawset(raw, -4);
-            lua_settop(raw, -3);
-          }
-        };
+        empty();
         for (int pass = 0; pass < 3; ++pass) {
           for (int entry = most / 2 + below(most); entry > 0; --entry) {
             store(1 + below(most), true, static_cast<float>(below(5000)));
@@ -245,13 +262,9 @@ namespace
           for (int entry = below(most); entry > 0; --entry) {
             store(1 + below(most), false, 0.0f);
           }
-          ++sizes[static_cast<const Table*>(tables[0].m_object.value.p)->lsizenode];
         }
         lua_setgcthreshold(raw, 0); // nothing keeps the names of entries that are gone but the nodes
       }
-    }
-    for (const int bits : {3, 6, 9, 12, 13}) {
-      EXPECT_GT(sizes[bits], 0) << bits;
     }
   }
 
