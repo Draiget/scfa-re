@@ -2,15 +2,16 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`0345c37`](https://github.com/Draiget/scfa-re/commit/0345c370cba89214964e89491f00e3416dab23f1) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`6c88172`](https://github.com/Draiget/scfa-re/commit/6c88172dc84f41dc6e0e653ce5f94ce15c90ea9e) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 5
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 6
 
 ## Interface
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Graphics options now have one row per effect: HDR bloom sits under HDR lighting, and ray tracing is set per effect. <a href="https://github.com/Draiget/scfa-re/commit/7294bb43a" title="Commit 7294bb4"><img src="badges/commit.svg" alt="commit 7294bb4" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The choices in Options are in the player's language everywhere, not half in English. <a href="https://github.com/Draiget/scfa-re/commit/8b8282371" title="Commit 8b82823"><img src="badges/commit.svg" alt="commit 8b82823" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the options of a running game, "Sharper near shadows" no longer shows On and Off the wrong way round. <a href="https://github.com/Draiget/scfa-re/commit/0dae2e63c" title="Commit 0dae2e6"><img src="badges/commit.svg" alt="commit 0dae2e6" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Long words no longer stick out of the launcher's and the lobby's buttons, such as Reconnect in Russian. <a href="https://github.com/Draiget/scfa-re/commit/6c88172dc" title="Commit 6c88172"><img src="badges/commit.svg" alt="commit 6c88172" height="14" align="absmiddle"></a>
 
 ## Graphics
 

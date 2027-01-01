@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "0345c370cba89214964e89491f00e3416dab23f1",
+  "commit": "6c88172dc84f41dc6e0e653ce5f94ce15c90ea9e",
   "areas": [
     {
       "name": "Interface",
@@ -26,6 +26,13 @@
           "text": "In the options of a running game, \"Sharper near shadows\" no longer shows On and Off the wrong way round.",
           "commits": [
             "0dae2e63c"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Long words no longer stick out of the launcher's and the lobby's buttons, such as Reconnect in Russian.",
+          "commits": [
+            "6c88172dc"
           ]
         }
       ]
