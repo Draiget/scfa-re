@@ -195,6 +195,18 @@
   },
   {
    "names": [
+    "lua_GcMarkAtLoad"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next load)",
+   "text": "With `lua_GcUpdate`: the load of a keyframe (a move in the replay viewer), of a saved match of several players or of a game to go back to ends with a mark of the sim's whole Lua heap. Nothing is cleared, closed or freed by it, and a save made after it has the same bytes. The marks and lists are then there at the first collection, which brings them up to date like every later one; without it, the first two collections after a load each mark everything in their step. The first one still asks every object whether it goes. The same objects are kept and freed, in the same order, at the same collections. The log has a line with the time it took"
+  },
+  {
+   "names": [
     "lua_GcBetweenYields"
    ],
    "kind": "console variable",

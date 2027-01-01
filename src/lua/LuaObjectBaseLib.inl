@@ -1863,6 +1863,18 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_GcMarkAtLoad`, see LuaGcSwitches.h. Live (next load).
+   */
+  bool lua_GcMarkAtLoad = true;
+
+  TConVar<bool> gTConVar_lua_GcMarkAtLoad(
+    "lua_GcMarkAtLoad",
+    "With lua_GcUpdate: the load of a keyframe or a saved match ends with the marks the first two sim Lua collections "
+    "would else make in full, each in its step (same objects kept, same frees and order).",
+    &lua_GcMarkAtLoad
+  );
+
+  /**
    * Added in our engine implementation: `lua_GcBetweenYields`, see LuaGcSwitches.h. Live (its next work).
    */
   bool lua_GcBetweenYields = true;
