@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "08129b97db3d94c9fe3b0ce81c35caf0be45d05e",
+  "commit": "18746aa658911a91e51c0ffe7faf13825bf81372",
   "areas": [
     {
       "name": "Speed",
@@ -94,6 +94,13 @@
           "commits": [
             "0ba130d22"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Replays that are saved at the same moment no longer overwrite each other.",
+          "commits": [
+            "18746aa65"
+          ]
         }
       ]
     },
@@ -166,6 +173,9 @@
     "f7f2e3b50",
     "cfdc27938",
     "24980c3ec",
-    "67e985157"
+    "67e985157",
+    "8d73eb794",
+    "f103fa999",
+    "85e39cc93"
   ]
 }
