@@ -838,7 +838,10 @@ function CenterPair(button, icon, text, gap)
 end
 
 --- A button. kind: 'primary' (cyan, bracketed), 'secondary' (bordered), 'ghost' (only on hover), 'danger'.
---- opts: icon, width (units; else it fits its label), height (default 34), size (text), caps (default for primary).
+--- opts: icon, width (units; else it fits its label), height (default 34), size (text), caps (default for primary),
+--- tight (see below).
+--- `width` is the least: a label that needs more room, as a translated one may, widens the button. A button that shows a
+--- picked value (icon 'chevronDown') or is `tight`, its place being fixed, keeps its width and writes a long label smaller.
 -- The buttons' colours in each look: Metal's primary is the glass button of the remastered game menu (its frame draws
 -- it, MetalFrame below), Modern's is filled with the accent.
 --- The label of a danger button on the redesign's red glass, as the game menu writes it.
@@ -933,15 +936,32 @@ function Button(parent, label, onClick, kind, opts)
     elseif icon then
         LayoutHelpers.AtCenterIn(icon, button)
     end
-    if opts.width then
-        LayoutHelpers.SetWidth(button, opts.width)
+    local tight = opts.width and text and (opts.tight or opts.icon == 'chevronDown')
+    local function Needs(edges)
+        return Scale(edges) + (text and text.Width() or 0) + (icon and icon.Width() + (text and Scale(8) or 0) or 0)
+    end
+    if not opts.width then
+        button.Width:Set(function() return Needs(32) end)
+    elseif text and not tight then
+        local edges = frame and 44 or 16 -- the glass frame has a line inside it
+        button.Width:Set(function() return math.max(Scale(opts.width), Needs(edges)) end)
     else
-        button.Width:Set(function()
-            local w = Scale(32)
-            if text then w = w + text.Width() end
-            if icon then w = w + icon.Width() + (text and Scale(8) or 0) end
-            return w
-        end)
+        LayoutHelpers.SetWidth(button, opts.width)
+    end
+    -- A tight button's label in the largest letters that fit it, from its own size down to 9.
+    local largest = (opts.size or 13) + (frame and 2 or 0)
+    local points = largest
+    local function FitLabel()
+        local room = Scale(opts.width - 12) - (icon and icon.Width() + Scale(8) or 0)
+        for size = largest, 9, -1 do
+            if points ~= size then
+                points = size
+                text:SetFont(button.face, size)
+            end
+            if text:GetStringAdvance(text:GetText()) <= room then
+                break
+            end
+        end
     end
     if kind == 'primary' and not frame and Look.Metal() then
         if Look.Shaped() then
@@ -955,6 +975,9 @@ function Button(parent, label, onClick, kind, opts)
     button.face = frame and Fonts.title or kind == 'primary' and Fonts.bold or Fonts.body -- its label's
     button.icon = icon
     button.frame = frame
+    if tight then
+        FitLabel()
+    end
     -- `ease`: the mouse came or went, so the light fades; any other paint puts it where it belongs at once.
     local function Paint(over, ease)
         local textColor = style.text
@@ -1042,7 +1065,13 @@ function Button(parent, label, onClick, kind, opts)
     end
     button.SetLabel = function(self, newLabel)
         if text then
-            SetText(text, caps and Upper(newLabel) or newLabel)
+            local shown = caps and Upper(newLabel) or newLabel
+            if text.shown ~= shown then
+                SetText(text, shown)
+                if tight then
+                    FitLabel()
+                end
+            end
         end
     end
     --- Another icon of the set (a button made with one).

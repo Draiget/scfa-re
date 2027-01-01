@@ -2157,7 +2157,7 @@ function LobbyView:OpenSaves()
                     import('/scfa/modules/lua/ui/launcher/lang.lua').EngineSays(why)))
             end
             cover:Destroy()
-        end, 'secondary', { width = 592, height = 38 })
+        end, 'secondary', { width = 592, height = 38, tight = true })
         button:SetEnabled(save.sameBuild and true or false)
         button.saveLabel = label
         table.insert(self.saveButtons, button)

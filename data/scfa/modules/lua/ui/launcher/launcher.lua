@@ -1390,7 +1390,6 @@ local function BuildOnlinePage(launcher, page)
 
     view.footer = Theme.Cell(games, 12, C.subtle)
     view.footer.Left:Set(games.Left)
-    view.footer.Right:Set(function() return listArea.Right() - Scale(150) end)
     view.footer.Bottom:Set(function() return games.Bottom() - Scale(low and 1 or 6) end)
     view.footerJoin = Theme.Button(games, T('Join'), function()
         if view.footerAction == 'cancel' then
@@ -1407,6 +1406,7 @@ local function BuildOnlinePage(launcher, page)
     end, 'primary', { width = 120, height = low and 34 or 26 })
     view.footerJoin.Right:Set(listArea.Right)
     view.footerJoin.Bottom:Set(games.Bottom)
+    view.footer.Right:Set(function() return view.footerJoin.Left() - Scale(30) end)
     --- The footer's button, shown or not. In a low window the games make room for it only then.
     view.ShowFooterJoin = function(self, shown)
         Theme.SetVisible(self.footerJoin, shown)
@@ -2455,7 +2455,24 @@ local function OpenHostDialog(launcher, opts)
     end
     local FillMaps -- below
     local mapList -- below
-    local function Selector(choices, get, set, key, index)
+    local selectors = {}
+    --- The three share the row by what their words need, all in letters of one size.
+    local function FitSelectors()
+        local wants = {}
+        for i, entry in selectors do
+            local button = entry
+            wants[i] = { Scale(106), function(size)
+                button.text:SetFont(button.face, size)
+                return button.text:GetStringAdvance(button.text:GetText()) + button.icon.Width() + Scale(22)
+            end }
+        end
+        local Share = import('/scfa/modules/lua/ui/room/roomactions.lua').Share
+        local _, widths = Share(wants, mapList.Right() - mapList.Left() - 2 * Scale(6), { 12, 11, 10, 9 })
+        for i, button in selectors do
+            button.Width:Set(widths[i])
+        end
+    end
+    local function Selector(choices, get, set, key)
         local button
         button = Theme.Button(panel, ChoiceText(choices, get()), function()
             local items = {}
@@ -2466,13 +2483,15 @@ local function OpenHostDialog(launcher, opts)
                 set(item.key)
                 Prefs.SetToCurrentProfile(key, item.key)
                 button:SetLabel(item[1])
+                FitSelectors()
                 mapList:ResetScroll()
                 FillMaps()
             end, { width = 140 })
-        end, 'secondary', { width = 106, icon = 'chevronDown', size = 12 })
-        button.Left:Set(function() return mapLeft() + Scale((index - 1) * 112) end)
+        end, 'secondary', { icon = 'chevronDown', size = 12 })
+        local before = selectors[table.getn(selectors)]
+        button.Left:Set(before and function() return before.Right() + Scale(6) end or mapLeft)
         button.Top:Set(function() return mapSearch.Bottom() + Scale(8) end)
-        return button
+        table.insert(selectors, button)
     end
 
     local paths = {}
@@ -2580,9 +2599,10 @@ local function OpenHostDialog(launcher, opts)
         mapPlayers, mapSize, mapSort = players, size, sort
         FillMaps()
     end
-    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players', 1)
-    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size', 2)
-    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort', 3)
+    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players')
+    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size')
+    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort')
+    FitSelectors()
     mapSearch:OnChange(function()
         mapList:ResetScroll()
         FillMaps()

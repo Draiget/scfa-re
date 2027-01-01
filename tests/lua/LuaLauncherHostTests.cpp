@@ -111,6 +111,10 @@ namespace
             dialogParts = built
             return built
           end } end
+          -- how the map filters share their row: nothing has a width here
+          if path == '/scfa/modules/lua/ui/room/roomactions.lua' then
+            return { Share = function() return 12, {} end }
+          end
           if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then
             return { Uid = noop, Clear = noop, Pending = function() return false end }
           end
