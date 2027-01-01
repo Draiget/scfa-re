@@ -173,7 +173,7 @@ end
 --- A heading: in the game's title font, spaced out (Metal), or in the bold face as written, a little smaller (Modern).
 function Title(parent, text, size, color)
     local label
-    if Look.Modern() then
+    if not Look.Metal() then
         label = UIUtil.CreateText(parent, text, math.floor((size or 26) * 0.9 + 0.5), Fonts.bold)
     else
         label = UIUtil.CreateText(parent, Spaced(text), size or 26, Fonts.title)
@@ -554,6 +554,21 @@ local function FlatPieces(panel)
     }
 end
 
+-- The Classic look's card: a fill and the game's frame around it, gone while its line is clear.
+local function ClassicPiece(panel)
+    local back = Fill(panel, Colors.clear)
+    back.Depth:Set(function() return panel.Depth() end)
+    local pieces = import('/scfa/modules/lua/ui/launcher/classic.lua').Frame(panel)
+    return {
+        Paint = function(self, fill, line)
+            back:SetSolidColor(Glassy(fill))
+            for _, piece in pieces do
+                SetVisible(piece, string.sub(line, 1, 2) ~= '00')
+            end
+        end,
+    }
+end
+
 -- A panel's shape (look.lua PanelLayers) on one bitmap; the flat pieces take over if the renderer stops drawing shapes.
 local function ShapePiece(panel)
     local cell = Bitmap(panel)
@@ -585,12 +600,14 @@ function Panel(parent, fill, line, kind)
     local panel = Group(parent)
     panel:DisableHitTest()
     panel.kind = kind or 'panel'
+    -- Classic frames only what says it is a card: most panels are a row, a field or a box in one.
+    local framed = Look.Classic() and (kind == 'panel' or kind == 'card' or kind == 'pop')
     -- a dialog or a dropdown over the page: nearly opaque, and lit in Metal
     panel.lit = panel.kind == 'pop' and Look.Metal() and Look.Shaped()
     if panel.kind == 'pop' and (fill == nil or fill == Colors.panel) then
-        fill = Look.Metal() and 'f004080a' or 'fa0c1318'
+        fill = Look.Metal() and 'f004080a' or framed and 'f4060809' or 'fa0c1318'
     end
-    local piece = Look.Shaped() and ShapePiece(panel) or FlatPieces(panel)
+    local piece = framed and ClassicPiece(panel) or Look.Shaped() and ShapePiece(panel) or FlatPieces(panel)
     panel.SetColors = function(self, newFill, newLine)
         newLine = newLine or newFill
         if self.fill ~= newFill or self.line ~= newLine then
@@ -859,6 +876,13 @@ local function ButtonStyles()
             danger = { fill = WithAlpha(Colors.bad, 0.12), wash = WithAlpha(Colors.bad, 0.12), line = Colors.clear,
                 text = Colors.bad },
         }
+    elseif Look.Classic() then
+        -- the pictures draw all but the quiet one
+        local white = 'ffffffff'
+        return {
+            primary = { text = white }, secondary = { text = Colors.text }, danger = { text = Colors.bad },
+            ghost = { fill = Colors.clear, wash = Colors.raised, line = Colors.clear, text = Colors.muted, hoverText = white },
+        }
     end
     return {
         primary = { fill = Colors.accentDeep, wash = WithAlpha(Colors.accent, 0.2), line = Colors.accent,
@@ -869,6 +893,38 @@ local function ButtonStyles()
             hoverText = Colors.text },
         danger = { fill = Colors.raised, wash = WithAlpha(Colors.bad, 0.16), line = WithAlpha(Colors.bad, 0.6),
             washLine = WithAlpha(Colors.bad, 0.9), text = kRedGlassText },
+    }
+end
+
+-- Classic's buttons but the quiet ones as the game's metal button (classic.lua), with its own picture while greyed.
+local function ClassicFrame(button, kind)
+    if not Look.Classic() or kind == 'ghost' then
+        return nil
+    end
+    local Plate = import('/scfa/modules/lua/ui/launcher/classic.lua').Plate
+    local function State(state)
+        local over = Group(button)
+        over:DisableHitTest()
+        LayoutHelpers.FillParent(over, button)
+        SizeFromEdges(over)
+        over.Depth:Set(function() return button.Depth() end)
+        Plate(over, state)
+        return over
+    end
+    local up, off = State('up'), nil
+    return {
+        plain = true, -- its text as any other's
+        light = State('over'),
+        Set = function() end,
+        Show = function(self, on)
+            SetVisible(up, button.enabled)
+            if not button.enabled and not off then
+                off = State('dis')
+            end
+            if off then
+                SetVisible(off, not button.enabled)
+            end
+        end,
     }
 end
 
@@ -893,16 +949,20 @@ function Button(parent, label, onClick, kind, opts)
     local style = ButtonStyles()[kind]
     local caps = opts.caps
     if caps == nil then
-        caps = kind == 'primary' and not Look.Metal()
+        caps = kind == 'primary' and Look.Modern()
     end
-    local button = Panel(parent, style.fill, style.line, 'button')
-    local frame = MetalFrame(button, kind)
+    local button = Panel(parent, style.fill or Colors.clear, style.line or Colors.clear, 'button')
+    local frame = MetalFrame(button, kind) or ClassicFrame(button, kind)
     -- What the mouse lights, over the fill and under the label: the glass frame's lit state, or a wash of the look.
     local light = nil
     if frame then
         -- the frame draws the button; the panel stays clear
         style = { fill = Colors.clear, line = Colors.clear, text = style.text }
         button:SetColors(Colors.clear, Colors.clear)
+    end
+    if frame and frame.light then
+        light = Lightable(frame.light)
+    elseif frame then
         local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
         local over = Group(button)
         LayoutHelpers.FillParent(over, button)
@@ -918,7 +978,7 @@ function Button(parent, label, onClick, kind, opts)
     end
     local text = nil
     if label ~= '' then
-        if frame then
+        if frame and not frame.plain then
             -- the game menu's labels: the title face, a little larger
             text = UIUtil.CreateText(button, label, (opts.size or 13) + 2, Fonts.title)
             text:SetColor(style.text)
@@ -943,13 +1003,13 @@ function Button(parent, label, onClick, kind, opts)
     if not opts.width then
         button.Width:Set(function() return Needs(32) end)
     elseif text and not tight then
-        local edges = frame and 44 or 16 -- the glass frame has a line inside it
+        local edges = frame and (frame.plain and 28 or 44) or 16 -- the glass frame has a line inside it, Classic's an edge
         button.Width:Set(function() return math.max(Scale(opts.width), Needs(edges)) end)
     else
         LayoutHelpers.SetWidth(button, opts.width)
     end
     -- A tight button's label in the largest letters that fit it, from its own size down to 9.
-    local largest = (opts.size or 13) + (frame and 2 or 0)
+    local largest = (opts.size or 13) + (frame and not frame.plain and 2 or 0)
     local points = largest
     local function FitLabel()
         local room = Scale(opts.width - 12) - (icon and icon.Width() + Scale(8) or 0)
@@ -972,7 +1032,7 @@ function Button(parent, label, onClick, kind, opts)
     end
     button.enabled = true
     button.text = text
-    button.face = frame and Fonts.title or kind == 'primary' and Fonts.bold or Fonts.body -- its label's
+    button.face = frame and not frame.plain and Fonts.title or kind == 'primary' and Fonts.bold or Fonts.body -- its label's
     button.icon = icon
     button.frame = frame
     if tight then
@@ -984,7 +1044,7 @@ function Button(parent, label, onClick, kind, opts)
         over = over and button.enabled and true or false
         button.over = over
         if frame then
-            if not light then
+            if not light and frame.base then
                 frame:Set(frame.base .. (over and '_over' or ''))
             end
             -- Hide the glowing glass frame when disabled so disabled primary/danger buttons read unmistakably flat.
@@ -1001,7 +1061,9 @@ function Button(parent, label, onClick, kind, opts)
             Unpaintable(button)
         end
         if not button.enabled then
-            if frame then
+            if frame and frame.plain then
+                button:SetColors(Colors.clear, Colors.clear)
+            elseif frame then
                 button:SetColors(Colors.raised, Colors.line)
             else
                 button:SetColors(kind == 'primary' and Colors.raised or style.fill,
@@ -1358,9 +1420,11 @@ function TextField(parent, width, hint, iconName, maxChars)
     edit.Height:Set(function() return edit:GetFontHeight() end)
     UIUtil.SetupEditStd(edit, Colors.text, '00000000', Colors.text, WithAlpha(Colors.accent, 0.35), Fonts.body, 14, maxChars or 60)
     textEdits[edit] = true
-    local hintText = Text(field, hint or '', 13, Colors.subtle)
+    local hintText = Cell(field, 13, Colors.subtle)
     LayoutHelpers.AtLeftIn(hintText, field, start)
+    LayoutHelpers.AtRightIn(hintText, field, 8) -- a longer one is cut, also where its field was made narrower
     LayoutHelpers.AtVerticalCenterIn(hintText, field)
+    SetText(hintText, hint or '')
     field.edit = edit
     local changed = function() end
     field.OnChange = function(self, fn)

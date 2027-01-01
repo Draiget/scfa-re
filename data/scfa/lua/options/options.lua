@@ -1310,6 +1310,7 @@ do
                         states = {
                             { text = "Auto", key = 'auto' },
                             { text = "Metal", key = 'metal' },
+                            { text = "Classic", key = 'classic' },
                             { text = "Modern", key = 'modern' },
                         },
                     },

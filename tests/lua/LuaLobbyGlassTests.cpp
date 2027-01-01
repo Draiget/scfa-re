@@ -234,6 +234,21 @@ namespace
       EXPECT_TRUE(Bool("return made.text.Width() <= 120")) << fixed;
       EXPECT_TRUE(Bool("made:SetLabel('Any') return made.text.size == own")) << fixed;
     }
+    // Classic's metal button: its words are as large as on a button without a picture, and stand clear of its ends.
+    Run(R"(
+      plates = 0
+      modules['/scfa/modules/lua/ui/launcher/classic.lua'] = { Plate = function() plates = plates + 1 end }
+      function GetCommandLineArg(name) return name == '/launcherlook' and { 'classic' } or nil end
+      modules['/scfa/modules/lua/ui/launcher/look.lua'] = Load(lookSource)
+      theme = Load(themeSource)
+      made = Make('Any', { width = 120, tight = true })
+    )");
+    EXPECT_TRUE(Bool("return plates > 0"));
+    EXPECT_EQ(Num("return made.text.size"), 13.0);
+    EXPECT_EQ(Num("made:SetLabel('Any number of them at all') made:SetLabel('Any') return made.text.size"), 13.0);
+    EXPECT_TRUE(
+      Bool("made = Make('Connect to the lobby', { width = 120 }) return made.Width() == made.text.Width() + 28")
+    );
   }
 
   TEST_F(

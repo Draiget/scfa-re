@@ -1269,6 +1269,7 @@ Strings = {
     ['Who runs it'] = 'Kdo to pořádá',
     ['You, a clan, a caster...'] = 'Vy, klan, komentátor...',
     ['Link'] = 'Odkaz',
+    ['Net'] = 'Síť',
     ['https://... (optional)'] = 'https://... (volitelné)',
     ['In a sentence or two'] = 'Jednou nebo dvěma větami',
     ['What happens, who it is for'] = 'Co se bude dít a pro koho je to určeno',

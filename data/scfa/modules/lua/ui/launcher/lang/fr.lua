@@ -1269,6 +1269,7 @@ Strings = {
     ['Who runs it'] = 'Organisateur',
     ['You, a clan, a caster...'] = 'Vous, un clan, un commentateur...',
     ['Link'] = 'Lien',
+    ['Net'] = 'Réseau',
     ['https://... (optional)'] = 'https://... (optionnel)',
     ['In a sentence or two'] = 'En une ou deux phrases',
     ['What happens, who it is for'] = 'Ce qui se passe, pour qui',

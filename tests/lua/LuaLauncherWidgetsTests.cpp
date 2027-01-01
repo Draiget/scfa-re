@@ -36,7 +36,8 @@ namespace
         local function Noop() end
         local function ListControl()
           return { Left = Edge(), Right = Edge(), Top = Edge(), Bottom = Edge(), Width = Edge(), Height = Edge(),
-                   Depth = Edge(), SetText = Noop, SetSolidColor = Noop, SetClip = Noop, DisableHitTest = Noop }
+                   Depth = Edge(), SetText = Noop, SetSolidColor = Noop, SetClip = Noop, DisableHitTest = Noop,
+                   GetStringAdvance = function(self, text) return string.len(text) * 6 end }
         end
         local function Noop() end
         -- A layout value as MAUI's: a number, a function of others or another value, read by calling it.
@@ -2352,6 +2353,25 @@ namespace
     EXPECT_EQ(Str("chosenLook = 'nonsense' return Fresh().Name()"), "metal");
     EXPECT_EQ(Str("args['/launcherlook'] = { 'MODERN' } return Fresh().Name()"), "modern");
     EXPECT_EQ(Str("args = { ['/lookplatform'] = { 'android' } } chosenLook = nil return Fresh().Name()"), "modern");
+    // Classic has the letters of the game's own lobby and square corners, and is neither of the other two
+    EXPECT_EQ(
+      Str(R"(
+        args, chosenLook = {}, 'classic'
+        local look = Fresh()
+        local cut = look.PanelLayers('button', 'ff000000', 'ffffffff')[1].cut
+        return look.Name() .. ' ' .. look.BodyFont() .. ' ' .. cut .. ' ' .. tostring(look.Metal() or look.Modern())
+      )"),
+      "classic Zeroes Three 0 false"
+    );
+    // the game's face has no Cyrillic, Korean or Chinese letters
+    EXPECT_EQ(
+      Str(
+        "__language = 'ru' local look = Fresh() local face = look.BodyFont() .. ', ' .. look.BoldFont() "
+        "__language = nil return face"
+      ),
+      "Arial, Arial Bold"
+    );
+    Run("chosenLook = nil");
     // a choice made in the options: true when the look changes, the system's look for Auto
     EXPECT_TRUE(Bool("args = {} local look = Fresh() return look.Name() == 'metal' and look.OnChosen('modern')"));
     EXPECT_FALSE(Bool("local look = Fresh() return look.OnChosen('auto')"));

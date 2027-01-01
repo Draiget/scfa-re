@@ -1254,6 +1254,7 @@ Strings = {
     ['Who runs it'] = '主辦者',
     ['You, a clan, a caster...'] = '您本人、戰隊或實況主...',
     ['Link'] = '連結',
+    ['Net'] = '網路',
     ['https://... (optional)'] = 'https://...（選填）',
     ['In a sentence or two'] = '以一兩句話簡介',
     ['What happens, who it is for'] = '活動內容與參加對象',

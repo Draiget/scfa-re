@@ -1254,6 +1254,7 @@ Strings = {
     ['Who runs it'] = '주최자',
     ['You, a clan, a caster...'] = '개인, 클랜, 중계진 등...',
     ['Link'] = '링크',
+    ['Net'] = '네트워크',
     ['https://... (optional)'] = 'https://... (선택)',
     ['In a sentence or two'] = '한두 문장으로 요약',
     ['What happens, who it is for'] = '어떤 행사이며 누구를 위한 것인지',

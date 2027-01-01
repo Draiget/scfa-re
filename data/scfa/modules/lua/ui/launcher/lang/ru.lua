@@ -1396,6 +1396,7 @@ Strings = {
     ['Who runs it'] = 'Кто проводит',
     ['You, a clan, a caster...'] = 'Вы, клан, комментатор...',
     ['Link'] = 'Ссылка',
+    ['Net'] = 'Связь',
     ['https://... (optional)'] = 'https://... (необязательно)',
     ['In a sentence or two'] = 'В паре предложений',
     ['What happens, who it is for'] = 'Что будет и для кого',

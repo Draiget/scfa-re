@@ -1254,6 +1254,7 @@ Strings = {
     ['Who runs it'] = '主办方',
     ['You, a clan, a caster...'] = '你、战队、解说等...',
     ['Link'] = '链接',
+    ['Net'] = '网络',
     ['https://... (optional)'] = 'https://...（可选）',
     ['In a sentence or two'] = '简短描述（一两句话）',
     ['What happens, who it is for'] = '活动内容与面向群体',
