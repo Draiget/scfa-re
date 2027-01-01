@@ -297,7 +297,7 @@ namespace moho
       work.out.mTried = transform.pos_;
       const auto wontFit = [&](const moho::math::Vector3f& position) {
         work.AsksCells(position);
-        return ground::WontFitAt(in.mGround, *in.mFootprint, position, in.mWholeMap);
+        return ground::WontFitAt(in.mGround, *in.mFootprint, position, in.mWholeMap, in.mLayer == LAYER_Water);
       };
       if (!wontFit(originalPosition) && wontFit(transform.pos_)) {
         motion.mAcceleration = {};
@@ -384,6 +384,40 @@ namespace moho
     }
 
     /**
+     * `CUnitMotion::CalcMoveWater` after the step, for a unit that neither dives nor comes up and was on no platform.
+     */
+    void SettleOnWater(
+      STickWork& work,
+      const bool moved
+    )
+    {
+      const SUnitTickInput& in = work.in;
+      SUnitWaterState& water = work.out.mWater;
+      if (in.mDives) {
+        water.mDivingSpeed = 0.0f;
+      }
+      const SUnitContact* const platform = moved ? FindPlatform(work) : nullptr;
+      const moho::math::Vector3f& dive = water.mRoll.mDive;
+      const float rollSq = (dive.x * dive.x) + (dive.y * dive.y) + (dive.z * dive.z);
+      if (!moved && !(rollSq > kMovingSpeedSq)) {
+        return;
+      }
+      VTransform& transform = work.transform;
+      const moho::math::Vector3f up =
+        surface_motion::RollOnWater(work.physics, moho::math::Vector3f{0.0f, 0.0f, 0.0f}, water.mRoll);
+      work.AsksHeight(transform.pos_);
+      const float terrain = in.mGround.heightField->GetElevation(transform.pos_.x, transform.pos_.z);
+      float deck = terrain;
+      if (platform != nullptr) {
+        deck += platform->mDead
+          ? 0.0f
+          : surface_motion::RaisedPlatformHeight(platform->mBlueprint->Physics, platform->mPosition, transform.pos_);
+      }
+      transform.pos_.y = surface_motion::HeightInWater(terrain, deck, in.mGround.seaLevel, water.mDepth);
+      COORDS_Tilt(&transform.orient_, up);
+    }
+
+    /**
      * Whether the unit's step crossed onto another layer or terrain type, which its script is told about.
      */
     [[nodiscard]] EUnitTickSerial GroundChangeUnder(
@@ -406,7 +440,9 @@ namespace moho
           return EUnitTickSerial::LayerChange;
         }
       } else if (
-        (in.mLayer == LAYER_Seabed && walksUnderWater) || (in.mLayer == LAYER_Water && motionType == RULEUMT_Hover)
+        (in.mLayer == LAYER_Seabed && walksUnderWater) ||
+        (in.mLayer == LAYER_Water &&
+         (motionType == RULEUMT_Hover || motionType == RULEUMT_AmphibiousFloating || motionType == RULEUMT_Water))
       ) {
         return EUnitTickSerial::LayerChange;
       }
@@ -724,7 +760,9 @@ namespace moho
       if (work.serial != EUnitTickSerial::None) {
         return;
       }
-      if (!held && in.mHovers) {
+      if (!held && in.mFloats) {
+        SettleOnWater(work, moved);
+      } else if (!held && in.mHovers) {
         const SUnitContact* const platform =
           moved || motion.mProcessSurfaceCollision ? FindPlatform(work) : nullptr; // it was on none
         surface_motion::SHoverSway& sway = out.mSway;
@@ -870,6 +908,7 @@ namespace moho
       "climb or landing script",
       "out of fuel script",
       "new wobble at random",
+      "dives or comes up",
     };
     static_assert(std::size(kNames) == static_cast<std::size_t>(EUnitTickSerial::Count));
     return reason < EUnitTickSerial::Count ? kNames[static_cast<std::size_t>(reason)] : "?";
@@ -898,6 +937,7 @@ namespace moho
     record.mPushCount = 0u;
     record.mSway = input.mHover.mSway;
     record.mWobble = {};
+    record.mWater = input.mWater;
     record.mWakesSteering = false;
     record.mRelinksPlatform = false;
     record.mPlatform = {};

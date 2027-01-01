@@ -80,6 +80,12 @@ namespace moho
     "With sim_UnitTicksAheadHover: also in every fifth step, in which they draw random numbers (same results).",
     &sim_UnitTicksAheadWobble
   );
+  bool sim_UnitTicksAheadNaval = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadNaval(
+    "sim_UnitTicksAheadNaval",
+    "With sim_UnitTicksAhead: also the ticks of ships, submarines and floating ground units (same results).",
+    &sim_UnitTicksAheadNaval
+  );
   bool sim_UnitTicksAheadCheck = false;
   TConVar<bool> gTConVar_sim_UnitTicksAheadCheck(
     "sim_UnitTicksAheadCheck",
@@ -90,9 +96,8 @@ namespace moho
   int sim_UnitTicksAheadMin = 384; // from this many on whole steps got shorter; with 192 to 256 they gained nothing
   TConVar<int> gTConVar_sim_UnitTicksAheadMin(
     "sim_UnitTicksAheadMin",
-    "With sim_UnitTicksAhead: with fewer moving ground units, hovering units and aircraft than this all tick as "
-    "before, as handing "
-    "them to the workers costs more than it saves.",
+    "With sim_UnitTicksAhead: with fewer moving ground units and ships, hovering units and aircraft than this all "
+    "tick as before, as handing them to the workers costs more than it saves.",
     &sim_UnitTicksAheadMin
   );
 
@@ -331,6 +336,34 @@ namespace moho
       v.mUnused = 0u;
     }
 
+    /**
+     * The same of what only the tick of a unit on or under the water reads.
+     */
+    struct SWaterValues
+    {
+      Bits3 mTilt;
+      Bits3 mRecoil;
+      Bits3 mDive;
+      std::uint32_t mDepth;
+      std::uint32_t mDivingSpeed;
+      std::uint32_t mDepthLimit;
+    };
+    static_assert(std::has_unique_object_representations_v<SWaterValues> && sizeof(SWaterValues) % 8u == 0u);
+
+    void ReadWater(
+      const Unit& unit,
+      SWaterValues& v
+    ) noexcept
+    {
+      const CUnitMotion& motion = *unit.UnitMotion;
+      v.mTilt = Words<3>(motion.mBodyTiltOffset);
+      v.mRecoil = Words<3>(motion.mRecoilImpulse);
+      v.mDive = Words<3>(motion.mDiveRoll);
+      v.mDepth = Bits(motion.mSubElevation);
+      v.mDivingSpeed = Bits(motion.mDivingSpeed);
+      v.mDepthLimit = Bits(unit.mUnitVarDat.mAttributes.spawnElevationOffset);
+    }
+
     void ReadTail(
       const Unit& unit,
       STailValues& v
@@ -497,6 +530,7 @@ namespace moho
       fNotes = 1u << 19,
       fFlight = 1u << 20, // an aircraft: SFlight follows the record
       fHover = 1u << 21,  // a hovering unit: SHover follows the record
+      fWater = 1u << 22,  // a unit on or under the water: SWater follows the record
     };
 
     /**
@@ -520,8 +554,18 @@ namespace moho
     };
 
     /**
-     * A tick that waits for its turn; an aircraft's flight or a hovering unit's sway, its pushes, new contacts and the
-     * keys of what it read follow behind it.
+     * What only the tick of a unit on or under the water has.
+     */
+    struct SWater
+    {
+      SWaterValues mValues;
+      SUnitWaterState mState;
+      std::uint32_t mUnused;
+    };
+
+    /**
+     * A tick that waits for its turn; what only its kind of unit has, its pushes, new contacts and the keys of what it
+     * read follow behind it.
      */
     struct SPrepared
     {
@@ -556,6 +600,7 @@ namespace moho
     static_assert(SUnitTickReads::kMax + 2u <= std::numeric_limits<std::uint8_t>::max());
     static_assert(sizeof(SPrepared) % alignof(SFlight) == 0u && sizeof(SFlight) % alignof(void*) == 0u);
     static_assert(sizeof(SHover) % alignof(void*) == 0u && sizeof(SHover) <= sizeof(SFlight));
+    static_assert(sizeof(SWater) % alignof(void*) == 0u && sizeof(SWater) <= sizeof(SFlight));
 
     [[nodiscard]] const SFlight& FlightOf(
       const SPrepared& p
@@ -571,6 +616,13 @@ namespace moho
       return *reinterpret_cast<const SHover*>(&p + 1);
     }
 
+    [[nodiscard]] const SWater& WaterOf(
+      const SPrepared& p
+    ) noexcept
+    {
+      return *reinterpret_cast<const SWater*>(&p + 1);
+    }
+
     [[nodiscard]] const SUnitTickPush* PushesOf(
       const SPrepared& p
     ) noexcept
@@ -580,6 +632,7 @@ namespace moho
         behind +
         ((p.mFlags & fFlight) != 0u    ? sizeof(SFlight)
            : (p.mFlags & fHover) != 0u ? sizeof(SHover)
+           : (p.mFlags & fWater) != 0u ? sizeof(SWater)
                                        : 0u)
       );
     }
@@ -827,7 +880,7 @@ namespace moho
       p.mBanked = out.mBanked;
       p.mScroll = out.mScroll;
 
-      p.mFlags = in.mFlies ? fFlight : in.mHovers ? fHover : 0u;
+      p.mFlags = in.mFlies ? fFlight : in.mHovers ? fHover : in.mFloats ? fWater : 0u;
       if (in.mFlies) {
         auto* const flight = new (static_cast<void*>(prepared + 1)) SFlight;
         ReadFlight(unit, flight->mValues);
@@ -837,6 +890,10 @@ namespace moho
         ReadHover(unit, hover->mValues);
         hover->mSway = out.mSway;
         hover->mWobble = out.mWobble;
+      } else if (in.mFloats) {
+        auto* const water = new (static_cast<void*>(prepared + 1)) SWater;
+        ReadWater(unit, water->mValues);
+        water->mState = out.mWater;
       }
       auto* const pushes = const_cast<SUnitTickPush*>(PushesOf(p));
       p.mPushes = static_cast<std::uint8_t>(out.mPushCount);
@@ -1057,6 +1114,13 @@ namespace moho
           return false;
         }
       }
+      if ((p.mFlags & fWater) != 0u) {
+        SWaterValues water;
+        ReadWater(unit, water);
+        if (!Same(water, WaterOf(p).mValues)) {
+          return false;
+        }
+      }
       SStageValues stage;
       ReadStage(*unit.SimulationRef, stage);
       return Same(own, p.mOwn) && Same(stage, sAhead.mStage);
@@ -1121,6 +1185,18 @@ namespace moho
       motion.mBodyTiltOffset = sway.mTilt;
       motion.mWobbleOffset = sway.mWobbleOffset;
       motion.mWobbleVelocity = sway.mWobbleVelocity;
+    }
+
+    void CommitWater(
+      CUnitMotion& motion,
+      const SUnitWaterState& water
+    ) noexcept
+    {
+      motion.mBodyTiltOffset = water.mRoll.mTilt;
+      motion.mRecoilImpulse = water.mRoll.mRecoil;
+      motion.mDiveRoll = water.mRoll.mDive;
+      motion.mSubElevation = water.mDepth;
+      motion.mDivingSpeed = water.mDivingSpeed;
     }
 
     void CommitBeforePose(
@@ -1196,6 +1272,9 @@ namespace moho
       VTransform pending = p.mPending;
       if ((flags & fHover) != 0u) {
         CommitHover(unit, HoverOf(p), pending);
+      }
+      if ((flags & fWater) != 0u) {
+        CommitWater(motion, WaterOf(p).mState);
       }
       if ((flags & fDrops) != 0u) {
         motion.mFollowingWaypoint = nullptr;
@@ -1430,7 +1509,7 @@ namespace moho
         waypoint, navigatorIdle, hasSlavedTarget, slavedWeaponKnown, slavedArcRange, slavedTargetPosition, gathers,
         clearsContacts, contactCount, contacts, consumes, hasRequest, produces, naturalProducer, requested, granted,
         productionPerSecond, hasStorage, bankedScale, spent, produced, flies, flight,
-        hovers, hover
+        hovers, hover, floats, water, dives
       ] = in;
       const auto& [
         heightField, terrainTypes, terrainTypeWidth, blockingTypes, terrainOccupation, waterOccupation, playableRect,
@@ -1531,6 +1610,14 @@ namespace moho
         list.Add("height it hovers at", EGuard::Own, elevation);
         list.Add("draws a wobble", EGuard::Stage, drawsWobble);
       }
+      list.Add("floats", EGuard::Own, floats);
+      if (floats) {
+        const auto& [roll, depth, divingSpeed] = water;
+        list.Add("roll on the water", EGuard::Own, roll);
+        list.Add("depth", EGuard::Own, depth);
+        list.Add("diving speed", EGuard::Own, divingSpeed);
+        list.Add("can dive", EGuard::Own, dives);
+      }
     }
 
     [[nodiscard]] const char* InputDifference(
@@ -1568,9 +1655,13 @@ namespace moho
       const SUnitTickRecord& a,
       const SUnitTickRecord& b,
       const bool flies,
-      const bool hovers
+      const bool hovers,
+      const bool floats
     ) noexcept
     {
+      if (floats && !Same(a.mWater, b.mWater)) {
+        return "roll on the water";
+      }
       if (
         hovers &&
         (!Same(a.mSway, b.mSway) || !Same(a.mWobble.mSurfaceNormal, b.mWobble.mSurfaceNormal) ||
@@ -1666,7 +1757,7 @@ namespace moho
       }
       if (
         const char* const record =
-          RecordDifference(then.mRecord, sNow.mRecord, then.mInput.mFlies, then.mInput.mHovers);
+          RecordDifference(then.mRecord, sNow.mRecord, then.mInput.mFlies, then.mInput.mHovers, then.mInput.mFloats);
         record != nullptr
       ) {
         return record;
@@ -1927,6 +2018,7 @@ namespace moho
     ++a.mCounts.mCommitted;
     a.mCounts.mFlights += (prepared->mFlags & fFlight) != 0u ? 1u : 0u;
     a.mCounts.mHovers += (prepared->mFlags & fHover) != 0u ? 1u : 0u;
+    a.mCounts.mFloats += (prepared->mFlags & fWater) != 0u ? 1u : 0u;
     if (a.mChecking) [[unlikely]] {
       CheckLeft(unit, *prepared, at, result);
       return true;
@@ -1948,11 +2040,12 @@ namespace moho
       static_cast<unsigned long long>(counts.mMostMovers)
     );
     scfa::Logf(
-      "sim_UnitTicksAhead: %llu ticks computed ahead, %llu of them aircraft and %llu hovering, %llu out of date in "
-      "their turn, %llu not for this path, %llu of units no worker saw",
+      "sim_UnitTicksAhead: %llu ticks computed ahead, %llu of them aircraft, %llu hovering and %llu in the water, "
+      "%llu out of date in their turn, %llu not for this path, %llu of units no worker saw",
       static_cast<unsigned long long>(counts.mCommitted),
       static_cast<unsigned long long>(counts.mFlights),
       static_cast<unsigned long long>(counts.mHovers),
+      static_cast<unsigned long long>(counts.mFloats),
       static_cast<unsigned long long>(counts.mOutOfDate),
       static_cast<unsigned long long>(counts.mOrdinary),
       static_cast<unsigned long long>(counts.mUnknown)

@@ -1520,6 +1520,110 @@ TEST_F(
   }
 }
 
+TEST_F(
+  UnitTicksAhead,
+  TheTickOfAUnitInTheWaterWrittenBackIsTheOrdinaryOne
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const auto type : {moho::RULEUMT_Water, moho::RULEUMT_AmphibiousFloating, moho::RULEUMT_SurfacingSub}) {
+    SetUpShipBlueprint(mBlueprint, type);
+    for (const int mode : {0, 1, 2, 3, 4, 5, 6, 7}) {
+      const bool check = (mode & 1) != 0;
+      const bool drives = (mode & 2) != 0;
+      const bool naval = (mode & 4) != 0;
+      SCOPED_TRACE(
+        ::testing::Message() << "type " << type << ", check " << check << ", drives " << drives << ", on " << naval
+      );
+      moho::sim_UnitTicksAheadCheck = check;
+      moho::sim_UnitTicksAheadNaval = naval;
+      World whole(mBlueprint);
+      World ahead(mBlueprint);
+      for (World* const world : {&whole, &ahead}) {
+        Float(*world, type == moho::RULEUMT_SurfacingSub ? -2.0f : 0.0f);
+        if (drives) {
+          world->first->Drive(0.35f);
+        }
+      }
+      const std::uint64_t floats = counts.mFloats;
+      const std::uint64_t stale = counts.mStale;
+      for (int tick = 0; tick < 8; ++tick) {
+        SCOPED_TRACE(tick);
+        ++whole.sim->mCurTick;
+        (void)whole.first->unit->TaskTick();
+        (void)whole.second->unit->TaskTick();
+        moho::POSE_FinishStage();
+        (void)Stage(ahead);
+        const moho::CUnitMotion& a = whole.first->motion;
+        const moho::CUnitMotion& b = ahead.first->motion;
+        EXPECT_EQ(BytesOf(a.mBodyTiltOffset), BytesOf(b.mBodyTiltOffset));
+        EXPECT_EQ(BytesOf(a.mRecoilImpulse), BytesOf(b.mRecoilImpulse));
+        EXPECT_EQ(BytesOf(a.mDiveRoll), BytesOf(b.mDiveRoll));
+        EXPECT_EQ(a.mSubElevation, b.mSubElevation);
+        EXPECT_EQ(a.mDivingSpeed, b.mDivingSpeed);
+        EXPECT_EQ(BytesOf(a.mVelocity), BytesOf(b.mVelocity));
+        EXPECT_EQ(BytesOf(whole.first->unit->mPendingTransform), BytesOf(ahead.first->unit->mPendingTransform));
+      }
+      if (naval) {
+        EXPECT_GE(counts.mFloats, floats + 3u) << "too few were written back to mean anything";
+      } else {
+        EXPECT_EQ(counts.mFloats, floats) << "with the switch off they tick as before";
+      }
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  AShipWhoseRollChangedSinceTicksAsBefore
+)
+{
+  const std::function<void(GroundUnit&)> changes[] = {
+    {},
+    [](GroundUnit& g) {
+    g.motion.mRecoilImpulse.x += 0.01f; // its guns fired
+  },
+    [](GroundUnit& g) {
+    g.motion.mBodyTiltOffset.z += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mDiveRoll.x += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mSubElevation -= 0.5f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mDivingSpeed = 0.5f;
+  },
+    [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mAttributes.spawnElevationOffset = -1.0f;
+  },
+    [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mUnitStates |= std::uint64_t{1} << moho::UNITSTATE_MovingUp;
+  },
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  SetUpShipBlueprint(mBlueprint, moho::RULEUMT_SurfacingSub);
+  for (std::size_t i = 0u; i < std::size(changes); ++i) {
+    SCOPED_TRACE(i);
+    const auto& change = changes[i];
+    World world(mBlueprint, kApart);
+    Float(world, -2.0f);
+    (void)Stage(world);
+    const std::uint64_t dropped = counts.mOutOfDate;
+    const std::uint64_t stale = counts.mStale;
+    const bool ahead = Stage(world, [&] {
+      if (change) {
+        change(*world.first);
+      }
+    });
+    EXPECT_EQ(ahead, !change);
+    EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
+    EXPECT_EQ(counts.mStale, stale);
+  }
+}
+
 /**
  * In the tick that changes an aircraft's leader its speed and heading are those of the new leader's group, computed
  * ahead or not: its navigator still answers for the leader of the tick before.

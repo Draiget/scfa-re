@@ -75,6 +75,7 @@ namespace moho
     VertEvent,
     FuelEmpty,
     Wobble,
+    Diving,
     Count
   };
 
@@ -201,6 +202,16 @@ namespace moho
     bool mDrawsWobble; // this step draws a new target at random
   };
 
+  /**
+   * The state of a hull on or under the water.
+   */
+  struct SUnitWaterState
+  {
+    surface_motion::SWaterRoll mRoll;
+    float mDepth; // under the surface, negative
+    float mDivingSpeed;
+  };
+
   struct SUnitTickInput
   {
     static constexpr std::size_t kMaxContacts = 24u;
@@ -289,6 +300,9 @@ namespace moho
     SUnitFlightInput mFlight; // set for an aircraft
     bool mHovers;
     SUnitHoverInput mHover; // set for a hovering unit
+    bool mFloats;           // on the water or under it, and not hovering
+    SUnitWaterState mWater; // set for a unit that floats
+    bool mDives;            // it can, and doesn't now
   };
 
   /**
@@ -375,6 +389,7 @@ namespace moho
     SUnitFlightRecord mFlight;        // set for an aircraft
     surface_motion::SHoverSway mSway; // set for a hovering unit
     SUnitWobbleRest mWobble;          // set for a hovering unit
+    SUnitWaterState mWater;           // set for a unit that floats
     // Here the unit's animation runs, from the transform just handed over.
     bool mHealthChanges;
     float mHealth;

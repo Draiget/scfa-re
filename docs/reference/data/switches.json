@@ -1535,7 +1535,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: each ground unit's and aircraft's tick is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
+   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: the tick of each ground unit, ship and aircraft is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
   },
   {
    "names": [
@@ -1547,7 +1547,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units, of hovering units (`sim_UnitTicksAheadHover`) and of aircraft in the air (`sim_UnitTicksAheadAir`), from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
+   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units, of ships and submarines (`sim_UnitTicksAheadNaval`), of hovering units (`sim_UnitTicksAheadHover`) and of aircraft in the air (`sim_UnitTicksAheadAir`), from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
   },
   {
    "names": [
@@ -1595,7 +1595,19 @@
    "default": "384",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many units had a dear tick in each of the last two: ground units that moved, hovering units and aircraft in the air. With ground units alone, up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers"
+   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many units had a dear tick in each of the last two: ground units and ships that moved, hovering units and aircraft in the air. With ground units alone, up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadNaval"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of ships, of submarines, and of ground units that float are computed ahead, too, while they are on or under the water. One that dives, comes up, goes on land or is on a raised platform ticks as before (same results)"
   },
   {
    "names": [
