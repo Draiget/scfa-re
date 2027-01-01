@@ -162,6 +162,7 @@ scfa_tool(ALL python RELEASE 3.15.3
   JUDGED PSF-2026-54 "a second answer behind the first one: urllib.request, which our scripts call, closes after each"
   JUDGED PSF-2026-56 "in ssl.get_server_certificate, which nothing here calls"
   JUDGED CVE-2026-159501 "in asyncio, which no script here uses"
+  JUDGED PSF-2026-57 "in asyncio, which no script here uses"
   # The builds of Python that uv installs. The jobs take theirs with actions/setup-python, which compares no digest: it only
   # runs scripts there.
   URL linux-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
@@ -425,7 +426,7 @@ scfa_library(libplum RELEASE 0.6.0
   FOLDER libplum-<release>
   FILE libplum-<release>.tar.gz
   SHA256 any f8b2290f94b5b38ab26f5b07cb8204eb3af218adbf434a9f0a227e90d80a320c)
-scfa_library(libjuice RELEASE 1.7.6
+scfa_library(libjuice RELEASE 1.7.7
   PROOF "a match between this release and the one before it: players of both have to connect"
   NEWEST github:paullouisageneau/libjuice
   LICENSE "MPL-2.0"
@@ -437,20 +438,19 @@ scfa_library(libjuice RELEASE 1.7.6
   URL https://github.com/paullouisageneau/libjuice/archive/refs/tags/v<release>.tar.gz
   FOLDER libjuice-<release>
   FILE libjuice-<release>.tar.gz
-  SHA256 any eeff67ebd5c163e219d93dc1957ec0c60bf9d9e3df5fcf4e7560fdd71d4db062)
+  SHA256 any dd14e73b6d308d9101e56c5cea7444f8b002621a28465faa5c14d09ae0c4351a)
 # It names libjuice too, and gets the row above: their public headers have to be the same.
-scfa_library(libdatachannel RELEASE 0.25.0
+scfa_library(libdatachannel RELEASE 0.25.1
   PROOF "a match between this release and the one before it: players of both have to connect"
   NEWEST github:paullouisageneau/libdatachannel
   LICENSE "MPL-2.0"
   TEXT all libdatachannel/LICENSE
   FOR "the data channels of WebRTC, without media and WebSocket"
-  PATCH libdatachannel_scfa_algorithm_include
   URL https://github.com/paullouisageneau/libdatachannel/archive/refs/tags/v<release>.tar.gz
   FOLDER libdatachannel-<release>
   FILE libdatachannel-<release>.tar.gz
-  SHA256 any 319a49bce81255bbac4ee28d1e3a8e12b1466030705319de4a4ed566541dc34a)
-scfa_library(usrsctp RELEASE 6a768c4618ca2442cfda21064075f84ff94c1863
+  SHA256 any 52098c08ed791ccc7b9420dc6af7e3c1f179b4200337a4f690434ff398780d3d)
+scfa_library(usrsctp RELEASE b80710d09ae9e5921d32fa23d1f9db22fa851c83
   PROOF "a match between this release and the one before it: players of both have to connect"
   NEWEST pin:libdatachannel:deps/usrsctp
   LICENSE "BSD-3-Clause"
@@ -459,7 +459,7 @@ scfa_library(usrsctp RELEASE 6a768c4618ca2442cfda21064075f84ff94c1863
   URL https://github.com/sctplab/usrsctp/archive/<release>.tar.gz
   FOLDER usrsctp-<release>
   FILE usrsctp-<short>.tar.gz
-  SHA256 any ffa7076ee8b93d10a7048af9a45be38bf45f3b05cecfa4334c087120898be1ed)
+  SHA256 any aca2934d38e0b60150e7c76364ab974ffb7e7e69121ea9c3cb625c6c6aee4246)
 scfa_library(plog RELEASE 94899e0b926ac1b0f4750bfbd495167b4a6ae9ef
   FREE "writes the log of libdatachannel"
   NEWEST pin:libdatachannel:deps/plog
