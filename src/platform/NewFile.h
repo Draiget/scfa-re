@@ -30,10 +30,11 @@ namespace platform
   LinkToFree(const std::filesystem::path& from, const std::filesystem::path& to);
 
   /**
-   * RenameToFree on a file system without links either: an empty file holds the name for a moment.
+   * RenameToFree on a file system without links either: a look and a rename, with the folder locked for our
+   * other programs. A file that something else makes between the two steps is replaced.
    */
   [[nodiscard]] std::expected<bool, std::error_code>
-  ReserveFree(const std::filesystem::path& from, const std::filesystem::path& to);
+  LockToFree(const std::filesystem::path& from, const std::filesystem::path& to);
 #endif
 
   /**

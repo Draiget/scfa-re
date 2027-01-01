@@ -375,6 +375,9 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/ReturnPlanTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ServerReturnTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
+  if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # its kernel plays another file system
+    target_sources(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/tests/online/InterruptedSaveTests.cpp")
+  endif()
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)

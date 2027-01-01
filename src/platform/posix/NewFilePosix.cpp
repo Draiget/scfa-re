@@ -9,6 +9,8 @@
 #include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #if SCFA_PLATFORM_LINUX // the kernel's names: Android's library is built for a version without the call
 #include <linux/fs.h>
@@ -47,6 +49,39 @@ namespace
     return ::renamex_np(from, to, RENAME_EXCL) == 0 ? 0 : errno;
 #endif
   }
+
+  /**
+   * Keeps our other programs and threads from naming a file in the folder. The system drops it when this program ends.
+   *
+   * It may be refused, or be held by something else: after a second the save goes on without it.
+   */
+  class FolderLock
+  {
+  public:
+    explicit FolderLock(
+      const std::filesystem::path& folder
+    )
+      : mFolder(::open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC))
+    {
+      for (int tries = 0; tries < 1000 && ::flock(mFolder, LOCK_EX | LOCK_NB) != 0; ++tries) {
+        if (errno != EWOULDBLOCK && errno != EINTR) {
+          return;
+        }
+        ::usleep(1000);
+      }
+    }
+    FolderLock(const FolderLock&) = delete;
+    FolderLock& operator=(const FolderLock&) = delete;
+    ~FolderLock()
+    {
+      if (mFolder >= 0) {
+        ::close(mFolder);
+      }
+    }
+
+  private:
+    int mFolder;
+  };
 } // namespace
 
 std::expected<bool, std::error_code> platform::LinkToFree(
@@ -65,22 +100,17 @@ std::expected<bool, std::error_code> platform::LinkToFree(
   return true;
 }
 
-std::expected<bool, std::error_code> platform::ReserveFree(
+std::expected<bool, std::error_code> platform::LockToFree(
   const std::filesystem::path& from,
   const std::filesystem::path& to
 )
 {
-  const int taken = ::open(to.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
-  if (taken < 0) {
-    return Answer(errno);
+  const FolderLock lock(to.has_parent_path() ? to.parent_path() : ".");
+  struct stat taken;
+  if (::lstat(to.c_str(), &taken) == 0) {
+    return false;
   }
-  ::close(taken);
-  if (std::rename(from.c_str(), to.c_str()) != 0) {
-    const int why = errno;
-    ::unlink(to.c_str());
-    return Answer(why);
-  }
-  return true;
+  return Answer(errno != ENOENT || std::rename(from.c_str(), to.c_str()) != 0 ? errno : 0);
 }
 
 std::expected<bool, std::error_code> platform::RenameToFree(
@@ -93,5 +123,5 @@ std::expected<bool, std::error_code> platform::RenameToFree(
     return Answer(why);
   }
   const auto linked = LinkToFree(from, to);
-  return linked ? linked : ReserveFree(from, to); // no links here either, or a reason that the last way meets too
+  return linked ? linked : LockToFree(from, to); // no links here either, or a reason that the last way meets too
 }

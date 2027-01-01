@@ -4,15 +4,20 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <barrier>
 #include <chrono>
 #include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <numeric>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <utility>
+#include <vector>
 
 #include "platform/NewFile.h"
 #include "platform/PlatformDefines.h"
@@ -96,7 +101,7 @@ namespace
       &platform::RenameToFree,
 #if SCFA_PLATFORM_POSIX
       &platform::LinkToFree,
-      &platform::ReserveFree,
+      &platform::LockToFree,
 #endif
     };
     const std::filesystem::path file = mFolder / "file";
@@ -129,6 +134,42 @@ namespace
       std::filesystem::remove(file);
     }
   }
+
+#if SCFA_PLATFORM_POSIX
+  /**
+   * The last way looks and renames in two steps: of several that want a name at once one has it, and the others keep
+   * their files.
+   */
+  TEST_F(
+    NewFile,
+    OneOfManyTakesEachNameInTheLastWay
+  )
+  {
+    constexpr std::size_t kFiles = 6;
+    constexpr std::size_t kNames = 200;
+    std::array<std::size_t, kFiles> taken{};
+    {
+      std::barrier start(static_cast<std::ptrdiff_t>(kFiles));
+      std::vector<std::jthread> all;
+      for (std::size_t one = 0; one < kFiles; ++one) {
+        all.emplace_back([&, one] {
+          const std::filesystem::path file = mFolder / ("file" + std::to_string(one));
+          for (std::size_t name = 0; name < kNames; ++name) {
+            Write(file, std::to_string(one));
+            start.arrive_and_wait();
+            const auto named = platform::LockToFree(file, mFolder / std::to_string(name));
+            const bool mine = named && *named;
+            taken[one] += mine ? 1u : 0u;
+            EXPECT_TRUE(named) << named.error().message();
+            EXPECT_EQ(std::filesystem::exists(file), !mine);
+            EXPECT_TRUE(!mine || Read(mFolder / std::to_string(name)) == std::to_string(one));
+          }
+        });
+      }
+    }
+    EXPECT_EQ(std::reduce(taken.begin(), taken.end()), kNames) << "a name was given twice or to nobody";
+  }
+#endif
 
   TEST_F(
     NewFile,
