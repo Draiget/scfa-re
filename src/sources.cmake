@@ -988,6 +988,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/InfluenceGridTypeInfo.cpp
   moho/sim/InfluenceMapEntrySerializer.cpp
   moho/sim/COGrid.cpp
+  moho/sim/PassableCells.cpp
   moho/sim/COGridSerializer.cpp
   moho/sim/ESquadClassTypeInfo.cpp
   moho/sim/CSquadTypeInfo.cpp

@@ -26,10 +26,13 @@
 #include "moho/sim/COGrid.h"
 #include "moho/sim/FootprintFits.h"
 #include "moho/sim/SRuleFootprintsBlueprint.h"
+#include "moho/sim/PassableCells.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/Sim.h"
 #include "scfa/core/algorithms/Cluster.h"
+#include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "LoneUnit.h"
+#include "NoRules.h"
 
 namespace
 {
@@ -114,6 +117,35 @@ namespace
     }
 
     /**
+     * What a unit that moves asks of a cell.
+     */
+    [[nodiscard]] bool WalksOn(
+      const moho::SFootprint& footprint,
+      const bool dives,
+      const int x,
+      const int z
+    ) const
+    {
+      const moho::SOCellPos cell{static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)};
+      const auto left = std::to_underlying(moho::OCCUPY_MobileCheck(footprint, mMap, cell)) &
+        ~(dives ? 0u : static_cast<unsigned>(std::to_underlying(moho::EOccupancyCaps::OC_SUB)));
+      return std::to_underlying(
+               moho::OCCUPY_FootprintFits(*mGrid, cell, footprint, static_cast<moho::EOccupancyCaps>(left))
+             ) != 0u;
+    }
+
+    [[nodiscard]] bool FitsAs(
+      const moho::EFitsAs as,
+      const moho::SFootprint& footprint,
+      const int x,
+      const int z
+    ) const
+    {
+      return as == moho::EFitsAs::Place ? FitsOn(footprint, x, z)
+                                        : WalksOn(footprint, as == moho::EFitsAs::Walker, x, z);
+    }
+
+    /**
      * Changes the ground the way the game does: a structure comes or goes, a rectangle is flattened, a terrain type.
      */
     void ChangeGround()
@@ -131,17 +163,42 @@ namespace
         break;
       case 2: {
         const float elevation = static_cast<float>(mMap.mHeightField->data[Pick(0, 4000)]) / 128.0f;
-        mMap.mHeightField->SetElevationRect(
-          scfa::Rect2i{std::max(x, 0), std::max(z, 0), std::max(x, 0) + 5, std::max(z, 0) + 5}, &elevation
-        );
+        Flatten(scfa::Rect2i{std::max(x, 0), std::max(z, 0), std::max(x, 0) + 5, std::max(z, 0) + 5}, elevation);
         break;
       }
       default:
-        mMap.SetTerrainType(
-          static_cast<std::uint32_t>(std::max(x, 0)),
-          static_cast<std::uint32_t>(std::max(z, 0)),
-          static_cast<std::uint8_t>(Pick(0, 2) != 0 ? 7 : 1)
-        );
+        NewType(std::max(x, 0), std::max(z, 0), Pick(0, 2) != 0 ? 7 : 1);
+      }
+    }
+
+    /**
+     * Writes heights, and mostly tells the table where, as the game does.
+     */
+    void Flatten(
+      const scfa::Rect2i& rect,
+      const float elevation
+    )
+    {
+      const moho::CHeightField& field = *mMap.mHeightField;
+      const std::uint64_t before = moho::HeightFieldRevision(&field);
+      mMap.mHeightField->SetElevationRect(rect, &elevation);
+      if (Pick(0, 4) != 0) {
+        mGrid->mFootprintFits.ForgetHeights(field, before, rect);
+      }
+    }
+
+    void NewType(
+      const int x,
+      const int z,
+      const int type
+    )
+    {
+      const std::uint32_t before = mMap.mTerrainTypeRevision;
+      mMap.SetTerrainType(
+        static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(z), static_cast<std::uint8_t>(type)
+      );
+      if (Pick(0, 4) != 0) {
+        mGrid->mFootprintFits.ForgetTypes(mMap, before, scfa::Rect2i{x, z, x + 1, z + 1});
       }
     }
 
@@ -198,8 +255,10 @@ namespace
     ATileIsWhatEachCellSays
   )
   {
+    constexpr std::array kWays{moho::EFitsAs::Place, moho::EFitsAs::Walker, moho::EFitsAs::Swimmer};
     std::size_t open = 0;
     std::size_t closed = 0;
+    std::array<std::size_t, 3> apart{}; // cells on which a way of asking answers otherwise than `Place`
     for (int round = 0; round < 240; ++round) {
       const int roughness = std::array{0, 3, 60, 900}[static_cast<std::size_t>(round) % 4u];
       NewGround(roughness);
@@ -219,20 +278,143 @@ namespace
         }
         const int x = Pick(-40, kCells + 20);
         const int z = Pick(-40, kCells + 20);
-        std::array<std::uint32_t, moho::CFootprintFits::kSide> tile;
-        moho::OCCUPY_FitCells(footprint, *mGrid, x, z, tile);
-        for (int row = 0; row < moho::CFootprintFits::kSide; ++row) {
-          for (int column = 0; column < moho::CFootprintFits::kSide; ++column) {
-            const bool fits = FitsOn(footprint, x + column, z + row);
-            ASSERT_EQ((tile[static_cast<std::size_t>(row)] >> column) & 1u, fits ? 1u : 0u)
-              << "round " << round << " shape " << shape << " at " << x + column << "," << z + row;
-            (fits ? open : closed) += 1u;
+        for (std::size_t way = 0u; way < kWays.size(); ++way) {
+          std::array<std::uint32_t, moho::CFootprintFits::kSide> tile;
+          moho::OCCUPY_FitCells(footprint, kWays[way], *mGrid, x, z, tile);
+          for (int row = 0; row < moho::CFootprintFits::kSide; ++row) {
+            for (int column = 0; column < moho::CFootprintFits::kSide; ++column) {
+              const bool fits = FitsAs(kWays[way], footprint, x + column, z + row);
+              ASSERT_EQ((tile[static_cast<std::size_t>(row)] >> column) & 1u, fits ? 1u : 0u)
+                << "round " << round << " shape " << shape << " way " << way << " at " << x + column << "," << z + row;
+              (fits ? open : closed) += 1u;
+              apart[way] += fits != FitsOn(footprint, x + column, z + row) ? 1u : 0u;
+            }
           }
         }
       }
     }
     EXPECT_GT(open, 100000u);
     EXPECT_GT(closed, 100000u);
+    EXPECT_GT(apart[1], 100u);
+    EXPECT_GT(apart[2], 1000u);
+  }
+
+  TEST_F(
+    FitsInTiles,
+    AnAskedCellIsWhatTheGroundSays
+  )
+  {
+    std::size_t known = 0;
+    std::size_t unknown = 0;
+    std::array<std::size_t, 2> answers{};
+    std::size_t none = 0;
+    for (int round = 0; round < 30; ++round) {
+      const int roughness = std::array{0, 3, 60}[static_cast<std::size_t>(round) % 3u];
+      NewGround(roughness);
+      mGrid->mFootprintFits.ForgetAll();
+      std::array<moho::SFootprint, 4> shapes{
+        NewFootprint(roughness), NewFootprint(roughness), NewFootprint(roughness), NewFootprint(roughness)
+      };
+      for (moho::SFootprint& shape : shapes) {
+        shape.mSizeX = static_cast<std::uint8_t>(Pick(1, 4));
+        shape.mSizeZ = static_cast<std::uint8_t>(Pick(1, 4));
+      }
+      shapes[0].mSizeX = shapes[0].mSizeZ = 1u;
+      shapes[1].mSizeX = shapes[1].mSizeZ = 1u;
+      for (int look = 0; look < 2000; ++look) {
+        if (Pick(0, 400) == 0) {
+          ChangeGround();
+        }
+        const auto as = std::array{
+          moho::EFitsAs::Place, moho::EFitsAs::Walker, moho::EFitsAs::Swimmer
+        }[static_cast<std::size_t>(Pick(0, 3))];
+        const moho::SFootprint& footprint = shapes[static_cast<std::size_t>(Pick(0, 4))];
+        moho::CFootprintFits::CAsker asker(mGrid->mFootprintFits, *mGrid, footprint, as);
+        const int fromX = Pick(-100, kCells + 70);
+        const int fromZ = Pick(-100, kCells + 70);
+        const scfa::Rect2i around{fromX, fromZ, fromX + Pick(0, 80), fromZ + Pick(0, 80)};
+        if (asker.NoneIn(around)) {
+          ++none;
+          for (int cellZ = around.z0; cellZ < around.z1; ++cellZ) {
+            for (int cellX = around.x0; cellX < around.x1; ++cellX) {
+              ASSERT_FALSE(FitsAs(as, footprint, cellX, cellZ)) << "round " << round << " look " << look;
+            }
+          }
+        }
+        int x = Pick(-70, kCells + 70);
+        int z = Pick(-70, kCells + 70);
+        for (int cell = 0; cell < 40; ++cell, x += Pick(-1, 2), z += Pick(-1, 2)) {
+          const int told = asker.Ask(x, z);
+          if (told < 0) {
+            ++unknown;
+            continue;
+          }
+          const int fits = FitsAs(as, footprint, x, z) ? 1 : 0;
+          ASSERT_EQ(told, fits) << "round " << round << " look " << look << " at " << x << "," << z;
+          ++known;
+          ++answers[static_cast<std::size_t>(fits)];
+        }
+      }
+    }
+    EXPECT_GT(known, 100000u);
+    EXPECT_GT(unknown, 1000u);
+    EXPECT_GT(none, 100u);
+    EXPECT_GT(answers[0], 1000u);
+    EXPECT_GT(answers[1], 1000u);
+  }
+
+  TEST_F(
+    FitsInTiles,
+    ATileFewAskForIsNotWorkedOut
+  )
+  {
+    NewGround(3);
+    moho::CFootprintFits& table = mGrid->mFootprintFits;
+    table.ForgetAll();
+    const moho::SFootprint footprint = NewFootprint(3);
+    const auto asksUntilTold = [&] {
+      int asks = 1;
+      while (moho::CFootprintFits::CAsker(table, *mGrid, footprint, moho::EFitsAs::Walker).Ask(5, 5) < 0 &&
+             asks < 100) {
+        ++asks;
+      }
+      return asks;
+    };
+    const std::uint64_t before = table.Filled();
+    const int first = asksUntilTold();
+    EXPECT_GT(first, 1);
+    EXPECT_LT(first, 100);
+    EXPECT_EQ(table.Filled(), before + 1u);
+    EXPECT_EQ(asksUntilTold(), 1);
+
+    // The count starts again after the ground changed.
+    table.Forget(scfa::Rect2i{5, 5, 6, 6});
+    EXPECT_EQ(asksUntilTold(), first);
+
+    // A write the table was told of leaves the tiles elsewhere; one it only sees by the revision leaves none.
+    (void)asksUntilTold();
+    const float elevation = 20.0f;
+    const moho::CHeightField& field = *mMap.mHeightField;
+    const std::uint64_t heights = moho::HeightFieldRevision(&field);
+    mMap.mHeightField->SetElevationRect(scfa::Rect2i{50, 50, 52, 52}, &elevation);
+    table.ForgetHeights(field, heights, scfa::Rect2i{50, 50, 52, 52});
+    EXPECT_EQ(asksUntilTold(), 1);
+    const std::uint32_t types = mMap.mTerrainTypeRevision;
+    mMap.SetTerrainType(50u, 50u, 7u);
+    table.ForgetTypes(mMap, types, scfa::Rect2i{50, 50, 51, 51});
+    EXPECT_EQ(asksUntilTold(), 1);
+    mMap.mHeightField->SetElevationRect(scfa::Rect2i{50, 50, 52, 52}, &elevation);
+    EXPECT_EQ(asksUntilTold(), first);
+    mMap.SetTerrainType(50u, 50u, 1u);
+    EXPECT_EQ(asksUntilTold(), first);
+
+    // One look counts once for all its cells of a tile, and Read works a tile out at once.
+    moho::CFootprintFits::CAsker asker(table, *mGrid, footprint, moho::EFitsAs::Walker);
+    for (int x = -30; x < 0; ++x) {
+      EXPECT_EQ(asker.Ask(x, 40), -1);
+    }
+    EXPECT_EQ(asker.Ask(-65, 0), -1);
+    EXPECT_EQ(asker.Ask(0, kCells + 64), -1);
   }
 
   TEST_F(
@@ -282,6 +464,90 @@ namespace
 
   TEST_F(
     FitsInTiles,
+    APlaceToMoveToIsTheSameWithTheTable
+  )
+  {
+    scfa::tests::NoRules rules;
+    mSim->mRules = &rules;
+    mSim->mOGrid = mGrid.get();
+    mMap.mPlayableRect = scfa::Rect2i{6, 2, kCells - 3, kCells};
+    moho::RUnitBlueprint blueprint{nullptr, moho::RResId{}};
+    const std::unique_ptr<moho::Unit> unit = scfa::tests::LoneUnit();
+    unit->SimulationRef = mSim;
+    unit->BluePrint = &blueprint;
+    std::array<int, 3> ends{}; // nowhere, where it wanted to go, elsewhere
+    for (int round = 0; round < 90; ++round) {
+      const int roughness = std::array{0, 60, 900}[static_cast<std::size_t>(round) % 3u];
+      NewGround(roughness);
+      static_cast<moho::SFootprint&>(blueprint.mFootprint) = NewFootprint(roughness);
+      blueprint.mFootprint.mSizeX = static_cast<std::uint8_t>(Pick(1, 5));
+      blueprint.mFootprint.mSizeZ = static_cast<std::uint8_t>(Pick(1, 5));
+      blueprint.Air.CanFly = Pick(0, 3) == 0;
+      if (Pick(0, 4) == 0) {
+        // Open in one corner only, which a search from afar reaches with its last rings or not at all.
+        mGrid->terrainOccupation.FillRect(0, 0, kCells, kCells, true);
+        mGrid->waterOccupation.FillRect(0, 0, kCells, kCells, true);
+        mGrid->terrainOccupation.FillRect(0, 0, 9, 9, false);
+        mGrid->waterOccupation.FillRect(0, 0, 9, 9, false);
+        mGrid->mFootprintFits.ForgetAll();
+      }
+      // Cells that others reserved, and the unit's own, some of them twice.
+      mGrid->mOccupation.FillRect(0, 0, kCells, kCells, false);
+      for (int i = 0; i < 10; ++i) {
+        mGrid->mOccupation.FillRect(Pick(0, kCells), Pick(0, kCells), Pick(1, 9), Pick(1, 9), true);
+      }
+      const int ownX = Pick(0, kCells - 4);
+      const int ownZ = Pick(0, kCells - 4);
+      unit->mReservedOgridRect =
+        Pick(0, 3) == 0 ? scfa::Rect2i{} : scfa::Rect2i{ownX, ownZ, ownX + Pick(1, 5), ownZ + Pick(1, 5)};
+      unit->mVarDat.mLayerMask = Pick(0, 2) == 0 ? moho::LAYER_Water : moho::LAYER_Land;
+      const auto reserved = [&] {
+        const scfa::BitArray2D& bits = mGrid->mOccupation;
+        return std::vector<std::int32_t>(bits.ptr, bits.ptr + bits.size);
+      };
+      const std::vector<std::int32_t> start = reserved();
+      for (int search = 0; search < 60; ++search) {
+        if (Pick(0, 20) == 0) {
+          ChangeGround();
+        }
+        const int flags = Pick(0, 3) == 0 ? Pick(1, 5) : 0;
+        const bool wholeMap = Pick(0, 2) != 0;
+        const float atX = static_cast<float>(Pick(-8, 2 * kCells + 8)) * 0.5f;
+        const float atZ = static_cast<float>(Pick(-8, 2 * kCells + 8)) * 0.5f;
+        const scfa::Rect2f skirt =
+          Pick(0, 2) == 0 ? scfa::Rect2f{} : scfa::Rect2f{atX - 2.0f, atZ - 2.0f, atX + 2.0f, atZ + 2.0f};
+        // Without the table, then with it; each also leaves the reserved cells in the same state.
+        std::array<moho::math::Vector3f, 2> places;
+        std::array<bool, 2> found{};
+        std::array<std::vector<std::int32_t>, 2> after;
+        for (const std::size_t withTable : {0u, 1u}) {
+          std::copy(start.begin(), start.end(), mGrid->mOccupation.ptr);
+          places[withTable] = moho::math::Vector3f{atX, 5.0f, atZ};
+          scfa::Rect2f around = skirt;
+          moho::gMoveSearchCells.mOn = withTable != 0u;
+          found[withTable] = unit->PrepareMove(flags, &places[withTable], &around, wholeMap);
+          after[withTable] = reserved();
+        }
+        ASSERT_EQ(found[0], found[1]) << "round " << round << " search " << search;
+        ASSERT_EQ(places[0].x, places[1].x) << "round " << round << " search " << search;
+        ASSERT_EQ(places[0].y, places[1].y) << "round " << round << " search " << search;
+        ASSERT_EQ(places[0].z, places[1].z) << "round " << round << " search " << search;
+        ASSERT_EQ(after[0], after[1]) << "round " << round << " search " << search;
+        ++ends[!found[0] ? 0u : places[0].x == atX && places[0].z == atZ ? 1u : 2u];
+      }
+    }
+    for (const int times : ends) {
+      EXPECT_GT(times, 300);
+    }
+    unit->mReservedOgridRect = scfa::Rect2i{};
+    unit->SimulationRef = nullptr;
+    unit->BluePrint = nullptr;
+    mSim->mRules = nullptr;
+    mSim->mOGrid = nullptr;
+  }
+
+  TEST_F(
+    FitsInTiles,
     EveryKindOfChangeReachesEveryTile
   )
   {
@@ -319,7 +585,7 @@ namespace
               EXPECT_TRUE(mGrid->mFootprintFits.Read(*mGrid, footprint, x, z, 32u, 32u, rows.data(), false));
             } else {
               std::array<std::uint32_t, moho::CFootprintFits::kSide> tile;
-              moho::OCCUPY_FitCells(footprint, *mGrid, x, z, tile);
+              moho::OCCUPY_FitCells(footprint, moho::EFitsAs::Place, *mGrid, x, z, tile);
               std::copy(tile.begin(), tile.end(), rows.begin());
             }
             fits.insert(fits.end(), rows.begin(), rows.end());
@@ -340,12 +606,11 @@ namespace
           mGrid->ReleaseOccupy(caps, rect);
           break;
         case 2: {
-          const float elevation = 29.0f;
-          mMap.mHeightField->SetElevationRect(rect, &elevation);
+          Flatten(rect, 29.0f);
           break;
         }
         case 3:
-          mMap.SetTerrainType(static_cast<std::uint32_t>((x + 30) % kCells), static_cast<std::uint32_t>(z), 7);
+          NewType((x + 30) % kCells, z, 7);
           break;
         default:
           mMap.mWaterElevation = onWater ? 19.0f : 22.0f;
@@ -439,7 +704,7 @@ namespace
       std::array<std::array<std::uint32_t, moho::CFootprintFits::kSide>, 2> tiles;
       for (const std::size_t at : {0u, 1u}) {
         const moho::SFootprint& footprint = at == 0u ? one : mixed;
-        moho::OCCUPY_FitCells(footprint, *mGrid, 0, 0, tiles[at]);
+        moho::OCCUPY_FitCells(footprint, moho::EFitsAs::Place, *mGrid, 0, 0, tiles[at]);
         std::array<std::uint64_t, 32> rows{};
         ASSERT_TRUE(mGrid->mFootprintFits.Read(*mGrid, footprint, 0, 0, 32u, 32u, rows.data(), false));
         ASSERT_TRUE(std::equal(rows.begin(), rows.end(), tiles[at].begin())) << "round " << round;

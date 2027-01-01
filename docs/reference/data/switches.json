@@ -2391,6 +2391,30 @@
   },
   {
    "names": [
+    "sim_MoveSearchTable"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit that searches a free place to move to or to land on (up to 960 cells in rings around the wanted one) reads from the table of `sim_FormationSlotTable` where its footprint fits, with tiles of their own for a footprint of one cell and for a unit on the water, instead of testing slope, depth, terrain type and structures of every cell. A tile is worked out at the eighth question since its ground changed, before that the cells are tested. When no tile within reach has a place, the search ends before the first cell. The unit's own reserved cells are freed once per search, not for every cell. A script that flattens ground or changes terrain types loses only the tiles around it. 0: every cell is tested"
+  },
+  {
+   "names": [
+    "sim_MoveSearchTableCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_MoveSearchTable`: every cell the table answers for is tested as well, and a search that would end early looks at its cells (`MOVESEARCH mismatch` lines; a count every 65,536 cells)"
+  },
+  {
+   "names": [
     "sim_FormationAhead"
    ],
    "kind": "console variable",

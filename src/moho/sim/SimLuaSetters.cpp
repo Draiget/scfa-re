@@ -1,7 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
+#include <cstdint>
+
 #include "legacy/math/X87Math.h"
+#include "moho/sim/COGrid.h"
+#include "moho/sim/FootprintFits.h"
 #include "moho/sim/SimLuaPrivate.h"
+#include "moho/sim/STIMap.h"
 
 namespace
 {
@@ -89,6 +95,21 @@ namespace
     const auto value = fa::TruncateToInt(lua_tonumber(state->m_state, StackIndex));
     return static_cast<std::uint8_t>(value & 0xFF);
   }
+
+  /**
+   * Added in our engine implementation (sim_MoveSearchTable): the types of `cells` changed, so the table of where
+   * footprints fit forgets what lies there.
+   */
+  void ForgetTerrainTypes(
+    const Sim& sim,
+    const std::uint32_t before,
+    const scfa::Rect2i& cells
+  )
+  {
+    if (sim.mOGrid != nullptr) {
+      sim.mOGrid->mFootprintFits.ForgetTypes(*sim.mMapData, before, cells);
+    }
+  }
 } // namespace
 
 /**
@@ -161,7 +182,11 @@ int moho::cfunc_SetTerrainTypeL(
   }
   const std::uint8_t terrainType = static_cast<std::uint8_t>(fa::TruncateToInt(lua_tonumber(rawState, typeCodeIndex)));
 
+  const std::uint32_t typesBefore = map->mTerrainTypeRevision;
   map->SetTerrainType(x, z, terrainType);
+  const auto cellX = static_cast<std::int32_t>(std::min(x, 0xFFFFu));
+  const auto cellZ = static_cast<std::int32_t>(std::min(z, 0xFFFFu));
+  ForgetTerrainTypes(*sim, typesBefore, scfa::Rect2i{cellX, cellZ, cellX + 1, cellZ + 1});
   return 0;
 }
 
@@ -228,7 +253,15 @@ int moho::cfunc_SetTerrainTypeRectL(
   }
   const std::uint8_t terrainType = static_cast<std::uint8_t>(fa::TruncateToInt(lua_tonumber(rawState, typeCodeIndex)));
 
+  const std::uint32_t typesBefore = map->mTerrainTypeRevision;
   map->SetTerrainTypeRect(rect, terrainType);
+  const scfa::Rect2i written{
+    std::max(rect.x0, 0),
+    std::max(rect.z0, 0),
+    std::min(rect.x1, map->mTerrainType.width),
+    std::min(rect.z1, map->mTerrainType.height)
+  };
+  ForgetTerrainTypes(*sim, typesBefore, written);
   return 0;
 }
 
