@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "9032f0a239ba98ca6b9ab7202962570fcc7e4a7b",
+  "commit": "22f15770aa8c2b387aaaf37415205404cf461467",
   "areas": [
     {
       "name": "Speed",
@@ -146,6 +146,20 @@
           "commits": [
             "9032f0a23"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Restart Session records a replay again after a match whose replay file couldn't be written.",
+          "commits": [
+            "58cf4fc8b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Save Replay can no longer save another game's replay under the name of the match you played.",
+          "commits": [
+            "c585befdb"
+          ]
         }
       ]
     },
@@ -190,6 +204,13 @@
           "text": "When a player can't join a room, the game's log now says which network messages were lost and why.",
           "commits": [
             "ed4c05c60"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A hosted game's server can no longer keep running unseen after the game has crashed.",
+          "commits": [
+            "22f15770a"
           ]
         }
       ]

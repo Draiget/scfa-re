@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`9032f0a`](https://github.com/Draiget/scfa-re/commit/9032f0a239ba98ca6b9ab7202962570fcc7e4a7b) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`22f1577`](https://github.com/Draiget/scfa-re/commit/22f15770aa8c2b387aaaf37415205404cf461467) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 15
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -34,6 +34,8 @@ On master, in no release yet. Last change 2027-01-01 · up to [`9032f0a`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay or save interrupted while it gets its name no longer leaves an empty file in the list. <a href="https://github.com/Draiget/scfa-re/commit/051b21d68" title="Commit 051b21d"><img src="badges/commit.svg" alt="commit 051b21d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A saved multiplayer game loads correctly after a replay whose map was missing. <a href="https://github.com/Draiget/scfa-re/commit/04d269eb7" title="Commit 04d269e"><img src="badges/commit.svg" alt="commit 04d269e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A full disk no longer stops a match; the match goes on without its replay. <a href="https://github.com/Draiget/scfa-re/commit/9032f0a23" title="Commit 9032f0a"><img src="badges/commit.svg" alt="commit 9032f0a" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Restart Session records a replay again after a match whose replay file couldn't be written. <a href="https://github.com/Draiget/scfa-re/commit/58cf4fc8b" title="Commit 58cf4fc"><img src="badges/commit.svg" alt="commit 58cf4fc" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Save Replay can no longer save another game's replay under the name of the match you played. <a href="https://github.com/Draiget/scfa-re/commit/c585befdb" title="Commit c585bef"><img src="badges/commit.svg" alt="commit c585bef" height="14" align="absmiddle"></a>
 
 ## Graphics
 
@@ -45,6 +47,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`9032f0a`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game sends less needless data, most of all to players of the original game, as packets aren't sent again too soon. <a href="https://github.com/Draiget/scfa-re/commit/8386d101b" title="Commit 8386d10"><img src="badges/commit.svg" alt="commit 8386d10" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The ping to a game server is shown as unknown until it is measured, not as 100 ms. <a href="https://github.com/Draiget/scfa-re/commit/ba9e311dc" title="Commit ba9e311"><img src="badges/commit.svg" alt="commit ba9e311" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When a player can't join a room, the game's log now says which network messages were lost and why. <a href="https://github.com/Draiget/scfa-re/commit/ed4c05c60" title="Commit ed4c05c"><img src="badges/commit.svg" alt="commit ed4c05c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A hosted game's server can no longer keep running unseen after the game has crashed. <a href="https://github.com/Draiget/scfa-re/commit/22f15770a" title="Commit 22f1577"><img src="badges/commit.svg" alt="commit 22f1577" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 
