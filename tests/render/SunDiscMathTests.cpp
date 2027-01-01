@@ -110,7 +110,9 @@ TEST(
   EXPECT_EQ(Lowered(overhead, kLow), overhead);
 }
 
-// On a 16:9 screen the game's camera sees up to 12.3 degrees over the horizon far out, 14 near the ground.
+/**
+ * On a 16:9 screen the game's camera sees up to 12.3 degrees over the horizon far out, 14 near the ground.
+ */
 TEST(
   SunDiscMath,
   TheCameraSeesTheWholeDiscOnEveryMap
@@ -144,7 +146,9 @@ TEST(
   EXPECT_FLOAT_EQ(noon.disc, 1.0f);
 }
 
-// What the glow adds to a bright sky stays under white (GpuBlend::Screen, in display values).
+/**
+ * What the glow adds to a bright sky stays under white (GpuBlend::Screen, in display values).
+ */
 TEST(
   SunDiscMath,
   TheSkyRoundTheSunDoesNotClip

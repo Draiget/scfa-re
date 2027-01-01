@@ -206,6 +206,11 @@ float4 WetPS(WetVertex input) : SV_Target
     float keep = dark * least;
     const float fresh = exp(-age / Drops.y);
     float3 light = WetHullLight(local, n, view, distance, wet, 0.0) * (SunColor.w * (1.0 + 0.4 * fresh));
+    // A film of water mirrors the sky on every face that looks up or away, also where the paint under it is dark.
+    const float3 mirrored = reflect(-view, n);
+    const float glance = 0.05 + 0.6 * pow(1.0 - saturate(dot(n, view)), 4.0);
+    light += SkyTint.rgb * DayTint.rgb *
+        (0.16 * SunColor.w * glance * smoothstep(-0.35, 0.6, mirrored.y) * wet * (0.6 + 0.4 * fresh));
 
     // The water runs off: at first as thin uneven sheets, soon as single streams, fewer and fewer of them.
     const float side = saturate((0.8 - n.y) / 0.3) * saturate((0.075 - distance / Eye.w) / 0.045) * wet;
@@ -220,9 +225,10 @@ float4 WetPS(WetVertex input) : SV_Target
         const float sheet = Noise2(float2(along * 3.1, local.y * 1.2 + Sun.w * 2.3)) *
             Noise2(float2(along * 8.7 + 31.0, local.y * 0.8 + Sun.w * 3.1));
         const float water = saturate(stream + 0.8 * fresh * saturate((sheet - 0.2) / 0.3)) * side;
-        add *= 1.0 - 0.14 * water;
-        keep *= 1.0 - 0.14 * water;
-        light += (OvercastSky() * 0.24 + SunColor.rgb * (0.1 * saturate(dot(n, Sun.xyz)))) * water;
+        // a stream is a lens: its one side is dark, the other carries the sky
+        add *= 1.0 - 0.3 * water;
+        keep *= 1.0 - 0.3 * water;
+        light += (OvercastSky() * 0.5 + SunColor.rgb * (0.22 * saturate(dot(n, Sun.xyz)))) * (water * water);
     }
     return float4(add + light, 1.0 - keep);
 }
@@ -290,9 +296,9 @@ DropVertex DropVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const float2 halfView = ViewRect.zw * 0.5;
     const float distance = length(Eye.xyz - start);
     const float pixel = distance / Eye.w; // world units
-    const float size = lerp(0.011, 0.021, s.y);
+    const float size = lerp(0.018, 0.036, s.y);
     const float thin = size / pixel;
-    float alpha = 0.5 * shown * saturate((thin - 0.2) / 0.25);
+    float alpha = 0.8 * shown * saturate((thin - 0.2) / 0.25);
     if (done > 0.0) {
         // a short ring where it fell, fainter on the ground than on the water
         const float wide = lerp(0.02, 0.085, done);
@@ -307,8 +313,9 @@ DropVertex DropVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
         alpha *= (1.0 - done) * (land > unit.water ? 0.4 : 0.8);
     } else {
         const float3 head = float3(start.x, start.y - 0.5 * Drops.w * age * age, start.z);
-        const bool strung = s.z > 0.72;
-        const float time = min(strung ? 2.6 * kExposure : kExposure, age);
+        // at first it pours in strings, later single drops fall
+        const bool strung = s.z > 0.75 - 0.5 * flow;
+        const float time = min(strung ? 3.5 * kExposure : kExposure, age);
         const float3 tail = head + float3(-0.6 * unit.velocity.x, Drops.w * age, -0.6 * unit.velocity.z) * time;
         const float4 a = mul(float4(head, 1.0), ViewProjection);
         const float4 b = mul(float4(tail, 1.0), ViewProjection);

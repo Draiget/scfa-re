@@ -56,7 +56,7 @@ namespace moho::lights
     "ren_DynLights",
     "Dynamic lights from explosion flashes, glows, beams, trails and Lua lights: 0 off (the default), 1 only the "
     "biggest, 2 large, 3 most, 4 all. "
-    "Render only; the simulation never sees them. Normally set by the Dynamic Lights option (Options, Video; the "
+    "Render only; the simulation never sees them. Normally set by Options > Video > Explosion and weapon lights (the "
     "effects are patched at start-up when it is not Off) or /dynlights on the command line "
     "(docs/graphics/DYNAMIC_LIGHTS.md).",
     &ren_DynLights

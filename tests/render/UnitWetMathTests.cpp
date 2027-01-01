@@ -255,8 +255,8 @@ namespace
   {
     EXPECT_FLOAT_EQ(Drip(0.0f), 1.0f);
     EXPECT_GT(Drip(1.0f), 0.55f);
-    EXPECT_LT(Drip(5.0f), 0.15f);
-    EXPECT_GT(Drip(5.0f), 0.0f);
+    EXPECT_LT(Drip(8.0f), 0.15f);
+    EXPECT_GT(Drip(8.0f), 0.0f);
     EXPECT_FLOAT_EQ(Drip(kDripLast), 0.0f);
     EXPECT_FLOAT_EQ(Drip(100.0f), 0.0f);
   }

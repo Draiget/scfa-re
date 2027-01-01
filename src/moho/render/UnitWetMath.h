@@ -20,8 +20,8 @@ namespace moho::unitwet
   inline constexpr float kLongestGap = 2.5f;  // not looked at for longer: what it did meanwhile isn't known
   inline constexpr double kStillRising = 1.5; // seen half out for longer: it has stood there
   inline constexpr double kLeastJump = 0.5;   // less is no step back in time, only an uneven clock
-  inline constexpr float kDripFade = 2.2f;    // the drops thin out to a third in this time
-  inline constexpr float kDripLast = 10.0f;   // and none falls after this
+  inline constexpr float kDripFade = 3.5f;    // the drops thin out to a third in this time
+  inline constexpr float kDripLast = 14.0f;   // and none falls after this
   inline constexpr std::uint32_t kMostDrops = 320U;
   inline constexpr std::size_t kSpots = 16U; // damp patches of one unit
 
@@ -234,7 +234,7 @@ namespace moho::unitwet
   ) noexcept
   {
     const float seen = std::clamp((pixels - 0.2f) / 0.25f, 0.0f, 1.0f);
-    const float drops = (16.0f + 48.0f * (halfX + halfZ)) * seen * std::max(amount, 0.0f);
+    const float drops = (24.0f + 72.0f * (halfX + halfZ)) * seen * std::max(amount, 0.0f);
     return static_cast<std::uint32_t>(std::clamp(drops, 0.0f, static_cast<float>(kMostDrops)));
   }
 

@@ -71,7 +71,7 @@ namespace moho
     constexpr std::size_t kMostUnits = 64U;
     constexpr std::size_t kMostSpots = 384U;
     constexpr float kFalls = 4.9f;           // the units that a drop's speed grows by in a second
-    constexpr float kDropWide = 0.016f;      // world units, as DropVS has them on average
+    constexpr float kDropWide = 0.027f;      // world units, as DropVS has them on average
     constexpr float kLeastPixels = 3.0f;     // of a unit's radius or a damp patch's on the screen
     constexpr std::uint32_t kKeepGroup = 8U; // pixels along a side of WetKeepCS's groups
     constexpr std::uint32_t kHullVertices = 36U;
