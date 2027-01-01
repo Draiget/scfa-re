@@ -1078,6 +1078,13 @@ if(SCFA_ARCH_64BIT)
   add_test(NAME steering_ahead COMMAND scfa_steering_ahead_tests)
   set_tests_properties(steering_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+  # Questions of the navigators answered on the workers while the armies tick (sim_NavigatorsAhead).
+  add_executable(scfa_navigators_ahead_tests EXCLUDE_FROM_ALL sim/NavigatorsAheadTests.cpp)
+  target_link_libraries(scfa_navigators_ahead_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_navigators_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME navigators_ahead COMMAND scfa_navigators_ahead_tests)
+  set_tests_properties(navigators_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
+
   # A ground unit's tick computed from its inputs against the ordinary tick.
   add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL sim/UnitTickSplitTests.cpp)
   target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_engine gtest_main)

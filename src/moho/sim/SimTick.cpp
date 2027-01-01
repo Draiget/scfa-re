@@ -3,6 +3,7 @@
 #include "moho/unit/MotionPrepass.h"
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/path/PathAhead.h"
+#include "moho/ai/NavigatorsAhead.h"
 #include "moho/ai/ReconTickAhead.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
@@ -2022,6 +2023,7 @@ void Sim::AdvanceBeat(
           PATH_EndArmiesPhase();
         }
       } pathAheadEnd;
+      const NavigatorsAheadPhase navigatorsAhead(*this); // added in our engine implementation
       std::size_t armyIndex = 0;
       for (CArmyImpl* army : mArmiesList) {
         PATH_BeforeArmyTick(armyIndex++);

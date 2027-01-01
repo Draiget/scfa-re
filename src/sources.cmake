@@ -669,6 +669,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ai/CAiSiloBuildImplTypeInfo.cpp
   moho/ai/CAiSteeringImpl.cpp
   moho/ai/SteeringAhead.cpp
+  moho/ai/NavigatorsAhead.cpp
   moho/ai/CAiSiloBuildImplSerializer.cpp
   moho/ai/IAiSteeringTypeInfo.cpp
   moho/ai/CAiSteeringImplTypeInfo.cpp

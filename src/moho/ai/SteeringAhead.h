@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "moho/ai/CAiPathSpline.h"
+#include "moho/ai/NavigatorsAhead.h"
 #include "moho/math/Vector3f.h"
 #include "platform/PlatformDefines.h"
 
@@ -189,10 +190,11 @@ namespace moho
 
   /**
    * Something else that the work ahead has read is about to change (a unit's footprint, the units of a grid cell) or to
-   * go: none of it counts.
+   * go: none of it counts. Nor do the answers for the navigators.
    */
   inline void STEER_BeforeOther() noexcept
   {
+    NAV_AheadEnd();
     if (steering_ahead::gPhase != steering_ahead::EPhase::None) [[unlikely]] {
       steering_ahead::Abandon();
     }

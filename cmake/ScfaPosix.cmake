@@ -1057,6 +1057,15 @@ set_target_properties(scfa_steering_ahead_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME steering_ahead COMMAND scfa_steering_ahead_tests)
 set_tests_properties(steering_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# Questions of the navigators answered on the workers while the armies tick (sim_NavigatorsAhead).
+add_executable(scfa_navigators_ahead_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/NavigatorsAheadTests.cpp"
+)
+target_link_libraries(scfa_navigators_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_navigators_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME navigators_ahead COMMAND scfa_navigators_ahead_tests)
+set_tests_properties(navigators_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
 add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/PredictSteeringTests.cpp"

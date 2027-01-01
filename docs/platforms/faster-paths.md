@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-118 switches, 61 of them named by a test.
+121 switches, 64 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -63,7 +63,10 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_MotionPrepass` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 1, [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 2, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`CUnitMotion.h`](../../src/moho/unit/CUnitMotion.h) 1, [`MotionPrepass.cpp`](../../src/moho/unit/MotionPrepass.cpp) 1 | games only |
 | `sim_MotionSleep` | [`CAiAttackerImpl.cpp`](../../src/moho/ai/CAiAttackerImpl.cpp) 1, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 3 | games only |
 | `sim_MotionSleepCheck` | [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 2 | games only |
-| `sim_ParallelPath` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 3 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_NavigatorsAhead` | [`CAiPathNavigator.cpp`](../../src/moho/ai/CAiPathNavigator.cpp) 4, [`CAiPathNavigator.h`](../../src/moho/ai/CAiPathNavigator.h) 2, [`NavigatorsAhead.cpp`](../../src/moho/ai/NavigatorsAhead.cpp) 1, [`NavigatorsAhead.h`](../../src/moho/ai/NavigatorsAhead.h) 1, [`SimSetup.inl`](../../src/moho/sim/SimSetup.inl) 1, [`UnitTickStamps.h`](../../src/moho/unit/UnitTickStamps.h) 1 | [`NavigatorsAheadTests.cpp`](../../tests/sim/NavigatorsAheadTests.cpp) |
+| `sim_NavigatorsAheadCheck` | [`NavigatorsAhead.h`](../../src/moho/ai/NavigatorsAhead.h) 1 | [`NavigatorsAheadTests.cpp`](../../tests/sim/NavigatorsAheadTests.cpp) |
+| `sim_NavigatorsAheadMin` | [`NavigatorsAhead.h`](../../src/moho/ai/NavigatorsAhead.h) 1 | [`NavigatorsAheadTests.cpp`](../../tests/sim/NavigatorsAheadTests.cpp) |
+| `sim_ParallelPath` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 3 | [`NavigatorsAheadTests.cpp`](../../tests/sim/NavigatorsAheadTests.cpp), [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_ParallelPose` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_ParallelPoseBinaryLane` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 1, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2 | games only |
 | `sim_ParallelPoseQuietAim` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
@@ -72,7 +75,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_PathAheadExpected` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PathCapEarly` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 1 | [`PathCapProofTests.cpp`](../../tests/sim/PathCapProofTests.cpp), [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PathReplay` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 16 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
-| `sim_PathWorkLater` | [`CAiPathNavigator.cpp`](../../src/moho/ai/CAiPathNavigator.cpp) 1, [`SimSharedField.h`](../../src/moho/sim/SimSharedField.h) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_PathWorkLater` | [`CAiPathNavigator.cpp`](../../src/moho/ai/CAiPathNavigator.cpp) 1, [`SimSharedField.h`](../../src/moho/sim/SimSharedField.h) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 1 | [`NavigatorsAheadTests.cpp`](../../tests/sim/NavigatorsAheadTests.cpp), [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PatrolCandidates` | [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 4, [`COGrid.h`](../../src/moho/sim/COGrid.h) 1, [`SimLuaFunctions.cpp`](../../src/moho/sim/SimLuaFunctions.cpp) 1, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 3, [`PatrolSearch.h`](../../src/moho/unit/tasks/PatrolSearch.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_PatrolCandidatesCheck` | [`COGrid.h`](../../src/moho/sim/COGrid.h) 2, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 1 | games only |
 | `sim_PoseDeltaRest` | [`CAniDefaultSkel.cpp`](../../src/moho/animation/CAniDefaultSkel.cpp) 1, [`CAniPose.cpp`](../../src/moho/animation/CAniPose.cpp) 7, [`CAniPose.h`](../../src/moho/animation/CAniPose.h) 6, [`CAniPoseTypeInfo.cpp`](../../src/moho/animation/CAniPoseTypeInfo.cpp) 1, [`CAniSkel.cpp`](../../src/moho/animation/CAniSkel.cpp) 1, [`CAniSkel.h`](../../src/moho/animation/CAniSkel.h) 1, [`UnitBuildQueries.inl`](../../src/moho/unit/core/UnitBuildQueries.inl) 1 | games only |

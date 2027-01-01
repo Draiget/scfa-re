@@ -509,6 +509,7 @@ void Sim::SerializeSaveBody(
   scfa::WriteArchive* archive
 )
 {
+  NAV_AheadEnd(); // sim_NavigatorsAhead: nothing else runs while the sim is written
   if (!archive) {
     return;
   }

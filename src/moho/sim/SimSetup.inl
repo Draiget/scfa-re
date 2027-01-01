@@ -234,6 +234,7 @@ Sim::~Sim()
   UNIT_ReportSplitTicks(); // sim_UnitComputeCheck
   UNIT_ReportTicksAhead(); // sim_UnitTicksAhead
   STEER_ReportAhead();     // sim_SteeringAhead
+  NAV_ReportAhead();       // sim_NavigatorsAhead
 #endif
 
   // Stop the three task stages (disk-watcher + two sim task stages).

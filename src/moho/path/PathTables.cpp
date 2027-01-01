@@ -3439,6 +3439,7 @@ namespace moho
       const LuaCFunctionPtr function
     )
     {
+      NAV_AheadScriptCall(function);
       if (sim_PathAheadAcrossTicks && (function == &cfunc_ForkThread || function == &cfunc_KillThread)) {
         return; // they only make or end a Lua thread and its task, which no search reads
       }

@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/ai/NavigatorsAhead.h"
 #include "moho/unit/UnitTickAhead.h"
 
 #if SCFA_ARCH_64BIT // sim_UnitTicksAhead
@@ -2152,6 +2153,9 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       Stamp(UNIT_InputKey(&entity, EUnitInputPart::Own));
     }
 
@@ -2159,6 +2163,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       StampOwn(entity);
       const Unit* const unit = const_cast<Entity&>(entity).IsUnit();
       Stamp(UNIT_InputKey(
@@ -2170,6 +2180,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       StampSeen(entity);
       Stamp(UNIT_InputKey(&entity, EUnitInputPart::Alive));
     }
@@ -2178,6 +2194,9 @@ namespace moho
       const void* const object
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       Stamp(UNIT_InputKey(object, EUnitInputPart::Whole));
     }
 
@@ -2186,6 +2205,12 @@ namespace moho
       const std::uint64_t changed
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((changed & ~kPathUnitStates) != 0u) { // no answer is read from the others
+          NAV_AheadEnd();
+        }
+        return;
+      }
       constexpr std::uint64_t kSeenByOthers = (std::uint64_t{1} << UNITSTATE_Immobile) |
         (std::uint64_t{1} << UNITSTATE_Attacking) | (std::uint64_t{1} << UNITSTATE_Upgrading) |
         (std::uint64_t{1} << UNITSTATE_WaitingForTransport) | (std::uint64_t{1} << UNITSTATE_Attached);
@@ -2198,6 +2223,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       if ((entity.mBucketFlags & (ENTITYTYPE_Unit | ENTITYTYPE_Prop)) == 0u) {
         return;
       }
@@ -2210,6 +2241,10 @@ namespace moho
       const scfa::Rect2i& cells
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        NAV_AheadEnd();
+        return;
+      }
       StampPlace(
         static_cast<float>(cells.x0),
         static_cast<float>(cells.x1),
@@ -2222,6 +2257,9 @@ namespace moho
       const CScriptObject* const* const slot
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       if (slot == nullptr || *slot == nullptr) {
         return;
       }
