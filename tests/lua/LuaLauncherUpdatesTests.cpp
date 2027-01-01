@@ -608,6 +608,25 @@ namespace
   };
 
   /**
+   * Checking FAF's game files before hosting or joining asks the launcher to show the menu film as a fallback.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    CheckBeforeMatchRequestsMenuMovie
+  )
+  {
+    Run(R"(
+      Checked('current 3841')
+      films = 0
+      launcher.EnsureMenuMovie = function() films = films + 1 end
+      now = 301
+      ok = launcher:HostRequest({ title = 'film-check' })
+    )");
+    EXPECT_TRUE(Bool("return ok"));
+    EXPECT_EQ(Num("return films"), 1.0);
+  }
+
+  /**
    * FAF may have released a game version since the last check: hosting checks first, and hosts once it is done.
    */
   TEST_F(

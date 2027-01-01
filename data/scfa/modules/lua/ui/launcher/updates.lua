@@ -568,6 +568,9 @@ function Updates:CheckBeforeMatch(after)
         end
         self.gameFilesChecking = true
     end
+    if self.launcher and self.launcher.EnsureMenuMovie then
+        self.launcher:EnsureMenuMovie()
+    end
     if not self.matchWaiting then
         self:Notify(T("Checking FAF's game files"), T('The game goes on once they are current.'), nil)
     end
