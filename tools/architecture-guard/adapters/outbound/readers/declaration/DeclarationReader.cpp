@@ -31,6 +31,7 @@ namespace architecture_guard
   void DeclarationReader::Read(
     std::string_view text,
     const FileId file,
+    const FilePlace /* place */,
     NamePool& names,
     FactShelf& facts
   ) const

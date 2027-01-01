@@ -136,6 +136,8 @@ namespace architecture_guard
         return "two modules have this name";
       case Obstacle::UnreadFile:
         return "this file cannot be read as text";
+      case Obstacle::UnreadLink:
+        return "what this link shows cannot be read, and it may be the inside of a module";
       }
       return {};
     }
@@ -180,8 +182,9 @@ namespace architecture_guard
                : result == Result::Refused ? "refused"
                                            : "not judged")
          << ". Findings: " << outcome.findings.size() << ", modules: " << counts.modules
-         << ", files in them: " << counts.looked << ", read: " << counts.read << ", rules: " << counts.rules
-         << ", samples that prove them: " << counts.samples << ".\n";
+         << ", files in them: " << counts.looked << ", files of code around them: " << counts.around
+         << ", read: " << counts.read << ", rules: " << counts.rules << ", samples that prove them: " << counts.samples
+         << ".\n";
   }
 
   void TextReport::Explain(

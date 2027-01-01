@@ -3,6 +3,7 @@
 #
 # Whether the build takes the same parts from a declaration as the program, whatever stands in its comments and duties,
 # compiles whatever the reader of C++ reads, and leaves no test out for its name.
+# It gives whoever links the program's parts no way to its headers, either.
 
 set(declaration "${CMAKE_CURRENT_BINARY_DIR}/architecture.module")
 file(WRITE "${declaration}" [=[
@@ -22,14 +23,14 @@ if(NOT found STREQUAL "x/a;x/b|x/c;x/b|x/c")
 endif()
 
 set(folder "${CMAKE_CURRENT_BINARY_DIR}/part")
-set(sources c cc cpp cppm cxx m mm)
-set(headers h hh hpp hxx inc inl ipp)
-foreach(ending IN LISTS sources headers ITEMS txt)
-  file(WRITE "${folder}/a.${ending}" "")
+set(sources a.c a.c++ a.c++m a.cc a.ccm a.cpp a.cppm a.cxx a.cxxm a.ixx a.m a.mm large.CPP)
+set(headers a.h a.h++ a.hh a.hpp a.hxx a.inc a.inl a.ipp a.tcc a.tpp a.txx large.H)
+foreach(file IN LISTS sources headers ITEMS a.txt a.hhh ah)
+  file(WRITE "${folder}/${file}" "")
 endforeach()
 architecture_guard_code("${folder}")
 set(expected "${sources};${headers}")
-list(TRANSFORM expected PREPEND "${folder}/a.")
+list(TRANSFORM expected PREPEND "${folder}/")
 if(NOT "${SOURCES};${HEADERS}" STREQUAL expected)
   message(FATAL_ERROR "The build takes other files than the reader of C++: ${SOURCES};${HEADERS}")
 endif()
@@ -44,3 +45,10 @@ list(TRANSFORM expected PREPEND "${folder}/")
 if(NOT "${NO_TESTS};${TESTS}" STREQUAL expected)
   message(FATAL_ERROR "The build leaves out or takes other tests: ${NO_TESTS};${TESTS}")
 endif()
+
+foreach(property IN ITEMS INTERFACE_INCLUDE_DIRECTORIES INTERFACE_LINK_LIBRARIES)
+  get_target_property(handed architecture_guard_parts_of_program ${property})
+  if(handed)
+    message(FATAL_ERROR "architecture_guard_parts_of_program hands on more than objects: ${property} is ${handed}")
+  endif()
+endforeach()

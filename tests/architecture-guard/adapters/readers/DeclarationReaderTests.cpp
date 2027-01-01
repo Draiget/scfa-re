@@ -24,7 +24,7 @@ namespace
     FactShelf facts;
     const DeclarationReader reader;
     reader.Lay(facts);
-    reader.Read(text, kFile, names, facts);
+    reader.Read(text, kFile, FilePlace::InModule, names, facts);
     std::vector<std::string> lines;
     for (const auto& fact : facts.Of<DeclarationLineFact>(kFile)) {
       lines.push_back(std::to_string(fact.line) + " " + std::string(names.Spelled(fact.text)));

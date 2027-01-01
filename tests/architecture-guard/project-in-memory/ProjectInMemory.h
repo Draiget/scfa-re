@@ -38,18 +38,53 @@ namespace architecture_guard
       files_[path] = {std::move(text), std::to_string(++writings_), FileKind::Plain, true};
     }
 
+    /**
+     * @param target As the link writes it: from its own folder or from the root of the disk. Without one nobody can
+     * tell what it shows.
+     */
     void Link(
-      const std::string& path
+      const std::string& path,
+      const std::string& target = {}
     )
     {
-      files_[path] = {{}, {}, FileKind::Link, true};
+      const auto inside = JoinedPath(FolderOf(path), target);
+      files_[path] = {target.empty() ? target : inside.value_or(target), {}, FileKind::Link, true};
     }
 
-    void Lock(
+    /**
+     * A project of its own inside this one, which the tree names by its folder alone.
+     */
+    void Submodule(
       const std::string& path
     )
     {
-      files_.at(path).readable = false;
+      files_[path] = {{}, {}, FileKind::Folder, true};
+    }
+
+    /**
+     * Takes the right to read away or gives it back. That changes the state too, as on a disk.
+     */
+    void Lock(
+      const std::string& path,
+      const bool isLocked = true
+    )
+    {
+      auto& file = files_.at(path);
+      file.readable = !isLocked;
+      file.state = std::to_string(++writings_);
+    }
+
+    /**
+     * What the file is stays the same, and its state too.
+     */
+    void Rename(
+      const std::string& from,
+      const std::string& to
+    )
+    {
+      auto moved = files_.extract(from);
+      moved.key() = to;
+      files_.insert(std::move(moved));
     }
 
     void Remove(
@@ -67,6 +102,16 @@ namespace architecture_guard
     )
     {
       files_.at(path).kind = FileKind::Gone;
+    }
+
+    /**
+     * Forgets what was asked of it.
+     */
+    void Forget()
+    {
+      read.clear();
+      looked.clear();
+      stated.clear();
     }
 
     std::string& TextOf(
@@ -89,8 +134,17 @@ namespace architecture_guard
       const std::string& path
     ) override
     {
+      ++looked[path];
       const auto& file = files_.at(path);
-      return {file.kind, file.state};
+      return {file.kind, file.kind == FileKind::Link ? file.text : ""};
+    }
+
+    std::string StateOf(
+      const std::string& path
+    ) override
+    {
+      ++stated[path];
+      return files_.at(path).state;
     }
 
     std::optional<std::string> Text(
@@ -123,6 +177,8 @@ namespace architecture_guard
     }
 
     std::vector<std::string> read;                    ///< The files whose text somebody took, in this order.
+    std::map<std::string, int> looked;                ///< How often somebody asked what each file is,
+    std::map<std::string, int> stated;                ///< and for its state.
     std::function<void(const std::string&)> whenRead; ///< What somebody else does meanwhile.
 
   private:
@@ -297,7 +353,7 @@ namespace architecture_guard
       const std::vector<std::string>& needed
     )
     {
-      tree.read.clear();
+      tree.Forget();
       return CheckProject({rules, readers, &tree, &store, &report}).Check(needed);
     }
 
@@ -313,7 +369,7 @@ namespace architecture_guard
       const std::vector<std::string>& needed
     )
     {
-      tree.read.clear();
+      tree.Forget();
       return CheckProject({rules, readers, &tree, nullptr, &report}).Check(needed);
     }
   };

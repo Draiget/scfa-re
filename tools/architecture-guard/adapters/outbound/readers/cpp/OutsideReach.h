@@ -46,6 +46,22 @@ namespace architecture_guard
     void Type(std::string_view name, int line, bool defined);
 
   private:
+    /**
+     * Takes down the names in `text`, which a linker reads.
+     */
+    void Linked(std::string_view text, int line);
+    /**
+     * Takes down the names in `texts`, which stand one behind the other, each with the line where it begins.
+     */
+    void Linked(std::span<const Token> texts);
+    /**
+     * @param behind What stands behind `asm`.
+     */
+    void AssemblerTexts(std::span<const Token> behind);
+    /**
+     * @param text `("a.h", "b.h")`: whoever includes the first gets the second.
+     */
+    void IncludeAlias(std::string_view text, int line);
     void WordsByHand(std::span<const Token> code);
 
     FileId file_;

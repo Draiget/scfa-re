@@ -17,7 +17,7 @@ namespace architecture_guard
   struct KeptFile
   {
     std::string path;
-    std::string state; ///< Of FileSight, never empty.
+    std::string state; ///< Another one for each content, and for each place that it was read for. Never empty.
     FileId id;
   };
 

@@ -4,6 +4,7 @@
 
 #include "adapters/outbound/readers/cpp/Declarations.h"
 #include "core/facts/kinds/definitions/DefinitionFact.h"
+#include "core/facts/kinds/includes/IncludeFact.h"
 #include "core/facts/kinds/types/TypeFact.h"
 
 #include <algorithm>
@@ -71,6 +72,64 @@ namespace architecture_guard
     }
 
     /**
+     * The texts that begin at `at`. The compiler joins them before anything reads them.
+     */
+    std::span<const Token> TextsAt(
+      const std::span<const Token> code,
+      const std::size_t at
+    )
+    {
+      auto end = at;
+      while (end < code.size() && code[end].kind == TokenKind::Text) {
+        ++end;
+      }
+      return code.subspan(std::min(at, code.size()), end - at);
+    }
+
+    /**
+     * `text` with `"a" "b"` as `"ab"`, which is how the compiler takes it.
+     */
+    std::string WithJoinedTexts(
+      const std::string_view text
+    )
+    {
+      std::string joined;
+      bool inText = false;
+      for (std::size_t at = 0; at < text.size(); ++at) {
+        const auto next = std::min(text.find_first_not_of(" \t\v\f\r\n", at + 1), text.size());
+        if (inText && text[at] == '\\' && at + 1 < text.size()) {
+          joined += text[at++]; // the sign behind it ends nothing
+        } else if (inText && text[at] == '"' && text.substr(next).starts_with('"')) {
+          at = next;
+          continue;
+        } else if (text[at] == '"') {
+          inText = !inText;
+        }
+        joined += text[at];
+      }
+      return joined;
+    }
+
+    /**
+     * Each name in `text` as a linker writes them, `_x` of C and `?f@space@@YAXXZ` and `_ZN5space1fEv` of C++ among
+     * them.
+     */
+    void EachLinkerName(
+      const std::string_view text,
+      const auto& take
+    )
+    {
+      constexpr std::string_view kSigns = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_?@$.";
+      for (std::size_t at = 0; at < text.size();) {
+        const auto end = std::min(text.find_first_not_of(kSigns, at), text.size());
+        if (end != at) {
+          take(text.substr(at, end - at));
+        }
+        at = end + (text.substr(end).starts_with('\\') ? 2 : 1); // in `\nf` the name is f
+      }
+    }
+
+    /**
      * Whether the assembler at `at` has no instruction: it only tells the compiler not to move or guess a value.
      */
     bool IsEmptyAssembler(
@@ -130,6 +189,9 @@ namespace architecture_guard
     const auto word = FirstWord(rest);
     if (std::ranges::contains(kToTheLinker, word)) {
       std::string what(word);
+      if (word == "comment" && rest.contains("linker")) { // other kinds name a library, or say who made it
+        Linked(WithJoinedTexts(rest), line);
+      }
       bool inText = false;
       bool named = true;
       for (const char sign : rest) {
@@ -160,7 +222,56 @@ namespace architecture_guard
         return;
       }
     }
+    if (word == "redefine_extname" || word == "weak") {
+      Linked(rest, line);
+    } else if (word == "include_alias") {
+      IncludeAlias(rest, line);
+    }
     Reaches("pragma", line, false);
+  }
+
+  void OutsideReach::Linked(
+    const std::string_view text,
+    const int line
+  )
+  {
+    EachLinkerName(text, [&](const std::string_view each) {
+      const auto name = names_.Keep(each);
+      Reaches({.what = name, .whole = name, .line = line, .named = true, .linker = true});
+    });
+  }
+
+  void OutsideReach::Linked(
+    const std::span<const Token> texts
+  )
+  {
+    std::string said;
+    for (const auto& text : texts) {
+      said += WithoutQuotes(text.text);
+    }
+    EachLinkerName(said, [&](const std::string_view each) {
+      const auto begin = static_cast<std::size_t>(each.data() - said.data());
+      auto text = texts.begin();
+      for (auto end = WithoutQuotes(text->text).size(); end <= begin; end += WithoutQuotes(text->text).size()) {
+        ++text;
+      }
+      Linked(each, text->line);
+    });
+  }
+
+  void OutsideReach::IncludeAlias(
+    const std::string_view text,
+    const int line
+  )
+  {
+    const auto second = text.substr(std::min(text.find(','), text.size()));
+    const auto open = std::min(second.find_first_of("\"<"), second.size());
+    const bool isAngled = second.substr(open).starts_with('<');
+    const auto close = second.find(isAngled ? '>' : '"', open + 1);
+    if (close != std::string_view::npos) {
+      const auto path = second.substr(open + 1, close - open - 1);
+      facts_.Table<IncludeFact>().Add(file_, {.path = names_.Keep(path), .line = line, .angled = isAngled});
+    }
   }
 
   void OutsideReach::Reaches(
@@ -190,7 +301,8 @@ namespace architecture_guard
     auto& table = facts_.Table<HandLinkFact>();
     // Both ways that the preprocessor may go can end in the same place.
     const bool isKnown = std::ranges::any_of(table.Of(file_), [&](const HandLinkFact& known) {
-      return known.what == link.what && known.whole == link.whole && known.line == link.line;
+      return known.what == link.what && known.whole == link.whole && known.line == link.line &&
+        known.linker == link.linker;
     });
     if (!isKnown) {
       table.Add(file_, link);
@@ -222,6 +334,25 @@ namespace architecture_guard
     }
   }
 
+  void OutsideReach::AssemblerTexts(
+    const std::span<const Token> behind
+  )
+  {
+    std::size_t open = 0;
+    while (open < behind.size() && behind[open].kind == TokenKind::Name) { // `volatile`, `inline`, `goto`, or a macro
+      ++open;
+    }
+    if (open == behind.size() || !behind[open].Is("(")) {
+      return;
+    }
+    const auto end = Closing(behind, open);
+    for (auto at = open + 1; at < end; ++at) {
+      const auto texts = TextsAt(behind, at);
+      Linked(texts);
+      at += texts.size();
+    }
+  }
+
   void OutsideReach::WordsByHand(
     const std::span<const Token> code
   )
@@ -237,10 +368,14 @@ namespace architecture_guard
       if (std::ranges::contains(kAssembler, token.text)) {
         if (!IsEmptyAssembler(code, at)) {
           Reaches("asm", token.line, true);
+          AssemblerTexts(code.subspan(at + 1));
         }
       } else if (std::ranges::contains(kByAttribute, token.text)) {
         const auto what = isOfAText ? WithoutQuotes(code[at + 2].text) : token.text;
         Reaches(what, token.line, isOfAText);
+        if (isCall) {
+          Linked(TextsAt(code, at + 2));
+        }
       } else if (std::ranges::contains(kPragmaInCode, token.text)) {
         if (isOfAText) {
           std::string text;

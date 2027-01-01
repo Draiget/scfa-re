@@ -65,6 +65,7 @@ namespace architecture_guard::growth
     void Read(
       std::string_view text,
       const FileId file,
+      FilePlace, // asked about files of modules and around them alike
       NamePool& names,
       FactShelf& facts
     ) const override

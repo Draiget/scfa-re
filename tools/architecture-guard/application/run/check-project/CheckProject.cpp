@@ -4,6 +4,8 @@
 
 #include "application/run/gather/Gather.h"
 #include "core/evidence/ModuleEvidence.h"
+#include "core/evidence/project/Project.h"
+#include "core/model/declaration/Declaration.h"
 #include "core/rule/proof/Proof.h"
 
 #include <algorithm>
@@ -76,9 +78,17 @@ namespace architecture_guard
 
     auto gathered = Gather(*workings_.tree, workings_.readers, workings_.store, outcome);
     FindHindrances(gathered, needed, outcome);
+    const Project project(
+      std::move(gathered.listed), std::move(gathered.files), std::move(gathered.links), gathered.names, gathered.facts
+    );
+    std::vector<const Declaration*> modules;
+    for (const auto& module : gathered.modules) {
+      modules.push_back(&module.declaration);
+    }
     for (auto& module : gathered.modules) {
-      const auto evidence =
-        EvidenceOf(module.declaration, words, gathered.names, gathered.facts, std::move(module.files));
+      const auto evidence = EvidenceOf(
+        module.declaration, words, gathered.names, gathered.facts, std::move(module.files), project, modules
+      );
       ++outcome.counts.modules;
       for (const auto& rule : workings_.rules) {
         Verdict verdict(rule.id);

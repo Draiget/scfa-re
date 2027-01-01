@@ -5,24 +5,35 @@
 #include "core/model/declaration-text/DeclarationText.h"
 
 #include <algorithm>
+#include <ranges>
 #include <utility>
 
 namespace architecture_guard
 {
-  SampleModule::SampleModule(
-    std::string_view declaration
-  )
+  namespace
   {
-    std::vector<DeclarationLine> lines;
-    for (int line = 1; !declaration.empty(); ++line) {
-      const auto end = std::min(declaration.find('\n'), declaration.size());
-      if (const auto text = WithoutComment(declaration.substr(0, end)); !text.empty()) {
-        lines.push_back({text, line});
+    Declaration DeclarationIn(
+      const std::string_view folder,
+      std::string_view text
+    )
+    {
+      std::vector<DeclarationLine> lines;
+      for (int line = 1; !text.empty(); ++line) {
+        const auto end = std::min(text.find('\n'), text.size());
+        if (const auto said = WithoutComment(text.substr(0, end)); !said.empty()) {
+          lines.push_back({said, line});
+        }
+        text.remove_prefix(std::min(end + 1, text.size()));
       }
-      declaration.remove_prefix(std::min(end + 1, declaration.size()));
+      return DeclarationFrom(std::string(folder) + "/" + std::string(kDeclarationFile), lines);
     }
-    declaration_ = DeclarationFrom("sample/" + std::string(kDeclarationFile), lines);
-  }
+  } // namespace
+
+  SampleModule::SampleModule(
+    const std::string_view declaration
+  )
+    : declaration_(DeclarationIn("sample", declaration))
+  {}
 
   SampleModule&& SampleModule::Add(
     const std::string_view path,
@@ -30,7 +41,34 @@ namespace architecture_guard
     const bool read
   ) &&
   {
-    files_.push_back({"sample/" + std::string(path), FileId{static_cast<std::uint32_t>(files_.size())}, link, read});
+    const auto& file = std::move(*this).Outside("sample/" + std::string(path)).around_.back();
+    files_.push_back({file.path, file.id, link, read, path.ends_with(".h")});
+    return std::move(*this);
+  }
+
+  SampleModule&& SampleModule::Outside(
+    const std::string_view path
+  ) &&
+  {
+    around_.push_back({std::string(path), FileId{static_cast<std::uint32_t>(around_.size())}});
+    return std::move(*this);
+  }
+
+  SampleModule&& SampleModule::OtherModule(
+    const std::string_view folder,
+    const std::string_view declaration
+  ) &&
+  {
+    others_.push_back(DeclarationIn(folder, declaration));
+    return std::move(*this).Outside(others_.back().file);
+  }
+
+  SampleModule&& SampleModule::OutsideLink(
+    const std::string_view path,
+    const std::string_view target
+  ) &&
+  {
+    links_.push_back({std::string(path), std::string(target)});
     return std::move(*this);
   }
 
@@ -73,13 +111,32 @@ namespace architecture_guard
     const std::string_view object
   )
   {
-    return {"sample/" + std::string(path), line, {}, std::string(refusal), std::string(subject), std::string(object)};
+    return RefusedOutside("sample/" + std::string(path), line, refusal, subject, object);
+  }
+
+  Finding SampleModule::RefusedOutside(
+    const std::string_view path,
+    const int line,
+    const std::string_view refusal,
+    const std::string_view subject,
+    const std::string_view object
+  )
+  {
+    return {std::string(path), line, {}, std::string(refusal), std::string(subject), std::string(object)};
   }
 
   ModuleEvidence SampleModule::Evidence(
     const std::span<const Word> words
   ) const
   {
-    return EvidenceOf(declaration_, words, names_, facts_, files_);
+    std::vector<std::string> names{std::from_range, around_ | std::views::transform(&ProjectFile::path)};
+    names.append_range(links_ | std::views::transform(&ProjectLink::path));
+    std::vector<const Declaration*> modules;
+    for (const auto& other : others_) {
+      modules.push_back(&other);
+    }
+    return EvidenceOf(
+      declaration_, words, names_, facts_, files_, Project(std::move(names), around_, links_, names_, facts_), modules
+    );
   }
 } // namespace architecture_guard

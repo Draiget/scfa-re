@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace architecture_guard
 {
@@ -35,6 +37,12 @@ namespace architecture_guard
         "Correct the name, or delete it."
       },
       Refusal{
+        "no-header",
+        "`{subject}` offers `{object}`, which is no header",
+        "Whoever takes in a source gets all that it defines a second time, and its inside with it.",
+        "Offer the header that declares it."
+      },
+      Refusal{
         "empty-part",
         "the part `{subject}` has no file",
         "It promises something that is not there.",
@@ -42,14 +50,15 @@ namespace architecture_guard
       }
     };
 
-    bool HasFile(
+    const ModuleFile* FileAt(
       const ModuleEvidence& module,
       const std::string_view path
     )
     {
-      return std::ranges::any_of(module.files, [&](const ModuleFile& file) {
-        return InModule(module.declaration, file.path) == path;
+      const auto file = std::ranges::find_if(module.files, [&](const ModuleFile& each) {
+        return InModule(module.declaration, each.path) == path;
       });
+      return file == module.files.end() ? nullptr : &*file;
     }
 
     /**
@@ -98,6 +107,34 @@ namespace architecture_guard
       });
     }
 
+    /**
+     * The entries `tests` and `api` that no code outside needs, by their places: without all of them together it would
+     * be permitted the same. So a header that the tests alone take in needs no `api`.
+     */
+    std::vector<std::size_t> Unentered(
+      const ModuleEvidence& module
+    )
+    {
+      const auto& entries = module.declaration.entries;
+      std::vector<std::size_t> without;
+      for (const auto& [owner, word] : {std::pair{Owner::Module, "tests"}, std::pair{Owner::Part, "api"}}) {
+        for (std::size_t at = 0; at < entries.size(); ++at) {
+          if (entries[at].owner != owner || entries[at].word != word) {
+            continue;
+          }
+          auto all = without;
+          all.push_back(at);
+          const bool isNeeded = std::ranges::any_of(module.entrances, [&](const Entrance& entrance) {
+            return IsPermitted(module, entrance, without) && !IsPermitted(module, entrance, all);
+          });
+          if (!isNeeded) {
+            without = std::move(all);
+          }
+        }
+      }
+      return without;
+    }
+
     void Judge(
       const ModuleEvidence& module,
       Verdict& verdict
@@ -112,7 +149,10 @@ namespace architecture_guard
           );
         }
       }
-      for (const auto& entry : declaration.entries) {
+      const auto unentered = Unentered(module);
+      for (std::size_t at = 0; at < declaration.entries.size(); ++at) {
+        const auto& entry = declaration.entries[at];
+        const bool isEntered = !std::ranges::contains(unentered, at);
         const auto refuse = [&](const std::string_view refusal, const std::string_view subject) {
           verdict.Refuse(refusal, declaration.file, entry.line, subject, entry.value);
         };
@@ -120,18 +160,26 @@ namespace architecture_guard
           continue;
         }
         if (entry.owner == Owner::Module && entry.word == "file") {
-          if (!HasFile(module, entry.value)) {
+          if (FileAt(module, entry.value) == nullptr) {
             refuse("absent", declaration.module);
+          }
+        } else if (entry.owner == Owner::Module && entry.word == "tests") {
+          if (!isEntered) {
+            refuse("unused", declaration.module);
           }
         } else if (entry.owner != Owner::Module) {
           const auto& folder =
             entry.owner == Owner::Layer ? declaration.layers[entry.at].folder : declaration.parts[entry.at].folder;
           const bool isPublic = entry.owner == Owner::Part && entry.word == "public";
+          const bool isApi = entry.owner == Owner::Part && entry.word == "api";
           const bool isOutside = entry.word == "header" || entry.word == "extern";
           const bool isUse = entry.word == "use" && PartIn(declaration, entry.value) != kNone;
-          if (isPublic && !HasFile(module, folder + "/" + entry.value)) {
+          const auto* const file = isPublic || isApi ? FileAt(module, folder + "/" + entry.value) : nullptr;
+          if ((isPublic || isApi) && file == nullptr) {
             refuse("absent", folder);
-          } else if ((isPublic || isUse || isOutside) && !IsNeeded(module, entry)) {
+          } else if ((isPublic || isApi) && !file->header) {
+            refuse("no-header", folder);
+          } else if (isApi ? !isEntered : (isPublic || isUse || isOutside) && !IsNeeded(module, entry)) {
             refuse("unused", folder);
           }
         }
@@ -187,6 +235,46 @@ namespace architecture_guard
          {SampleModule::Refused(4, "unused", "x/a", "f")}},
         {SampleModule("module m\nfile README.md\nlayer x\npart x/a\npublic A.h").File("x/a/B.h"),
          {SampleModule::Refused(2, "absent", "m", "README.md"), SampleModule::Refused(5, "absent", "x/a", "A.h")}},
+        {SampleModule("module m\ntests proof\nlayer x\npart x/a\napi A.h")
+           .File("x/a/A.h")
+           .File("x/a/B.h")
+           .Outside("game/Play.cpp")
+           .With<IncludeFact>("x/a/A.h", kLine)
+           .Outside("proof/Tests.cpp")
+           .With<IncludeFact>("x/a/B.h", kLine)},
+        {SampleModule("module m\ntests proof none\nlayer x\npart x/a\napi A.h B.h C.h")
+           .File("x/a/A.h")
+           .File("x/a/B.h")
+           .Outside("proof/Tests.cpp")
+           .With<IncludeFact>("x/a/A.h", kLine), // for what the module offers nobody needs to be its test
+         {SampleModule::Refused(2, "unused", "m", "proof"),
+          SampleModule::Refused(2, "unused", "m", "none"),
+          SampleModule::Refused(5, "unused", "x/a", "B.h"),
+          SampleModule::Refused(5, "absent", "x/a", "C.h")}},
+        {SampleModule("module m\ntests proof\nlayer x\npart x/a\napi A.h") // for its tests nobody offers anything
+           .File("x/a/A.h")
+           .File("x/a/B.h")
+           .Outside("proof/Tests.cpp")
+           .With<IncludeFact>("x/a/A.h", kLine)
+           .With<IncludeFact>("x/a/B.h", kLine),
+         {SampleModule::Refused(5, "unused", "x/a", "A.h")}},
+        {SampleModule("module m\ntests proof proof/unit\nlayer x\npart x/a")
+           .File("x/a/A.h")
+           .Outside("proof/unit/Tests.cpp")
+           .With<IncludeFact>("x/a/A.h", kLine),
+         {SampleModule::Refused(2, "unused", "m", "proof")}},
+        {SampleModule("module m\nlayer x\npart x/a\napi A.cpp")
+           .File("x/a/A.cpp")
+           .Outside("game/Play.cpp")
+           .With<IncludeFact>("x/a/A.cpp", kLine),
+         {SampleModule::Refused(4, "no-header", "x/a", "A.cpp")}},
+        {SampleModule("module m\nlayer x\npart x/a\npublic A.cpp").File("x/a/A.cpp"),
+         {SampleModule::Refused(4, "no-header", "x/a", "A.cpp")}},
+        {SampleModule("module m\nlayer x\npart x/a\napi Time.h") // the system has a header of that name
+           .File("x/a/Time.h")
+           .Outside("game/Play.cpp")
+           .With<IncludeFact>("time.h", kLine, true),
+         {SampleModule::Refused(4, "unused", "x/a", "Time.h")}},
         {SampleModule("module m\nlayer x\npart x/a").File("x/a/deeper/A.h"),
          {SampleModule::Refused(3, "empty-part", "x/a", "")}},
       };

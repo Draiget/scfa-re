@@ -1,10 +1,17 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "adapters/outbound/readers/cpp/CppReader.h"
 #include "adapters/outbound/store/FlatBuffersStore.h"
 #include "adapters/outbound/store/StoredBytesOnDisk.h"
+#include "core/facts/kinds/definitions/DefinitionFact.h"
+#include "core/facts/kinds/hand-links/HandLinkFact.h"
+#include "core/facts/kinds/header-macros/HeaderMacroFact.h"
 #include "core/facts/kinds/includes/IncludeFact.h"
+#include "core/facts/kinds/language-modules/LanguageModuleFact.h"
+#include "core/facts/kinds/types/TypeFact.h"
 #include "core/facts/kinds/words/WordFact.h"
 #include "project-in-memory/BytesInMemory.h"
+#include "project-in-memory/ProjectInMemory.h"
 #include "temporary-folder/TemporaryFolder.h"
 
 #include <gtest/gtest.h>
@@ -14,6 +21,9 @@
 #include <cstring>
 #include <filesystem>
 #include <iterator>
+#include <sstream>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -71,6 +81,97 @@ namespace
     return true;
   }
 
+  template <class... Cells>
+  std::string RowOf(
+    const Cells&... cells
+  )
+  {
+    std::ostringstream row;
+    ((row << cells << '|'), ...);
+    return row.str();
+  }
+
+  // `Fields()` is what the store itself goes by, so a field that is missing there would be missing in a comparison by
+  // it too. Each kind is taken apart by all its members instead, which does not compile when one is added here.
+  std::string Told(
+    const NamePool& names,
+    const IncludeFact& fact
+  )
+  {
+    const auto& [path, line, angled, next, byMacro] = fact;
+    return RowOf(names.Spelled(path), line, angled, next, byMacro);
+  }
+
+  std::string Told(
+    const NamePool& names,
+    const HeaderMacroFact& fact
+  )
+  {
+    const auto& [macro, path, line, angled, through] = fact;
+    return RowOf(names.Spelled(macro), names.Spelled(path), line, angled, through);
+  }
+
+  std::string Told(
+    const NamePool& names,
+    const LanguageModuleFact& fact
+  )
+  {
+    const auto& [what, line] = fact;
+    return RowOf(names.Spelled(what), line);
+  }
+
+  std::string Told(
+    const NamePool& names,
+    const HandLinkFact& fact
+  )
+  {
+    const auto& [what, whole, line, named, function, linker] = fact;
+    return RowOf(names.Spelled(what), names.Spelled(whole), line, named, function, linker);
+  }
+
+  std::string Told(
+    const NamePool& names,
+    const DefinitionFact& fact
+  )
+  {
+    const auto& [name, line, byBrackets] = fact;
+    return RowOf(names.Spelled(name), line, byBrackets);
+  }
+
+  std::string Told(
+    const NamePool& names,
+    const TypeFact& fact
+  )
+  {
+    const auto& [name, line, defined] = fact;
+    return RowOf(names.Spelled(name), line, defined);
+  }
+
+  std::string Told(
+    const NamePool& names,
+    const WordFact& fact
+  )
+  {
+    const auto& [word, line, text] = fact;
+    return RowOf(names.Spelled(word), line, text);
+  }
+
+  /**
+   * Each row of one file with all its fields, whatever numbers its names have.
+   */
+  template <class Fact>
+  std::vector<std::string> RowsOf(
+    const Facts& facts,
+    const FileId file
+  )
+  {
+    std::vector<std::string> rows;
+    for (const auto& fact : facts.shelf.Of<Fact>(file)) {
+      rows.push_back(Told(facts.names, fact));
+    }
+    return rows;
+  }
+
   /**
    * `text` with the digest that its bytes have now, as somebody would write it who means to.
    */
@@ -112,6 +213,43 @@ TEST(
   EXPECT_TRUE(store.Open(facts.names, facts.shelf)->Recall(kSecond)) << "a file without facts is known too";
   EXPECT_FALSE(store.Open(facts.names, facts.shelf)->Recall({kFirst.path, "state 3", FileId{0}}));
   EXPECT_FALSE(store.Open(facts.names, facts.shelf)->Recall({"d.h", kFirst.state, FileId{0}}));
+}
+
+TEST(
+  ArchitectureGuardStore,
+  GivesBackEachFieldOfEachKind
+)
+{
+  constexpr std::string_view kText =
+    "#include \"a.h\"\n#include <b.h>\n#include_next <c.h>\n#include HEADER\n"
+    "#define HEADER <d.h>\n#define OTHER HEADER\n#define PIECES JOINED(e, f)\n"
+    "import <g.h>;\nextern int h;\nint i() __asm__(\"_j\");\nint k(1);\nstruct L {};\nstruct M;\n";
+  const CppReader reader;
+  Facts before;
+  reader.Lay(before.shelf);
+  reader.Read(kText, kFirst.id, FilePlace::InModule, before.names, before.shelf);
+  BytesInMemory place;
+  FlatBuffersStore(place, "program").Keep(std::vector{kFirst}, before.names, before.shelf);
+
+  Facts after;
+  reader.Lay(after.shelf);
+  after.names.Keep("so that no name has the same number");
+  FlatBuffersStore store(place, "program");
+  const KeptFile now{kFirst.path, kFirst.state, FileId{3}};
+  ASSERT_TRUE(store.Open(after.names, after.shelf)->Recall(now));
+  const auto same = [&]<class Fact>(const std::size_t rows) {
+    const auto kept = RowsOf<Fact>(before, kFirst.id);
+    EXPECT_EQ(kept.size(), rows);
+    EXPECT_EQ(RowsOf<Fact>(after, now.id), kept);
+  };
+  EXPECT_FALSE(RowsOf<WordFact>(before, kFirst.id).empty());
+  EXPECT_EQ(RowsOf<WordFact>(after, now.id), RowsOf<WordFact>(before, kFirst.id));
+  same.operator()<IncludeFact>(4);
+  same.operator()<HeaderMacroFact>(3);
+  same.operator()<LanguageModuleFact>(1);
+  same.operator()<HandLinkFact>(3);
+  same.operator()<DefinitionFact>(1);
+  same.operator()<TypeFact>(2);
 }
 
 TEST(
@@ -211,11 +349,53 @@ TEST(
 {
   BytesInMemory place;
   KeepTwo(place);
-  auto text = place.bytes;
-  ASSERT_EQ(text.substr(4, 3), "AGF") << "where FlatBuffers has the identifier of a schema";
-  ++text[7];
-  place.bytes = Sealed(text);
-  EXPECT_FALSE(ComesBack(place));
+  const auto now = place.bytes;
+  ASSERT_EQ(now.substr(4, 4), "AGF2") << "where FlatBuffers has the identifier of a schema";
+  for (const char version : {'1', '3'}) { // the one before this, and the next
+    auto text = now;
+    text[7] = version;
+    place.bytes = Sealed(text);
+    EXPECT_FALSE(ComesBack(place)) << version;
+  }
+}
+
+TEST(
+  ArchitectureGuardStore,
+  AMacroOfAMacroIsFollowedByTheKeptFactsAlone
+)
+{
+  RunInMemory run;
+  auto& tree = run.tree;
+  tree.Write(
+    "pond/architecture.module",
+    "module pond\nduty Holds fish.\nlayer water\nduty Is wet.\npart water/deep\nduty Is dark.\n"
+  );
+  tree.Write("pond/water/deep/Deep.h", "int Deep();\n");
+  tree.Write("game/First.h", "#define FIRST SECOND\n");
+  tree.Write("game/Second.h", "#define SECOND <pond/water/deep/Deep.h>\n");
+  tree.Write("game/Play.cpp", "#include FIRST\n");
+  BytesInMemory place;
+  const auto check = [&] { // each time with a store of its own, as two runs of the program have
+    FlatBuffersStore store(place, "program");
+    tree.Forget();
+    return LinesOf(CheckProject({run.rules, run.readers, &tree, &store, &run.report}).Check({"pond"}));
+  };
+  using Lines = std::vector<std::string>;
+  const Lines refused{"game/Play.cpp:1 inner-header-macro pond > water/deep/Deep.h"};
+  EXPECT_EQ(check(), refused);
+  EXPECT_EQ(tree.read.size(), 5U);
+  EXPECT_EQ(check(), refused);
+  EXPECT_EQ(tree.read, Lines{});
+
+  tree.Write("game/Other.cpp", "int other;\n");
+  EXPECT_EQ(check(), refused);
+  EXPECT_EQ(tree.read, Lines{"game/Other.cpp"});
+  EXPECT_EQ(LinesOf(run.CheckAnew()), refused);
+
+  tree.Write("game/Second.h", "#define SECOND <game/Second.h>\n");
+  EXPECT_EQ(check(), Lines{});
+  EXPECT_EQ(tree.read, Lines{"game/Second.h"});
+  EXPECT_EQ(LinesOf(run.CheckAnew()), Lines{});
 }
 
 /**

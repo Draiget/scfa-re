@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The program's own files in memory, where a fault can be planted, and its declaration as a second reader sees it.
+// The program's own files and its tests in memory, where a fault can be planted, and its declaration as a second reader
+// sees it.
 #pragma once
 
 #include "project-in-memory/ProjectInMemory.h"
@@ -17,13 +18,16 @@
 namespace architecture_guard
 {
   inline const std::string kOwnRoot = "tools/architecture-guard/";
+  inline const std::string kOwnTests = "tests/architecture-guard/";
 
   inline RunInMemory OwnTree()
   {
     static const auto files = [] {
       std::map<std::string, std::string> read;
-      for (const auto& path : WatchedFilesBelow(kOwnRoot)) {
-        read[path] = TextOfWatched(path);
+      for (const auto& folder : {kOwnRoot, kOwnTests}) { // the declaration permits these tests, and has to need that
+        for (const auto& path : WatchedFilesBelow(folder)) {
+          read[path] = TextOfWatched(path);
+        }
       }
       return read;
     }();

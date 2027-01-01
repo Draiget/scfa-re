@@ -7,6 +7,7 @@
 #include "core/checks/declaration/whole/DeclarationIsWhole.h"
 #include "core/checks/names/foreign-words/LayerAvoidsForeignWords.h"
 #include "core/checks/structure/collection/CollectionHoldsEachPart.h"
+#include "core/checks/structure/entrances/OutsideTakesTheApi.h"
 #include "core/checks/structure/includes/IncludeFollowsItsDirection.h"
 #include "core/checks/structure/language-modules/LanguageModuleIsNotTakenIn.h"
 #include "core/checks/structure/outside-code/OutsideCodeComesByItsHeader.h"
@@ -24,6 +25,7 @@ namespace architecture_guard
       FileLiesInAPart(),
       IncludeFollowsItsDirection(),
       OutsideHeaderIsDeclared(),
+      OutsideTakesTheApi(),
       OutsideCodeComesByItsHeader(),
       LanguageModuleIsNotTakenIn(),
       CollectionHoldsEachPart(),

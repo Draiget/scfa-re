@@ -6,7 +6,13 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <sstream>
+#include <string>
+#include <system_error>
+#include <vector>
 
 using namespace architecture_guard;
 
@@ -44,9 +50,91 @@ TEST(
   EXPECT_EQ(tree.Names(), std::vector<std::string>{name});
   EXPECT_EQ(tree.Look(name).kind, FileKind::Plain);
   EXPECT_EQ(tree.Text(name), "int a;\r\n");
-  EXPECT_EQ(tree.Look("a").kind, FileKind::Link) << "a folder, as a project inside the project is one";
+  EXPECT_EQ(tree.Look("a").kind, FileKind::Folder) << "a folder, as a project inside the project is one";
   EXPECT_EQ(tree.Look("b").kind, FileKind::Gone);
   EXPECT_EQ(tree.Text("b"), std::nullopt);
+}
+
+TEST(
+  ArchitectureGuardDiskTree,
+  TellsWhatALinkShows
+)
+{
+  const TemporaryFolder folder;
+  const TemporaryFolder other;
+  folder.Write("a/b.h", "");
+  const auto away = other.Write("c.h", "");
+  DiskTree tree(folder.Path(), {});
+  const auto shownBy = [&](const std::filesystem::path& target) {
+    const auto link = folder.Path() / "d" / "link.h";
+    std::filesystem::create_directories(link.parent_path());
+    std::filesystem::remove(link);
+    std::filesystem::create_symlink(target, link);
+    const auto sight = tree.Look("d/link.h");
+    EXPECT_EQ(sight.kind, FileKind::Link) << target;
+    return sight.target;
+  };
+  EXPECT_EQ(tree.Look("a").target, "") << "a folder is no link";
+  try {
+    shownBy("../a/b.h");
+  } catch (const std::filesystem::filesystem_error& error) {
+    constexpr int kPrivilegeNotHeld = 1314; // ERROR_PRIVILEGE_NOT_HELD
+    if (error.code() == std::error_code(kPrivilegeNotHeld, std::system_category())) {
+      FAIL() << "Windows lets nobody but an administrator or a developer make a link. Turn on its mode for developers.";
+    }
+    throw;
+  }
+  EXPECT_EQ(shownBy("../a/b.h"), "a/b.h") << "from the root of the project, not from the link";
+  EXPECT_EQ(shownBy(folder.Path() / "a" / "b.h"), "a/b.h") << "from the root of the disk";
+  EXPECT_EQ(shownBy(folder.Path() / "a" / ".." / "a" / "b.h"), "a/b.h");
+  const auto name = folder.Path().filename();
+  EXPECT_EQ(shownBy(std::filesystem::path("..") / ".." / name / "a" / "b.h"), "a/b.h") << "out of it and back";
+  EXPECT_EQ(shownBy("../a/gone.h"), "a/gone.h") << "a file that is not there";
+  EXPECT_EQ(shownBy(".."), ".") << "the project itself";
+  EXPECT_EQ(shownBy(away), std::filesystem::weakly_canonical(away).generic_string()) << "outside of the project";
+  EXPECT_EQ(shownBy("link.h"), "") << "in a circle";
+  std::filesystem::create_symlink("link.h", folder.Path() / "d" / "other.h");
+  EXPECT_EQ(shownBy("other.h"), "") << "in a circle of two";
+  std::filesystem::create_directory_symlink(folder.Path() / "a", folder.Path() / "e");
+  EXPECT_EQ(shownBy("../e/b.h"), "a/b.h") << "by way of another link";
+
+  // Whether `..` leads out of `f/child` or out of `d` is for the system to say: whoever opens the link gets that file.
+  folder.Write("d/b.h", "d/b.h");
+  folder.Write("f/b.h", "f/b.h");
+  std::filesystem::create_directory(folder.Path() / "f" / "child");
+  const auto child = std::filesystem::path("../f/child").make_preferred();
+  std::filesystem::create_directory_symlink(child, folder.Path() / "d" / "via");
+  const auto shown = shownBy(std::filesystem::path("via/../b.h").make_preferred());
+  std::string opened;
+  std::getline(std::ifstream(folder.Path() / "d" / "link.h"), opened);
+  EXPECT_NE(opened, "");
+  EXPECT_EQ(shown, opened) << "out of the folder that a link shows";
+}
+
+TEST(
+  ArchitectureGuardDiskTree,
+  TellsAnotherStateOfAChangedFile
+)
+{
+  const TemporaryFolder folder;
+  DiskTree tree(folder.Path(), {});
+  EXPECT_EQ(tree.StateOf("gone.h"), "");
+
+  const std::string old = "tests/architecture-guard/adapters/tree/DiskTreeTests.cpp"; // older than this program
+  DiskTree project(ARCHITECTURE_GUARD_PROJECT, {old});
+  const auto marks = MarksOf(std::filesystem::path(ARCHITECTURE_GUARD_PROJECT) / old);
+  ASSERT_TRUE(marks);
+  EXPECT_EQ(project.StateOf(old), StateFrom(*marks, marks->changed + std::chrono::hours(1)));
+
+  // Right after a change too, by a clock of its own: how long this program stands still here is for the system to say.
+  const auto file = folder.Write("a.h", "int a;");
+  const auto before = MarksOf(file);
+  folder.Write("a.h", "int ab;");
+  const auto after = MarksOf(file);
+  ASSERT_TRUE(before && after);
+  const auto later = after->changed + std::chrono::hours(1);
+  EXPECT_EQ(StateFrom(*after, after->changed), "");
+  EXPECT_NE(StateFrom(*before, later), StateFrom(*after, later));
 }
 
 TEST(
@@ -85,6 +173,7 @@ TEST(
 {
   const FileMarks marks{"1.2", 6, 100, FileTime(std::chrono::seconds(1000))};
   EXPECT_EQ(StateFrom(marks, marks.changed), "");
+  EXPECT_EQ(StateFrom(marks, marks.changed + kRest - FileTime::duration(1)), "");
   EXPECT_EQ(StateFrom(marks, marks.changed + kRest), "");
   EXPECT_NE(StateFrom(marks, marks.changed + kRest + FileTime::duration(1)), "");
 }

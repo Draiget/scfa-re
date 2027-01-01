@@ -10,6 +10,7 @@
 #include <iterator>
 #include <optional>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
 namespace architecture_guard
@@ -29,6 +30,33 @@ namespace architecture_guard
     return root_ / std::filesystem::path(std::u8string(path.begin(), path.end())); // git writes UTF-8 everywhere
   }
 
+  std::string DiskTree::TargetOf(
+    const std::filesystem::path& link
+  ) const
+  {
+    std::error_code unread; // a link of a kind that the library cannot follow says nothing
+    const auto said = std::filesystem::read_symlink(link, unread);
+    if (unread || said.empty()) {
+      return {};
+    }
+    // Where the way through all links ends, as the system walks it: a `..` leads out of the folder that a link before
+    // it shows, not out of the one in which that link lies.
+    auto shown = std::filesystem::canonical(link, unread);
+    if (unread) { // not there, or written with signs that only Git for Windows reads: as far as it goes
+      shown = std::filesystem::weakly_canonical(std::filesystem::absolute(link.parent_path() / said), unread);
+    }
+    if (unread) { // a circle ends nowhere, and a folder that nobody may open does not tell
+      return {};
+    }
+    const auto fromRoot = shown.lexically_relative(std::filesystem::weakly_canonical(root_));
+    const bool isInside = !fromRoot.empty() && *fromRoot.begin() != "..";
+    auto target = (isInside ? fromRoot : shown).generic_u8string();
+    if (target.ends_with(u8'/')) { // as a link to a folder may be written
+      target.pop_back();
+    }
+    return {target.begin(), target.end()};
+  }
+
   std::vector<std::string> DiskTree::Names()
   {
     return names_;
@@ -41,11 +69,22 @@ namespace architecture_guard
     const auto place = Place(path);
     const auto status = std::filesystem::symlink_status(place);
     if (!std::filesystem::exists(status)) {
-      return {FileKind::Gone, {}};
+      return {FileKind::Gone};
     }
-    // Windows has more kinds of links than the library knows by name; all of them are no plain file.
-    return std::filesystem::is_regular_file(status) ? FileSight{FileKind::Plain, StateOfFile(place)}
-                                                    : FileSight{FileKind::Link, {}};
+    if (std::filesystem::is_regular_file(status)) {
+      return {FileKind::Plain};
+    }
+    if (std::filesystem::is_directory(status)) {
+      return {FileKind::Folder};
+    }
+    return {FileKind::Link, TargetOf(place)}; // Windows has more kinds of links than the library knows by name
+  }
+
+  std::string DiskTree::StateOf(
+    const std::string& path
+  )
+  {
+    return StateOfFile(Place(path));
   }
 
   std::optional<std::string> DiskTree::Text(

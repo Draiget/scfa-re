@@ -30,6 +30,14 @@ namespace architecture_guard
     return texts_[static_cast<std::uint32_t>(name)];
   }
 
+  std::optional<Name> NamePool::Known(
+    const std::string_view text
+  ) const
+  {
+    const auto known = numbers_.find(text);
+    return known == numbers_.end() ? std::nullopt : std::optional(Name{known->second});
+  }
+
   std::size_t NamePool::Size() const
   {
     return texts_.size();

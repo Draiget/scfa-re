@@ -15,13 +15,15 @@ namespace architecture_guard
   {
     static constexpr std::string_view kKind = "include";
 
-    Name path; ///< As it is written. Empty when nobody can read which file it is: a macro names it, or `#include_next`.
+    Name path; ///< As it is written. Empty when the line names no file that could be read from it.
     int line;
-    bool angled = false; ///< In `<>`: the compiler does not look beside the file then.
+    bool angled = false;  ///< In `<>`: the compiler does not look beside the file then.
+    bool next = false;    ///< `#include_next`: which file it is depends on the folders that the compiler searches.
+    bool byMacro = false; ///< `path` is a macro, or empty when more than one name stands there.
 
     auto Fields()
     {
-      return std::tie(path, line, angled);
+      return std::tie(path, line, angled, next, byMacro);
     }
   };
 } // namespace architecture_guard

@@ -15,7 +15,8 @@ The root is `src/moho/render/motion-upload/`. Include paths inside the module st
 | `application/upload/UploadMotion.cpp` | `"application/upload/UploadMotion.h"`, `"core/packing/PackMotion.h"` |
 | `adapters/vulkan/VulkanMotionUpload.h` | `"ports/upload/MotionUpload.h"` |
 | `adapters/vulkan/VulkanMotionUpload.cpp` | `"adapters/vulkan/VulkanMotionUpload.h"`, `<vulkan/vulkan.h>` |
-| `assembly/renderer/RendererMotionUpload.cpp` | `"adapters/vulkan/VulkanMotionUpload.h"`, `"application/upload/UploadMotion.h"` |
+| `assembly/renderer/RendererMotionUpload.h` | `"core/records/MotionBatch.h"` |
+| `assembly/renderer/RendererMotionUpload.cpp` | `"assembly/renderer/RendererMotionUpload.h"`, `"adapters/vulkan/VulkanMotionUpload.h"`, `"application/upload/UploadMotion.h"` |
 
 ```text
 module motion-upload
@@ -66,7 +67,8 @@ layer  assembly
 duty   Supplies the adapter to the upload operation.
 part   assembly/renderer
 duty   Wires the selected graphics implementation.
-use    adapters/vulkan application/upload
+api    RendererMotionUpload.h
+use    adapters/vulkan application/upload core/records
 ```
 
-[The rules and the words of a declaration](RULES.md) says what every word above means. The declaration covers the includes that are shown. Whether the packing is right, and whether the upload works, is for the tests of the module.
+[The rules and the words of a declaration](RULES.md) says what every word above means. The `api` of the module is one header: `src/moho/render/Frame.cpp` includes it, and may include no other. The declaration covers the includes that are shown. Whether the packing is right, and whether the upload works, is for the tests of the module.

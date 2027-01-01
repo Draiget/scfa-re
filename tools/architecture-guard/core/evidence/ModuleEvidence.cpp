@@ -2,6 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "core/evidence/ModuleEvidence.h"
 
+#include "core/evidence/Entrances.h"
+#include "core/evidence/file-names/FileNames.h"
+#include "core/evidence/library-headers/LibraryHeaders.h"
 #include "core/facts/kinds/definitions/DefinitionFact.h"
 #include "core/facts/kinds/hand-links/HandLinkFact.h"
 #include "core/facts/kinds/includes/IncludeFact.h"
@@ -9,6 +12,7 @@
 #include "core/model/paths/Paths.h"
 
 #include <algorithm>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -27,99 +31,19 @@ namespace architecture_guard
     }
 
     /**
-     * Whether the last steps of `path` are `end`. Some systems find a file whatever the size of its letters.
-     */
-    bool EndsSo(
-      const std::string_view path,
-      const std::string_view end
-    )
-    {
-      return path.size() >= end.size() && (path.size() == end.size() || path[path.size() - end.size() - 1] == '/') &&
-        IsSameButForCase(path.substr(path.size() - end.size()), end);
-    }
-
-    /**
-     * The steps of `path` that every search path keeps: none of `.` and `..`, and `/` for `\`.
-     */
-    std::string LastSteps(
-      const std::string_view path
-    )
-    {
-      std::string last(path);
-      std::ranges::replace(last, '\\', '/');
-      if (last.starts_with('/')) {
-        return last; // no search path stands before it
-      }
-      const auto written = std::exchange(last, {});
-      for (std::size_t at = 0; at < written.size();) {
-        const auto end = std::min(written.find('/', at), written.size());
-        const auto step = std::string_view(written).substr(at, end - at);
-        at = end + 1;
-        if (step == "..") {
-          last.resize(FolderOf(last).size());
-        } else if (!step.empty() && step != ".") {
-          last += last.empty() ? "" : "/";
-          last += step;
-        }
-      }
-      return last;
-    }
-
-    /**
-     * The files of a module by their last names in small letters, so that an include asks only those of its own name.
-     */
-    class FilesByName
-    {
-    public:
-      explicit FilesByName(
-        const std::vector<ModuleFile>& files
-      )
-        : files_(files)
-      {
-        named_.reserve(files.size());
-        for (std::size_t file = 0; file < files.size(); ++file) {
-          named_.emplace_back(InSmallLetters(LastNameOf(files[file].path)), file);
-        }
-        std::ranges::sort(named_);
-      }
-
-      /**
-       * Calls `take` with each file whose path ends in `end`, in the order of their paths.
-       */
-      void EachThatEndsSo(
-        const std::string_view end,
-        const auto& take
-      ) const
-      {
-        for (const auto& [name, file] :
-             std::ranges::equal_range(named_, InSmallLetters(LastNameOf(end)), {}, &Named::first)) {
-          if (EndsSo(files_[file].path, end)) {
-            take(file);
-          }
-        }
-      }
-
-    private:
-      using Named = std::pair<std::string, std::size_t>;
-
-      const std::vector<ModuleFile>& files_;
-      std::vector<Named> named_;
-    };
-
-    /**
      * What an include leads to. Fills `fits` with the files of the module that it can mean, the likeliest first.
      */
     Reach Led(
       const ModuleEvidence& module,
-      const FilesByName& byName,
+      const FileNames& byName,
       const ModuleFile& from,
       const std::string_view path,
-      const bool angled,
+      const IncludeFact& include,
       std::vector<std::size_t>& fits
     )
     {
       fits.clear();
-      if (path.empty()) {
+      if (path.empty() || include.next || include.byMacro) {
         return Reach::Unreadable;
       }
       const auto take = [&](const std::size_t file) {
@@ -134,7 +58,7 @@ namespace architecture_guard
         }
       };
       // From the folder of the file, but for `<>`, from the module's root, and from each folder above that.
-      if (!angled) {
+      if (!include.angled) {
         look(FolderOf(from.path));
         if (!fits.empty()) {
           return Reach::OwnFile; // every compiler looks beside the file first
@@ -152,6 +76,37 @@ namespace architecture_guard
         return fits.empty() ? Reach::Outside : Reach::Shortened;
       }
       return fits.size() == 1 ? Reach::OwnFile : Reach::Unclear;
+    }
+
+    /**
+     * Whether an include that leads out of the module can mean a file of this project. A name without a folder is one
+     * of the system unless its letters are the same. `<string.h>` is the library's also when a file of the project is
+     * called so: only a search path that leads to the very folder of that file takes it.
+     */
+    bool IsInProject(
+      const Project& project,
+      const ModuleFile& from,
+      const std::string_view path,
+      const bool angled
+    )
+    {
+      if (angled && IsOfTheStandardLibrary(path)) {
+        return false;
+      }
+      const auto& found = project.Found();
+      const auto& paths = project.Paths();
+      const auto beside = JoinedPath(FolderOf(from.path), path);
+      if (!angled && beside && found.Exactly(*beside) != paths.size()) {
+        return true;
+      }
+      const auto last = LastSteps(path);
+      bool fits = false;
+      found.EachOfName(LastNameOf(last), [&](const std::size_t file) {
+        const auto& other = paths[file];
+        const bool isSame = last.contains('/') ? EndsInSteps(other, last) : last == LastNameOf(other);
+        fits = fits || isSame || (!beside && EndsInSteps(last, other)); // without `beside` it begins outside
+      });
+      return fits;
     }
 
     struct Defined
@@ -234,20 +189,60 @@ namespace architecture_guard
     }
   } // namespace
 
+  std::vector<std::string_view> PathsOf(
+    const std::vector<ModuleFile>& files
+  )
+  {
+    return {std::from_range, files | std::views::transform(&ModuleFile::path)};
+  }
+
+  bool IsTest(
+    const Entry& entry,
+    const std::string_view path
+  )
+  {
+    return entry.owner == Owner::Module && entry.word == "tests" && !entry.value.empty() &&
+      LiesBelow(path, entry.value);
+  }
+
+  bool IsPermitted(
+    const ModuleEvidence& module,
+    const Entrance& entrance,
+    const std::span<const std::size_t> without
+  )
+  {
+    const bool isOfferable = entrance.to != kNone && entrance.kind != EntranceKind::Code;
+    const bool isOpenToTests =
+      entrance.to != kNone && entrance.kind != EntranceKind::Link && module.files[entrance.to].header;
+    const auto& entries = module.declaration.entries;
+    for (std::size_t at = 0; at < entries.size(); ++at) {
+      const auto& entry = entries[at];
+      const bool isOffered = isOfferable && entry.owner == Owner::Part && entry.word == "api" &&
+        entry.at == module.files[entrance.to].part && entry.value == LastNameOf(module.files[entrance.to].path);
+      const bool isOfATest = isOpenToTests && IsTest(entry, entrance.from);
+      if ((isOffered || isOfATest) && !std::ranges::contains(without, at)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   ModuleEvidence EvidenceOf(
     const Declaration& declaration,
     const std::span<const Word> words,
     const NamePool& names,
     const FactShelf& facts,
-    std::vector<ModuleFile> files
+    std::vector<ModuleFile> files,
+    const Project& project,
+    const std::span<const Declaration* const> modules
   )
   {
-    ModuleEvidence module{declaration, words, names, facts, std::move(files), {}, {}, {}};
+    ModuleEvidence module{declaration, words, names, facts, std::move(files), {}, {}, {}, {}, {}};
     std::ranges::sort(module.files, {}, &ModuleFile::path);
     for (auto& file : module.files) {
       file.part = PartIn(declaration, FolderOf(InModule(declaration, file.path)));
     }
-    const FilesByName byName(module.files);
+    const FileNames byName(PathsOf(module.files));
     std::vector<std::size_t> fits;
     for (std::size_t from = 0; from < module.files.size(); ++from) {
       const auto& file = module.files[from];
@@ -255,13 +250,17 @@ namespace architecture_guard
         continue; // it has no permissions to judge its includes by, and is refused for its place
       }
       for (const auto& include : facts.Of<IncludeFact>(file.id)) {
-        const auto reach = Led(module, byName, file, names.Spelled(include.path), include.angled, fits);
+        const auto path = names.Spelled(include.path);
+        const auto reach = Led(module, byName, file, path, include, fits);
         if (reach == Reach::OwnFile || reach == Reach::Unclear) {
           for (const auto each : fits) {
             module.fits.push_back({module.inclusions.size(), each});
           }
         }
-        module.inclusions.push_back({from, fits.empty() ? kNone : fits.front(), include.path, include.line, reach});
+        const bool inProject = reach == Reach::Outside && IsInProject(project, file, path, include.angled);
+        module.inclusions.push_back(
+          {from, fits.empty() ? kNone : fits.front(), include.path, include.line, reach, inProject}
+        );
       }
     }
     const auto defined = DefinedOfTheDeclared(module);
@@ -271,6 +270,9 @@ namespace architecture_guard
         continue;
       }
       for (const auto& link : facts.Of<HandLinkFact>(file.id)) {
+        if (link.linker) { // the line has another row, which is judged
+          continue;
+        }
         const auto owner = OwnerOf(module, defined, {link.what, link.whole}, false, !link.function, file.part);
         if (owner != file.part) {
           module.outsideLinks.push_back({from, link.what, link.line, link.named, owner});
@@ -284,6 +286,22 @@ namespace architecture_guard
         }
       }
     }
+    for (const auto& path : project.Paths()) {
+      if (LastNameOf(path) == LastNameOf(declaration.file) && path != declaration.file) {
+        module.otherFolders.emplace_back(FolderOf(path));
+      }
+    }
+    for (const auto* const other : modules) {
+      if (other->file == declaration.file) {
+        continue;
+      }
+      for (const auto& entry : other->entries) {
+        if (entry.owner == Owner::Module && entry.word == "tests" && !entry.value.empty()) {
+          module.otherFolders.push_back(entry.value);
+        }
+      }
+    }
+    module.entrances = EntrancesOf(module, project);
     return module;
   }
 } // namespace architecture_guard
