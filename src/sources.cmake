@@ -18,6 +18,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/RuntimeTuningGlobals.cpp
   moho/misc/StringUtils.cpp
   moho/misc/ID3DDeviceResources.cpp
+  scfa/core/memory/LargePageRegion.cpp
   scfa/core/memory/MemoryRefusal.cpp
   scfa/core/reflection/voidTypeInfo.cpp
   scfa/core/reflection/RIntegerTypes.cpp

@@ -1225,7 +1225,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # renderer the linker drops, as no code of this program reaches it.
   set(_scfa_library_sources platform/posix/FpEnvPosix.cpp platform/posix/SystemPosix.cpp platform/posix/Win32Shim.cpp
     platform/posix/Win32WindowPosix.cpp platform/posix/WindowSdlPosix.cpp ${SCFA_SCRIPTED_INPUT_SOURCES}
-    platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/memory/MemoryRefusal.cpp scfa/core/utils/Global.cpp
+    platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/memory/LargePageRegion.cpp scfa/core/memory/MemoryRefusal.cpp scfa/core/utils/Global.cpp
     scfa/core/utils/Logging.cpp scfa/gal/backends/vulkan/Vulkan11.cpp scfa/gal/backends/vulkan/VulkanLoader.cpp
     legacy/containers/SlabAllocator.cpp legacy/containers/String.cpp)
   list(TRANSFORM _scfa_library_sources PREPEND "${PROJECT_SOURCE_DIR}/src/")

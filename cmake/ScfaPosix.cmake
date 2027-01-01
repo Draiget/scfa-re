@@ -1109,8 +1109,9 @@ set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
 set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# When memory is asked for in 2 MB pages.
-add_executable(scfa_large_page_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/memory/LargePageAdviceTests.cpp")
+# When memory is asked for in 2 MB pages; the heap for larger blocks in such pages, and the engine's allocator over it.
+add_executable(scfa_large_page_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/memory/LargePageAdviceTests.cpp" "${PROJECT_SOURCE_DIR}/tests/memory/LargePageRegionTests.cpp")
 target_link_libraries(scfa_large_page_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_large_page_tests PROPERTIES FOLDER "Tests/Core")
 add_test(NAME large_pages COMMAND scfa_large_page_tests)
