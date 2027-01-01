@@ -66,6 +66,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/gates/X87Includes.cpp"
   ${SCFA_REPLAYS_SOURCES}
   "${_scfa_process}"
+  "${PROJECT_SOURCE_DIR}/src/headless/SimProbeReplay.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/FafReplay.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
   "${PROJECT_SOURCE_DIR}/src/remote/SyncPolicy.cpp"

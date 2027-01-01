@@ -12,6 +12,7 @@
 #include "tools/replays/Export.h"
 #include "tools/replays/Plan.h"
 #include "tools/replays/Prewarm.h"
+#include "tools/replays/Probe.h"
 #include "tools/replays/Report.h"
 #include "tools/replays/Shard.h"
 #include "tools/replays/Stage.h"
@@ -33,6 +34,7 @@
 #include <cstdlib>
 #include <deque>
 #include <format>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -820,6 +822,101 @@ namespace
     refused({"--map-from", "A_Map", "--map-to", "LongerMap"});
     refused({"--map-from", "C_Map", "--map-to", "B_Map"}); // it names no such map
     refused({"--map-from", "A_Map"});
+  }
+
+  /**
+   * Any lobby can write any value into a recording: an odd one is none, and stops nobody from reading the rest.
+   */
+  TEST_F(
+    ReplayTool,
+    ALobbysOddOptionsAreNone
+  )
+  {
+    using std::string_literals::operator""s;
+    const auto cap = [](const std::string& value) {
+      return Written(*ReadHead(Stream(Beats(10), "", Told("UnitCap") + value)).game.Get("unit_cap"));
+    };
+    EXPECT_EQ(cap(Told("1000")), "1000");
+    EXPECT_EQ(cap(Number(1500)), "1500");
+    const std::vector<std::string> odd = {
+      Table(""), "\3\1"s, "\2"s, Told("abc"), Told("inf"), Told("nan"), Number(std::numeric_limits<float>::infinity())
+    };
+    for (const std::string& value : odd) {
+      EXPECT_EQ(cap(value), "null");
+    }
+  }
+
+  /**
+   * The list for training a computer player: what the lobby said of each player, without civilians and names.
+   */
+  TEST_F(
+    ReplayTool,
+    TheListOfGamesNamesNobody
+  )
+  {
+    using std::string_literals::operator""s;
+    const auto player = [](const std::string& name, const std::string& more) {
+      return Sized(Table(Told("PlayerName") + Told(name) + more));
+    };
+    const std::string stream =
+      "Supreme Commander v1.50.3841\0\r\n\0Replay v1.9\r\n/maps/A_Map/a_map.scmap\0\r\n\x1a\0"s + Sized(Table("")) +
+      Sized(Table("")) + "\1Somebody\0"s + Low(0) + "\0\3"s +
+      player(
+        "Somebody",
+        Told("Human") + "\3\1"s + Told("Team") + Number(2) + Told("Faction") + Number(1) + Told("StartSpot") +
+          Number(3) + Told("MEAN") + Number(1234.567F) + Told("DEV") + Number(80) + Told("PL") + Number(994.567F) +
+          Told("NG") + Number(12)
+      ) +
+      "\0\xff"s + player("civilian", Told("Civilian") + "\3\1"s) + "\xff"s +
+      player("AI", Told("Human") + "\3\0"s + Told("Team") + Told("none")) + "\xff"s + Low(7) + Beats(900) + Beats(30);
+    Save(folder / "games" / "12.fafreplay", Recording(stream));
+    Save(folder / "games" / "3.scfareplay", stream);
+    Save(folder / "games" / "4.scfareplay", stream.substr(0, 100)); // cut off
+    Save(folder / "games" / "own.scfareplay", stream);              // no game of FAF
+    Save(folder / "obs" / "3_0.jsonl.gz", "");
+
+    const std::string out = TextOf(folder / "list.jsonl");
+    const std::string games = TextOf(folder / "games");
+    EXPECT_EQ(ManifestCommand({"--replays", games, "--out", out}), 0);
+    const std::string of =
+      ", \"map\": \"/maps/A_Map/a_map.scmap\", \"beats\": 930, \"armies\": [{\"army\": 0, \"team\": 2.0, "
+      "\"faction\": 1.0, \"start\": 3.0, \"mean\": 1234.57, \"dev\": 80.0, \"rating\": 994.57, \"games\": 12.0, "
+      "\"human\": true}, {\"army\": 2, \"team\": null, \"faction\": null, \"start\": null, \"mean\": null, "
+      "\"dev\": null, \"rating\": null, \"games\": null, \"human\": false}]}\n";
+    EXPECT_EQ(Load(PathOf(out)), "{\"id\": 12" + of + "{\"id\": 3" + of);
+    EXPECT_EQ(ManifestCommand({"--replays", games, "--out", out, "--obs", TextOf(folder / "obs")}), 0);
+    EXPECT_EQ(Load(PathOf(out)), "{\"id\": 3" + of);
+    EXPECT_THROW((void)ManifestCommand({"--replays", TextOf(folder / "nowhere"), "--out", out}), Failure);
+  }
+
+  /**
+   * The recording of the sim-speed probe has no commands: the script of its map orders everything, by the options.
+   */
+  TEST_F(
+    ReplayTool,
+    TheProbeIsMadeForHeadless
+  )
+  {
+    Save(folder / "stock" / "scmp_028.scmap", "map");
+    Save(folder / "stock" / "SCMP_028_save.lua", "save");
+    const fs::path recording = PathOf(TextOf(folder / "probe.scfareplay"));
+    const fs::path map = folder / "vault/maps/simprobe";
+    MakeProbe(recording, folder / "vault", folder / "stock");
+    EXPECT_EQ(Load(map / "scfa_probe.scmap"), "map");
+    EXPECT_EQ(Load(map / "scfa_probe_save.lua"), "save");
+    EXPECT_TRUE(fs::exists(map / "scfa_probe_script.lua"));
+    EXPECT_TRUE(fs::exists(map / "scfa_probe_scenario.lua"));
+
+    const std::string stream = Load(recording);
+    const Head head = ReadHead(stream);
+    EXPECT_EQ(head.scenario, "/maps/scmp_028/scmp_028.scmap");
+    EXPECT_EQ(WholeIn(head.game, "armies"), 2);
+    EXPECT_EQ(WholeIn(head.game, "ai_armies"), 0);
+    EXPECT_NE(stream.find(Told("ScenarioFile") + Told("/maps/simprobe/scfa_probe_scenario.lua")), std::string::npos);
+    EXPECT_NE(stream.find(Told("ProbeSteps") + Told("500,1500,3000,5000,8000")), std::string::npos);
+    // Start 5, a baseline of 80 + 2; for each step a tick for each 500 new units, 2, 30, 80 and 2; 40 to spare.
+    EXPECT_EQ(BeatsOf(stream), 5 + 82 + (1 + 2 + 3 + 4 + 6) + 5 * (2 + 30 + 80 + 2) + 40);
+    EXPECT_THROW(MakeProbe(recording, folder / "vault", folder / "vault"), Failure); // no such map there
   }
 
   // ---- Plans and reports ----

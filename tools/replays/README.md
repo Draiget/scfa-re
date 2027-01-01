@@ -31,6 +31,8 @@ The first line takes half a minute once, and does nothing when no source of the 
 | `corpus login`, `export`, `build` | Lists the replays of a game version that may be played, by FAF's API, which wants a signed-in user | `Export`, `Api`, `Corpus` |
 | `sync-rules observe`, `generate`, `compare`, `writers`, `export`, `emit` | [Which player a game server may tell what](#what-a-server-may-tell-whom), worked out from recorded games | `SyncRules`, `SyncTable`, `SyncWriters`, `SyncCommand` |
 | `unpack` | Turns FAF's file of a recording into the one that the original game loads, on request with another version or map in it | `UnpackCommand`, `Recording` |
+| `manifest` | Lists recorded games for the training of a computer player ([`tools/neural-bot`](../neural-bot/)): map, length, and each player's team, faction, start and rating as the game began | `ManifestCommand` |
+| `probe` | Writes the recording that measures how fast a computer simulates, and its map, to play them with `headless`: [the sim-speed model](../simspeed/README.md#the-probe). `shard --load-trace` does it by itself | `Probe` |
 
 A verdict is read from the log of `headless` in [`Course.cpp`](Course.cpp). The tests are in [`tests/launch/ReplayToolTests.cpp`](../../tests/launch/ReplayToolTests.cpp) and [`ReplayRunnerTests.cpp`](../../tests/launch/ReplayRunnerTests.cpp): they need no game, as a small program stands in for `headless`. Those of `sync-rules` are in [`SyncRulesTests.cpp`](../../tests/launch/SyncRulesTests.cpp).
 

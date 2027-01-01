@@ -5,6 +5,7 @@
 #include "Commands.h"
 #include "Measure.h"
 #include "Options.h"
+#include "Probe.h"
 
 #include <algorithm>
 #include <array>
@@ -601,14 +602,7 @@ namespace scfa::replays
     const TemporaryFolder work("probe");
     const fs::path vault = work / "vault";
     const fs::path scfa = work / "probe.scfareplay";
-    const auto made = platform::process::Run(
-      ProgramNamed(CanMeasure() ? "python3" : "python"),
-      {TextOf(how_.probeScript), TextOf(scfa), "--vault", TextOf(vault), "--stock", TextOf(stock)},
-      std::chrono::minutes(5)
-    );
-    if (!made || made->exitCode != 0) {
-      throw Failure(made ? replays::Left(made->err, 400) : made.error());
-    }
+    MakeProbe(scfa, vault, stock);
     if (!packed) {
       CopyTree(stock, vault / "maps" / "scmp_028");
     }

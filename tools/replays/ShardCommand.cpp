@@ -73,7 +73,6 @@ job and each game are.)";
       Option{"--delay", kWord, false, "seconds between two requests to FAF; 1"},
       Option{"--perf", kAlone, false, "one replay at a time, timed; on Linux"},
       Option{"--load-trace", kAlone, false, "with --perf: also each game's series, for tools/simspeed"},
-      Option{"--probe-script", kWord, false, "with --load-trace: tools/simspeed/mkprobe.py"},
     };
 
     /**
@@ -201,7 +200,6 @@ job and each game are.)";
     how.simWorkers = options.Whole("--simworkers", 1);
     how.engineArgs = options.Get("--engine-args");
     how.checks = {options.Has("--oracle-check"), options.Has("--spy-check")};
-    how.probeScript = PathOf(options.Get("--probe-script", "tools/simspeed/mkprobe.py"));
 
     const long long number = options.Whole("--shard");
     const std::vector<Shard::Item> items = ItemsOf(LoadJson(PathOf(options.Get("--plan"))), number);

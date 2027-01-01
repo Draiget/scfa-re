@@ -36,6 +36,8 @@ on:
       - "src/scfa/core/containers/WriteArchive.h"
       - "src/legacy/containers/**"
       - "src/headless/KeyframeFile.*"
+      - "src/headless/SimProbeReplay.*"
+      - "data/scfa/maps/scfa_probe/**" # a test makes its recording
       - "src/moho/sim/SimKeyframe.h"
       - "src/moho/sim/SimChecksumMessage.h"
       - "src/moho/sim/SimKeyframeHeader.cpp"

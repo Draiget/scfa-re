@@ -34,7 +34,6 @@ namespace scfa::replays
     Checks checks;
     bool perf = false;
     bool loadTrace = false;
-    fs::path probeScript; ///< tools/simspeed/mkprobe.py
   };
 
   /**

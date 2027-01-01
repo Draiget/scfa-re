@@ -43,6 +43,8 @@ namespace
     Command{"corpus", CorpusCommand, "lists the replays of a game version that may be played, by FAF's API"},
     Command{"sync-rules", SyncRulesCommand, "works out what a game server may tell which player"},
     Command{"unpack", UnpackCommand, "unpacks a recording for the original game"},
+    Command{"manifest", ManifestCommand, "lists recorded games for the training of a computer player"},
+    Command{"probe", ProbeCommand, "writes the recording that measures how fast a computer simulates"},
   };
 
   void Explain()

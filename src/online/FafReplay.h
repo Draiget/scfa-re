@@ -6,8 +6,8 @@
 // (.fafreplay), as its replay vault serves it and its client saves it. One JSON header line (uid, title, mapname,
 // featured_mod, teams, game_time, launched_at, compression...), then the game's replay stream: zstd-compressed
 // when the header says "compression": "zstd" (or the body starts with zstd's magic), else base64 of a 4-byte
-// big-endian length followed by a zlib stream (older files). The same reading as
-// tools/replay-parity/replayfile.py.
+// big-endian length followed by a zlib stream (older files). tools/replays reads
+// them with this too.
 
 #include <cstddef>
 #include <expected>
@@ -70,8 +70,8 @@ namespace scfa::online
   };
 
   /**
-   * The summary of a replay stream's head, as VCR_SetupReplaySession reads it (and tools/replay-parity's
-   * replay_stream): the version line, "Replay v1.9", the map path.
+   * The summary of a replay stream's head, as VCR_SetupReplaySession reads it: the version line, "Replay v1.9", the
+   * map path.
    */
   [[nodiscard]] std::expected<GameReplaySummary, std::string>
   ReadGameReplaySummary(const std::string& stream, bool countBeats = false);
