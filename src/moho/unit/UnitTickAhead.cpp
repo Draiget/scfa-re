@@ -1808,6 +1808,28 @@ namespace moho
     }
 
     /**
+     * After the tick of `unit`: whether its pose was planned for, and if the tick was written back also run from, the
+     * place the unit has now, where the ordinary tick poses it. Names what is not, or gives null.
+     */
+    [[nodiscard]] const char* PosePlaceDiffers(
+      const Unit& unit,
+      const SPrepared& p,
+      const SPosePlanMotion& planned,
+      const bool writtenBack
+    ) noexcept
+    {
+      if (p.mPosePlan == EPosePlan::None) {
+        return nullptr; // the ordinary update ran
+      }
+      if (planned.mWorldKnown && !Same(planned.mWorld, unit.mPendingTransform)) {
+        return "place its pose was planned for";
+      }
+      return writtenBack && p.mPosePlan == EPosePlan::Job && !POSE_RanFrom(p.mPose, unit.mPendingTransform)
+        ? "place its pose was updated at"
+        : nullptr;
+    }
+
+    /**
      * Has the unit tick, one step from what was computed and the next step as before, and compares every byte the tick
      * left with the record. So a result that is not written back, or that the record lacks, shows.
      */
@@ -1824,10 +1846,13 @@ namespace moho
         return static_cast<int>(TASKSTATUS_Wait);
       }, &p};
       const bool asBefore = ((unit.SimulationRef->mCurTick ^ static_cast<std::uint32_t>(unit.id_)) & 1u) != 0u;
+      const SPosePlanMotion planned = PoseMotionOf(unit, then.mInput, then.mRecord);
       sAhead.mInChecked = true;
-      const char* const difference =
-        UNIT_CheckTick(unit, then.mInput, then.mRecord, result, asBefore ? nullptr : &commit);
+      const char* difference = UNIT_CheckTick(unit, then.mInput, then.mRecord, result, asBefore ? nullptr : &commit);
       sAhead.mInChecked = false;
+      if (difference == nullptr) {
+        difference = PosePlaceDiffers(unit, p, planned, !asBefore);
+      }
       if (difference != nullptr && ++sAhead.mCounts.mStale <= 60u) {
         scfa::Warnf(
           "UNITAHEAD left: unit 0x%08x %s beat %u: %s is not as the record says after %s",
