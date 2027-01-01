@@ -3369,7 +3369,8 @@ function Launcher:EnsureMenuMovie()
     local dim = Theme.Fill(self.root, 'b8060b10')
     dim.Depth:Set(function() return movie.Depth() + 1 end)
     self.movieDim = dim
-    if MusicWanted() and not self.ambient then
+    -- A screen over the launcher may have stopped its sounds: this one starts when the player is back (ShowHome).
+    if MusicWanted() and not self.ambient and not self.screen and not self.root:IsHidden() then
         self.ambient = PlaySound(Sound({ Cue = 'AMB_Menu_Loop', Bank = 'AmbientTest' }))
     end
 end

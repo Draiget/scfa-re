@@ -771,10 +771,12 @@ namespace
       function FafGameFiles_Prepare() return true end
       function FafGameFiles_State() return { state = 'ready', result = 'init' } end
       function FafOnline_PlayReplayOn() played = played + 1 return false, 'no' end
-      watcher = NewLauncher({ ownFilesTried = {} })
+      watcher, films = NewLauncher({ ownFilesTried = {} }), 0
+      watcher.EnsureMenuMovie = function() films = films + 1 end
       watcher:WatchOnOwnFiles('r', { mod = 'faf', version = 3800, loadedMod = 'faf' }, function(text) said = text end))"
     );
     EXPECT_TRUE(Bool("return said == 'stop the search first' and played == 0 and watcher.ownFilesTried['r'] == nil"));
+    EXPECT_EQ(Num("return films"), 1.0) << "the menu film stands in while the files come";
     Run(R"(
       function FafOnline_Status() return { signIn = 'signedin', matchmaking = 'idle' } end
       watcher:WatchOnOwnFiles('r', { mod = 'faf', version = 3800, loadedMod = 'faf' }))");
@@ -1787,8 +1789,10 @@ namespace
       function IsDestroyed() return false end
       function HasCommandLineArg(arg) return arg == '/nomovie' and noMovieArg == true end
       function DiskGetFileInfo(path) return path == '/movies/main_menu.sfd' end
-      function PlaySound() return { playing = true } end
+      sounds = 0
+      function PlaySound() sounds = sounds + 1 return { playing = true } end
       function Sound(def) return def end
+      function Root(hidden) return { IsHidden = function() return hidden == true end } end
       options = { mainmenu_bgmovie = true, scfa_menu_music = false }
       local prevImport = import
       function import(path)
@@ -1828,22 +1832,24 @@ namespace
       end
     )");
     Run(source + R"(
-      movieLauncher = setmetatable({ root = {} }, Launcher)
+      movieLauncher = setmetatable({ root = Root() }, Launcher)
       movieLauncher:EnsureMenuMovie()
       movieLauncher:EnsureMenuMovie()
 
-      disabledLauncher = setmetatable({ root = {} }, Launcher)
+      disabledLauncher = setmetatable({ root = Root() }, Launcher)
       options.mainmenu_bgmovie = false
       disabledLauncher:EnsureMenuMovie()
 
       options.mainmenu_bgmovie = true
       noMovieArg = true
-      noMovieLauncher = setmetatable({ root = {} }, Launcher)
+      noMovieLauncher = setmetatable({ root = Root() }, Launcher)
       noMovieLauncher:EnsureMenuMovie()
 
       noMovieArg = false
-      battleLauncher = setmetatable({ root = {}, battle = true }, Launcher)
+      battleLauncher = setmetatable({ root = Root(), battle = true }, Launcher)
       battleLauncher:EnsureMenuMovie()
+      silent = sounds
+      function FilmLauncher(fields) return setmetatable(fields, Launcher) end
     )");
     EXPECT_EQ(Num("return table.getn(createdMovies)"), 1.0);
     EXPECT_EQ(Str("return createdMovies[1].file"), "/movies/main_menu.sfd");
@@ -1852,5 +1858,30 @@ namespace
     EXPECT_TRUE(
       Bool("return disabledLauncher.movie == nil and noMovieLauncher.movie == nil and battleLauncher.movie == nil")
     );
+    EXPECT_EQ(Num("return silent"), 0.0) << "the player turned the launcher's music off";
+
+    Run(R"(
+      options.scfa_menu_music = true
+      function HasCommandLineArg(arg) return arg == '/nomusic' end
+      function With(fields)
+        sounds = 0
+        local launcher = FilmLauncher(fields)
+        launcher:EnsureMenuMovie()
+        return launcher
+      end
+      With({ root = Root() }):StartSounds()
+      alone = sounds
+      With({ root = Root(true) })
+      hidden = sounds
+      under = With({ root = Root(), screen = {} })
+      covered = sounds
+      under.screen = false
+      under:SetMusic(true)
+      back = sounds
+    )");
+    EXPECT_EQ(Num("return alone"), 1.0) << "the film's sound starts once";
+    EXPECT_EQ(Num("return hidden"), 0.0);
+    EXPECT_TRUE(Bool("return under.movie ~= nil and covered == 0")) << "the film's sound plays over another screen";
+    EXPECT_EQ(Num("return back"), 1.0) << "the player is back in the launcher";
   }
 } // namespace
