@@ -1,8 +1,8 @@
 {
   "version": "2027.01.001",
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "previous": "2026.12.007",
-  "commit": "ce2fc9099bda6501be098218949ee73a7617673e",
+  "commit": "c7b4e9104d2246d2e0e6d666e17c957c1006579b",
   "areas": [
     {
       "name": "Launcher",
@@ -135,7 +135,9 @@
             "906912bfc",
             "be4b13793",
             "cca2f5cc4",
-            "bc8bab472"
+            "bc8bab472",
+            "a6846d255",
+            "21f34c685"
           ]
         },
         {
@@ -215,6 +217,13 @@
           "commits": [
             "ea155c036"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles run a little faster on Linux servers that hand out large memory pages to every program.",
+          "commits": [
+            "9dbe6360d"
+          ]
         }
       ]
     },
@@ -275,6 +284,13 @@
           "text": "Save Replay can no longer save another game's replay under the name of the match you played.",
           "commits": [
             "c585befdb"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Moving back in a replay of a large game stutters less in the first seconds after it.",
+          "commits": [
+            "8f5892564"
           ]
         }
       ]
