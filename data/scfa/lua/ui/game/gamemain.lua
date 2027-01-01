@@ -210,6 +210,21 @@ function ScfaBattleHideHud(again)
     end
     return shown
 end
+-- FAF selects the commander once the HUD shows, and stops trying after tick 50. The commander can't be selected from
+-- tick 30, when it warps in, until about tick 51: a start that took a moment longer left it unselected.
+local fafStartupSequence = StartupSequence
+function StartupSequence(avatars)
+    fafStartupSequence(avatars)
+    while GameTick() == 0 do -- others still load; a click meanwhile may have dropped it
+        WaitSeconds(0.1)
+    end
+    while table.empty(GetSelectedUnits() or {}) and GameTick() < 100 do
+        if not gameUIHidden then
+            SelectUnits(avatars)
+        end
+        WaitSeconds(0.1)
+    end
+end
 local battleOnFirstUpdate = OnFirstUpdate
 function OnFirstUpdate()
     battleOnFirstUpdate()
