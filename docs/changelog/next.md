@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`3e29708`](https://github.com/Draiget/scfa-re/commit/3e2970805fe36637bb415c0a9dbfa38c71130282) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`a7039d5`](https://github.com/Draiget/scfa-re/commit/a7039d5b74a0fce8ab55f9579e806f1b552636a6) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 9
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 10
 
 ## Speed
 
@@ -23,6 +23,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`3e29708`](https:
 ## Launcher
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game. <a href="https://github.com/Draiget/scfa-re/commit/8b3724600" title="Commit 8b37246"><img src="badges/commit.svg" alt="commit 8b37246" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The menu background movie plays again when the background battle is turned off and while game files are being checked or downloaded. [#1482](https://github.com/Draiget/scfa-re/pull/1482) <a href="https://github.com/Draiget/scfa-re/commit/a7039d5b7" title="Commit a7039d5"><img src="badges/commit.svg" alt="commit a7039d5" height="14" align="absmiddle"></a>
 
 ## Replays
 
