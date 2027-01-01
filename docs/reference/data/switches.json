@@ -791,7 +791,7 @@
    "default": "1 on Linux",
    "startup": "`SCFA_LUA_HUGEPAGES=0` (environment, before the first commit) or `/con` (later commits)",
    "applies": "next commit",
-   "text": "Linux x64: the Lua heap is committed in 2 MB steps advised for transparent huge pages. Lua objects keep their addresses"
+   "text": "Linux x64: the Lua heap is committed in 2 MB steps, so that it can have transparent huge pages. They are asked for (`madvise`) only where the system gives them on request (`enabled` = `madvise`); with `always` a step gets one when one is free, and the first write never waits for the kernel to make one. Lua objects keep their addresses"
   },
   {
    "names": [

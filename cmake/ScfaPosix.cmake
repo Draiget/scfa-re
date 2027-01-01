@@ -1100,6 +1100,13 @@ set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
 set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# When memory is asked for in 2 MB pages.
+add_executable(scfa_large_page_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/memory/LargePageAdviceTests.cpp")
+target_link_libraries(scfa_large_page_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_large_page_tests PROPERTIES FOLDER "Tests/Core")
+add_test(NAME large_pages COMMAND scfa_large_page_tests)
+set_tests_properties(large_pages PROPERTIES TIMEOUT 60 LABELS "Core")
+
 # What the sim workers gather for the units that are about to search for targets (sim_TargetGatherSlots).
 add_executable(scfa_target_gathers_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TargetGathersTests.cpp")
 target_link_libraries(scfa_target_gathers_tests PRIVATE scfa_sim gtest_main)

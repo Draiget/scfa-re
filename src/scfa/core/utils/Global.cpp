@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "Global.h"
 #include "platform/EnvNames.h"
+#include "scfa/core/memory/LargePageAdvice.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "lua/LuaArena.h"
@@ -10,7 +11,7 @@
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
 #include <cstdlib>
-#include <sys/mman.h> // mmap; on Linux madvise(MADV_HUGEPAGE) too
+#include <sys/mman.h> // mmap
 #endif
 #if defined(SCFA_BLOCKS_FROM_MALLOC)
 #include <cstdlib>
@@ -696,9 +697,9 @@ namespace
             (kReserveBytes - gCommittedBytes < stepBytes) ? kReserveBytes - gCommittedBytes : stepBytes;
           void* const commitStart = reinterpret_cast<void*>(gBase + gCommittedBytes);
           if (::VirtualAlloc(commitStart, commitBytes, MEM_COMMIT, PAGE_READWRITE) != nullptr) {
-#if SCFA_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
+#if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
             if (HugePagesWanted()) {
-              (void)::madvise(commitStart, commitBytes, MADV_HUGEPAGE);
+              scfa::AskForLargePages(commitStart, commitBytes);
             }
 #endif
             gCommittedBytes += commitBytes;
