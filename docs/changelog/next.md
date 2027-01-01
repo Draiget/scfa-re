@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`f29e805`](https://github.com/Draiget/scfa-re/commit/f29e8059f1955d13f838aa390613ce1486f49359) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`71c1cb0`](https://github.com/Draiget/scfa-re/commit/71c1cb0ad0ad37a82bd52a9b238a1e86cf77f44e) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 8 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 6
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 6
 
 ## Interface
 
@@ -12,6 +12,8 @@ On master, in no release yet. Last change 2027-01-02 · up to [`f29e805`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The choices in Options are in the player's language everywhere, not half in English. <a href="https://github.com/Draiget/scfa-re/commit/8b8282371" title="Commit 8b82823"><img src="badges/commit.svg" alt="commit 8b82823" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The chat shows friends, their games and a card for each player; FAF replays can be sorted by rating. <a href="https://github.com/Draiget/scfa-re/commit/7e952c8fa" title="Commit 7e952c8"><img src="badges/commit.svg" alt="commit 7e952c8" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The game room shows players, chat, map and options at once, and can look like the original game's lobby. <a href="https://github.com/Draiget/scfa-re/commit/f29e8059f" title="Commit f29e805"><img src="badges/commit.svg" alt="commit f29e805" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Options > Video has Display mode and Resolution as two options, in place of Primary Adapter. <a href="https://github.com/Draiget/scfa-re/commit/de047772b" title="Commit de04777"><img src="badges/commit.svg" alt="commit de04777" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On phones, no button or text of the game lies under the camera hole any more. <a href="https://github.com/Draiget/scfa-re/commit/96d5461de" title="Commit 96d5461"><img src="badges/commit.svg" alt="commit 96d5461" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the options of a running game, "Sharper near shadows" no longer shows On and Off the wrong way round. <a href="https://github.com/Draiget/scfa-re/commit/0dae2e63c" title="Commit 0dae2e6"><img src="badges/commit.svg" alt="commit 0dae2e6" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Long words no longer stick out of the launcher's and the lobby's buttons, such as Reconnect in Russian. <a href="https://github.com/Draiget/scfa-re/commit/6c88172dc" title="Commit 6c88172"><img src="badges/commit.svg" alt="commit 6c88172" height="14" align="absmiddle"></a>
 
@@ -24,6 +26,10 @@ On master, in no release yet. Last change 2027-01-02 · up to [`f29e805`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Units and buildings next to many build beams keep their own colours instead of turning plain blue. <a href="https://github.com/Draiget/scfa-re/commit/bf04231a5" title="Commit bf04231"><img src="badges/commit.svg" alt="commit bf04231" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Ultra the sea is dark blue where it is deep and turquoise near the shore, no longer a pale grey-blue. <a href="https://github.com/Draiget/scfa-re/commit/7ad657183" title="Commit 7ad6571"><img src="badges/commit.svg" alt="commit 7ad6571" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> HDR lighting has softer shadows and less contrast, and the Ultra preset no longer brightens maps so much. <a href="https://github.com/Draiget/scfa-re/commit/b3cc76a8a" title="Commit b3cc76a"><img src="badges/commit.svg" alt="commit b3cc76a" height="14" align="absmiddle"></a>
+
+## Linux, macOS and Android
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Android the game can stand beside another app and fills the screen again after the phone is unfolded. <a href="https://github.com/Draiget/scfa-re/commit/9aa5d1c3e" title="Commit 9aa5d1c"><img src="badges/commit.svg" alt="commit 9aa5d1c" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 
