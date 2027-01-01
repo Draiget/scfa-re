@@ -1754,6 +1754,43 @@ namespace
     Run("saved1 = { render_scale = 100, render_scale_fps = -1 } MigrateSavedDefaults(saved1)");
     EXPECT_EQ(adaptive("render_scale = 0, render_scale_fps = -1, render_scale_highest = 0"), "0 60 0");
 
+    // Rows that another row took in: each old value gives the state that stands for it, and the old keys go.
+    const auto joined = [&](const std::string& options) {
+      Run("frames = { " + options + " } MigrateSavedDefaults(frames)");
+      EXPECT_TRUE(Bool(
+        "return frames.dynamic_lights_optin == nil and frames.ray_traced_ao_optin == nil "
+        "and frames.ray_water_optin == nil and frames.hdr_bloom == nil"
+      )) << options;
+      return Str(
+        "return tostring(frames.dynlights_quality)..' '..tostring(frames.ambient_occlusion)..' '"
+        "..tostring(frames.water_reflections)"
+      );
+    };
+    EXPECT_EQ(joined(""), "nil nil nil") << "a new profile";
+    EXPECT_EQ(joined("dynamic_lights_optin = 1, dynlights_quality = 'off'"), "simple nil nil");
+    EXPECT_EQ(joined("dynamic_lights_optin = 1"), "simple nil nil");
+    EXPECT_EQ(joined("dynamic_lights_optin = 1, dynlights_quality = 'medium'"), "medium nil nil") << "did nothing";
+    EXPECT_EQ(joined("dynamic_lights_optin = 0, dynlights_quality = 'off'"), "off nil nil");
+    EXPECT_EQ(joined("ray_traced_ao_optin = 1, ambient_occlusion = 'high'"), "nil rays nil");
+    EXPECT_EQ(joined("ray_traced_ao_optin = 1, ambient_occlusion = -1"), "nil rays nil") << "it took any level's place";
+    EXPECT_EQ(joined("ray_traced_ao_optin = 1, ambient_occlusion = 0"), "nil 0 nil") << "nothing was traced";
+    EXPECT_EQ(joined("ray_traced_ao_optin = 0, ambient_occlusion = 'low'"), "nil low nil");
+    EXPECT_EQ(joined("ray_water_optin = 1, water_reflections = 1"), "nil nil 2");
+    EXPECT_EQ(joined("ray_water_optin = 1, water_reflections = 0"), "nil nil 2");
+    EXPECT_EQ(joined("ray_water_optin = 0, water_reflections = 1"), "nil nil 1");
+    EXPECT_EQ(joined("ray_water_optin = 0, water_reflections = 0"), "nil nil 0");
+    EXPECT_EQ(joined("hdr_bloom = 1"), "nil nil nil");
+    EXPECT_EQ(joined("hdr_bloom = 0"), "nil nil nil");
+    // A profile on Ultra holds what Ultra gives now, so the preset stays Ultra; the later choice of a state stays.
+    const std::string ultra = "scfa_visual_preset = 'high', dynlights_quality = 'high', hdr_bloom = 1, ";
+    EXPECT_EQ(
+      joined(ultra + "ambient_occlusion = 'high', ray_traced_ao_optin = 1, water_reflections = 1, ray_water_optin = 1"),
+      "high rays 2"
+    );
+    EXPECT_TRUE(Bool("return frames.scfa_visual_preset == 'high'"));
+    Run("frames.ambient_occlusion = 'high' frames.water_reflections = 1");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(frames) == false and frames.ambient_occlusion == 'high'")) << "once";
+
     // The Android app turns a saved Remastered UI look Off (the old default) On, once; a later Off is the player's.
     Run(R"(
       function import(path)

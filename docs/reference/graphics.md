@@ -2,7 +2,7 @@
 
 # Graphics features
 
-What this engine adds to the picture of the 2007 game, as the 58 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
+What this engine adds to the picture of the 2007 game, as the 54 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
 
 - **Graphics preset** sets every row at once: Low is the picture of the original game, Ultra turns every addition on. [What each preset sets](#what-each-preset-sets) is the table at the end.
 - A row exists only on the renderers that can draw it (Direct3D 11, Direct3D 12, Vulkan; Direct3D 9 keeps the original picture with a few additions). The default in **bold** is the one a new profile starts with on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower. Without a driver for the card the processor draws the picture, and the game starts lower still.
@@ -36,11 +36,10 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 |---|---|
 | Modern lighting<br>`modern_lighting` | Direct3D 11, 12 and Vulkan: units and ground lit in linear light, with the sky's light in the shade and on metal, exposure and a filmic curve. Best with HDR on. Off is the original lighting.<br><sub>Choices: On, **Off** · Switch: `ren_ModernLighting` · On: Direct3D 11, Direct3D 12, Vulkan · More: [MODERN_LIGHTING.md](../graphics/MODERN_LIGHTING.md)</sub> |
 | HDR lighting<br>`hdr` | Direct3D 12 and Vulkan: the world is lit with room above white, so explosions, the sun and bright lights keep their detail. Soft changes only the brightest parts; Film shapes the whole picture like a film camera, which also shifts the colours of selection brackets and range rings.<br><sub>Choices: Soft, Film, **Off** · Switch: `ren_HdrCurve`, `ren_Hdr`</sub> |
-| Automatic exposure<br>`hdr_auto_exposure` | Direct3D 11, 12 and Vulkan, with HDR lighting on: the picture brightens over about a second when the view turns murky (under cloud, in a dark map), as an eye does; bright views keep the map's own brightness. Off keeps the map's brightness everywhere.<br><sub>Choices: On, **Off** · Switch: `ren_HdrAutoExposure` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
-| Exposure<br>`hdr_exposure_level` | Direct3D 11, 12 and Vulkan, with HDR lighting on: how bright the whole picture is. Each step is about a third brighter or darker than the one beside it. It works with Automatic exposure on or off: with that off, raise this on maps that look dark.<br><sub>Choices: Brightest, Brighter, Bright, **Normal**, Dark, Darker · Switch: `ren_HdrExposure` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Brighten dark views<br>`hdr_auto_exposure` | Direct3D 11, 12 and Vulkan, with HDR lighting on: the picture brightens over about a second when the view turns murky (under cloud, in a dark map), as an eye does; bright views keep the map's own brightness. Off keeps the map's brightness everywhere.<br><sub>Choices: On, **Off** · Switch: `ren_HdrAutoExposure` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Picture brightness<br>`hdr_exposure_level` | Direct3D 11, 12 and Vulkan, with HDR lighting on: how bright the whole picture is. Each step is about a third brighter or darker than the one beside it. It works with Brighten dark views on or off: with that off, raise this on maps that look dark.<br><sub>Choices: Brightest, Brighter, Bright, **Normal**, Dark, Darker · Switch: `ren_HdrExposure` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Contrast<br>`hdr_contrast` | Direct3D 11, 12 and Vulkan, with HDR lighting on: how far apart the light and the dark parts of the world's picture are. The interface is not changed.<br><sub>Choices: Strongest, Strong, **Normal**, Soft · Switch: `ren_HdrContrast` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
-| Ambient Occlusion<br>`ambient_occlusion` | Darkens creases and the ground under units. Direct3D 12 and Vulkan only; other renderers keep the original look.<br><sub>Choices: Off, **Standard**, Low, Medium, High · Switch: `ren_AmbientOcclusion` · On: Direct3D 11, Direct3D 12, Vulkan · Starts at Off on Direct3D 11 · More: [AMBIENT_OCCLUSION.md](../graphics/AMBIENT_OCCLUSION.md)</sub> |
-| Ray-traced ambient light<br>`ray_traced_ao_optin` | The shading of nooks, the ground around buildings and units under each other, traced by ray instead of read from the screen. Needs a graphics card that can trace rays, on Direct3D 12 or Vulkan, and Ambient Occlusion on.<br><sub>Choices: On, **Off** · Switch: `ren_RayAo` · More: [AMBIENT_OCCLUSION.md](../graphics/AMBIENT_OCCLUSION.md)</sub> |
+| Ambient Occlusion<br>`ambient_occlusion` | Darkens corners, creases and the ground under units and buildings. Standard is the engine's own; Low, Medium and High are more exact and also work on Direct3D 11. "Ray traced" follows rays into the scene, so things off the screen shade too; it costs frame rate and needs a graphics card that traces rays, on Direct3D 12 or Vulkan.<br><sub>Choices: Off, **Standard**, Low, Medium, High, Ray traced · Ray traced: only on a graphics card that traces rays · Switch: `ren_AmbientOcclusion`, `ren_RayAo` · On: Direct3D 11, Direct3D 12, Vulkan · Starts at Off on Direct3D 11 · More: [AMBIENT_OCCLUSION.md](../graphics/AMBIENT_OCCLUSION.md)</sub> |
 | Ray-traced bounce light<br>`ray_bounce_optin` | Light bounces once off the ground, cliffs and buildings onto what stands next to them, in their own colour.<br><sub>Choices: On, **Off** · Switch: `ren_RayBounce` · On: Direct3D 12, Vulkan · Needs a card that traces rays</sub> |
 | Sun shafts and height fog<br>`atmosphere` | Direct3D 12 and Vulkan: a light haze over the low ground and water, lit by the sun, darker where hills shade it. Far land fades towards the sky near the horizon, but not in the map overview. Never thick enough to hide units.<br><sub>Choices: On, **Off** · Switch: `ren_Atmosphere` · On: Direct3D 12, Vulkan</sub> |
 
@@ -48,16 +47,14 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 
 | Option | What it does |
 |---|---|
-| HDR bloom<br>`hdr_bloom` | Direct3D 12 and Vulkan, with HDR lighting and the wide bloom on: explosions, beams and other light brighter than white glow softly around their brightest parts. Off keeps the bloom as it was.<br><sub>Choices: On, **Off** · Switch: `ren_HdrBloom` · On: Direct3D 12, Vulkan</sub> |
-| Wide glow<br>`bloom_wide_level` | A soft, wide halo around lights, explosions and shields, added to the bloom. Needs Bloom Render. Direct3D 12 and Vulkan only.<br><sub>Choices: **Off**, Normal, Strong · Switch: `ren_BloomWide` · On: Direct3D 12, Vulkan</sub> |
+| Wide glow<br>`bloom_wide_level` | A soft, wide halo around lights, explosions and shields, added to the bloom. With HDR lighting on, everything brighter than white glows too. Needs Bloom Render. Direct3D 12 and Vulkan only.<br><sub>Choices: **Off**, Normal, Strong · Switch: `ren_BloomWide` · On: Direct3D 12, Vulkan</sub> |
 | Colour grading<br>`grade_on` | Livelier dull colours and slightly deeper contrast; team colours stay as they are. Film: calmer colours, like a photograph. Direct3D 11, 12 and Vulkan only.<br><sub>Choices: **On**, Off, Film · Switch: `ren_Grade` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 
 ## Effects
 
 | Option | What it does |
 |---|---|
-| Explosion and weapon lights<br>`dynamic_lights_optin` | Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them.<br><sub>Choices: On, **Off** · Switch: `ren_DynamicLights`</sub> |
-| Dynamic Lights<br>`dynlights_quality` | Explosions, fire, plasma, beams, trails and glowing buildings light the ground, the water and the units around them, with shadows. Render only, never affects the game. While it is on, the simpler Explosion and weapon lights option does nothing. Turning it on the first time rebuilds the shaders (a fraction of a second on Direct3D 12 and Vulkan; Direct3D 11 compiles them in the background for about half a minute first); every change after that applies at once.<br><sub>Choices: **Off**, Low (big explosions), Medium, High, Ultra (everything) · Switch: `ren_DynLights` · On: Direct3D 11, Direct3D 12, Vulkan · More: [DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)</sub> |
+| Explosion and weapon lights<br>`dynlights_quality` | Explosions, fire, beams, trails and glowing buildings light the ground, the water and the units around them, with shadows. Higher levels light from more sources. "Simple" lights only what is on the screen, without shadows; it needs Direct3D 12 or Vulkan. Turning on Low or more the first time rebuilds the shaders (a fraction of a second on Direct3D 12 and Vulkan; Direct3D 11 compiles them in the background for about half a minute first); every change after that applies at once.<br><sub>Choices: **Off**, Simple, Low (big explosions), Medium, High, Ultra (everything) · Simple: only on Direct3D 12 and Vulkan · Switch: `ren_DynLights`, `ren_DynamicLights` · On: Direct3D 11, Direct3D 12, Vulkan · More: [DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)</sub> |
 | Large Particle Quality<br>`particle_quality` | Big explosions (nukes, experimentals, smoke and fire clouds) are drawn from the same particles, but the biggest ones into a smaller image that is blended onto the scene, which is much cheaper for the graphics card. Half resolution looks like full; Quarter resolution is for slower cards. Render only, never affects the game.<br><sub>Choices: Full resolution, **Half resolution**, Quarter resolution · Switch: `ren_ParticleLowRes` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Soft Particles<br>`soft_particles` | Smoke, fire and explosion particles fade out where they touch the ground, units or water instead of showing a hard line where the flat particle cuts into the surface. High fades over a wider distance. Cheap for the graphics card. Render only, never affects the game.<br><sub>Choices: Off, **Low**, High · Switch: `ren_SoftParticles` · On: Direct3D 11, Direct3D 12, Vulkan · More: [RENDERER_BACKENDS.md](../graphics/RENDERER_BACKENDS.md#soft-particles)</sub> |
 | Movement Dust<br>`movement_dust` | Dust in the colour of the ground behind tracked, wheeled, walking and hovering units on dry land. A higher value makes the same trail denser. Shallow water gets spray and hovercraft leave wakes. Off keeps the game's own dust. No dust in rain, and snow where snow lies. Render only, never affects the game.<br><sub>Choices: **Off**, 50%, 75%, 100%, 125%, 150%, 200% · Switch: `ren_MovementDust` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
@@ -74,17 +71,16 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 |---|---|
 | Shadow Filtering<br>`shadow_filtering` | Soft, filtered shadows: a larger shadow map, a rotated-disk filter instead of the 5-tap lookup, and from High on shadows that soften with the distance to the object that casts them. From Low on, hills shade the ground behind them and a unit's shadow stops at the hill. Off keeps the shipped shadows, which go through hills. Render only, never affects the game; applies at once.<br><sub>Choices: Off (original), **Low**, Medium, High (soft shadows), Ultra (4096 map) · Switch: `ren_ShadowFilter` · On: Direct3D 11, Direct3D 12, Vulkan · More: [SHADOW_FILTERING.md](../graphics/SHADOW_FILTERING.md)</sub> |
 | Sharper near shadows<br>`shadow_cascades` | Extra shadow detail close to the camera when it is tilted. Direct3D 12 and Vulkan only; other renderers keep the original shadows.<br><sub>Choices: **On**, Off · Switch: `ren_ShadowCascades` · On: Direct3D 12, Vulkan</sub> |
-| Hill Shadows<br>`hill_shadows` | Hills and crater walls shade the ground and the units behind them. Where a map's sun stands low, that can be most of the ground. Off: only units, buildings and trees cast shadows, as in the original game; their shadows then also go through a hill. Needs Shadow Filtering or Dynamic Lights. Render only, never affects the game; applies at once.<br><sub>Choices: Off, **On** · Switch: `ren_ShadowHills` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
-| Cloud shadows<br>`cloud_shadows` | Direct3D 12 and Vulkan, with the Sky option on With clouds: the clouds' shadows drift over the ground and the units, darkening the picture where they pass.<br><sub>Choices: Full, Light, **Off** · Switch: `ren_CloudShadows`</sub> |
+| Hill Shadows<br>`hill_shadows` | Hills and crater walls shade the ground and the units behind them. Where a map's sun stands low, that can be most of the ground. Off: only units, buildings and trees cast shadows, as in the original game; their shadows then also go through a hill. Needs Shadow Filtering, or Explosion and weapon lights on Low or more. Render only, never affects the game; applies at once.<br><sub>Choices: Off, **On** · Switch: `ren_ShadowHills` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Cloud shadows<br>`cloud_shadows` | Direct3D 12 and Vulkan, with Sky look on With clouds: the clouds' shadows drift over the ground and the units, darkening the picture where they pass.<br><sub>Choices: Full, Light, **Off** · Switch: `ren_CloudShadows`</sub> |
 
 ## Water
 
 | Option | What it does |
 |---|---|
 | Water Quality<br>`water_quality` | Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the shipped look.<br><sub>Choices: Off (shipped), **Low (half size)**, Medium, High (1.5x) · Switch: `ren_WaterQuality` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md#water-quality)</sub> |
-| Water Reflections<br>`water_reflections` | Seen from a low camera, the water reflects the terrain, buildings and units around it (screen-space reflections), not only the sky and the mirrored units. Changes apply at once.<br><sub>Choices: Off, **On** · Switch: `ren_WaterSSR` · On: Direct3D 11, Direct3D 12, Vulkan · More: [RAY_TRACING.md](../graphics/RAY_TRACING.md#water-reflections-ray-traced-and-screen-space)</sub> |
-| Ray-traced water reflections<br>`ray_water_optin` | Lakes and the sea reflect the hills, ground and units around them, not only the sky.<br><sub>Choices: On, **Off** · Switch: `ren_RayWaterReflections` · On: Direct3D 12, Vulkan · Needs a card that traces rays · More: [RAY_TRACING.md](../graphics/RAY_TRACING.md)</sub> |
-| Detailed water<br>`water_detail` | Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, clear shallows and foam at the shore.<br><sub>Choices: **On**, Off · Switch: `ren_WaterDetail` · On: Direct3D 9, Direct3D 12, Vulkan</sub> |
+| Water Reflections<br>`water_reflections` | Seen from a low camera, the water reflects the terrain, buildings and units around it, not only the sky and the mirrored units. "Ray traced" also reflects what is off the screen or hidden in it; it costs frame rate and needs a graphics card that traces rays, on Direct3D 12 or Vulkan. Applies at once.<br><sub>Choices: Off, **Standard**, Ray traced · Ray traced: only on a graphics card that traces rays · Switch: `ren_WaterSSR`, `ren_RayWaterReflections` · On: Direct3D 11, Direct3D 12, Vulkan · More: [RAY_TRACING.md](../graphics/RAY_TRACING.md#water-reflections-ray-traced-and-screen-space)</sub> |
+| Sun glitter and clear shallows<br>`water_detail` | Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, clear shallows and foam at the shore.<br><sub>Choices: **On**, Off · Switch: `ren_WaterDetail` · On: Direct3D 9, Direct3D 12, Vulkan</sub> |
 | Water Caustics<br>`water_caustics` | Moving light patterns on the sea bed seen through shallow water. They follow the wave simulation. Changes apply at once.<br><sub>Choices: Off, Low, **Medium**, High · Switch: `ren_WaterCaustics` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_REFLECTIONS.md](../graphics/WATER_REFLECTIONS.md)</sub> |
 | Water Simulation<br>`water_sim` | Wind and shore waves, with splashes from shells and wrecks. Runs on the graphics card every frame. Off also turns off simulated foam and ship wakes. Fully applies at the next map load.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSim` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md)</sub> |
 | Simulated foam<br>`water_sim_foam` | Whitecaps and foam on breaking waves, wakes and splashes. Requires Water Simulation.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSimShowFoam` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
@@ -95,7 +91,7 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 
 | Option | What it does |
 |---|---|
-| Sky<br>`sky_sim` | Direct3D 12 and Vulkan: a sky lit by the map's sun, in the map's own colours, with or without clouds. Clouds show only above the horizon, never over the battlefield.<br><sub>Choices: With clouds, Clear sky, **Classic** · Switch: `ren_Clouds`, `ren_SkySim`</sub> |
+| Sky look<br>`sky_sim` | Direct3D 12 and Vulkan: a sky lit by the map's sun, in the map's own colours, with or without clouds. Clouds show only above the horizon, never over the battlefield.<br><sub>Choices: With clouds, Clear sky, **Classic** · Switch: `ren_Clouds`, `ren_SkySim`</sub> |
 | Sun in the sky<br>`sun_disc` | Direct3D 12 and Vulkan: the sun stands in the sky with a glow round it, and the moon by night. It is drawn low over the horizon, in its true direction, because the camera cannot look up to where most maps have it. Land and clouds hide it, and rain or a storm takes it away.<br><sub>Choices: On, **Off** · Switch: `ren_SunDisc` · On: Direct3D 12, Vulkan</sub> |
 | Grass<br>`grass_tufts` | Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from the ground and stirring in the wind; farther off, the grassy ground is shaded as a meadow of lush and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.<br><sub>Choices: On, **Off** · Switch: `ren_Grass` · On: Direct3D 12, Vulkan</sub> |
 | Weather<br>`weather` | Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see. "From the map" shows the weather set by the author of the map; "Changing" lets rain come and go by itself.<br><sub>Choices: Rain, Snow, Storm, From the map, Changing, **Off** · Switch: `ren_Weather`</sub> |
@@ -106,8 +102,8 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 
 | Option | What it does |
 |---|---|
-| Post-process anti-aliasing<br>`fxaa_on` | Smooths jagged edges on Direct3D 11, 12 and Vulkan. Other renderers ignore it.<br><sub>Choices: Off, **FXAA**, SMAA · Switch: `ren_Fxaa` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
-| Temporal anti-aliasing<br>`taa` | Direct3D 12 and Vulkan: smooths edges and stops thin lines and far detail from crawling, by blending each frame with the last ones. Replaces FXAA while on.<br><sub>Choices: On, **Off** · Switch: `ren_Taa` · On: Direct3D 12, Vulkan · More: [RENDERER_BACKENDS.md](../graphics/RENDERER_BACKENDS.md)</sub> |
+| Fast anti-aliasing (FXAA, SMAA)<br>`fxaa_on` | Smooths jagged edges in each frame by itself. FXAA is fast and soft; SMAA keeps thin lines sharper. While temporal anti-aliasing (TAA) is on, that smooths the edges instead. Direct3D 11, 12 and Vulkan.<br><sub>Choices: Off, **FXAA**, SMAA · Switch: `ren_Fxaa` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Temporal anti-aliasing (TAA)<br>`taa` | Direct3D 12 and Vulkan: smooths edges and stops thin lines and far detail from crawling, by blending each frame with the last ones. Replaces FXAA while on.<br><sub>Choices: On, **Off** · Switch: `ren_Taa` · On: Direct3D 12, Vulkan · More: [RENDERER_BACKENDS.md](../graphics/RENDERER_BACKENDS.md)</sub> |
 | Sharpening<br>`sharpen_level` | Brings back edge and texture detail that FXAA and scaling soften. Direct3D 11, 12 and Vulkan only.<br><sub>Choices: Off, Low, **Medium**, High · Switch: `ren_Sharpen` · On: Direct3D 11, Direct3D 12, Vulkan · More: [RENDERER_BACKENDS.md](../graphics/RENDERER_BACKENDS.md)</sub> |
 | Fast enlarging<br>`render_scale_fast` | With 3D resolution on Adaptive or below 100 %: one pass brings the world to the screen in place of the upscale, its sharpening, the colour grading's and FXAA, much faster on a large screen such as a tablet's. The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal anti-aliasing or Sharpening above Low keep the usual passes.<br><sub>Choices: **On**, Off · Switch: `ren_RenderScaleFast`</sub> |
 
@@ -120,15 +116,13 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 | Far trees | Off | On | On | On |
 | Modern lighting | Off | Off | Off | On |
 | HDR lighting | Off | Off | Off | Film |
-| Automatic exposure | Off | Off | Off | On |
-| Ambient Occlusion | Off | Off | Standard | High |
-| Ray-traced ambient light | Off | Off | Off | On |
+| Brighten dark views | Off | Off | Off | On |
+| Ambient Occlusion | Off | Off | Standard | Ray traced |
 | Ray-traced bounce light | Off | Off | Off | On |
 | Sun shafts and height fog | Off | Off | Off | On |
-| HDR bloom | Off | Off | Off | On |
 | Wide glow | Off | Off | Off | Normal |
 | Colour grading | Off | On | On | Film |
-| Dynamic Lights | Off | Off | Off | High |
+| Explosion and weapon lights | Off | Off | Off | High |
 | Soft Particles | Off | Off | Low | High |
 | Fewer piled-up scorch marks | Off | Off | Off | On |
 | Glowing wrecks | Off | Off | Off | On |
@@ -139,18 +133,17 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 | Shadow Filtering | Off (original) | Low | Low | High (soft shadows) |
 | Sharper near shadows | Off | Off | On | On |
 | Water Quality | Off (shipped) | Low (half size) | Low (half size) | High (1.5x) |
-| Water Reflections | Off | Off | On | On |
-| Ray-traced water reflections | Off | Off | Off | On |
-| Detailed water | Off | Off | On | On |
+| Water Reflections | Off | Off | Standard | Ray traced |
+| Sun glitter and clear shallows | Off | Off | On | On |
 | Water Caustics | Off | Off | Medium | High |
 | Water Simulation | Off | Off | On | On |
 | Simulated foam | On | On | On | On |
 | Ship wakes | On | On | On | On |
-| Sky | Classic | Classic | Classic | With clouds |
+| Sky look | Classic | Classic | Classic | With clouds |
 | Sun in the sky | Off | Off | Off | On |
 | Grass | Off | Off | Off | On |
-| Post-process anti-aliasing | Off | FXAA | FXAA | Off |
-| Temporal anti-aliasing | Off | Off | Off | On |
+| Fast anti-aliasing (FXAA, SMAA) | Off | FXAA | FXAA | Off |
+| Temporal anti-aliasing (TAA) | Off | Off | Off | On |
 | Sharpening | Off | Low | Medium | Medium |
 
 High is each row's own default, so a row that starts lower on one renderer (its line says so) is lower there under High too. A row that is not in the table keeps its own setting when the preset changes. The preset also sets the game's own quality rows (fidelity, shadows, texture detail, level of detail).

@@ -80,6 +80,26 @@ end
 -- new row's default (optionslogic.lua). Used once, and not for another profile.
 local adaptiveTaken = nil
 
+--- Rows that another row took in, so that one thing has one row. What a profile held in them becomes the state of the
+--- row that stayed, and they go.
+local function TakeInFormerRows(options)
+    -- The simple lights did something only while the others were off.
+    if tonumber(options.dynamic_lights_optin) == 1 and (options.dynlights_quality or 'off') == 'off' then
+        options.dynlights_quality = 'simple'
+    end
+    -- Rays took the place of whatever level was on, and did nothing with ambient occlusion off.
+    if tonumber(options.ray_traced_ao_optin) == 1 and tonumber(options.ambient_occlusion) ~= 0 then
+        options.ambient_occlusion = 'rays'
+    end
+    if tonumber(options.ray_water_optin) == 1 then
+        options.water_reflections = 2
+    end
+    -- The glow of light brighter than white comes with HDR and the wide glow.
+    for _, key in { 'dynamic_lights_optin', 'ray_traced_ao_optin', 'ray_water_optin', 'hdr_bloom' } do
+        options[key] = nil
+    end
+end
+
 --- FAF's GetCurrent saves every option's default into the profile, so most profiles hold the old defaults of these
 --- options (the target priority panel on, Remastered UI look 'replay'), which would keep them on in a run FAF's client
 --- started. Once per profile `options` (the profile's saved options) turns a saved old default into the new one; a value
@@ -139,6 +159,11 @@ function MigrateSavedDefaults(options)
                 fps_limit = options.fps_limit }).render_scale_fps or options.render_scale_fps
         end
         options.scfa_defaults_1113 = true
+        changed = true
+    end
+    if not options.scfa_one_row_each then
+        TakeInFormerRows(options)
+        options.scfa_one_row_each = true
         changed = true
     end
     for _, row in PresetRows do

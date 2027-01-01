@@ -98,14 +98,14 @@ local scfaVideoGroups = {
     { name = 'detail', keys = { 'fidelity', 'texture_level', 'texture_anisotropy', 'ground_relief', 'level_of_detail',
         'far_trees', 'splat_budget_tier' } },
     { name = 'lighting', keys = { 'modern_lighting', 'hdr', 'hdr_auto_exposure', 'hdr_exposure_level', 'hdr_contrast',
-        'ambient_occlusion', 'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
-    { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
-    { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
+        'ambient_occlusion', 'ray_bounce_optin', 'atmosphere' } },
+    { name = 'glow', keys = { 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
+    { name = 'effects', keys = { 'dynlights_quality', 'particle_quality', 'soft_particles',
         'movement_dust', 'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'unit_wet',
         'hidden_units' } },
     { name = 'shadows', keys = { 'shadow_quality', 'shadow_resolution', 'shadow_render_distance', 'shadow_filtering',
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
-    { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',
+    { name = 'water', keys = { 'water_quality', 'water_reflections', 'water_detail',
         'water_caustics', 'water_sim', 'water_sim_foam', 'water_sim_wakes', 'water_particle_wakes' } },
     { name = 'world', keys = { 'render_skydome', 'sky_sim', 'sun_disc', 'world_border', 'grass_tufts',
         'weather', 'day_night', 'lobby_look' } },
@@ -324,8 +324,8 @@ do
             if info.api ~= '' and video and video.items then
                 ScfaMsaaEntry(video)
             end
-            -- The ray-traced options (options.lua and the registry mark them requiresRayTracing) are listed wherever the engine has the
-            -- commands; they do something only on a device that traces rays, so the others are left out once the device is known.
+            -- A Lua block marked requiresRayTracing is listed wherever the engine has the command; it does something only on a
+            -- device that traces rays, so it is left out on the others once the device is known.
             if info.api ~= '' and not info.rayTracing then
                 local video = data and data.video
                 if video and video.items then
@@ -423,6 +423,7 @@ do
                             end
                             local states = {}
                             local valueOfKey = {}
+                            local alsoOfKey = {} -- a state's second command, for a row that took another one in
                             for _, state in feature.states do
                                 table.insert(states, { text = state.text, key = KeyOf(state.key) })
                                 if state.value ~= '' then
@@ -430,6 +431,14 @@ do
                                 else
                                     valueOfKey[KeyOf(state.key)] = tostring(state.level)
                                 end
+                                if state.also and state.also ~= '' then
+                                    alsoOfKey[KeyOf(state.key)] = state.also
+                                end
+                            end
+                            -- the states this device has no use for, with the one that stands in for each
+                            local standIns = {}
+                            for key, standIn in feature.standIns or {} do
+                                standIns[KeyOf(key)] = KeyOf(standIn)
                             end
                             local console = feature.console
                             -- A feature stored under a new key (formerKey): a profile that holds nothing under it
@@ -455,14 +464,19 @@ do
                                 restart = feature.restart,
                                 tip = feature.tip,
                                 renderFeature = true,
+                                scfaStandIns = standIns,
                                 set = function(key, value, startup)
                                     -- a profile written while such a key was text ("0") still selects its state
-                                    local send = valueOfKey[value]
-                                    if send == nil and type(value) == 'string' and tonumber(value) ~= nil then
-                                        send = valueOfKey[tonumber(value)]
+                                    if valueOfKey[value] == nil and type(value) == 'string'
+                                        and tonumber(value) ~= nil then
+                                        value = tonumber(value)
                                     end
+                                    local send, also = valueOfKey[value], alsoOfKey[value]
                                     if console and console ~= '' and send then
                                         ConExecute(console .. ' ' .. send)
+                                    end
+                                    if also then
+                                        ConExecute(also)
                                     end
                                 end,
                                 custom = { states = states },
@@ -578,7 +592,29 @@ do
             import('/lua/user/prefs.lua').SetToCurrentProfile('options', current)
             SavePreferences()
         end
+        -- A state this device doesn't offer (Ray traced, Simple) shows and runs as the one that stands in for it. The
+        -- profile keeps the player's own.
+        for key, item in optionItemMap or {} do
+            local standIn = item.scfaStandIns and item.scfaStandIns[current[key]]
+            if standIn ~= nil then
+                current[key] = standIn
+            end
+        end
         return current
+    end
+
+    local baseSetCurrent = SetCurrent
+    function SetCurrent(newOptions, compareOptions)
+        -- Left as it was shown, a state this device doesn't offer stays the player's choice, for the renderer or the
+        -- card that has it. Not for Defaults, which give `compareOptions`.
+        local held = not compareOptions and Prefs.GetFromCurrentProfile('options') or {}
+        for key, item in optionItemMap or {} do
+            local standIn = item.scfaStandIns and item.scfaStandIns[held[key]]
+            if standIn ~= nil and newOptions[key] == standIn then
+                newOptions[key] = held[key]
+            end
+        end
+        return baseSetCurrent(newOptions, compareOptions)
     end
 
     local baseSetValue = SetValue

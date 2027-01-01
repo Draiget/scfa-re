@@ -735,87 +735,6 @@ do
     end
 end
 
--- Ray-traced ambient occlusion (ren_RayAo), on Direct3D 12 and Vulkan devices that can trace rays, and the explosion
--- and weapon lights (ren_DynamicLights). Shown only by an engine that has the commands, as the others. Both are off
--- until the player turns them on. Their keys changed when the default went from on to off: the options screen saves
--- every value, defaults too, so the old keys hold 1 for everyone who ran a build that had them on. Sun shadows always
--- come from the shadow map: the ray-traced shadows' rows (ray_traced_shadows_optin, ray_soft_shadows_optin) are gone.
-do
-    local function Supported(command)
-        -- The engine's Lua reports C functions as 'cfunction'.
-        local kind = type(ConTextMatches)
-        if kind ~= 'function' and kind ~= 'cfunction' then
-            return false
-        end
-        local ok, matches = pcall(ConTextMatches, command)
-        if not ok or type(matches) ~= 'table' then
-            return false
-        end
-        for _, name in ipairs(matches) do
-            if name == command then
-                return true
-            end
-        end
-        return false
-    end
-
-    local video = options and options.video
-    if video and video.items then
-        local position = table.getn(video.items) + 1
-        for index, item in ipairs(video.items) do
-            if item.key == 'shadow_cascades' or item.key == 'shadow_resolution' then
-                position = index + 1
-            end
-        end
-        if Supported('ren_RayAo') then
-            table.insert(video.items, position, {
-                title = 'Ray-traced ambient light',
-                key = 'ray_traced_ao_optin',
-                advanced = true,
-                requiresRayTracing = true,
-                type = 'toggle',
-                default = 0,
-                -- the Visual preset's keys for this row (optionslogic.lua ScfaApplyVisualPreset): only High turns it on
-                presetKeys = { original = 0, balanced = 0, enhanced = 0, high = 1 },
-                tip = 'The shading of nooks, the ground around buildings and units under each other, traced by ray '
-                    .. 'instead of read from the screen. Needs a graphics card that can trace rays, on Direct3D 12 or '
-                    .. 'Vulkan, and Ambient Occlusion on.',
-                set = function(key, value, startup)
-                    ConExecute('ren_RayAo ' .. tostring(value))
-                end,
-                custom = {
-                    states = {
-                        { text = '<LOC _On>', key = 1 },
-                        { text = '<LOC _Off>', key = 0 },
-                    },
-                },
-            })
-            position = position + 1
-        end
-        if Supported('ren_DynamicLights') then
-            table.insert(video.items, math.min(position, table.getn(video.items) + 1), {
-                title = 'Explosion and weapon lights',
-                key = 'dynamic_lights_optin',
-                advanced = true,
-                type = 'toggle',
-                default = 0,
-                tip = 'Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the '
-                    .. 'ground and the units around them (a simple screen-space version). It does nothing while the '
-                    .. '"Dynamic Lights" option is not Off: those lights, with shadows, replace it and the two never run together.',
-                set = function(key, value, startup)
-                    ConExecute('ren_DynamicLights ' .. tostring(value))
-                end,
-                custom = {
-                    states = {
-                        { text = '<LOC _On>', key = 1 },
-                        { text = '<LOC _Off>', key = 0 },
-                    },
-                },
-            })
-        end
-    end
-end
-
 -- Fast enlarging (ren_RenderScaleFast), on Android: with 3D resolution on Automatic or below 100 %, one pass brings the
 -- world to the screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
 do
@@ -952,7 +871,7 @@ do
             end
         end
         table.insert(video.items, position, {
-            title = 'Sky',
+            title = 'Sky look',
             key = 'sky_sim',
             advanced = true,
             follows = 'hdr',
@@ -985,7 +904,7 @@ do
                 follows = 'sky_sim',
                 type = 'toggle',
                 default = 0,
-                tip = 'Direct3D 12 and Vulkan, with the Sky option on With clouds: the clouds\' shadows drift over '
+                tip = 'Direct3D 12 and Vulkan, with Sky look on With clouds: the clouds\' shadows drift over '
                     .. 'the ground and the units, darkening the picture where they pass.',
                 set = function(key, value, startup)
                     local level = tonumber(value) or 0
@@ -1039,14 +958,15 @@ end
 
 -- Texture filtering (texture_anisotropy), anti-aliasing (fxaa_on), temporal anti-aliasing (taa), sharpening
 -- (sharpen_level), colour grading (grade_on), the wide glow (bloom_wide_level), the render scale (render_scale), sun
--- shafts and height fog (atmosphere) and the ray-traced bounce light and water reflections (ray_bounce_optin,
--- ray_water_optin) are Options > Video entries of the render feature registry (src/moho/render/ImageQualityFeatures.cpp, optionslogic.lua), which lists each for the graphics
+-- shafts and height fog (atmosphere) and the ray-traced bounce light (ray_bounce_optin) are Options > Video entries of the render feature registry (src/moho/render/ImageQualityFeatures.cpp, optionslogic.lua), which lists each for the graphics
 -- API that is running. The ones that were Lua blocks here keep their option keys and number keys, so saved profiles keep working.
 
 -- Ambient occlusion: the entry (key 'ambient_occlusion') is built from the engine's render feature registry
 -- (src/moho/render/AmbientOcclusion.cpp, optionslogic.lua) for the graphics API that runs, one option for every
--- occlusion kernel: Off, Standard (ren_Ao's own, the old On), and the GTAO levels Low, Medium and High. The keys of
--- Off ("0") and Standard ("-1") are the values the old On / Off toggle stored.
+-- occlusion kernel: Off, Standard (ren_Ao's own, the old On), the GTAO levels Low, Medium and High, and Ray traced
+-- (ren_RayAo) where the graphics card traces rays. The keys of Off ("0") and Standard ("-1") are the values the old
+-- On / Off toggle stored. Rows that other rows took in (the ray-traced ambient light and water reflections, the simple
+-- lights, the HDR bloom) are moved over by MigrateSavedDefaults (/scfa/modules/lua/ui/fafstart.lua).
 
 -- Interface text (ren_MsdfText), on every renderer: MSDF fonts (multi-channel signed distance fields: one atlas per
 -- font, sharp at any size and scale) or the original Windows (GDI) glyphs. A mod's own font has no GDI version and keeps

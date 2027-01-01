@@ -5178,9 +5178,9 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Explosion and weapon lights (off until the player turns it on)",
+   "startup": "`/con`, and Options > Video > Explosion and weapon lights, Simple (off until the player picks it)",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while Options > Video > Dynamic Lights (`ren_DynLights`) is not Off and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
+   "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while `ren_DynLights` (the levels Low to Ultra of the same option) is not 0 and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
    "group": "Light, HDR and colour"
   },
   {
@@ -5269,7 +5269,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Temporal anti-aliasing (off until the player turns it on)",
+   "startup": "`/con`, and Options > Video > Temporal anti-aliasing (TAA) (off until the player turns it on)",
    "applies": "live",
    "text": "Direct3D 12 and Vulkan: temporal anti-aliasing of the first world view. Its world passes draw with the projection moved by a sub-pixel offset (8 steps of a Halton (2, 3) sequence, more with `ren_TaaSharp`); a compute pass after the refracting effects rebuilds each pixel's world point from the depth, reprojects it into the last frame's unmoved view, reads the history there (bilinear), clips it to the pixel's 3x3 neighbourhood this frame (mean +- 1.25 standard deviations in YCoCg) and blends `ren_TaaHistory` (0.9) of it in; the result is both the next history and the frame. The view's overlay (strategic icons, the interface) draws with the unmoved camera after it, so it stays pixel-exact; world-space markers drawn before it (range rings, selection brackets, the playable boundary) are smoothed with the world. The shadow map is fitted to the unmoved camera. The history starts over on another camera, a map change, a replay going back, or a camera jump; preview pictures don't use it. Replaces `ren_Fxaa` while on (FXAA still runs on a frame the resolve didn't take). Units carry no motion vectors: the history also keeps each pixel's distance along the view, and where a unit moved away from a pixel or onto it (the reprojected point was at another distance) the history there is dropped (`ren_TaaReject`); the neighbourhood clip catches the rest. 0 off",
    "group": "Sharpness and frame rate"
@@ -5607,7 +5607,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Ray-traced water reflections (off until the player turns it on)",
+   "startup": "`/con`, and Options > Video > Water Reflections, Ray traced (listed on graphics cards that trace rays; on in the Ultra preset there)",
    "applies": "live",
    "text": "On Direct3D 12 and Vulkan with ray queries: FAF's water2.fx reflects the sky cubemap and a mirrored copy of the units; the effect layer rewrites its `float4 <name> = texCUBE(SkySampler, R);` so each water pixel first traces the reflected ray (from `ViewPosition - inV.mViewVec`, up to `ren_RayWaterReach` 400 units) into the ray-traced scene (ground and meshes, trees as solid). Where it meets something on the screen, the colour of the frame drawn before the water (the refraction copy) at that point is mixed over the sky, fading out towards the screen's edges; elsewhere the sky stays. Hills, ground and units around lakes and the sea then show in the water. The hit's colour is taken only where the scene depth at that pixel is the hit's own (`ren_RayWaterDepthTest`), so something nearer the camera is not mirrored in its place; off-screen and rejected hits keep the sky. Measured against SSR ([RAY_TRACING.md](../graphics/RAY_TRACING.md)): about half the cost in the water pass, 2 to 4 levels of difference; it costs the ray scene's build too. 0 off",
    "group": "Shadows"
@@ -5659,7 +5659,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Detailed water",
+   "startup": "`/con`, and Options > Video > Sun glitter and clear shallows",
    "applies": "live",
    "text": "On Direct3D 9 at high graphics fidelity, a separate Shader Model 3 pass uses the same wind, depth tint, sun, glints, caustics and shore foam. Switching it off or failing device validation leaves the original pass in use. Water simulation is independent. On Direct3D 12 and Vulkan, high graphics fidelity: the engine appends `scfa/effects/water_hd.fx` (data/scfa in the repository) to FAF's `water2.fx` as the effect loads and points FAF's high-fidelity water pass at its `WaterHdSelectPS`, which draws FAF's `HighFidelityPS` or the detailed water by the `WaterHdEnabled` parameter (set from this switch on each water draw). The detailed water keeps the map's water settings and adds: four travelling swell waves along the map's wind (the first normal layer's movement) with gently bending crests, calmer in shallow water; the swell and the map's repeating ripples fade into the sun's roughness as the view pulls back, so open water shows no grid at strategic zoom; waves and normal-map detail smaller than a pixel turn into roughness of the sun's GGX highlight (with the mips' lost variance, Toksvig), so the sun's path widens with distance instead of flickering; sun sparkles near the camera (per half-unit cell a facet whose tilt turns over time); FAF's own depth tint between the map's `waterLerp` limits, so the map's colours stay; the reflection cut to half below 25 units from the camera and full past 140 (the bottom shows through near water), and the reflection and the sun fading out toward the shore; on maps with the original lighting the sun's highlight rolls off toward FAF's peak; caustics (light lines on the bottom of shallow sunlit water, moved by the surface's normal); wave relief (slopes facing the sun lighter, the others darker, fading with the swell); a waterline that fades in over the first depth instead of a hard edge, with a thin foam line running in and out along it. Ray-traced water reflections (`ren_RayWaterReflections`) apply to it as to FAF's water. The random values behind the swell's bends, the caustics, sparkles and foam come from a 256x256 noise texture the engine builds once (`WaterHdNoise`) instead of being hashed per pixel. Its settings are constants at the top of the file, read at startup. If it doesn't compile against `water2.fx`, the log says so and FAF's water is drawn. 0 draws FAF's water",
    "group": "Water"
@@ -5672,7 +5672,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, Options > Video > Dynamic Lights (Off / Low / Medium / High / Ultra = 0..4), `/dynlights` builds the effects lit",
+   "startup": "`/con`, Options > Video > Explosion and weapon lights (Off and Simple 0, Low to Ultra 1..4), `/dynlights` builds the effects lit",
    "applies": "live; Off to a level rebuilds the mesh, terrain and water effects once",
    "text": "Direct3D 11, 12 and Vulkan: explosions, fire, beams, trails, projectiles and glowing units light the ground, the decals, the meshes and the water, with shadows (units, buildings, ridges, the sun's shadow of the terrain), from a GPU irradiance field the material shaders sample; the effect files are patched as they load. Render only. About 0.2 s to switch on on Direct3D 12 and Vulkan, a background compile of about 20 to 30 s on Direct3D 11. [DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md), [LIGHTING_V2.md](../graphics/LIGHTING_V2.md)",
    "group": "Light, HDR and colour"
@@ -5963,7 +5963,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Ray-traced ambient light (off until the player turns it on, like every ray-traced option; key `ray_traced_ao_optin`)",
+   "startup": "`/con`, and Options > Video > Ambient Occlusion, Ray traced (listed on graphics cards that trace rays; on in the Ultra preset there)",
    "applies": "live",
    "text": "On Direct3D 12 and Vulkan with ray queries, with Ambient Occlusion on: `ren_Ao`'s occlusion by `ren_RayAoRays` rays (`ren_AoRadius` long) over the half-sphere above each point, against the same scene, instead of from the screen's depth, so occluders behind others count, and, while the shadow map is drawn, those off the screen whose shadow reaches the view (the shadow pass's batch, `ren_ShadowCasterCull`; with shadows off or past their range the scene holds the view's own batch). Its rays cost 0.25 ms (6) to 0.57 ms (16) in the occlusion pass, plus the ray scene's build. 0 the depth-based `ren_Ao`",
    "group": "Shadows"
@@ -7021,7 +7021,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Anti-aliasing (Off 0, FXAA 1, SMAA 2)",
+   "startup": "`/con`, and Options > Video > Fast anti-aliasing (FXAA, SMAA) (Off 0, FXAA 1, SMAA 2)",
    "applies": "live",
    "text": "Anti-aliasing of the world views on Direct3D 11, 12 and Vulkan, which have no multisampled back buffer: the head is copied into the refraction target and drawn back through the algorithm inside each world view, colour only, before the view's overlays (strategic icons, range rings, projectile icons), the cartographic views and the interface, which stay pixel-exact. 1 is FXAA (edge thresholds 0.125/0.0625, a 12-sample search along the edge, a third of FXAA's usual sub-pixel smoothing (0.25 of 0.75), which keeps ground texture sharp). 2 is a lightweight SMAA 1x in three passes (edge detection, blend weights by a closed-form coverage instead of the reference area/search textures, neighbourhood blending; no diagonal search or corner rounding), which keeps thin lines such as wires and antennas sharper. 0 off (-1, the old automatic setting, means FXAA)",
    "group": "Sharpness and frame rate"
@@ -7235,7 +7235,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Exposure (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it)",
+   "startup": "`/con`, and Options > Video > Picture brightness (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it)",
    "applies": "live",
    "text": "Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off. The ACES fit multiplies by a further 1.1, which keeps the mean brightness of land views within a few percent of the 8-bit picture (about 1.2 matches land exactly, 0.9 to 1.0 sea)",
    "group": "Light, HDR and colour"
@@ -7261,7 +7261,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Automatic exposure (on in the Ultra preset)",
+   "startup": "`/con`, and Options > Video > Brighten dark views (on in the Ultra preset)",
    "applies": "live",
    "text": "With `ren_Hdr`: a compute pass meters each frame (log average of linear luminance over 4096 points, weighted to the middle, interface pixels and the screen outside the map's outline left out, so the dark past the map's edge seen from far out does not brighten the map; towards the farthest zoom it settles at 1) and eases an exposure toward `ren_HdrAutoKey` / that average, within `ren_HdrAutoMin`..`ren_HdrAutoMax`, on top of `ren_HdrExposure`; brightening at 1.2 and darkening at 2.5 per second. Range rings and brackets keep the exposure without it. About 0.02-0.03 ms of GPU time at 1080p (D3D12 and Vulkan)",
    "group": "Light, HDR and colour"
@@ -7403,8 +7403,8 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0",
-   "startup": "`/con`, and Options > Video > HDR bloom (0.4; on in the Ultra preset)",
+   "default": "0.4",
+   "startup": "`/con`; it comes with Options > Video > HDR lighting and Wide glow",
    "applies": "live",
    "text": "With `ren_Hdr` and the wide bloom on (`ren_BloomWide`, Direct3D 12 and Vulkan): the strength of a glow spread from the float frame's light above `ren_HdrBloomThreshold`, halved five times (the first halving weighs each sample down by its own brightness, so a lone bright pixel that comes and goes with the view can't blink the glow) and added back up, added to the light before the exposure and the tone curve (0 to 4; 0 off). The 8-bit wide bloom of the materials' glow still runs after it. About 0.06 ms of GPU time at 1080p",
    "group": "Light, HDR and colour"
@@ -8082,7 +8082,7 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0.28, 0.45, 1.4",
+   "default": "0.42, 0.8, 2.6",
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_UnitWet`: how much darker wet paint is (0 to 0.8), how much deeper its colour is (0 to 2), and how strongly it mirrors the sky and the sun (0 to 4; 1 is the gloss that rain gives)",
@@ -8095,7 +8095,7 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "1",
+   "default": "2",
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_UnitWet`: how many drops fall from a unit (0 none, to 4). The number also goes by the unit's size and gets smaller as a drop gets under a pixel; at most 320 a unit",

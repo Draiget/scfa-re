@@ -510,13 +510,10 @@ namespace
       "hdr_exposure_level",
       "hdr_contrast",
       "ambient_occlusion",
-      "ray_traced_ao_optin",
       "ray_bounce_optin",
       "atmosphere",
-      "hdr_bloom",
       "bloom_wide_level",
       "grade_on",
-      "dynamic_lights_optin",
       "dynlights_quality",
       "particle_quality",
       "soft_particles",
@@ -532,7 +529,6 @@ namespace
       "cloud_shadows",
       "water_quality",
       "water_reflections",
-      "ray_water_optin",
       "water_detail",
       "water_caustics",
       "sky_sim",
@@ -594,7 +590,7 @@ namespace
       const char* resolution;
     };
     const Words all[] = {
-      {"ru", {"асштаб", ""}, "Размер", "Разрешение"},
+      {"ru", {"асштаб", ""}, "азмер", "Разрешение"},
       {"de", {"kalier", "Maßstab"}, "röße", "uflösung"},
       {"fr", {"chelle", ""}, "Taille", "Résolution"},
       {"pl", {"kala ", "kalowan"}, "Rozmiar", "Rozdzielczość"},

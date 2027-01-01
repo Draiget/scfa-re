@@ -299,25 +299,27 @@ Registered features:
 
 | Feature (option key) | D3D10 | D3D11 | D3D12 | Vulkan |
 |---|---|---|---|---|
-| Dynamic Lights (`dynlights_quality`, Off / Low / Medium / High / Ultra; off to on rebuilds the mesh, terrain and water effects once in the running game and makes the terrain renderers again, no restart: about 0.2 s on Direct3D 12 and Vulkan; Direct3D 11 compiles the three lit effects on worker threads while the game goes on and the swap takes under 0.1 s; [DYNAMIC_LIGHTS.md](DYNAMIC_LIGHTS.md)) | no: does not start | yes | yes | yes |
-| Shadow Filtering (`shadow_filtering`, formerly `shadow_filter`, Off / Low / Medium / High / Ultra, default Low; applies at once, the first switch on rebuilds the mesh and terrain effects like Dynamic Lights does; [SHADOW_FILTERING.md](SHADOW_FILTERING.md)) | no: does not start | yes | yes | yes |
+| Explosion and weapon lights (`dynlights_quality`, Off / Simple / Low / Medium / High / Ultra, Simple on Direct3D 12 and Vulkan; off to on rebuilds the mesh, terrain and water effects once in the running game and makes the terrain renderers again, no restart: about 0.2 s on Direct3D 12 and Vulkan; Direct3D 11 compiles the three lit effects on worker threads while the game goes on and the swap takes under 0.1 s; [DYNAMIC_LIGHTS.md](DYNAMIC_LIGHTS.md)) | no: does not start | yes | yes | yes |
+| Shadow Filtering (`shadow_filtering`, formerly `shadow_filter`, Off / Low / Medium / High / Ultra, default Low; applies at once, the first switch on rebuilds the mesh and terrain effects like Explosion and weapon lights does; [SHADOW_FILTERING.md](SHADOW_FILTERING.md)) | no: does not start | yes | yes | yes |
 | Hill Shadows (`hill_shadows`, Off / On, default On; live; [SHADOW_FILTERING.md](SHADOW_FILTERING.md)) | no: does not start | yes | yes | yes |
-| Ambient Occlusion (`ambient_occlusion`, Off / Standard / Low / Medium / High; applies at once; default Standard on Direct3D 12 and Vulkan, Off on Direct3D 11, where Standard draws Low; [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md)) | no: does not start | yes (GTAO) | yes | yes |
+| Ambient Occlusion (`ambient_occlusion`, Off / Standard / Low / Medium / High, and Ray traced on a device that traces rays; applies at once; default Standard on Direct3D 12 and Vulkan, Off on Direct3D 11, where Standard draws Low; [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md)) | no: does not start | yes (GTAO) | yes | yes |
 | Large Particle Quality (`particle_quality`, Full / Half / Quarter resolution, default Half; live) | no: does not start | yes | yes | yes |
 | Soft Particles (`soft_particles`, Off / Low / High, default Low; live) | no: does not start | yes | yes | yes |
 | Frame rate limit (`fps_limit`, Display's rate / Half / Third / Quarter / 30 / 60 / 90 / 100 / 120 / 144 / 165 / 200 / 240 / Unlimited, default Display's rate; live) | no: does not start | yes | yes | yes |
 | Units Behind Terrain (`hidden_units`, Off / Outline / Silhouette, default Silhouette; live; [below](#units-behind-terrain)) | no: does not start | yes | yes | yes |
 | Far Trees (`far_trees`, On / Off, default On; live; `ren_FarTrees` in [SWITCHES.md](../reference/SWITCHES.md)) | no: does not start | yes | yes | yes |
 
-Dynamic Lights and the Lua block "Explosion and weapon lights" (`dynamic_lights_optin`, upstream's screen-space effect lights) never run together: while Dynamic Lights is on and its effects are patched, the other one collects and draws nothing.
+Explosion and weapon lights (`dynlights_quality`) is one option for two systems that never run together: Simple is `ren_DynamicLights`, the screen-space effect lights, and Low to Ultra are `ren_DynLights`, the light field. While the field's lights are on and their effects are patched, the other one collects and draws nothing.
 
 The particle features need the patched `particle.fx`, `EffectVariable::SetDepthStencil` (a sampled depth in an effect) and `Device::CopyDepthStencil` of the backend; they are not offered on a backend that lacks either.
 
-A state can carry the `value` sent to the console variable (default: the level index), a feature can name the entry it is listed `after`, and `numericKeys` makes the state keys numbers, as options that existed before the registry stored them.
+A state can carry the `value` sent to the console variable (default: the level index), a feature can name the entry it is listed `after`, and `numericKeys` makes the state keys numbers, as options that existed before the registry stored them. `also` is a second console command that the state runs, for an option that stands for two switches (ambient occlusion's Ray traced sets `ren_RayAo`, every other state of it clears that). `needs` names what a state asks of the renderer: where that is missing the options leave the state out, and a preset or a profile that holds it gets the state before it (`standIns` in `GetRenderFeatures()`; the profile keeps the player's own).
 
 `src/moho/render/ImageQualityFeatures.cpp` registers the image-quality entries that way (`fxaa_on`, `sharpen_level`, `grade_on`, `bloom_wide_level`, `texture_anisotropy`, `render_scale`), keeping the option keys and number keys of the Lua blocks they replaced, so a saved profile selects the same state.
 
-The same file registers the options upstream added as Lua blocks: `taa` (`ren_Taa`), `atmosphere` (`ren_Atmosphere`), `ray_water_optin` (`ren_RayWaterReflections`) and `ray_bounce_optin` (`ren_RayBounce`), with the keys and values they had. All four are Direct3D 12 and Vulkan only (not listed on Direct3D 11, where the command exists but its pass does not run), and the two ray entries are listed only on a device that traces rays (`Feature::needsRayTracing`).
+The same file registers the options upstream added as Lua blocks: `taa` (`ren_Taa`), `atmosphere` (`ren_Atmosphere`) and `ray_bounce_optin` (`ren_RayBounce`), with the keys and values they had. All three are Direct3D 12 and Vulkan only (not listed on Direct3D 11, where the command exists but its pass does not run), and the ray entry is listed only on a device that traces rays (`Feature::needsRayTracing`).
+
+One thing has one row. Rows that another row took in are gone, and `MigrateSavedDefaults` (`data/scfa/modules/lua/ui/fafstart.lua`) moves a profile over once: `ray_traced_ao_optin` is the state `rays` of `ambient_occlusion`, `ray_water_optin` the state `2` of `water_reflections`, `dynamic_lights_optin` the state `simple` of `dynlights_quality`; `hdr_bloom` has no row, as its glow comes with HDR lighting and Wide glow (`ren_HdrBloom`).
 
 A state key that is a whole number is a number in the options layer even without `numericKeys` (the ambient occlusion entry's "0" and "-1", which the old On / Off toggle stored as numbers).
 

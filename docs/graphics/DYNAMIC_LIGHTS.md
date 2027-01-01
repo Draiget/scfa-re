@@ -1,14 +1,14 @@
 # Dynamic lights
 
-Status: **in the engine** (Options > Video > Dynamic Lights, Off by default). Lighting for explosions, muzzle flashes, beams, trails, projectiles, fire and glowing units, lit **in the shaders of the materials**: the ground, the decals, the meshes and the water are shaded by one irradiance field, with shadows. It replaces the binary patch FA-DynamicLights on the Direct3D 11, 12 and Vulkan backends. The lights are **render only**: they read effect records and never touch the simulation, so replay parity is unaffected. The field itself is described in [LIGHTING_V2.md](LIGHTING_V2.md).
+Status: **in the engine** (Options > Video > Explosion and weapon lights, Low to Ultra; Off by default). Lighting for explosions, muzzle flashes, beams, trails, projectiles, fire and glowing units, lit **in the shaders of the materials**: the ground, the decals, the meshes and the water are shaded by one irradiance field, with shadows. It replaces the binary patch FA-DynamicLights on the Direct3D 11, 12 and Vulkan backends. The lights are **render only**: they read effect records and never touch the simulation, so replay parity is unaffected. The field itself is described in [LIGHTING_V2.md](LIGHTING_V2.md).
 
 ## Two systems, one at a time
 
-The engine has two effect-light systems. They never run together.
+The engine has two effect-light systems. They never run together, and one option chooses: Options > Video > Explosion and weapon lights (`dynlights_quality`), Off / Simple / Low / Medium / High / Ultra.
 
-| | Dynamic Lights (this document) | Explosion and weapon lights (`ren_DynamicLights`, `moho/render/DynamicLights.*`) |
+| | Dynamic lights (this document, `ren_DynLights`) | The simple lights (`ren_DynamicLights`, `moho/render/DynamicLights.*`) |
 |---|---|---|
-| Option | Options > Video > Dynamic Lights, `dynlights_quality`, Off / Low / Medium / High / Ultra | Options > Video > Explosion and weapon lights, `dynamic_lights_optin`, On / Off |
+| Levels of the option | Low, Medium, High, Ultra (1 to 4) | Simple (`FeatureState::needs` leaves it out on Direct3D 11) |
 | How | a world-fixed irradiance field (GPU compute), sampled once by `mesh.fx`, `terrain.fx` and `water2.fx` at the pixel's world position | a half-resolution screen-space pass that rebuilds position and normal from the depth buffer, sums at most 96 lights and brightens the colour |
 | Shadows, material shading | yes: units, buildings, ridges and the sun's shadow of the terrain; albedo, normal map and specular | no (flat falloff, lights go through walls) |
 | Cost | the size of the field, not the number of lights (about 2 ms with 2,500 lights, 100 v 100) | about 0.2 ms |

@@ -69,7 +69,8 @@ function Holds(text, query)
     return string.find(Capitals(text), Lang.Upper(query), 1, true) ~= nil
 end
 
--- The names that options had before (#1113), by their keys: guides and older videos still call them so.
+-- The names that options had before (#1113, and the rows that took another one in), by their keys: guides and older
+-- videos still call them so.
 local formerNames = {
     ui_scale = 'In-game UI scale',
     ui_scale_auto = 'Match in-game UI to display scale',
@@ -78,6 +79,15 @@ local formerNames = {
     render_scale = 'Render resolution',
     render_scale_fps = 'Hold frame rate',
     render_scale_fast = 'Fast scaling',
+    ambient_occlusion = 'Ray-traced ambient light',
+    water_reflections = 'Ray-traced water reflections',
+    dynlights_quality = 'Dynamic Lights',
+    bloom_wide_level = 'HDR bloom',
+    hdr_auto_exposure = 'Automatic exposure',
+    hdr_exposure_level = 'Exposure',
+    sky_sim = 'Sky',
+    water_detail = 'Detailed water',
+    fxaa_on = 'Post-process anti-aliasing',
 }
 
 --- Whether the title of `item` holds what the player searches for: the one it shows, or the English one, by which the
