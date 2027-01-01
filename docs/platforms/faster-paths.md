@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-105 switches, 48 of them named by a test.
+106 switches, 49 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -115,6 +115,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_UnitTicksAheadCheck` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadHover` | [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadMin` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
+| `sim_UnitTicksAheadWobble` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTickSplitTests.cpp`](../../tests/sim/UnitTickSplitTests.cpp), [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `task_QuietStages` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
 | `task_WalkAhead` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3 | games only |
 | `task_WalkAheadNested` | [`LAiAttackerImpl.cpp`](../../src/moho/ai/LAiAttackerImpl.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |

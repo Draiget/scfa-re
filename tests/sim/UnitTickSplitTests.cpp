@@ -33,6 +33,7 @@
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/CUnitMotion.h"
+#include "moho/unit/UnitTickAhead.h"
 #include "moho/unit/UnitTickCapture.h"
 #include "moho/unit/UnitTickCompute.h"
 #include "moho/unit/core/Unit.h"
@@ -474,9 +475,100 @@ TEST_F(
         EXPECT_NE(world.first->unit->mPendingTransform.orient_.x, 0.0f) << "it does not sway";
         ++world.sim->mCurTick;
       }
-      EXPECT_EQ(Compare(*world.first), std::string("not split: ") + moho::UNIT_TickSerialName(EUnitTickSerial::Wobble))
-        << "every fifth tick draws random numbers";
+      moho::sim_UnitTicksAheadWobble = false; // every fifth tick draws random numbers
+      EXPECT_EQ(Compare(*world.first), std::string("not split: ") + moho::UNIT_TickSerialName(EUnitTickSerial::Wobble));
+      moho::sim_UnitTicksAheadWobble = true;
     }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AHoveringUnitThatDrawsItsWobbleIsComputedExactly
+)
+{
+  const struct
+  {
+    const char* mName;
+    bool mDraws;
+    std::function<void(GroundUnit&)> mSetUp;
+  } cases[] = {
+    {"sways where it stands", true, [](GroundUnit&) {}},
+    {"drives",
+     true,
+     [](GroundUnit& g) {
+    g.Drive(0.35f);
+    g.motion.mHorzEvent = kTopSpeed;
+  }},
+    {"held",
+     false,
+     [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mUnitStates |= std::uint64_t{1} << moho::UNITSTATE_Immobile;
+  }},
+    {"stunned",
+     false,
+     [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mStunTicks = 3;
+  }},
+    {"teleports, and keeps how it stands",
+     true,
+     [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mUnitStates |= std::uint64_t{1} << moho::UNITSTATE_Teleporting;
+  }},
+    {"wobbles by nothing and draws all the same", true, [](GroundUnit& g) {
+    const_cast<moho::RUnitBlueprint*>(g.unit->GetBlueprint())->Physics.WobbleFactor = 0.0f;
+  }},
+  };
+  for (const auto& state : cases) {
+    SCOPED_TRACE(state.mName);
+    SetUpHoverBlueprint(mBlueprint);
+    World world(mBlueprint, kApart);
+    Sway(*world.first);
+    state.mSetUp(*world.first);
+    world.sim->mCurTick = 20u;
+    const auto random = BytesOf(world.random.twister);
+    ASSERT_EQ(Compare(*world.first), "");
+    EXPECT_EQ(BytesOf(world.random.twister) != random, state.mDraws);
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AWrongRestOfADrawnWobbleIsFound
+)
+{
+  using Record = moho::SUnitTickRecord;
+  const struct
+  {
+    const char* mName;
+    std::function<void(Record&)> mSpoil;
+  } cases[] = {
+    {"pending transform",
+     [](Record& r) {
+    r.mWobble.mSurfaceNormal.x += 0.01f;
+  }},
+    {"pending transform",
+     [](Record& r) {
+    r.mWobble.mTilts = false;
+  }},
+    {"wobble",
+     [](Record& r) {
+    Flip(r.mSway.mWobbleOffset);
+  }},
+    {"tilt",
+     [](Record& r) {
+    Flip(r.mSway.mTilt);
+  }},
+    {"wobble", [](Record& r) {
+    r.mWobble.mDraws = false;
+  }},
+  };
+  SetUpHoverBlueprint(mBlueprint);
+  for (const auto& wrong : cases) {
+    World world(mBlueprint, kApart);
+    Sway(*world.first);
+    world.sim->mCurTick = 20u;
+    EXPECT_NE(Compare(*world.first, wrong.mSpoil), "") << wrong.mName;
   }
 }
 

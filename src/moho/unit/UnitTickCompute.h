@@ -197,7 +197,8 @@ namespace moho
   {
     surface_motion::SHoverSway mSway;
     moho::math::Vector3f mWobbleTarget;
-    float mElevation; // above the surface
+    float mElevation;  // above the surface
+    bool mDrawsWobble; // this step draws a new target at random
   };
 
   struct SUnitTickInput
@@ -319,6 +320,16 @@ namespace moho
     std::int32_t mSustainedTurnTicks;
   };
 
+  /**
+   * What is left of a hovering unit's step until its new wobble target is drawn, in the unit's turn.
+   */
+  struct SUnitWobbleRest
+  {
+    moho::math::Vector3f mSurfaceNormal; // under it, without the sway
+    bool mDraws;                         // the step draws a target: `UNIT_FinishWobble` ends it
+    bool mTilts;                         // the unit stands on the surface and sways on its normal
+  };
+
   struct SUnitTickRecord
   {
     static constexpr std::size_t kMaxPushes = 12u;
@@ -363,6 +374,7 @@ namespace moho
     VTransform mPending;
     SUnitFlightRecord mFlight;        // set for an aircraft
     surface_motion::SHoverSway mSway; // set for a hovering unit
+    SUnitWobbleRest mWobble;          // set for a hovering unit
     // Here the unit's animation runs, from the transform just handed over.
     bool mHealthChanges;
     float mHealth;
@@ -377,4 +389,16 @@ namespace moho
    */
   [[nodiscard]] EUnitTickSerial
   UNIT_ComputeTick(const SUnitTickInput& input, SUnitTickRecord& record, SMapBox* asked = nullptr);
+
+  /**
+   * Ends the step of a hovering unit that drew `target`: its `sway`, and how it stands in `pending`. False: no valid
+   * orientation came out.
+   */
+  [[nodiscard]] bool UNIT_FinishWobble(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& target,
+    const SUnitWobbleRest& rest,
+    surface_motion::SHoverSway& sway,
+    VTransform& pending
+  ) noexcept;
 } // namespace moho

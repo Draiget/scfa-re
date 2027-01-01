@@ -28,6 +28,7 @@ namespace moho
   extern bool sim_UnitTicksAhead;
   extern bool sim_UnitTicksAheadAir;
   extern bool sim_UnitTicksAheadHover;
+  extern bool sim_UnitTicksAheadWobble;
   extern bool sim_UnitTicksAheadCheck;
   extern int sim_UnitTicksAheadMin;
 

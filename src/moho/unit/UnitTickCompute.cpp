@@ -370,6 +370,12 @@ namespace moho
       );
       if (in.mHovers) {
         work.transform.pos_.y += in.mHover.mElevation;
+        work.motion.mProcessSurfaceCollision = false;
+        if (work.out.mWobble.mDraws) {
+          work.out.mWobble.mSurfaceNormal = surfaceNormal;
+          work.out.mWobble.mTilts = true;
+          return;
+        }
         const surface_motion::SHoverSway& sway = work.out.mSway;
         surfaceNormal = surface_motion::SwayingNormal(surfaceNormal, sway.mTilt, sway.mWobbleOffset);
       }
@@ -419,6 +425,15 @@ namespace moho
       STickWork& work
     )
     {
+      if (work.out.mWobble.mDraws) { // how it stands is known once it has drawn its wobble
+        if (!IsValidVector3f(work.transform.pos_)) {
+          work.serial = EUnitTickSerial::BadPosition;
+          return;
+        }
+        work.out.mMoves = true;
+        work.out.mPending = work.transform;
+        return;
+      }
       NormalizeQuatInPlace(&work.transform.orient_);
       const float normDelta = platform::Abs(moho::math::Quaternionf::LengthSq(work.transform.orient_) - 1.0f);
       if (!IsValidVector3f(work.transform.pos_) || normDelta >= 0.01f) {
@@ -714,7 +729,10 @@ namespace moho
           moved || motion.mProcessSurfaceCollision ? FindPlatform(work) : nullptr; // it was on none
         surface_motion::SHoverSway& sway = out.mSway;
         surface_motion::LeanIntoAcceleration(work.physics, motion.mAcceleration, sway.mTilt);
-        surface_motion::WobbleToward(work.physics, in.mHover.mWobbleTarget, sway.mWobbleOffset, sway.mWobbleVelocity);
+        out.mWobble.mDraws = in.mHover.mDrawsWobble;
+        if (!out.mWobble.mDraws) {
+          surface_motion::WobbleToward(work.physics, in.mHover.mWobbleTarget, sway.mWobbleOffset, sway.mWobbleVelocity);
+        }
         if (!in.mTeleporting || motion.mProcessSurfaceCollision) {
           SettleOnGround(work, platform);
         }
@@ -879,6 +897,7 @@ namespace moho
     record.mNotesGather = false;
     record.mPushCount = 0u;
     record.mSway = input.mHover.mSway;
+    record.mWobble = {};
     record.mWakesSteering = false;
     record.mRelinksPlatform = false;
     record.mPlatform = {};
@@ -908,5 +927,21 @@ namespace moho
       AdvanceResources(work);
     }
     return work.serial;
+  }
+
+  bool UNIT_FinishWobble(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& target,
+    const SUnitWobbleRest& rest,
+    surface_motion::SHoverSway& sway,
+    VTransform& pending
+  ) noexcept
+  {
+    surface_motion::WobbleToward(physics, target, sway.mWobbleOffset, sway.mWobbleVelocity);
+    if (rest.mTilts) {
+      COORDS_Tilt(&pending.orient_, surface_motion::SwayingNormal(rest.mSurfaceNormal, sway.mTilt, sway.mWobbleOffset));
+    }
+    NormalizeQuatInPlace(&pending.orient_);
+    return platform::Abs(moho::math::Quaternionf::LengthSq(pending.orient_) - 1.0f) < 0.01f;
   }
 } // namespace moho

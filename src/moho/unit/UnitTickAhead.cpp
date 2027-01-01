@@ -30,6 +30,7 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CEconStorage.h"
 #include "moho/sim/CEconomy.h"
+#include "moho/sim/CRandomStream.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/SPhysBody.h"
 #include "moho/sim/STIMap.h"
@@ -70,8 +71,14 @@ namespace moho
   bool sim_UnitTicksAheadHover = true;
   TConVar<bool> gTConVar_sim_UnitTicksAheadHover(
     "sim_UnitTicksAheadHover",
-    "With sim_UnitTicksAhead: also the ticks of hovering units, in four of five steps (same results).",
+    "With sim_UnitTicksAhead: also the ticks of hovering units (same results).",
     &sim_UnitTicksAheadHover
+  );
+  bool sim_UnitTicksAheadWobble = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadWobble(
+    "sim_UnitTicksAheadWobble",
+    "With sim_UnitTicksAheadHover: also in every fifth step, in which they draw random numbers (same results).",
+    &sim_UnitTicksAheadWobble
   );
   bool sim_UnitTicksAheadCheck = false;
   TConVar<bool> gTConVar_sim_UnitTicksAheadCheck(
@@ -508,6 +515,7 @@ namespace moho
     {
       SHoverValues mValues;
       surface_motion::SHoverSway mSway;
+      SUnitWobbleRest mWobble;
       std::uint32_t mUnused;
     };
 
@@ -742,7 +750,8 @@ namespace moho
         in.mFlies ? in.mFlight.mVelocity : out.mMotion.mVelocity,
         in.mFlies ? out.mFlight.mForce : motion.mForce,
         in.mFlies ? out.mFlight.mTorque.y : motion.mTorque.y,
-        out.mStunTicks != 0
+        out.mStunTicks != 0,
+        !(in.mHovers && out.mWobble.mDraws)
       };
     }
 
@@ -827,6 +836,7 @@ namespace moho
         auto* const hover = new (static_cast<void*>(prepared + 1)) SHover;
         ReadHover(unit, hover->mValues);
         hover->mSway = out.mSway;
+        hover->mWobble = out.mWobble;
       }
       auto* const pushes = const_cast<SUnitTickPush*>(PushesOf(p));
       p.mPushes = static_cast<std::uint8_t>(out.mPushCount);
@@ -1090,6 +1100,29 @@ namespace moho
       unit.mUnitVarDat.mFuelRatio = flight.mFuelRatio;
     }
 
+    /**
+     * The sway of a hovering unit, and how it stands in a step that draws where it sways to.
+     */
+    void CommitHover(
+      Unit& unit,
+      const SHover& hover,
+      VTransform& pending
+    )
+    {
+      CUnitMotion& motion = *unit.UnitMotion;
+      surface_motion::SHoverSway sway = hover.mSway;
+      if (hover.mWobble.mDraws) {
+        const RUnitBlueprint& blueprint = *unit.GetBlueprint();
+        CUnitMotion::DrawWobbleTarget(unit.SimulationRef->mRngState->twister, blueprint.Physics, motion.mWobbleTarget);
+        if (!UNIT_FinishWobble(blueprint.Physics, motion.mWobbleTarget, hover.mWobble, sway, pending)) [[unlikely]] {
+          scfa::Logf("Unit %s is trying to go to a nonexistent position", blueprint.mBlueprintId.c_str());
+        }
+      }
+      motion.mBodyTiltOffset = sway.mTilt;
+      motion.mWobbleOffset = sway.mWobbleOffset;
+      motion.mWobbleVelocity = sway.mWobbleVelocity;
+    }
+
     void CommitBeforePose(
       Unit& unit,
       const SPrepared& p
@@ -1160,11 +1193,9 @@ namespace moho
       if ((flags & fFlight) != 0u) {
         CommitFlight(unit, FlightOf(p).mRecord);
       }
+      VTransform pending = p.mPending;
       if ((flags & fHover) != 0u) {
-        const surface_motion::SHoverSway& sway = HoverOf(p).mSway;
-        motion.mBodyTiltOffset = sway.mTilt;
-        motion.mWobbleOffset = sway.mWobbleOffset;
-        motion.mWobbleVelocity = sway.mWobbleVelocity;
+        CommitHover(unit, HoverOf(p), pending);
       }
       if ((flags & fDrops) != 0u) {
         motion.mFollowingWaypoint = nullptr;
@@ -1178,7 +1209,7 @@ namespace moho
         motion.mRaisedPlatformUnit.ResetFromObject(p.mPlatform);
       }
       if ((flags & fMoves) != 0u) {
-        unit.SetPendingTransform(p.mPending, 1.0f);
+        unit.SetPendingTransform(pending, 1.0f);
       }
     }
 
@@ -1225,7 +1256,11 @@ namespace moho
     {
       CommitBeforePose(unit, p);
       if (p.mPosePlan == EPosePlan::Job) {
-        POSE_RunPlan(p.mPose);
+        if ((p.mFlags & fHover) != 0u && HoverOf(p).mWobble.mDraws) {
+          POSE_RunPlanFrom(p.mPose, unit.mPendingTransform);
+        } else {
+          POSE_RunPlan(p.mPose);
+        }
       } else if (p.mPosePlan == EPosePlan::None) {
         POSE_UpdateManipulators(unit);
         STailValues tail;
@@ -1490,10 +1525,11 @@ namespace moho
       }
       list.Add("hovers", EGuard::Fixed, hovers);
       if (hovers) {
-        const auto& [sway, wobbleTarget, elevation] = hover;
+        const auto& [sway, wobbleTarget, elevation, drawsWobble] = hover;
         list.Add("sway", EGuard::Own, sway);
         list.Add("wobble target", EGuard::Own, wobbleTarget);
         list.Add("height it hovers at", EGuard::Own, elevation);
+        list.Add("draws a wobble", EGuard::Stage, drawsWobble);
       }
     }
 
@@ -1535,7 +1571,11 @@ namespace moho
       const bool hovers
     ) noexcept
     {
-      if (hovers && !Same(a.mSway, b.mSway)) {
+      if (
+        hovers &&
+        (!Same(a.mSway, b.mSway) || !Same(a.mWobble.mSurfaceNormal, b.mWobble.mSurfaceNormal) ||
+         a.mWobble.mDraws != b.mWobble.mDraws || a.mWobble.mTilts != b.mWobble.mTilts)
+      ) {
         return "sway";
       }
       if (flies && !SameFlight(a.mFlight, b.mFlight)) {

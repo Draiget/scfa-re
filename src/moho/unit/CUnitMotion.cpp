@@ -1582,10 +1582,7 @@ namespace moho
     // Re-roll the wobble target every fifth tick, in the horizontal plane only.
     Sim* const sim = mUnit->SimulationRef;
     if ((sim->mCurTick % surface_motion::kHoverWobbleReRollPeriodTicks) == 0u) {
-      CMersenneTwister& twister = sim->mRngState->twister;
-      const float wobbleAmplitude = physics.WobbleFactor;
-      mWobbleTarget.x = RandomInRange(twister, platform::Minus(wobbleAmplitude), wobbleAmplitude);
-      mWobbleTarget.z = RandomInRange(twister, platform::Minus(wobbleAmplitude), wobbleAmplitude);
+      DrawWobbleTarget(sim->mRngState->twister, physics, mWobbleTarget);
     }
 
     surface_motion::WobbleToward(physics, mWobbleTarget, mWobbleOffset, mWobbleVelocity);
@@ -1598,6 +1595,20 @@ namespace moho
 
     mProcessSurfaceCollision = false;
     ProcessCommonMotionState(moveSucceeded);
+  }
+
+  /**
+   * see header.
+   */
+  void CUnitMotion::DrawWobbleTarget(
+    CMersenneTwister& twister,
+    const RUnitBlueprintPhysics& physics,
+    moho::math::Vector3f& target
+  )
+  {
+    const float amplitude = physics.WobbleFactor;
+    target.x = RandomInRange(twister, platform::Minus(amplitude), amplitude);
+    target.z = RandomInRange(twister, platform::Minus(amplitude), amplitude);
   }
 
   /**

@@ -1438,10 +1438,14 @@ TEST_F(
 {
   const auto& counts = moho::UNIT_TicksAheadCounts();
   SetUpHoverBlueprint(mBlueprint);
-  for (const bool check : {false, true}) {
-    for (const bool drives : {false, true}) {
-      SCOPED_TRACE(::testing::Message() << "check " << check << ", drives " << drives);
+  for (const int mode : {0, 1, 2, 3, 4, 5, 6, 7}) {
+    {
+      const bool check = (mode & 1) != 0;
+      const bool drives = (mode & 2) != 0;
+      const bool wobbles = (mode & 4) != 0;
+      SCOPED_TRACE(::testing::Message() << "check " << check << ", drives " << drives << ", wobbles " << wobbles);
       moho::sim_UnitTicksAheadCheck = check;
+      moho::sim_UnitTicksAheadWobble = wobbles;
       World whole(mBlueprint);
       World ahead(mBlueprint);
       for (World* const world : {&whole, &ahead}) {
@@ -1460,8 +1464,8 @@ TEST_F(
         moho::POSE_FinishStage();
         const std::uint64_t before = counts.mHovers;
         (void)Stage(ahead);
-        if (ahead.sim->mCurTick % 5u == 0u) {
-          EXPECT_EQ(counts.mHovers, before) << "a tick that draws random numbers";
+        if (ahead.sim->mCurTick % 5u == 0u && tick != 0) {
+          EXPECT_EQ(counts.mHovers > before, wobbles) << "a tick that draws random numbers";
         }
         const moho::CUnitMotion& a = whole.first->motion;
         const moho::CUnitMotion& b = ahead.first->motion;
@@ -1477,6 +1481,7 @@ TEST_F(
       EXPECT_EQ(counts.mStale, stale);
     }
   }
+  moho::sim_UnitTicksAheadWobble = true;
 }
 
 TEST_F(
