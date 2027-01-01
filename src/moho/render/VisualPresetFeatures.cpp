@@ -357,13 +357,21 @@ namespace moho::render
         Feature feature;
         feature.key = "shield_ripples";
         feature.title = "Shield waves";
-        feature.tip = "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several "
-                      "hits add up and cancel like waves on water, and carry on into overlapping shields.";
+        feature.tip =
+          "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several "
+          "hits add up and carry on into overlapping shields. Electric arcs, a lightning ring, bolts from the "
+          "hit or a ring of light.";
         feature.console = "ren_ShieldRipples";
         feature.after = "hit_marks";
         feature.numericKeys = true;
-        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
-        feature.defaultLevel = 1;
+        feature.states = {
+          {"Electric arcs", "1", "1"},
+          {"Lightning ring", "2", "2"},
+          {"Bolts from the hit", "3", "3"},
+          {"Ring of light", "4", "4"},
+          {"<LOC _Off>", "0", "0"}
+        };
+        feature.defaultLevel = 4;
         SupportOn(feature, false, true, true, true, "needs Direct3D 11, 12 or Vulkan");
         RegisterFeature(feature);
       }
