@@ -20,6 +20,7 @@
 #include "moho/ai/IAiNavigator.h"
 #include "moho/ai/IFormationInstance.h"
 #include "moho/ai/NavigatorCellMath.h"
+#include "moho/ai/SteeringAhead.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/entity/Entity.h"
@@ -120,6 +121,9 @@ namespace
       PATH_FinishArmyWork(); // Added in our engine implementation (sim_PathWorkLater)
     }
 #endif
+    if (unit->mVarDat.mUsingAltFootprint != enabled) {
+      STEER_BeforeOther();
+    }
     SIM_SharedWrite(unit->mVarDat.mUsingAltFootprint, static_cast<std::uint8_t>(enabled)); // searches ahead read it
     UNIT_NoteSeenInput(*unit);                                                             // pushes ask both footprints
     return unit;

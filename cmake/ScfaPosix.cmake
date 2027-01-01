@@ -1047,6 +1047,15 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# Paths and looks for collisions worked out on the workers while the navigators run (sim_SteeringAhead).
+add_executable(scfa_steering_ahead_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/SteeringAheadTests.cpp"
+)
+target_link_libraries(scfa_steering_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_steering_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME steering_ahead COMMAND scfa_steering_ahead_tests)
+set_tests_properties(steering_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
 add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/PredictSteeringTests.cpp"

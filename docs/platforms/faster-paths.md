@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-110 switches, 53 of them named by a test.
+113 switches, 56 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -92,6 +92,9 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ReconUnitFlatWalk` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 3 | games only |
 | `sim_SkipUnreadSync` | [`CDecalBuffer.cpp`](../../src/moho/render/CDecalBuffer.cpp) 1, [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | [`SimBlockLaneTests.cpp`](../../tests/sim/SimBlockLaneTests.cpp), [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_SseIntRounding` | [`X87Math.cpp`](../../src/legacy/math/X87Math.cpp) 1, [`X87Math.h`](../../src/legacy/math/X87Math.h) 1 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp) |
+| `sim_SteeringAhead` | [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 2, [`SteeringAhead.cpp`](../../src/moho/ai/SteeringAhead.cpp) 1, [`SteeringAhead.h`](../../src/moho/ai/SteeringAhead.h) 1, [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 1, [`SimSetup.inl`](../../src/moho/sim/SimSetup.inl) 1 | [`SteeringAheadTests.cpp`](../../tests/sim/SteeringAheadTests.cpp) |
+| `sim_SteeringAheadCheck` | [`SteeringAhead.h`](../../src/moho/ai/SteeringAhead.h) 1 | [`SteeringAheadTests.cpp`](../../tests/sim/SteeringAheadTests.cpp) |
+| `sim_SteeringAheadMin` | [`SteeringAhead.h`](../../src/moho/ai/SteeringAhead.h) 1 | [`SteeringAheadTests.cpp`](../../tests/sim/SteeringAheadTests.cpp) |
 | `sim_SteeringSleep` | [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 1 | [`SteeringSleepTests.cpp`](../../tests/sim/SteeringSleepTests.cpp) |
 | `sim_SubsetTimedWaits` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 2, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
 | `sim_SubsetUnitCap` | [`EntityDb.cpp`](../../src/moho/entity/EntityDb.cpp) 6, [`EntityDb.h`](../../src/moho/entity/EntityDb.h) 3, [`CArmyImpl.cpp`](../../src/moho/sim/CArmyImpl.cpp) 2, [`UnitDeath.inl`](../../src/moho/unit/core/UnitDeath.inl) 1, [`UnitLuaSetters.cpp`](../../src/moho/unit/core/UnitLuaSetters.cpp) 1, [`CUnitUpgradeTask.cpp`](../../src/moho/unit/tasks/CUnitUpgradeTask.cpp) 2 | games only |

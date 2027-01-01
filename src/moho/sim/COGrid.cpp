@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/MotionPrepass.h"
+#include "moho/ai/SteeringAhead.h"
 #include "moho/console/CConCommand.h"
 #include "moho/path/PathAhead.h"
 #include "moho/math/AxisAlignedBounds.h"
@@ -672,6 +673,7 @@ namespace moho
       // Added in our engine implementation (sim_ParallelPath): path searches running ahead
       // read the unit buckets.
       PATH_AheadBarrier(EPathAheadWrite::UnitGrid);
+      STEER_BeforeOther(); // sim_SteeringAhead
     }
 #if SCFA_ARCH_64BIT
     if (unit != nullptr) {
@@ -876,6 +878,7 @@ namespace moho
       // Added in our engine implementation (sim_ParallelPath): path searches running ahead
       // read the unit buckets.
       PATH_AheadBarrier(EPathAheadWrite::UnitGrid);
+      STEER_BeforeOther(); // sim_SteeringAhead
     }
 #if SCFA_ARCH_64BIT
     const bool inUnitCells = bucketHeads == mUnitBuckets && mUnitCells.IsOn(); // sim_GridUnitCells
@@ -998,6 +1001,7 @@ namespace moho
     }
 
     PATH_AheadBarrier(EPathAheadWrite::UnitGrid);
+    STEER_BeforeOther(); // sim_SteeringAhead
     std::vector<CollisionShapeBase*> shapes;
     const auto shapesOf = [&](const int bucket) -> const std::vector<CollisionShapeBase*>& {
       shapes.clear();
@@ -1195,6 +1199,7 @@ namespace moho
     const CUnitCells::SUnit* unit = nullptr;
     if (isUnit && grid.mUnitCells.IsOn() && cells.width * cells.height > 0) { // sim_GridUnitCells
       PATH_AheadBarrier(EPathAheadWrite::UnitGrid);
+      STEER_BeforeOther(); // sim_SteeringAhead
       unitInCells = grid.mUnitCells.Describe(*this);
       unit = &unitInCells;
     }
