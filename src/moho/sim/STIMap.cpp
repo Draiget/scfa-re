@@ -2540,6 +2540,29 @@ namespace moho
     }
   }
 
+  void STIMap::SetTerrainTypeRect(
+    const scfa::Rect2i& rect,
+    const std::uint8_t type
+  )
+  {
+    const scfa::Rect2i cells{
+      std::max(rect.x0, 0),
+      std::max(rect.z0, 0),
+      std::min(rect.x1, mTerrainType.width),
+      std::min(rect.z1, mTerrainType.height)
+    };
+    if (mTerrainType.data == nullptr || cells.x0 >= cells.x1 || cells.z0 >= cells.z1) {
+      return;
+    }
+    for (std::int32_t z = cells.z0; z < cells.z1; ++z) {
+      const std::size_t row = static_cast<std::size_t>(z) * static_cast<std::size_t>(mTerrainType.width);
+      std::fill_n(mTerrainType.data + row + cells.x0, cells.x1 - cells.x0, type);
+    }
+    // Added in our engine implementation: what was worked out from the types is told, as by one cell's change.
+    ++mTerrainTypeRevision;
+    UNIT_NoteGround(cells);
+  }
+
   /**
    * unsigned int z, unsigned int x
    *

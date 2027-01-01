@@ -364,6 +364,44 @@ namespace
 
   TEST_F(
     FitsInTiles,
+    ARectangleOfTerrainTypesReachesEveryTile
+  )
+  {
+    moho::CHeightField& field = *mMap.mHeightField;
+    std::fill_n(field.data, field.width * field.height, std::uint16_t{2560});
+    mMap.mBlocking[7] = 1u;
+    moho::SFootprint footprint{};
+    footprint.mSizeX = footprint.mSizeZ = 3u;
+    footprint.mOccupancyCaps = moho::EOccupancyCaps::OC_LAND;
+    footprint.mMaxSlope = 0.5f;
+    const auto cellsThatFit = [&] {
+      int fit = 0;
+      for (int z = 0; z < kCells; ++z) {
+        std::uint64_t row = 0u;
+        EXPECT_TRUE(mGrid->mFootprintFits.Read(*mGrid, footprint, 0, z, kCells, 1u, &row, false));
+        for (int x = 0; x < kCells; ++x) {
+          const bool fits = ((row >> x) & 1u) != 0u;
+          EXPECT_EQ(fits, FitsOn(footprint, x, z)) << "at " << x << "," << z;
+          fit += fits ? 1 : 0;
+        }
+      }
+      return fit;
+    };
+    const int everywhere = cellsThatFit();
+    EXPECT_GT(everywhere, 3000);
+    mMap.SetTerrainTypeRect(scfa::Rect2i{20, 30, 24, 33}, 7);
+    EXPECT_EQ(cellsThatFit(), everywhere - 7 * 6) << "a footprint asks for the types at its corners and under it";
+    mMap.SetTerrainTypeRect(scfa::Rect2i{20, 30, 24, 33}, 1);
+    EXPECT_EQ(cellsThatFit(), everywhere);
+    mMap.SetTerrainTypeRect(scfa::Rect2i{5, 5, 5, 9}, 7); // no cell
+    mMap.SetTerrainTypeRect(scfa::Rect2i{-9, -9, 0, 200}, 7);
+    EXPECT_EQ(cellsThatFit(), everywhere);
+    mMap.SetTerrainTypeRect(scfa::Rect2i{-9, -9, 200, 200}, 7);
+    EXPECT_EQ(cellsThatFit(), 0);
+  }
+
+  TEST_F(
+    FitsInTiles,
     FootprintsThatDifferInOneThingShareNoTile
   )
   {

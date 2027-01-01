@@ -1097,6 +1097,30 @@ TEST_F(
 
 TEST_F(
   UnitTicksAhead,
+  ARectangleOfTerrainTypesDropsTheTicksThere
+)
+{
+  const auto holds = [this](const scfa::Rect2i& cells) {
+    World world(mBlueprint);
+    (void)Stage(world);
+    Ready(world);
+    const std::uint64_t dropped = moho::UNIT_TicksAheadCounts().mOutOfDate;
+    const std::uint64_t stale = moho::UNIT_TicksAheadCounts().mStale;
+    const bool ahead = Stage(world, [&] {
+      world.map.SetTerrainTypeRect(cells, 7u);
+    });
+    EXPECT_TRUE(ahead || moho::UNIT_TicksAheadCounts().mOutOfDate > dropped) << "the tick was computed ahead at all";
+    EXPECT_EQ(moho::UNIT_TicksAheadCounts().mStale, stale) << "only the check saw the change";
+    return ahead;
+  };
+  EXPECT_TRUE(holds({14, 16, 14, 17})) << "no cell";
+  EXPECT_TRUE(holds({-40, -40, 0, 0})) << "off the map";
+  EXPECT_FALSE(holds({14, 16, 15, 17}));
+  EXPECT_FALSE(holds({-40, -40, 4096, 4096}));
+}
+
+TEST_F(
+  UnitTicksAhead,
   AShapeWithoutAPlaceDropsEveryTick
 )
 {

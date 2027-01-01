@@ -166,58 +166,6 @@ int moho::cfunc_SetTerrainTypeL(
 }
 
 /**
- * Writes one terrain-type rectangle into `grid` after clamping `(x, z, x + width, z + height)` against map bounds,
- * preserving the original nested row/column fill order.
- */
-static std::int32_t FillTerrainTypeRectClamped(
-  const std::int32_t x,
-  const std::int32_t z,
-  const std::uint8_t terrainType,
-  moho::TerrainTypeGrid* const grid,
-  const std::int32_t width,
-  const std::int32_t height
-) noexcept
-{
-  std::int32_t endX = x + width;
-  std::int32_t endZ = z + height;
-
-  std::int32_t startX = x;
-  if (startX < 0) {
-    startX = 0;
-  }
-
-  std::int32_t startZ = z;
-  if (startZ < 0) {
-    startZ = 0;
-  }
-
-  if (endX >= grid->width) {
-    endX = grid->width;
-  }
-  if (endZ >= grid->height) {
-    endZ = grid->height;
-  }
-
-  std::int32_t result = startX;
-  if (endX > startX && startZ < endZ) {
-    do {
-      if (result < endX) {
-        do {
-          ++result;
-          grid->data
-            [static_cast<std::size_t>(startZ) * static_cast<std::size_t>(grid->width) +
-             static_cast<std::size_t>(result - 1)] = terrainType;
-        } while (result < endX);
-        result = startX;
-      }
-      ++startZ;
-    } while (startZ < endZ);
-  }
-
-  return result;
-}
-
-/**
  * Publishes global `SetTerrainTypeRect(rect,type)` Lua binder.
  */
 moho::CScrLuaInitForm* moho::func_SetTerrainTypeRect_LuaFuncDef()
@@ -280,11 +228,7 @@ int moho::cfunc_SetTerrainTypeRectL(
   }
   const std::uint8_t terrainType = static_cast<std::uint8_t>(fa::TruncateToInt(lua_tonumber(rawState, typeCodeIndex)));
 
-  TerrainTypeGrid* const terrainTypeGrid = &map->mTerrainType;
-  (void)FillTerrainTypeRectClamped(
-    rect.x0, rect.z0, terrainType, terrainTypeGrid, rect.x1 - rect.x0, rect.z1 - rect.z0
-  );
-
+  map->SetTerrainTypeRect(rect, terrainType);
   return 0;
 }
 
