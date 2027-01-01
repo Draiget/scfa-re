@@ -42,6 +42,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/ISessionListener.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -772,7 +773,7 @@ namespace moho::perfpanel
         , mScreen(screen)
         , mPlace(place)
         , mScale(
-            std::clamp(UiShapeGlobalScale(), 0.5f, 8.0f)
+            std::clamp(UiShapeGlobalScale() * UI_PixelsPerUnit(), 0.5f, 8.0f)
           ) // the interface's own, so a change of it is followed at once
         , mFont(CD3DFont::Create(std::max(8, static_cast<int>(std::lround(10.0f * mScale))), sStyle.face.c_str()))
       {

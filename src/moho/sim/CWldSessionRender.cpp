@@ -3,6 +3,7 @@
 #include "moho/sim/CWldSessionPrivate.h"
 #include "platform/EnvNames.h"
 #include "moho/sim/PlannedFactoryProxy.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UnitBars.h"
 #include "moho/render/camera/StrategicIconGroup.h"
 #include "platform/NanSign.h"
@@ -3794,7 +3795,7 @@ namespace moho
     float gEconOverlayEnergyTopOffset = 0.0f;
     float gEconOverlayMassTopOffset = 14.0f;
 
-    bool gEconOverlayParamsImported = false;
+    float gEconOverlayPixels = 0.0f; // the interface's size that the parameters were read at; 0 before the first
     CD3DFont* gEconOverlayFont = nullptr;
 
     /**
@@ -3811,6 +3812,11 @@ namespace moho
       }
 
       LuaPlus::LuaObject params = module["EconOverlayParams"];
+      // Added in our engine implementation (issue #1113): the overlay is drawn in pixels, whose number for the
+      // interface's size our hook of that file tells.
+      if (const LuaPlus::LuaObject sized = module["ParamsInPixels"]; sized.IsFunction()) {
+        params = LuaPlus::LuaFunction<LuaPlus::LuaObject>(sized).Call_Obj();
+      }
       if (!params.IsTable()) {
         return;
       }
@@ -3912,9 +3918,13 @@ namespace moho
       return;
     }
 
-    if (!gEconOverlayParamsImported) {
+    if (const float pixels = UI_PixelsPerUnit(); gEconOverlayPixels != pixels) {
       ImportEconOverlayParams();
-      gEconOverlayParamsImported = true;
+      gEconOverlayPixels = pixels;
+      if (gEconOverlayFont != nullptr) {
+        (void)gEconOverlayFont->ReleaseReference();
+        gEconOverlayFont = nullptr;
+      }
     }
 
     if (gEconOverlayFont == nullptr) {

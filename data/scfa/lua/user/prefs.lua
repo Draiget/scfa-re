@@ -19,3 +19,16 @@ do
         return true
     end
 end
+
+-- A script that asks for this one option multiplies its own sizes by it, and FAF's own never asks that way: it gets
+-- what sizes are multiplied by now, which is 1 where the engine enlarges the interface (uiscale.lua, issue #1113).
+do
+    local baseGet = GetFromCurrentProfile
+
+    function GetFromCurrentProfile(fieldName)
+        if fieldName == 'options.ui_scale' and baseGet(fieldName) then
+            return import('/lua/maui/layouthelpers.lua').GetPixelScaleFactor()
+        end
+        return baseGet(fieldName)
+    end
+end

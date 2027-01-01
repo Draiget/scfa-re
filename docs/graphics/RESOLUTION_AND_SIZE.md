@@ -229,7 +229,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Alt+Tab in Full screen | SDL and the window manager handle focus loss on Linux. On Windows [`APP_GiveWayToOtherPrograms`](../../src/moho/app/ResolutionCommands.cpp) minimizes the game on a single display | - |
 | Another program changes the display's mode, or puts the game on another display | borderless full screen covers its display again, and the picture is fitted anew: [`FollowDisplay`](../../src/moho/app/WSupComFrame.cpp) | - |
 | 3D resolution | 33 to 200 %, or Adaptive, which holds Target frame rate on Direct3D 12 and Vulkan, from 960x540 pixels (33 % of a 4K window, 50 % of Full HD) up to Highest 3D resolution, and is Default on Direct3D 11, or about 1.5 million pixels on a weak graphics chip. Computers start on Default, 75 % above Full HD, phones and weak graphics chips on Adaptive with at most about 1.5 million pixels: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h). Above 100 % the larger world is averaged into the view and takes at most a quarter of the graphics memory: `LargestRenderShareFor` in [`RenderScale.h`](../../src/scfa/gal/backends/common/RenderScale.h) | - |
-| Interface size | in Lua, 80 to 200 %, on touch screens to 400 %; sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not: [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua) | - |
+| Interface size | 80 to 200 %, on touch screens to 400 %, chosen in [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua). With a mouse the engine enlarges: Lua sees units alone, and [`UiPlacement.h`](../../src/moho/ui/UiPlacement.h) says how many pixels each has. On touch screens Lua does it: sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not | - |
 | Interface size at Auto | the system's scale of the display the window is on, also when it changes, less what the picture is enlarged by: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
 | Frame rate limit | the display's rate and its parts, fixed numbers, Unlimited; any other number with `/maxfps`. A profile without one starts at the display's rate: [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) | - |
 | Phones and tablets | the whole screen; [`SC_PrimaryAdapter`](../../src/moho/app/ResolutionCommands.cpp) ignores the size; the match at two thirds of the system's scale; no safe area; the activity is [not resizable](../../android/app/src/main/AndroidManifest.xml) | - |
@@ -245,6 +245,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | First start | everything on Auto, by the display the window is on | the plan, over [Real cases](#real-cases) |
 | A saved resolution with a refresh rate above the display's | the resolution stays, the rate no longer counts: the display keeps the one it has. "Switch the display's mode" brings both back, also for a resolution chosen meanwhile, which is saved with the display's highest rate for it | exists: the saved keys, [`DefaultSizeTests`](../../tests/shell/DefaultSizeTests.cpp); by hand on a display |
 | Older profile | a saved frame rate limit stays, Off too, only a profile without one starts at the display's rate; `1024,768,60`, which FAF writes into each new profile, means the display's, and `1024,768,0`, which the list has since part 5, is a player's own choice; 100, Default and Automatic of `render_scale` become Adaptive; other values stay | pieces of old profiles |
+| A place of a window saved in pixels, before the engine drew in units | places stay saved in pixels, as FAF's own game and older builds read them; an open window keeps its place on the screen when the size changes | exists: [`LuaUiScaleTests`](../../tests/lua/LuaUiScaleTests.cpp) |
 | A saved smaller size, first start with part 7 | its enlargement moves into Interface size once: the player sees the same layout | panel edges before and after |
 | The size is larger than the window, or has another shape | the largest picture of that shape that fits; bars beside it | exists: the fit over all pairs, [`ScreenSpacesTests`](../../tests/view/ScreenSpacesTests.cpp), and on each renderer, [`FitPassTests`](../../tests/gal/FitPassTests.cpp) |
 | A setting is changed, also in a match | its own quantity changes at once, no other | independence, below |
@@ -261,7 +262,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Text entry | where the player sees it, in the window's pixels | exists: [`FullscreenWindowTests`](../../tests/shell/FullscreenWindowTests.cpp) |
 | Screenshot (`dump_Frame`) | the picture's pixels, without the bars; with part 7 the window's, as the player sees them | part 7 |
 | Second window ([#1043](https://github.com/Draiget/scfa-re/issues/1043)) | a display record, a plan and spaces of its own; two windows on the same kind of display share its saved size, the last change counts | the plan with two windows |
-| A mod with fixed pixels; one that multiplies by `ui_scale` | the first grows; the second reads 1 and does not grow twice | two small mods |
+| A mod with fixed pixels; one that multiplies by `ui_scale` | the first grows; the second reads 1 when it asks for `options.ui_scale`, and does not grow twice. One that takes the number out of the whole `options` table still gets the player's choice, as the options window does | two small mods |
 | Players with different settings, a recorded game | the simulation gets none of it: orders carry places in the world | one game under two plans, equal checksums |
 
 ## Decisions
@@ -288,7 +289,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Mirroring cannot be told on Linux and Android; wireless displays were not examined | a start as at a desk | one change |
 | Android on a television: the app has no entry for a television's start screen; not tried there | not known | the rule's first line covers the size |
 | Android may letterbox or rescale the game after folding and offer a restart, which ends the match | a lost match; read in Android's documents, not tried | nothing, until part 8 |
-| Our own code and mods that mix pixels and units | panels in wrong places | the trial before part 6 |
+| Mods that mix pixels and units | panels in wrong places | the trial before part 6 found none in our own code, FAF's and four interface mods. Sizes that the engine draws on the map in pixels, as the economy overlay and painted lines, take the number of pixels from a hook of FAF's file |
 | Glass and layers that expect one image | wrong blur behind panels | the trial before part 7 |
 | A smaller Resolution and 3D below 100 % together | the world is enlarged twice, softer than once | never at the defaults |
 
@@ -303,7 +304,7 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 | 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter, until part 4 | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
 | 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: the display record and its kind, `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
-| 6. Interface size in the engine, its start by the kind of display | not begun | 4, and its trial | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
+| 6. Interface size in the engine, its start by the kind of display | in part on `master`: the engine enlarges, except on touch screens; the start is the system's scale | 4 | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit, on every system at once | not begun | 5, 6, and its trial | - |
 | 8. Android: a window that may change, the safe area | not begun | 4 | - |
 | 9. 3D resolution above 100 %, with its ceiling | on `master` | 2 | - |
@@ -313,7 +314,7 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 
 **Two trials come first, because each can stop a part:**
 
-- **Before part 6:** interface units of the window divided by 1.5, Lua's factor at 1. The edges of all controls must equal those of 2560x1440 at 100 %, with the most used mods.
+- **Before part 6:** interface units of the window divided by 1.5, Lua's factor at 1. The edges of all controls must equal those of 2560x1440 at 100 %, with the most used mods. **It holds:** in the menus no edge differs (3,054 to 4,858 controls a page). In a match, also with four interface mods, no size differs, and only the windows a player places (chat, minimap), which stay at their saved pixels, and rows sorted by the computer players' random names are elsewhere.
 - **Before part 7:** a 2560x1440 picture on a 4K display, the fit called before stage 6 of the frame. Expected: the same layout, with sharp text. If the glass or the layers break beyond repair, part 5 stays as it is.
 
 ## What keeps it so

@@ -438,10 +438,9 @@ bool moho::CUIManager::SetNewLuaState(
     const int width = D3D_GetDevice()->GetHeadWidth(static_cast<unsigned int>(head));
     const int height = D3D_GetDevice()->GetHeadHeight(static_cast<unsigned int>(head));
 
-    CScriptLazyVar_float::SetValue(&frameView->mLeftLV, 0.0f);
-    CScriptLazyVar_float::SetValue(&frameView->mTopLV, 0.0f);
-    CScriptLazyVar_float::SetValue(&frameView->mWidthLV, static_cast<float>(width));
-    CScriptLazyVar_float::SetValue(&frameView->mHeightLV, static_cast<float>(height));
+    frameView->SetBounds(
+      static_cast<float>(width) / UI_PixelsPerUnit(), static_cast<float>(height) / UI_PixelsPerUnit()
+    );
 
     if (frameView->mEventHandler != nullptr) {
       // Pushed, then told which window it is on: wheel events arrive in screen
@@ -710,8 +709,27 @@ void moho::CUIManager::OnResize(
     return;
   }
 
-  frame->SetBounds(width, height);
-  MAUI_OnApplicationResize(frameIdx, width, height);
+  const float pixels = UI_PixelsPerUnit();
+  frame->SetBounds(static_cast<float>(width) / pixels, static_cast<float>(height) / pixels);
+  MAUI_OnApplicationResize(
+    frameIdx, frame->Layout(CMauiControl::kLayoutWidth), frame->Layout(CMauiControl::kLayoutHeight)
+  );
+}
+
+void moho::CUIManager::SetPixelsPerUnit(
+  const float pixels
+)
+{
+  UI_SetPixelsPerUnit(pixels);
+  CD3DDevice* const device = D3D_GetDevice();
+  for (std::size_t head = 0; device != nullptr && head < mFrames.Size(); ++head) {
+    if (const std::shared_ptr<CMauiFrame>& frame = mFrames[head]; frame) {
+      frame->SetBounds(
+        static_cast<float>(device->GetHeadWidth(static_cast<unsigned int>(head))) / pixels,
+        static_cast<float>(device->GetHeadHeight(static_cast<unsigned int>(head))) / pixels
+      );
+    }
+  }
 }
 
 void moho::CUIManager::SetUIControlsAlpha(
@@ -822,8 +840,8 @@ void moho::CUIManager::DrawHead(
   UI_DrawBusyIndicator(
     head,
     *primBatcher,
-    static_cast<float>(busyDevice->GetHeadWidth(static_cast<unsigned int>(head))),
-    static_cast<float>(busyDevice->GetHeadHeight(static_cast<unsigned int>(head)))
+    static_cast<float>(busyDevice->GetHeadWidth(static_cast<unsigned int>(head))) / UI_PixelsPerUnit(),
+    static_cast<float>(busyDevice->GetHeadHeight(static_cast<unsigned int>(head))) / UI_PixelsPerUnit()
   );
 
   primBatcher->Flush();

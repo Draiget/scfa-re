@@ -848,4 +848,351 @@ namespace
     EXPECT_EQ(Num("return fitted"), 4.0);
     EXPECT_EQ(Num("return laid"), 3.0);
   }
+
+  /**
+   * An engine that draws each unit of the interface as `size` pixels: its frame is as many units wide as fit in.
+   */
+  constexpr const char* kEngineUnits = R"(
+    size, wide, high = 1, 3840, 2160
+    function ScfaUi_InterfaceSize(...)
+      if arg.n > 0 then size = arg[1] end
+      return size
+    end
+    function GetFrame()
+      return { Width = function() return wide / size end, Height = function() return high / size end }
+    end
+  )";
+
+  /**
+   * FAF's sizes and a mod's stay as they were written, whatever size the player picks.
+   */
+  TEST_F(
+    LuaUiScale,
+    TheEngineEnlargesAndLuasOwnFactorStaysOne
+  )
+  {
+    Run(kEngineUnits);
+    Run("options = { ui_scale = 1.5, menu_scale = 2, ui_scale_auto = false }");
+    Start();
+    EXPECT_EQ(Num("return layout"), 1);
+    EXPECT_EQ(Num("return size"), 2);
+    Run("BeginScreen(false)");
+    EXPECT_EQ(Num("return layout"), 1);
+    EXPECT_EQ(Num("return size"), 1.5);
+    EXPECT_EQ(Num("return GetFrame(0).Width()"), 2560);
+    EXPECT_EQ(Num("return OfMatch()"), 1);
+    // The menus measure the match's interface in their own, larger units.
+    Run("BeginScreen(true)");
+    EXPECT_EQ(Num("return OfMatch()"), 0.75);
+    // The same size again changes nothing.
+    EXPECT_FALSE(Bool("return Apply(1.5)"));
+    EXPECT_EQ(Num("return size"), 2);
+  }
+
+  /**
+   * Whether the window has room is asked in pixels: in units, a size would be too large one moment and fit the next.
+   */
+  TEST_F(
+    LuaUiScale,
+    ASmallWindowGetsTheSameSizeFromTheEngineAsFromLua
+  )
+  {
+    Run("function GetFrame() return { Width = function() return 1280 end, Height = function() return 720 end } end");
+    Run("options = { ui_scale = 2, menu_scale = 2, ui_scale_auto = false }");
+    Start();
+    Run("BeginScreen(false)");
+    const double before = Num("return layout");
+    EXPECT_LT(before, 2);
+    Run(kEngineUnits);
+    Run("wide, high = 1280, 720");
+    Start();
+    for (int i = 0; i < 3; ++i) {
+      Run("BeginScreen(true) BeginScreen(false) OnWindowResized()");
+      EXPECT_EQ(Num("return size"), before);
+      EXPECT_EQ(Num("return layout"), 1);
+    }
+    Run("wide, high = 3840, 2160 OnWindowResized()");
+    EXPECT_EQ(Num("return size"), 2);
+  }
+
+  /**
+   * A window's place is saved as it was counted: in pixels by FAF and by our older versions, in units since.
+   */
+  TEST_F(
+    LuaUiScale,
+    AWindowOpensWhereItWasWhateverTheUnitIs
+  )
+  {
+    Run(R"(
+      places = { chat = { left = 300, top = 600, right = 900, bottom = 750, width = 400, height = 100 } }
+      unit = 1.5
+      function IsDestroyed(control) return control.gone end
+      function Edge(value)
+        local edge = { value = value }
+        edge.Set = function(self, to) self.value = to end
+        return setmetatable(edge, { __call = function(self) return self.value end })
+      end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/uiscale.lua' then
+          return { PixelsPerUnit = function() return unit end }
+        end
+        return {
+          GetFromCurrentProfile = function(key) return places[key] end,
+          SetToCurrentProfile = function(key, value) places[key] = value end,
+        }
+      end
+      -- FAF's own two, as far as the place goes.
+      Window = {
+        __init = function(self, parent, title, icon, pin, config, lockSize, lockPosition, pref)
+          self._pref = pref
+          for _, edge in {'Left', 'Top', 'Right', 'Bottom'} do
+            self[edge] = Edge(pref and places[pref] and places[pref][string.lower(edge)] or 0)
+          end
+          self.Width = function() return self.Right() - self.Left() end
+          self.Height = function() return self.Bottom() - self.Top() end
+          parent.Width.OnDirty = function()
+            if self.Right() > parent.Width() then
+              local width = self.Width()
+              self.Right:Set(parent.Width())
+              self.Left:Set(parent.Width() - width)
+            end
+            self:SaveWindowLocation()
+          end
+        end,
+        SaveWindowLocation = function(self)
+          if self._pref then
+            places[self._pref] = {
+              left = self.Left(), top = self.Top(), right = self.Right(), bottom = self.Bottom(),
+              width = self.Width(), height = self.Height()
+            }
+          end
+        end,
+      }
+    )");
+    Run(HookTextOf("/maui/window.lua"));
+    Run(R"(
+      function Open(pref)
+        parent = { Left = Edge(0), Top = Edge(0), Width = Edge(1920 / unit), Height = Edge(1080 / unit) }
+        parent.Right, parent.Bottom = parent.Width, parent.Height
+        window = setmetatable({}, { __index = Window })
+        Window.__init(window, parent, 'title', false, true, true, false, false, pref)
+        return { left = window.Left(), top = window.Top(), right = window.Right(), width = window.Width() }
+      end
+      -- As CUIManager::SetPixelsPerUnit does it: first the unit, then the size of the frame.
+      function Resize(pixels)
+        unit = pixels
+        parent.Width:Set(1920 / unit)
+        parent.Width:OnDirty()
+        parent.Height:Set(1080 / unit)
+        parent.Height:OnDirty()
+      end
+    )");
+    EXPECT_EQ(Num("return Open('chat').left"), 200);
+    EXPECT_EQ(Num("return Open('chat').top"), 400);
+    EXPECT_EQ(Num("return Open('chat').right"), 600); // FAF counts a size in units already
+    EXPECT_TRUE(Bool("return Open().left == 0 and Open('never_saved').left == 0"));
+    // A place saved in a larger window is moved into this one; a window larger than it starts at its corner.
+    Run("places.far = { left = 3000, top = 1900, right = 3600, bottom = 2050, width = 400, height = 100 }");
+    EXPECT_EQ(Num("return Open('far').right"), 1280);
+    EXPECT_EQ(Num("return window.Bottom()"), 720);
+    EXPECT_EQ(Num("return window.Width()"), 400);
+    Run("places.far = { left = -50, top = 30, right = 3600, bottom = 180 }"); // as older versions saved it
+    EXPECT_EQ(Num("return Open('far').left"), 0);
+    EXPECT_EQ(Num("return window.Top()"), 20);
+    EXPECT_NEAR(Num("return window.Height()"), 100, 0.001);
+    // The size changes while the window is open: it stays at its pixel and is as many units wide, and so it is saved.
+    Run("Open('chat') Resize(2)");
+    EXPECT_EQ(Num("return window.Left()"), 150);
+    EXPECT_EQ(Num("return window.Width()"), 400);
+    EXPECT_EQ(Num("return places.chat.left"), 300);
+    EXPECT_EQ(Num("return places.chat.width"), 400);
+    Run("Resize(1)");
+    EXPECT_EQ(Num("return window.Left()"), 300);
+    EXPECT_EQ(Num("return places.chat.left"), 300);
+    // One that no longer fits is moved into the window, as FAF does it.
+    Run("window.Left:Set(1500) window.Right:Set(1900) Resize(1.5)");
+    EXPECT_EQ(Num("return window.Right()"), 1280);
+    EXPECT_EQ(Num("return places.chat.left"), 1320);
+    // Moved by the player, then opened at another size.
+    Run("window.Left:Set(100) window.Right:Set(500) window:SaveWindowLocation()");
+    EXPECT_EQ(Num("return places.chat.left"), 150);
+    Run("unit = 1");
+    EXPECT_EQ(Num("return Open('chat').left"), 150);
+    // A closed one is left alone.
+    Run("window.gone = true Resize(2)");
+    EXPECT_EQ(Num("return window.Left()"), 150);
+  }
+
+  /**
+   * A mod reads the option to multiply its own sizes by it, which would enlarge them a second time.
+   */
+  TEST_F(
+    LuaUiScale,
+    AScriptThatAsksForTheSizeGetsWhatItHasToMultiplyBy
+  )
+  {
+    Run(R"(
+      factor = 1
+      profile = { ['options.ui_scale'] = 1.5, options = { ui_scale = 1.5 } }
+      function GetFromCurrentProfile(key) return profile[key] end
+      function import() return { GetPixelScaleFactor = function() return factor end } end
+    )");
+    Run(HookTextOf("/user/prefs.lua"));
+    EXPECT_EQ(Num("return GetFromCurrentProfile('options.ui_scale')"), 1);
+    EXPECT_EQ(Num("return GetFromCurrentProfile('options').ui_scale"), 1.5); // the player's choice stays readable
+    Run("factor = 1.5");
+    EXPECT_EQ(Num("return GetFromCurrentProfile('options.ui_scale')"), 1.5);
+    Run("profile = {}");
+    EXPECT_TRUE(Bool("return GetFromCurrentProfile('options.ui_scale') == nil"));
+  }
+
+  /**
+   * FAF widens a line painted on the map by the layout's factor, which the engine's units leave at 1.
+   */
+  TEST_F(
+    LuaUiScale,
+    APaintedLineIsAsWideAsTheInterfaceIsLarge
+  )
+  {
+    Run(R"(
+      factor, unit = 1, 1.5
+      BrushStroke = {}
+      math.clamp = math.clamp or function(value, low, high) return math.max(low, math.min(high, value)) end
+      function import(path)
+        return path == '/lua/maui/layouthelpers.lua' and { GetPixelScaleFactor = function() return factor end }
+          or { PixelsPerUnit = function() return unit end }
+      end
+    )");
+    Run(HookTextOf("/ui/game/painting/BrushStroke.lua"));
+    EXPECT_EQ(Num("return BrushStroke:GetBrushWidth()"), 0.25);
+    Run("factor, unit = 1.5, 1");
+    EXPECT_EQ(Num("return BrushStroke:GetBrushWidth()"), 0.25);
+    Run("factor, unit = 1, 4");
+    EXPECT_EQ(Num("return BrushStroke:GetBrushWidth()"), 1);
+  }
+
+  /**
+   * The economy overlay's pictures and font are picked for the layout's factor, and drawn in pixels.
+   */
+  TEST_F(
+    LuaUiScale,
+    TheEconomyOverlayIsAsLargeAsTheInterface
+  )
+  {
+    Run(R"(
+      factor, unit, files = 1, 1, {}
+      function import(path)
+        return path == '/lua/maui/layouthelpers.lua' and { GetPixelScaleFactor = function() return factor end }
+          or { PixelsPerUnit = function() return unit end }
+      end
+      function DiskGetFileInfo(path) return files[path] end
+      for _, side in {'l', 'm', 'r'} do
+        for _, size in {'', '_0.8x', '_1.25x', '_1.5x', '_1.75x', '_2.0x'} do
+          files['/ui/econ_bmp_' .. side .. size .. '.dds'] = true
+        end
+      end
+      function Params(size, font, energy, mass)
+        return { positiveColor = 'FF00D000', fontName = 'Ariel', leftTexture = '/ui/econ_bmp_l' .. size .. '.dds',
+          midTexture = '/ui/econ_bmp_m' .. size .. '.dds', rightTexture = '/ui/econ_bmp_r' .. size .. '.dds',
+          fontSize = font, energyTopOffset = energy, massTopOffset = mass }
+      end
+      function Same(a, b)
+        for key, value in a do if b[key] ~= value then return false end end
+        for key, value in b do if a[key] ~= value then return false end end
+        return true
+      end
+      EconOverlayParams = Params('', 9, 13, 1)
+    )");
+    Run(HookTextOf("/ui/game/econoverlayparams.lua"));
+    EXPECT_TRUE(Bool("return ParamsInPixels() == EconOverlayParams"));
+    Run("unit = 1.5"); // what FAF's file makes of an interface size of 150 %
+    EXPECT_TRUE(Bool("return Same(ParamsInPixels(), Params('_1.5x', 13, 19, 1))"));
+    Run("unit = 2"); // changed in a match
+    EXPECT_TRUE(Bool("return Same(ParamsInPixels(), Params('_2.0x', 18, 26, 2))"));
+    Run("unit = 0.8");
+    EXPECT_TRUE(Bool("return Same(ParamsInPixels(), Params('_0.8x', 7, 10, 0))"));
+    Run("unit = 3"); // the largest there is
+    EXPECT_TRUE(Bool("return Same(ParamsInPixels(), Params('_2.0x', 18, 26, 2))"));
+    EXPECT_TRUE(Bool("return Same(EconOverlayParams, Params('', 9, 13, 1))")); // FAF's own stay as they are
+    // pictures of a mod, in one size
+    Run("files['/ui/econ_bmp_m_1.5x.dds'], unit = nil, 1.5");
+    EXPECT_TRUE(Bool("return ParamsInPixels() == EconOverlayParams"));
+    Run("EconOverlayParams.midTexture = nil"); // or without one of them
+    EXPECT_TRUE(Bool("return ParamsInPixels() == EconOverlayParams"));
+    // Lua enlarged the interface as the file was loaded, and the engine does since (ui_EngineUnits)
+    Run(
+      "files['/ui/econ_bmp_m_1.5x.dds'], factor, unit = true, 1.5, 1  EconOverlayParams = Params('_1.5x', 13, 19, 1)"
+    );
+    Run(HookTextOf("/ui/game/econoverlayparams.lua"));
+    EXPECT_TRUE(Bool("return ParamsInPixels() == EconOverlayParams"));
+    Run("factor, unit = 1, 1.5");
+    EXPECT_TRUE(Bool("return ParamsInPixels() == EconOverlayParams"));
+    Run("unit = 1");
+    EXPECT_TRUE(Bool("return ParamsInPixels().leftTexture == '/ui/econ_bmp_l.dds' and ParamsInPixels().fontSize == 8"));
+  }
+
+  TEST_F(
+    LuaUiScale,
+    ADialogTooLargeForTheWindowIsMadeSmallerThanTheEnginesUnits
+  )
+  {
+    Run(kEngineUnits);
+    Run("wide, high = 1920, 1080 options = { ui_scale = 2, menu_scale = 2, ui_scale_auto = false }");
+    Start();
+    EXPECT_EQ(Num("return size"), 2);
+    Run("Fitted(960, 540, function() fitted = layout end)");
+    EXPECT_EQ(Num("return fitted"), 1);
+    Run("Fitted(1920, 540, function() fitted = layout end)");
+    EXPECT_EQ(Num("return fitted"), 0.5);
+  }
+
+  /**
+   * With ui_EngineUnits off it answers nil and takes nothing; a touch screen's wheel counts in pixels and never asks.
+   */
+  TEST_F(
+    LuaUiScale,
+    LuaMultipliesWhereTheEngineDoesNot
+  )
+  {
+    Run(kEngineUnits);
+    Run("options = { ui_scale = 1.5, menu_scale = 1.5, ui_scale_auto = false }");
+    Run("function ScfaUi_InterfaceSize() return nil end");
+    Start();
+    EXPECT_EQ(Num("return layout"), 1.5);
+    Run(kEngineUnits);
+    Run("function Touch_Screen() return true end");
+    Start();
+    EXPECT_EQ(Num("return layout"), 1.5);
+    EXPECT_EQ(Num("return size"), 1);
+  }
+
+  /**
+   * ui_EngineUnits 0 on the command line comes after the menus were laid out; on again in the game comes any time.
+   */
+  TEST_F(
+    LuaUiScale,
+    TheSwitchChangesWhoEnlargesAtOnce
+  )
+  {
+    Run(kEngineUnits);
+    Run(R"(
+      switch = true
+      function ScfaUi_InterfaceSize(...)
+        if arg.n > 0 then size = switch and arg[1] or 1 end
+        if not switch and size == 1 then return nil end
+        return size, switch
+      end
+      options = { ui_scale = 1.5, menu_scale = 1.5, ui_scale_auto = false }
+    )");
+    Start();
+    EXPECT_EQ(Num("return size"), 1.5);
+    EXPECT_EQ(Num("return layout"), 1);
+    Run("switch = false OnEngineUnitsChanged()");
+    EXPECT_EQ(Num("return size"), 1);
+    EXPECT_EQ(Num("return layout"), 1.5);
+    EXPECT_FALSE(Bool("return Apply(1.5)"));
+    Run("switch = true OnEngineUnitsChanged()");
+    EXPECT_EQ(Num("return size"), 1.5);
+    EXPECT_EQ(Num("return layout"), 1);
+  }
 } // namespace

@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 740 functions, 265 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 741 functions, 266 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -374,7 +374,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CMauiControl:GetParent` | Return the parent of this control, or nil if it doesn't have one.<br><sub>Returns: `Control`</sub> |  |
 | `CMauiControl:GetRenderPass` | Returns: `number` |  |
 | `CMauiControl:GetRootFrame` | Returns: `Frame` |  |
-| [`CMauiControl:GetScreenRect`](lua/CMauiControl.md#cmauicontrolgetscreenrect) | Where the control is on the screen, its placement and those of the controls above it included<br><sub>Returns: `left: number`, `top: number`, `right: number`, `bottom: number`</sub> | 2026.12.007 |
+| [`CMauiControl:GetScreenRect`](lua/CMauiControl.md#cmauicontrolgetscreenrect) | Where the control is on the screen, in units of the interface, its placement and those of the controls above it included<br><sub>Returns: `left: number`, `top: number`, `right: number`, `bottom: number`</sub> | 2026.12.007 |
 | `CMauiControl:Hide` | Stop rendering and hit testing the control |  |
 | `CMauiControl:HitTest` | Given x,y coordinates, tells you if the control is under the coordinates<br><sub>Arguments: `x`, `y` · Returns: `boolean`</sub> |  |
 | `CMauiControl:IsHidden` | Determine if the control is hidden<br><sub>Returns: `boolean`</sub> |  |
@@ -390,7 +390,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `CMauiControl:SetName` | Arguments: `name: string` |  |
 | `CMauiControl:SetNeedsFrameUpdate` | Arguments: `needsIt: boolean` |  |
 | `CMauiControl:SetParent` | Change the control's parent<br><sub>Arguments: `newParentControl: Control`</sub> |  |
-| [`CMauiControl:SetPlacement`](lua/CMauiControl.md#cmauicontrolsetplacement) | The control and its children are drawn at their layout times scale plus x, y (screen pixels), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it<br><sub>Arguments: `scale: number`, `x: number`, `y: number`</sub> | 2026.12.007 |
+| [`CMauiControl:SetPlacement`](lua/CMauiControl.md#cmauicontrolsetplacement) | The control and its children are drawn at their layout times scale plus x, y (units of the interface), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it<br><sub>Arguments: `scale: number`, `x: number`, `y: number`</sub> | 2026.12.007 |
 | `CMauiControl:SetRenderPass` | Arguments: `pass: number` · Returns: `number` |  |
 | [`CMauiControl:SetShowTransition`](lua/CMauiControl.md#cmauicontrolsetshowtransition) | The transition Show() plays (see Transition)<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
 | `CMauiControl:Show` | Start rendering and hit testing the control |  |
@@ -874,7 +874,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 
 | Function | Help | Added |
 |---|---|---|
-| [`ScfaUi_Backdrop`](lua/ScfaUi.md#scfaui_backdrop) | The glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels (gentle 1: a weaker blur, for all of them), and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.<br><sub>Arguments: `areas: table` · Returns: `boolean`</sub> | 2026.12.005 |
+| [`ScfaUi_Backdrop`](lua/ScfaUi.md#scfaui_backdrop) | The glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in units of the interface (gentle 1: a weaker blur, for all of them), and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.<br><sub>Arguments: `areas: table` · Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_Box`](lua/ScfaUi.md#scfaui_box) | A rounded box, as a texture path.<br><sub>Arguments: `widthPixels: number`, `heightPixels: number`, `radiusPixels: number`, `fill: string`, `border: string` (optional), `borderWidth: number` (optional) · Returns: `string`</sub> | 2026.12.001 |
 | [`ScfaUi_BusyBox`](lua/ScfaUi.md#scfaui_busybox) | Where the box the engine shows while the window stalls hangs (under control; the screen's top middle when nil), its words and its look.<br><sub>Arguments: `control: Control \| nil`, `text: string`, `remastered: boolean`, `lightArgb: number`</sub> | 2026.12.005 |
 | [`ScfaUi_Corner`](lua/ScfaUi.md#scfaui_corner) | One rounded corner (0 top left, clockwise), as a texture path.<br><sub>Arguments: `corner: number`, `radiusPixels: number`, `fill: string`, `border: string` (optional), `borderWidth: number` (optional) · Returns: `string`</sub> | 2026.12.001 |
@@ -882,12 +882,13 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`ScfaUi_FrameOnChange`](lua/ScfaUi.md#scfaui_frameonchange) | Calls control's OnFrame only when a control ScfaUi_Edges read changed or was shown or hidden, at least once in most + 1 frames, and in the next frame; 0 calls it every frame again.<br><sub>Arguments: `control: Control`, `most: number`</sub> | 2026.12.005 |
 | [`ScfaUi_GraphBars`](lua/ScfaUi.md#scfaui_graphbars) | Whether ui_GraphBars is on: Bitmap:SetBars bars are drawn as one GPU shape list per lane.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_Icon`](lua/ScfaUi.md#scfaui_icon) | An icon drawn from SVG elements, as a texture path.<br><sub>Arguments: `svgElements: string`, `sizePixels: number`, `color: string`, `strokeWidth: number` (optional), `viewBox: number` (optional) · Returns: `string`</sub> | 2026.12.001 |
+| [`ScfaUi_InterfaceSize`](lua/ScfaUi.md#scfaui_interfacesize) | A unit of the interface is so many pixels of the picture from here on, 1 by default: root frames, layouts, events and the world view's functions count in units. Nil where Lua enlarges the interface itself (ui_EngineUnits 0). Absent on the original executable.<br><sub>Arguments: `pixels: number` (optional) · Returns: `number`, `boolean`</sub> | next release |
 | [`ScfaUi_LoadingInfo`](lua/ScfaUi.md#scfaui_loadinginfo) | The game that is loading: { replay, multiplayer, saved, player = this player's name, scenario = its scenario table, armies = { each army's setup, in order } }; nil when no game loads.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`ScfaUi_NativeLayout`](lua/ScfaUi.md#scfaui_nativelayout) | Whether ui.lua solves the layout of its builds in the engine (ui_NativeLayout).<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_QuietFrames`](lua/ScfaUi.md#scfaui_quietframes) | Whether ui_QuietFrames leaves out calls now; wake = true counts a change only Lua knows of, so every control that asked (ScfaUi_FrameOnChange) is called in the next frame.<br><sub>Arguments: `wake: boolean` (optional) · Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_SetIcons`](lua/ScfaUi.md#scfaui_seticons) | The launcher's icons, SVG elements by name, for Bitmap:SetPicture('icon_&lt;name&gt;').<br><sub>Arguments: `icons: table`</sub> | 2026.12.007 |
 | [`ScfaUi_ShapesActive`](lua/ScfaUi.md#scfaui_shapesactive) | Whether Bitmap:SetShapes layers are drawn on this renderer; without it a bitmap draws its texture instead.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
-| [`ScfaUi_ShapeScale`](lua/ScfaUi.md#scfaui_shapescale) | Screen pixels per design unit for every Bitmap:SetShapes layer (the interface's scale), set when given.<br><sub>Arguments: `scale: number` (optional) · Returns: `number`</sub> | 2026.12.005 |
+| [`ScfaUi_ShapeScale`](lua/ScfaUi.md#scfaui_shapescale) | Units of the interface per design unit for every Bitmap:SetShapes layer (the scale that Lua multiplies by), set when given.<br><sub>Arguments: `scale: number` (optional) · Returns: `number`</sub> | 2026.12.005 |
 | [`ScfaUi_SolveLayout`](lua/ScfaUi.md#scfaui_solvelayout) | The edges of a ui.lua build solved in one call: 19 rule numbers per node, the root's 6 and 4 inputs per node, 6 numbers per node into out.<br><sub>Arguments: `rules: table`, `inputs: table`, `scale: number`, `out: table` · Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_Svg`](lua/ScfaUi.md#scfaui_svg) | SVG documents drawn at that size, each blurred and faded on its own and laid over each other, as a texture path.<br><sub>Arguments: `widthPixels: number`, `heightPixels: number`, `layers: table` · Returns: `string`</sub> | 2026.12.005 |
 

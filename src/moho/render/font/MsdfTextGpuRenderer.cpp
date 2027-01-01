@@ -34,6 +34,7 @@
 #include "moho/render/d3d/CD3DFont.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
 
@@ -525,8 +526,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     expected.r[1].y = view.scale;
     expected.r[3].x = view.x;
     expected.r[3].y = view.y;
+    // the interface's own size (UI_PixelsPerUnit) moves nothing
+    const bool rests = mViewRests || (view.scale == UI_PixelsPerUnit() && view.x == 0.0f && view.y == 0.0f);
     if (
-      !mViewRests || !ren_UiRasterCacheMoved || !(view.scale > 0.0f) ||
+      !rests || !ren_UiRasterCacheMoved || !(view.scale > 0.0f) ||
       std::memcmp(&batcher.mViewMatrix, &expected, sizeof(expected)) != 0
     ) {
       return std::nullopt;
@@ -782,10 +785,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   )
   {
     // TechniqueAllowsQuads: the interface's technique, the one the text's own check asks for too
-    // blocks are noted under no view alone (CMauiFrame.cpp)
+    // blocks are noted under the interface's own view alone (CMauiFrame.cpp), and DrawSwitches says its size
     if (
       !IsActive() || !TechniqueAllowsQuads() || !ren_UiRasterCache || mCacheFailed ||
-      CacheView(batcher) != UiRestingView{}
+      CacheView(batcher) != UiRestingView{UI_PixelsPerUnit(), 0.0f, 0.0f}
     ) {
       return false;
     }

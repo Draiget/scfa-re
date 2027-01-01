@@ -55,6 +55,12 @@ namespace moho
 
     void OnResize(int frameIdx, int width, int height) override;
 
+    /**
+     * Added in our engine implementation (issue #1113): a unit of the interface is so many pixels of the picture
+     * from here on. Each root frame is as large in units as its picture; a layout that reads it follows.
+     */
+    void SetPixelsPerUnit(float pixels);
+
     void SetUIControlsAlpha(float alpha) override;
 
     [[nodiscard]] float GetUIControlsAlpha() const override;

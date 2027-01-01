@@ -19,6 +19,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/ui/CUIManager.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
 moho::CUIManager* moho::g_UIManager = nullptr;
@@ -647,8 +648,14 @@ void moho::UI_StartCursorText(
     const LuaPlus::LuaObject startCursorTextObj = uiMainModule["StartCursorText"];
     LuaPlus::LuaFunction<void> startCursorTextFn(startCursorTextObj);
     const LuaPlus::LuaObject encodedColor = SCR_EncodeColor(state, colorValue);
+    const float pixels = UI_PixelsPerUnit(); // Lua places the text in units of the interface
     startCursorTextFn(
-      screenPos.x, screenPos.y, text != nullptr ? text : "", encodedColor, durationSeconds, anchorToCursor
+      screenPos.x / pixels,
+      screenPos.y / pixels,
+      text != nullptr ? text : "",
+      encodedColor,
+      durationSeconds,
+      anchorToCursor
     );
   } catch (const std::exception& exception) {
     scfa::Warnf(

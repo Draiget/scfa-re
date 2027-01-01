@@ -15,6 +15,7 @@ namespace moho
   {
     UiPlacement sHandling; // of the control that handles an event now
     UiPlacement sDragged;  // of the one whose drag runs
+    float sPixelsPerUnit = 1.0f;
 
     [[nodiscard]] SMauiEventData InLayout(
       SMauiEventData event,
@@ -28,7 +29,29 @@ namespace moho
     }
   } // namespace
 
+  float UI_PixelsPerUnit() noexcept
+  {
+    return sPixelsPerUnit;
+  }
+
+  void UI_SetPixelsPerUnit(
+    const float pixels
+  ) noexcept
+  {
+    sPixelsPerUnit = pixels;
+  }
+
   UiPlacement UI_PlacementOf(
+    const CMauiControl* const control
+  ) noexcept
+  {
+    if (control == nullptr) {
+      return UiPlacement{};
+    }
+    return UI_PlacementInUnits(control).Under(UiPlacement{sPixelsPerUnit, 0.0f, 0.0f});
+  }
+
+  UiPlacement UI_PlacementInUnits(
     const CMauiControl* const control
   ) noexcept
   {
@@ -51,7 +74,7 @@ namespace moho
   )
   {
     if (!UI_HasPlacements()) {
-      return control->HitTest(x, y);
+      return control->HitTest(x / sPixelsPerUnit, y / sPixelsPerUnit);
     }
     const math::Vector2f at = UI_PlacementOf(control).ToLayout(x, y);
     return control->HitTest(at.x, at.y);
@@ -63,6 +86,18 @@ namespace moho
   ) noexcept
   {
     return InLayout(event, UI_PlacementOf(control));
+  }
+
+  SMauiEventData UI_EventOnScreen(
+    const CMauiControl* const control,
+    const SMauiEventData& event
+  ) noexcept
+  {
+    SMauiEventData onScreen = event;
+    const math::Vector2f at = UI_PlacementOf(control).ToScreen(event.mMousePos.x, event.mMousePos.y);
+    onScreen.mMousePos.x = at.x;
+    onScreen.mMousePos.y = at.y;
+    return onScreen;
   }
 
   UiEventPlacement::UiEventPlacement(

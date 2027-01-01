@@ -4161,6 +4161,18 @@
   },
   {
    "names": [
+    "ui_EngineUnits"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The engine draws the interface at its size: Lua lays everything out in units, as many as fit into the window, and the engine draws each as so many pixels, so that what a mod or an old dialog writes into a control is enlarged with the rest. At 125, 150 or 175 % the sides of pictures and lines move onto whole pixels. 0: Lua multiplies the sizes that go through FAF's layout helpers, and all others stay small, as before. Not used on touch screens"
+  },
+  {
+   "names": [
     "ui_GraphBars"
    ],
    "kind": "console variable",

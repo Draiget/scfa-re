@@ -20,6 +20,10 @@
 -- step the window fits (`FitScale`), and goes back to the chosen one when the window grows again; `ui_scale` keeps the
 -- player's choice.
 --
+-- All of that is for an engine without `ScfaUi_InterfaceSize` and for touch screens. Elsewhere the engine enlarges the
+-- interface (issue #1113): Lua's own factor stays 1, the root frame is as many units wide as fit into the window, and
+-- whatever a mod or an old dialog writes into a control is enlarged with the rest.
+--
 -- Engine functions are looked up with rawget: FAF's Lua errors on reading a global that doesn't exist.
 
 local Prefs = import('/lua/user/prefs.lua')
@@ -91,7 +95,36 @@ end
 HudWidth = 860
 HudHeight = 410
 
---- The size of the first head's root frame, or nil before the UI layer exists.
+--- How many pixels the engine draws a unit of the interface with (ScfaUi_InterfaceSize, issue #1113): given `pixels`,
+--- it does so from here on. Nil where the sizes are multiplied here: with the engine's `ui_EngineUnits` off, and on a
+--- touch screen, whose wheel and gestures count in pixels.
+local function EngineSize(pixels)
+    local size = not onTouch and rawget(_G, 'ScfaUi_InterfaceSize')
+    if not size then
+        return nil
+    end
+    if pixels then
+        return size(pixels)
+    end
+    return size()
+end
+
+--- Whether `ui_EngineUnits` was switched since the sizes were set: the engine or this module has to let go of them.
+local function Switched(factor)
+    local size = not onTouch and rawget(_G, 'ScfaUi_InterfaceSize')
+    if not size then
+        return false
+    end
+    local pixels, enlarges = size()
+    return enlarges == false or (enlarges and factor ~= 1)
+end
+
+--- How many pixels a unit of the interface has: 1 where the sizes are multiplied here.
+function PixelsPerUnit()
+    return EngineSize() or 1
+end
+
+--- The size of the first head's root frame in pixels, or nil before the UI layer exists.
 local function WindowSize()
     local getFrame = rawget(_G, 'GetFrame')
     if not getFrame then
@@ -104,7 +137,8 @@ local function WindowSize()
     local okW, width = pcall(function() return frame.Width() end)
     local okH, height = pcall(function() return frame.Height() end)
     if okW and okH and type(width) == 'number' and type(height) == 'number' and width > 0 and height > 0 then
-        return width, height
+        local pixels = PixelsPerUnit()
+        return width * pixels, height * pixels
     end
     return nil
 end
@@ -187,9 +221,10 @@ local function GameScale()
     return display and MatchScale(display) or 1
 end
 
---- The layout scale a match gets in the current window: what the menus show of its interface is measured by it.
+--- The layout scale a match gets in the current window, in the frame's own count: what the menus show of its interface
+--- is measured by it.
 function OfMatch()
-    return Effective(GameScale())
+    return Effective(GameScale()) / PixelsPerUnit()
 end
 
 --- The menus' scale: the profile's `menu_scale`; before it has one the display's where the match follows it, else the
@@ -271,13 +306,13 @@ function SeedNewProfile()
     end
 end
 
---- The layout scale the game starts with.
+--- The layout scale the game starts with: what Lua multiplies its sizes by, 1 where the engine enlarges them.
 function StartupScale()
     Seed()
     inMenu = not (rawget(_G, 'SessionIsActive') and SessionIsActive())
     local scale
     scale, textFactor = ScreenScale(GameScale())
-    return scale
+    return EngineSize(scale) and 1 or scale
 end
 
 local layoutFields = { 'Left', 'Top', 'Right', 'Bottom', 'Width', 'Height' }
@@ -513,11 +548,16 @@ local function SetFactors(gameScale)
     if onTouch and not inMenu and not inScore and rawget(_G, 'Touch_SetHud') then
         Touch_SetHud(scale)
     end
-    if math.abs(LayoutHelpers.GetPixelScaleFactor() - scale) < 0.0001 and textFactor == factor then
+    local before = (EngineSize() or 1) * LayoutHelpers.GetPixelScaleFactor()
+    if math.abs(before - scale) < 0.0001 and textFactor == factor and
+        not Switched(LayoutHelpers.GetPixelScaleFactor()) then
         return false
     end
     textFactor = factor
     LOG('UI scale: ' .. (inMenu and 'menu' or 'game') .. ' layout=' .. scale .. ' text=' .. scale * factor)
+    if EngineSize(scale) then
+        scale = 1 -- the engine enlarges every size, also those that a mod writes into a control itself
+    end
     LayoutHelpers.SetPixelScaleFactor(scale)
     -- vector shapes (Bitmap:SetShapes) read the scale in the engine, so they follow without being set again
     if rawget(_G, 'ScfaUi_ShapeScale') then
@@ -648,7 +688,7 @@ end
 function Fitted(width, height, build)
     local windowWidth, windowHeight = WindowSize()
     local scale = import('/lua/maui/layouthelpers.lua').GetPixelScaleFactor()
-    local fit = windowWidth and math.min(windowWidth / width, windowHeight / height) or scale
+    local fit = windowWidth and math.min(windowWidth / width, windowHeight / height) / (EngineSize() or 1) or scale
     if scale <= fit then
         return build()
     end
@@ -709,6 +749,11 @@ function OnWindowResized()
         RefitOptions()
     end
     return changed
+end
+
+--- `ui_EngineUnits` was switched: the same size, by the other of the two.
+function OnEngineUnitsChanged()
+    Apply(GameScale())
 end
 
 --- The display scale changed (the window went to another display, or the system's scale changed).

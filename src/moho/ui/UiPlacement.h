@@ -8,8 +8,13 @@
 // slide panels in and out by it, see no difference: an event reaches them with its point in that layout, and so does a
 // drag.
 //
-// UiTransition.h draws it, as the lasting part of what a transition does for a moment. A world view's 3D picture is
-// neither moved nor scaled.
+// UiTransition.h draws it, as the lasting part of what a transition does for a moment. A world view's 3D picture
+// fills the place on the screen that the placement gives the view.
+//
+// The whole interface has a size of its own too (issue #1113, docs/graphics/RESOLUTION_AND_SIZE.md): a unit of it is
+// UI_PixelsPerUnit() pixels of the picture. Lua sees units alone: the root frame is as many of them wide as fit into
+// the picture, and events, GetMouseScreenPos and the world view's functions count in them. The engine's own code for
+// the 3D view (camera, selection, orders, drags) counts in pixels.
 
 #include "moho/math/Vector2f.h"
 
@@ -19,7 +24,7 @@ namespace moho
   struct SMauiEventData;
 
   /**
-   * A point p of the layout is on the screen at p * scale + (x, y), in pixels.
+   * A point p of the layout is on the screen at p * scale + (x, y).
    */
   struct UiPlacement
   {
@@ -57,12 +62,28 @@ namespace moho
   };
 
   /**
-   * Whether any control has one: all else here costs nothing until then.
+   * Pixels of the picture to a unit of the interface; 1 unless UI_SetPixelsPerUnit said otherwise.
+   */
+  [[nodiscard]] float UI_PixelsPerUnit() noexcept;
+
+  /**
+   * Says so for all that is drawn and asked from here on. The root frames keep their size in units:
+   * CUIManager::SetPixelsPerUnit gives them the new one.
+   */
+  void UI_SetPixelsPerUnit(float pixels) noexcept;
+
+  /**
+   * Whether any control has one: all else here costs next to nothing until then.
    */
   [[nodiscard]] bool UI_HasPlacements() noexcept;
 
   /**
-   * The one of `control`, its own and those of the controls above it together.
+   * Where `control` is among the units of the interface: its own placement and those of the controls above it.
+   */
+  [[nodiscard]] UiPlacement UI_PlacementInUnits(const CMauiControl* control) noexcept;
+
+  /**
+   * Where `control` is on the screen, in pixels; without a control, a point of the screen stays what it is.
    */
   [[nodiscard]] UiPlacement UI_PlacementOf(const CMauiControl* control) noexcept;
 
@@ -77,8 +98,13 @@ namespace moho
   [[nodiscard]] SMauiEventData UI_EventInLayout(const CMauiControl* control, const SMauiEventData& event) noexcept;
 
   /**
+   * And back: the event `control` got, with its point on the screen.
+   */
+  [[nodiscard]] SMauiEventData UI_EventOnScreen(const CMauiControl* control, const SMauiEventData& event) noexcept;
+
+  /**
    * While a control handles an event: a drag that starts meanwhile is that control's and has its points in the same
-   * layout until it ends, also when the control is gone by then.
+   * layout until it ends, also when the control is gone by then. Without a control they are the screen's.
    */
   class UiEventPlacement
   {

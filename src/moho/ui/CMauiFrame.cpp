@@ -1360,18 +1360,18 @@ void moho::CMauiFrame::Dump()
 }
 
 /**
- * Resets frame origin to `(0,0)` and stores integer client-size bounds into
+ * Resets frame origin to `(0,0)` and stores the size, in units, into the
  * width/height lazy-var lanes.
  */
 void moho::CMauiFrame::SetBounds(
-  const int width,
-  const int height
+  const float width,
+  const float height
 )
 {
   CScriptLazyVar_float::SetValue(&mLeftLV, 0.0f);
   CScriptLazyVar_float::SetValue(&mTopLV, 0.0f);
-  CScriptLazyVar_float::SetValue(&mWidthLV, static_cast<float>(width));
-  CScriptLazyVar_float::SetValue(&mHeightLV, static_cast<float>(height));
+  CScriptLazyVar_float::SetValue(&mWidthLV, width);
+  CScriptLazyVar_float::SetValue(&mHeightLV, height);
 }
 
 /**
