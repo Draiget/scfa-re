@@ -447,6 +447,18 @@
   },
   {
    "names": [
+    "lua_LoopAhead"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next round of a loop); the names in scripts loaded from then on",
+   "text": "With `lua_JoinedOps`, `lua_QuickCalls` and `lua_InlineNext`: a script's `for k, v in` loop over a list of tables (units, mostly) asks for the memory of the next ones while its body works on this one: eight ahead for the table, four ahead for the first two names that the body reads from `v`, which are noted when the script loads. Nothing is kept from one round to the next, so a body may change the list as before. The same results"
+  },
+  {
+   "names": [
     "lua_Profile"
    ],
    "kind": "console variable",

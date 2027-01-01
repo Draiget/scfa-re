@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-117 switches, 60 of them named by a test.
+118 switches, 61 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -21,6 +21,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `lua_GlobalCache` | [`LuaGlobalCache.inl`](../../src/lua/LuaGlobalCache.inl) 1, [`LuaObjectVm.inl`](../../src/lua/LuaObjectVm.inl) 1, [`LuaRuntimeTypes.h`](../../src/lua/LuaRuntimeTypes.h) 1 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp) |
 | `lua_JoinedOps` | [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 1 | [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaKeyframeTests.cpp`](../../tests/lua/LuaKeyframeTests.cpp), [`LuaNameRecordsTests.cpp`](../../tests/lua/LuaNameRecordsTests.cpp) |
 | `lua_LeanInterpreter` | [`LuaObject.cpp`](../../src/lua/LuaObject.cpp) 2 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaNanSignTests.cpp`](../../tests/lua/LuaNanSignTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
+| `lua_LoopAhead` | [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 2 | [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaKeyframeTests.cpp`](../../tests/lua/LuaKeyframeTests.cpp) |
 | `lua_NameRecords` | [`LuaNameRecords.cpp`](../../src/lua/LuaNameRecords.cpp) 1, [`LuaNameRecords.h`](../../src/lua/LuaNameRecords.h) 1, [`LuaRuntimeTypes.h`](../../src/lua/LuaRuntimeTypes.h) 1 | [`LuaNameRecordsTests.cpp`](../../tests/lua/LuaNameRecordsTests.cpp), [`LuaQuickTablesTests.cpp`](../../tests/lua/LuaQuickTablesTests.cpp) |
 | `lua_TailDispatch` | [`LuaExecuteTail.inl`](../../src/lua/LuaExecuteTail.inl) 1, [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 1 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaFastBuiltinsTests.cpp`](../../tests/lua/LuaFastBuiltinsTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp), [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaProfileTests.cpp`](../../tests/lua/LuaProfileTests.cpp), [`LuaScriptEndTests.cpp`](../../tests/lua/LuaScriptEndTests.cpp), [`LuaScriptWatchTests.cpp`](../../tests/lua/LuaScriptWatchTests.cpp), [`LuaShortWaysTests.cpp`](../../tests/lua/LuaShortWaysTests.cpp), [`LuaTableSortTests.cpp`](../../tests/lua/LuaTableSortTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
 | `map_HeightErrorWide` | [`STIMap.cpp`](../../src/moho/sim/STIMap.cpp) 2 | [`MathTypesTests.cpp`](../../tests/math_types/MathTypesTests.cpp) |

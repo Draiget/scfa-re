@@ -246,8 +246,16 @@ namespace
           while sum + 1 < 4 do sum = sum + list[2] / 4 end
           if t.name.on == true and list[sum - 1] == 5 - 1 then return got, t.name.x, sum end
         end)
-        pair[2] = function(k) local on = t.name.on if on == true then return t[k].n[k], yield end end
-        pair[3] = function(t, k) local on = t.name.on if on == true then return t[k].n[k] end end
+        pair[2] = function(k)
+          local on = t.name.on
+          for _, v in t do if v.n then on = on and v.x == nil end end
+          if on == true then return t[k].n[k], yield end
+        end
+        pair[3] = function(t, k)
+          local on = t.name.on
+          for _, v in t do if v.n then on = on and v.x == nil end end
+          if on == true then return t[k].n[k] end
+        end
         coroutine.resume(pair[1], 2))");
       const auto text = std::make_shared<std::stringstream>();
       moho::gSimExactArchive.store(true);
@@ -276,6 +284,10 @@ namespace
         return static_cast<int>(i & 0x3Fu) >= lua::joined_ops::kFirst;
       };
       EXPECT_EQ(std::any_of(proto.code, proto.code + proto.sizecode, isJoined), loader && SCFA_ARCH_64BIT != 0);
+      const auto namesValues = [](const Instruction i) { // lua_LoopAhead
+        return (i & 0x3Fu) == lua::joined_ops::kLoopOpcode && (i & lua::joined_ops::kLoopNameBits) != 0u;
+      };
+      EXPECT_EQ(std::any_of(proto.code, proto.code + proto.sizecode, namesValues), loader && SCFA_ARCH_64BIT != 0);
       run(R"(
         assert(dumped == string.dump(pair[3]))
         assert(pair[2](1) == 4)
