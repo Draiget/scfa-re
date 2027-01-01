@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "c3fc57f4b3821e236b92e236c0901948ddd2a4c1",
+  "commit": "c9af777e96a8cbbd74a5f7d75d1274f7fc70ee37",
   "areas": [
     {
       "name": "Speed",
@@ -96,6 +96,27 @@
           "text": "Large battles with many thousands of units run a little faster.",
           "commits": [
             "be4b13793"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Battles with thousands of units run faster on processors with several cores.",
+          "commits": [
+            "906912bfc"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Battles with very many units run a little faster.",
+          "commits": [
+            "cca2f5cc4"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large games with many units that are sent to places they can't reach run a little smoother.",
+          "commits": [
+            "ea155c036"
           ]
         }
       ]
@@ -304,6 +325,20 @@
           "commits": [
             "0ac660d89"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer ends when a background thread starts while the computer has no memory left",
+          "commits": [
+            "a6daca30e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Large battles stutter less on Linux servers that hand out large memory pages to every program.",
+          "commits": [
+            "ebd7df9c6"
+          ]
         }
       ]
     }
@@ -324,9 +359,6 @@
     "bb8487fdd",
     "42db60206",
     "7865b6cab",
-    "8d73eb794",
-    "f103fa999",
-    "85e39cc93",
     "c3fc57f4b"
   ]
 }

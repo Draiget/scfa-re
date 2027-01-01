@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`c3fc57f`](https://github.com/Draiget/scfa-re/commit/c3fc57f4b3821e236b92e236c0901948ddd2a4c1) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`c9af777`](https://github.com/Draiget/scfa-re/commit/c9af777e96a8cbbd74a5f7d75d1274f7fc70ee37) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
 
 ## Speed
 
@@ -21,6 +21,9 @@ On master, in no release yet. Last change 2027-01-01 · up to [`c3fc57f`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles run faster when many aircraft guard other units. <a href="https://github.com/Draiget/scfa-re/commit/d5b4fc388" title="Commit d5b4fc3"><img src="badges/commit.svg" alt="commit d5b4fc3" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles in places where many trees have been knocked over run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/67ce71008" title="Commit 67ce710"><img src="badges/commit.svg" alt="commit 67ce710" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles with many thousands of units run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/be4b13793" title="Commit be4b137"><img src="badges/commit.svg" alt="commit be4b137" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles with thousands of units run faster on processors with several cores. <a href="https://github.com/Draiget/scfa-re/commit/906912bfc" title="Commit 906912b"><img src="badges/commit.svg" alt="commit 906912b" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles with very many units run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/cca2f5cc4" title="Commit cca2f5c"><img src="badges/commit.svg" alt="commit cca2f5c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large games with many units that are sent to places they can't reach run a little smoother. <a href="https://github.com/Draiget/scfa-re/commit/ea155c036" title="Commit ea155c0"><img src="badges/commit.svg" alt="commit ea155c0" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -66,5 +69,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`c3fc57f`](https:
 ## Other changes
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When the game ends because the computer has no memory left, its crash report is complete. <a href="https://github.com/Draiget/scfa-re/commit/0ac660d89" title="Commit 0ac660d"><img src="badges/commit.svg" alt="commit 0ac660d" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game no longer ends when a background thread starts while the computer has no memory left <a href="https://github.com/Draiget/scfa-re/commit/a6daca30e" title="Commit a6daca3"><img src="badges/commit.svg" alt="commit a6daca3" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Large battles stutter less on Linux servers that hand out large memory pages to every program. <a href="https://github.com/Draiget/scfa-re/commit/ebd7df9c6" title="Commit ebd7df9"><img src="badges/commit.svg" alt="commit ebd7df9" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
