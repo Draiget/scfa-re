@@ -122,7 +122,7 @@ namespace
    * bump), so no answer outlives the pass it was given in, and it is only
    * consulted inside a pass.
    */
-  struct TraverseCache
+  struct TraverseMemory
   {
     /**
      * 4096 slots: room for 2048 cells before the first growth; the map keeps what it grew to.
@@ -130,7 +130,25 @@ namespace
     static constexpr unsigned kCapacityLog2 = 12;
 
     scfa::core::FlatGenerationMap<bool> answers{kCapacityLog2};
-    int mPassDepth = 0; // > 0 while a WorkOnce pass runs
+
+    /**
+     * Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+     */
+    moho::PathReachedNodes reached;
+
+    /**
+     * Added in our engine implementation (`sim_PathCapEarly`): the memory of its tests.
+     */
+    moho::PathCapProof capProof;
+  };
+
+  /**
+   * What one thread's passes know besides; nothing here asks for memory, so that a thread can start without any.
+   */
+  struct TraverseCache
+  {
+    TraverseMemory* mMemory = nullptr; // from the thread's first pass on
+    int mPassDepth = 0;                // > 0 while a WorkOnce pass runs
 
     /**
      * Added in our engine implementation: the pass's traveler when it is a unit's `CAiPathFinder`, else null. The
@@ -140,15 +158,9 @@ namespace
     const moho::CAiPathFinder* mFinder = nullptr;
 
     /**
-     * Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+     * Added in our engine implementation (`sim_PathCapEarly`): in check mode how the pass's search is to end, while
+     * that is open.
      */
-    moho::PathReachedNodes reached;
-
-    /**
-     * Added in our engine implementation (`sim_PathCapEarly`): the memory of its tests, and in check mode how the
-     * pass's search is to end, while that is open.
-     */
-    moho::PathCapProof capProof;
     bool mCapPromised = false;
     moho::SOCellPos mPromisedCell{};
     float mPromisedDistance = 0.0f;
@@ -158,7 +170,17 @@ namespace
   /**
    * Path queues run on the sim thread; thread_local keeps any other caller apart.
    */
-  thread_local TraverseCache tTraverseCache;
+  constinit thread_local TraverseCache tTraverseCache;
+
+  /**
+   * Made at a thread's first search: on Windows one outside a function is made at the start of every thread, also of
+   * those that never search, and a thread that is refused memory at its start ends the game.
+   */
+  [[nodiscard]] TraverseMemory& MemoryOfThisThread()
+  {
+    thread_local TraverseMemory tMemory;
+    return tMemory;
+  }
 
   /**
    * sim_PathCapEarly: what the searches of all threads did; the tries and their clusters in check mode only.
@@ -211,11 +233,14 @@ namespace
   public:
     explicit TraversePassScope(
       const moho::IPathTraveler* const traveler
-    ) noexcept
+    )
       : mOuterFinder(tTraverseCache.mFinder)
     {
-      tTraverseCache.answers.Clear();
-      tTraverseCache.reached.Clear();
+      if (tTraverseCache.mMemory == nullptr) {
+        tTraverseCache.mMemory = &MemoryOfThisThread(); // may be refused: nothing has changed yet
+      }
+      tTraverseCache.mMemory->answers.Clear();
+      tTraverseCache.mMemory->reached.Clear();
       ++tTraverseCache.mPassDepth;
       tTraverseCache.mFinder = scfa::gAStarFastSearch ? dynamic_cast<const moho::CAiPathFinder*>(traveler) : nullptr;
     }
@@ -227,8 +252,8 @@ namespace
       }
       tTraverseCache.mFinder = mOuterFinder;
       --tTraverseCache.mPassDepth;
-      tTraverseCache.answers.Clear();
-      tTraverseCache.reached.Clear();
+      tTraverseCache.mMemory->answers.Clear();
+      tTraverseCache.mMemory->reached.Clear();
     }
 
     TraversePassScope(const TraversePassScope&) = delete;
@@ -605,11 +630,11 @@ namespace moho
     }
     std::uint32_t key;
     std::memcpy(&key, &cell, sizeof(key));
-    if (const bool* const known = cache.answers.Find(key)) {
+    if (const bool* const known = cache.mMemory->answers.Find(key)) {
       return *known;
     }
     const bool traversable = traveler.CanTraverseCell(cell);
-    (void)cache.answers.Insert(key, traversable);
+    (void)cache.mMemory->answers.Insert(key, traversable);
 #if SCFA_ARCH_64BIT
     if (tReplayProbes != nullptr) [[unlikely]] { // sim_PathReplay: the answer this search was given
       tReplayProbes->push_back(PackProbe(key, traversable));
@@ -846,7 +871,7 @@ namespace moho
     const float cost = mOpen.top()->mCost;
     PathReachedNodes::WalkEdges(
       data,
-      tTraverseCache.reached.NodesOf(key, data),
+      tTraverseCache.mMemory->reached.NodesOf(key, data),
       fromIndex,
       cost,
       wanted,
@@ -925,7 +950,7 @@ namespace moho
         static_cast<unsigned long long>(tEdges),
         static_cast<unsigned long long>(tLeftOut),
         static_cast<unsigned long long>(tMismatches),
-        static_cast<unsigned long long>(tTraverseCache.reached.RoomForValues())
+        static_cast<unsigned long long>(tTraverseCache.mMemory->reached.RoomForValues())
       );
     }
   }
@@ -1014,7 +1039,7 @@ namespace moho
     }
     mCapTryAt = mExpandCount + std::max(kAgain, mExpandCount / 2);
     // The clusters a pass rebuilt for itself still wait in the map, so it never gets past the first question.
-    PathCapProof& proof = tTraverseCache.capProof;
+    PathCapProof& proof = tTraverseCache.mMemory->capProof;
     proof.Begin();
     const CAiPathFinder::SSearchBounds bounds = finder.SearchBounds();
     const scfa::Rect2i goal{finder.mGoal.minX, finder.mGoal.minZ, finder.mGoal.maxX, finder.mGoal.maxZ};
@@ -1062,8 +1087,8 @@ namespace moho
   {
     TraverseCache& cache = tTraverseCache;
     sCapTries.fetch_add(1u, std::memory_order_relaxed);
-    sCapClusters.fetch_add(cache.capProof.Reads().size(), std::memory_order_relaxed);
-    cache.capProof.Begin();
+    sCapClusters.fetch_add(cache.mMemory->capProof.Reads().size(), std::memory_order_relaxed);
+    cache.mMemory->capProof.Begin();
     if (!certain) {
       return;
     }
@@ -3429,13 +3454,13 @@ namespace moho
         return;
       }
       thread_local std::unique_ptr<PathQueue::ImplBase> tScratch;
-      if (!tScratch) {
-        tScratch = std::make_unique<PathQueue::ImplBase>();
-      }
-      PathQueue::ImplBase& search = *tScratch;
       SQuery& query = job.mQuery;
       try {
         const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
+        if (!tScratch) {
+          tScratch = std::make_unique<PathQueue::ImplBase>();
+        }
+        PathQueue::ImplBase& search = *tScratch;
         query.mInputs = SFinderInputs::Capture(*job.mFinder);
         tAheadTraveler = job.mFinder;
         tAheadProbes = &query.mProbes;
@@ -3476,7 +3501,9 @@ namespace moho
         scfa::HaStar::tClusterAheadStopped = false;
         job.mStopped = true;
       }
-      search.ResetSearch();
+      if (tScratch) {
+        tScratch->ResetSearch();
+      }
     }
 
     /**

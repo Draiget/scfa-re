@@ -11,12 +11,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <memory>
 #include <new>
 #include <random>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <string_view>
 #include <vector>
@@ -47,6 +50,9 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "scfa/core/algorithms/AStarSearch.h"
+#include "scfa/core/memory/MemoryRefusal.h"
+#include "scfa/core/utils/Global.h"
+#include "../core/CommitLimit.h"
 #include "LoneUnit.h"
 #include "NoRules.h"
 
@@ -1682,6 +1688,64 @@ namespace
     const char* mName;
     std::function<void(World&, Yards&)> mRead;
   };
+
+  /**
+   * The first search of a new thread, which asks for the memory that the thread's later ones use again. The program has
+   * none, and gets back a block at a time. In the simulation (`ends`) the game ends at that request; on a worker that
+   * works ahead the search is left out, and one with enough memory finds its way.
+   */
+  [[noreturn, maybe_unused]] void SearchOnANewThreadWithoutMemory(
+    const bool ends
+  )
+  {
+    World world;
+    Walker& walker = world.Add(0, {8, 8});
+    const auto search = [&walker] {
+      int budget = 2000;
+      walker.mFinder->mAnchorCell = {8u, 8u};
+      walker.mFinder->mSearchType = moho::AIPATHSEARCH_Leader;
+      walker.mFinder->SetGoal(moho::SNavGoal(moho::SOCellPos{100, 100}));
+      walker.mUnit->ArmyRef->PathFinder->WorkImmediate(budget, *walker.mFinder);
+    };
+    search(); // the map's clusters, and all that is made once in a program
+    const std::string path = world.mLog.back();
+    (void)scfa::SetDieHandler([](const char* const message) {
+      std::fprintf(stderr, "ended: %s\n", message);
+      std::fflush(stderr);
+      std::_Exit(9);
+    });
+
+    std::thread([&] {
+      // Of all that such a search asks for, only what it keeps for the thread's next ones is as large.
+      constexpr std::size_t kKept = 4096 * 12;
+      bool refused = false;
+      NoMemoryLeft none(4096); // what is smaller the heap may still have, in too many blocks to take them all
+      if (!none.Holds()) {
+        std::_Exit(3);
+      }
+      for (bool found = false; !found;) {
+        try {
+          const scfa::MayBeRefused ahead(scfa::RefusableRequest::WorkAhead);
+          search();
+          found = true;
+        } catch (const scfa::MemoryRefused& refusal) {
+          refused = refused || refusal.Bytes() >= kKept;
+          std::fprintf(stderr, "REFUSED %zu\n", refusal.Bytes());
+        }
+        if (refused && ends) {
+          const scfa::RefusalEndsGame simulation;
+          search();
+        }
+        if (!found && !none.GiveBackOne()) {
+          std::_Exit(4);
+        }
+      }
+      if (!refused) {
+        std::_Exit(5); // it tested nothing
+      }
+    }).join();
+    std::_Exit(world.mLog.back() == path ? 0 : 6);
+  }
 } // namespace
 
 // While queues wait, scripts and tasks of the armies after them read what the queues write: the queues are served
@@ -2065,6 +2129,27 @@ TEST_P(
     });
   }
   EXPECT_GT(moho::PATH_PassCounts().mLaterMismatches, before);
+}
+
+/**
+ * A search asks for memory at many places; a new thread's first one asks for more than its later ones.
+ */
+TEST(
+  PathFirstSearchDeathTest,
+  WithoutMemoryItEndsAsAnyRequest
+)
+{
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || SCFA_PLATFORM_MACOS
+  GTEST_SKIP() << "cannot work here: a sanitizer needs memory of its own for each block, and macOS keeps to no limit";
+#else
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  EXPECT_EXIT(
+    SearchOnANewThreadWithoutMemory(true),
+    ::testing::ExitedWithCode(9),
+    "ended: The system gave no memory: .+ bytes were asked for"
+  );
+  EXPECT_EXIT(SearchOnANewThreadWithoutMemory(false), ::testing::ExitedWithCode(0), "");
+#endif
 }
 
 #endif // SCFA_ARCH_64BIT
