@@ -6,14 +6,18 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <barrier>
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "moho/app/FetchedFiles.h"
+#include "platform/NewFile.h"
 #include "platform/PlatformDefines.h"
 #include "update/Utf8Path.h"
 #if SCFA_PLATFORM_POSIX
@@ -219,6 +223,63 @@ namespace
     EXPECT_EQ(moho::fetched::BringSaves(mine, true), 1u);
     EXPECT_TRUE(std::filesystem::exists(mine / replay));
     EXPECT_FALSE(std::filesystem::exists(mine / "savegames" / "Ann" / "seton (Eigene Spiele).SCFASave"));
+  }
+
+  /**
+   * Two starts of the program bring the same saves while a game that runs saves its own under the same names: once as
+   * copies, once moved.
+   */
+  TEST_F(
+    FetchedFiles,
+    AFileThatAppearsWhileSavesAreBroughtStays
+  )
+  {
+    constexpr std::size_t kSaves = 200;
+    for (const bool keep : {true, false}) {
+      const std::filesystem::path documents = mRoot / (keep ? "Copied" : "Moved");
+      const std::filesystem::path mine = GameFolder(documents, "My Games") / "replays" / "Ann";
+      const std::filesystem::path german = GameFolder(documents, "Eigene Spiele") / "replays" / "Ann";
+      const auto name = [](const std::size_t save) {
+        return std::to_string(save) + ".SCFAReplay";
+      };
+      for (std::size_t save = 0; save < kSaves; ++save) {
+        Write(german / name(save), "brought " + std::to_string(save));
+      }
+      std::filesystem::create_directories(mine);
+      std::vector<char> own(kSaves);
+      {
+        std::barrier start(3);
+        std::vector<std::jthread> programs;
+        for (int again = 0; again < 2; ++again) {
+          programs.emplace_back([&] {
+            start.arrive_and_wait();
+            (void)moho::fetched::BringSaves(GameFolder(documents, "My Games"), keep);
+          });
+        }
+        programs.emplace_back([&] {
+          start.arrive_and_wait();
+          for (std::size_t save = kSaves; save-- > 0;) {
+            auto game = moho::fetched::WriteNew(mine, "the game's own");
+            own[save] = game && game->Publish(mine / name(save)).value_or(false);
+          }
+        });
+      }
+      // The next start brings what the two hindered each other from.
+      (void)moho::fetched::BringSaves(GameFolder(documents, "My Games"), keep);
+      std::size_t second = 0;
+      for (std::size_t save = 0; save < kSaves; ++save) {
+        const std::string brought = "brought " + std::to_string(save);
+        EXPECT_EQ(Read(mine / name(save)), own[save] ? "the game's own" : brought) << save;
+        if (own[save]) {
+          ++second;
+          EXPECT_EQ(Read(mine / (std::to_string(save) + " (Eigene Spiele).SCFAReplay")), brought);
+        }
+        EXPECT_EQ(Read(german / name(save)), keep ? brought : std::string());
+      }
+      const std::filesystem::directory_iterator files(mine);
+      EXPECT_EQ(std::ranges::distance(files, std::filesystem::directory_iterator()), kSaves + second)
+        << "a file in the making, or a save twice";
+    }
   }
 
   /**

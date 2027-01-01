@@ -42,6 +42,8 @@ add_library(scfa_online STATIC
   # Paths as UTF-8 text (issue #833: the server a player hosts, from a folder named outside ASCII); scfa_update, built
   # on this library, shares it.
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
+  # New files that take only a free name (issue #1479).
+  "${PROJECT_SOURCE_DIR}/src/platform/NewFile.cpp"
   # What a refused request for memory is (issue #1415), for programs without the engine; the engine brings its own.
   "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp")
 scfa_ours(scfa_online)
@@ -64,6 +66,7 @@ if(SCFA_PLATFORM_WINDOWS)
     "${PROJECT_SOURCE_DIR}/src/platform/windows/FileLockWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/HttpWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/LocalSocketWindows.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/windows/NewFileWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/ProcessWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/SecretStoreWindows.cpp"
     FafUidMachineWindows.cpp)
@@ -77,6 +80,7 @@ else()
     "${PROJECT_SOURCE_DIR}/src/platform/posix/FileLockPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/HttpPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/LocalSocketPosix.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/NewFilePosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/ProcessPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/SecretStorePosix.cpp")
   if(SCFA_PLATFORM_ANDROID)
