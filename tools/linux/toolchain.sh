@@ -34,11 +34,12 @@ tool() {
   }
 }
 # The processor as the rows name it, and as each project names it in its archives.
-case "$(uname -m)" in
+machine=$(uname -m)
+case "$machine" in
   x86_64) computer=linux-x64 llvm_name=X64 gnu_name=x86_64 ninja_name=ninja-linux ;;
   aarch64) computer=linux-arm64 llvm_name=ARM64 gnu_name=aarch64 ninja_name=ninja-linux-aarch64 ;;
   *)
-    echo "toolchain.sh: there is no build for the processor $(uname -m)" >&2
+    echo "toolchain.sh: there is no build for the processor $machine" >&2
     exit 1
     ;;
 esac

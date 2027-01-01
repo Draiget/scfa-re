@@ -1,0 +1,58 @@
+name: Linux ARM64
+
+# The Linux engine and every test on an ARM64 computer, each night. Linux client does it on x64 for each change. When this
+# fails, shipped-form.yml opens an issue. There is no package for ARM64 yet:
+# https://github.com/Draiget/scfa-re/issues/1159
+on:
+  schedule:
+    - cron: '45 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-arm64-${{ github.ref }}
+  cancel-in-progress: false # a run at work ends, and the newest one waits
+
+cache-mode: read
+jobs:
+  tests:
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04-arm
+    # The pinned toolchain's system (LINUX image in cmake/settings/tools.cmake).
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    steps:
+      # git for the checkout, zstd for the caches the runner's own jobs compress with it.
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/linux/toolchain.sh --client
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: dependencies/.downloads
+          key: deps-${{ hashFiles('cmake/settings/tools.cmake') }}
+          restore-keys: deps-
+      # Not ours, so they stay out of the repository (tests/StockEffects.h).
+      - run: |
+          cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
+          echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
+      - shell: bash # stops at a command that fails before a pipe, too
+        run: |
+          mkdir -p build/linux-arm64-test/red
+          ./scfa build release |& tee build/linux-arm64-test/red/build.txt
+        timeout-minutes: 150 # the game and the server
+      # Stops when the client needs a newer C library than the oldest system we promise.
+      - run: cmake -P tools/release/Release.cmake glibc report build/linux-arm64-play/scfa_client
+      - shell: bash
+        run: ./scfa test release |& tee build/linux-arm64-test/red/tests.txt
+        timeout-minutes: 150
+      - if: failure()
+        uses: $/.github/actions/red-job
+        with:
+          build: build/linux-arm64-test
+          name: linux-arm64-tests
+          again: ./scfa test release
