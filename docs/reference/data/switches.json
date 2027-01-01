@@ -387,6 +387,30 @@
   },
   {
    "names": [
+    "lua_QuickRehash"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next table that gets another size)",
+   "text": "A script table that gets another size puts its entries into the new hash part without first looking for each of them there. The same nodes in the same order, so loops over the table go the same way. 0: each entry is stored the general way"
+  },
+  {
+   "names": [
+    "lua_QuickRehashCheck"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `lua_QuickRehash`: each entry is looked for after all and logged when the new part has it already (`REHASH mismatch` lines)"
+  },
+  {
+   "names": [
     "lua_QuickReturns"
    ],
    "kind": "console variable",

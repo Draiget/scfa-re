@@ -296,6 +296,8 @@ namespace moho
   extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
   extern bool lua_QuickCalls;      // LuaObjectBaseLib.inl
   extern bool lua_QuickTables;     // LuaObjectBaseLib.inl
+  extern bool lua_QuickRehash;     // LuaObjectBaseLib.inl
+  extern bool lua_QuickRehashCheck;
   extern bool lua_QuickReturns;    // LuaObjectBaseLib.inl
   extern bool lua_TypeTests;       // LuaObjectBaseLib.inl
   extern bool lua_DeepIndex;       // LuaObjectBaseLib.inl

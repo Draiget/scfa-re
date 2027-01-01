@@ -1536,6 +1536,28 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_QuickRehash`: a table that gets another size puts its entries into the new
+   * nodes without looking for each there first (LuaObjectCode.inl, resize).
+   */
+  bool lua_QuickRehash = true;
+
+  TConVar<bool> gTConVar_lua_QuickRehash(
+    "lua_QuickRehash",
+    "When a table's hash part gets another size, put its entries into the new one without looking for each there first "
+    "(the same tables, node for node).",
+    &lua_QuickRehash
+  );
+
+  bool lua_QuickRehashCheck = false;
+
+  TConVar<bool> gTConVar_lua_QuickRehashCheck(
+    "lua_QuickRehashCheck",
+    "With lua_QuickRehash, also look for each entry in the new hash part and log a REHASH mismatch when it is there "
+    "already (for tests).",
+    &lua_QuickRehashCheck
+  );
+
+  /**
    * Added in our engine implementation: `lua_QuickReturns`: a script function also returns by the short way while a
    * function further out has a local that a closure uses, as most of a long-running coroutine does.
    */
