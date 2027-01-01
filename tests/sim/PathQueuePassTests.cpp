@@ -1719,7 +1719,7 @@ namespace
       // Of all that such a search asks for, only what it keeps for the thread's next ones is as large.
       constexpr std::size_t kKept = 4096 * 12;
       bool refused = false;
-      NoMemoryLeft none(4096); // what is smaller the heap may still have, in too many blocks to take them all
+      NoMemoryLeft none(32768); // what is smaller the heap may still have: Android's has more blocks than fit its list
       if (!none.Holds()) {
         std::_Exit(3);
       }
