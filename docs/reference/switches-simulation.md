@@ -72,6 +72,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `sim_ExemptCheckInPlace` | Target exemption reads the command queue instead of copying it<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_FafGameVersion`<br>`sim_Fix…` | [FafGameVersion.cpp](https://github.com/Draiget/scfa-re/blob/a8f1233139e8218eb55f6308c875a6295675b193/src/moho/sim/FafGameVersion.cpp#L502), ... |
 | `sim_FafGameVersion` | Game version the session runs as<br><sub>Default: 0 · At start: `/con sim_FafGameVersion=N` · Applies: next game</sub> |
+| `sim_FallenTreeSleep` | 64-bit, with `sim_TaskSleep`: a broken tree that lies on the ground leaves the walk of the entities' ticks, as each tick would compute the same fall and change nothing<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_FastEconStats` | Bypasses string map lookups and allocations for per-tick army economy statistics by caching resolved `CArmyStatItem` pointers<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_FireSleep` | 64-bit, with `sim_TaskSleep` and `sim_SubsetTimedWaits`: a weapon's fire task leaves its attacker's walk while it counts the steps to its next shot (one wait instead of a visit per step), and while the weapon is loaded ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `sim_FixAimLeadOncePerTick` | FA-Binary-Patches #143 (from 3836): no one-tick velocity lead on a target that already moved this tick<br><sub>Default: −1 · At start: `/con` · Applies: next game</sub> |

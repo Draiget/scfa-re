@@ -1095,11 +1095,16 @@ namespace moho
     static constexpr std::uint8_t kHintAttached = 4u;
     static constexpr std::uint8_t kHintChildren =
       8u; // sim_SyncAttachHint: may have attached entities or attachment ids
+    static constexpr std::uint8_t kHintAsleep = 16u; // sim_FallenTreeSleep: its task asked to sleep (SleepUntilInput)
     void SetTaskHint(
       const std::uint8_t bits
     ) noexcept
     {
-      std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+      const std::uint8_t before =
+        std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+      if ((before & kHintAsleep) != 0u) [[unlikely]] {
+        WakeFromSleep();
+      }
       if ((bits & ~kHintChildren) != 0) {
         UNIT_NoteOwnInput(*this); // the bit may have been set before, and what is behind it still changed
       }
@@ -1111,11 +1116,32 @@ namespace moho
       std::atomic_ref<std::uint8_t>(mShootersHint)
         .fetch_and(static_cast<std::uint8_t>(~bits), std::memory_order_relaxed);
     }
+    /**
+     * Added in our engine implementation (sim_FallenTreeSleep): this tick and every one after it, until an input of
+     * the entity changes, does nothing but note its number, so the task leaves the walk.
+     */
+    void SleepUntilInput() noexcept;
+    /**
+     * Added in our engine implementation (sim_FallenTreeSleep): an input of the entity changes. Cheap when awake.
+     */
+    void WakeIfAsleep() noexcept
+    {
+      if ((std::atomic_ref<std::uint8_t>(mShootersHint).load(std::memory_order_relaxed) & kHintAsleep) != 0u)
+        [[unlikely]] {
+        WakeFromSleep();
+      }
+    }
+    void WakeFromSleep() noexcept;
+    /**
+     * Added in our engine implementation (sim_FallenTreeSleep): the tick that `mLastTickProcessed` would hold had the
+     * task never slept.
+     */
+    [[nodiscard]] std::uint32_t LastTickProcessed() const noexcept;
 #endif
     SSTIEntityVariableData mVarDat;
     VTransform mPendingTransform;
     float mPendingVelocityScale;
-    std::uint32_t mLastTickProcessed;
+    std::uint32_t mLastTickProcessed; // while kHintAsleep is set: that tick less its walk's number (LastTickProcessed)
     std::uint32_t mTickCreated;
     PositionHistory* mPositionHistory;
     CColPrimitiveBase* CollisionExtents;

@@ -1026,12 +1026,12 @@ add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
 set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities, sleeping tasks, and what wakes an idle steering (sim_SteeringSleep),
-# an order dispatcher without orders (sim_DispatchSleep) and a weapon's fire task (sim_FireSleep),
-# tasks whose order a script ended in their own step, which shields a damage asks (their scripts can change the list),
-# the records of the effects (sim_EffectSteps), when an effect makes its textures (sim_EffectInputsOnDemand), and the
-# text of a simulation setting (issue #1087).
+# an order dispatcher without orders (sim_DispatchSleep), a weapon's fire task (sim_FireSleep) and a fallen tree
+# (sim_FallenTreeSleep), tasks whose order a script ended in their own step, which shields a damage asks (their scripts
+# can change the list), the records of the effects (sim_EffectSteps), when an effect makes its textures
+# (sim_EffectInputsOnDemand), and the text of a simulation setting (issue #1087).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/ArmyStatsTests.cpp sim/EffectInputsTests.cpp
-  sim/EffectStepsTests.cpp sim/EndedOrderTests.cpp sim/FireSleepTests.cpp
+  sim/EffectStepsTests.cpp sim/EndedOrderTests.cpp sim/FallenTreeSleepTests.cpp sim/FireSleepTests.cpp
   sim/ShieldDamageTests.cpp sim/SimConVarTextTests.cpp sim/SteeringSleepTests.cpp sim/TaskStageTests.cpp)
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")

@@ -1287,6 +1287,18 @@
   },
   {
    "names": [
+    "sim_FallenTreeSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep`: a broken tree that lies on the ground leaves the walk of the entities' ticks, as each tick would compute the same fall and change nothing. A hit, a move, another motor, an attachment, a texture scroller, a shooter and a change of a simulation setting bring it back at its own place. `sim_TaskSleepCheck` also checks it"
+  },
+  {
+   "names": [
     "sim_TaskSleepCheck"
    ],
    "kind": "console variable",
