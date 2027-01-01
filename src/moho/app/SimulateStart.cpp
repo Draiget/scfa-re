@@ -873,8 +873,11 @@ bool moho::SIMULATE_StartFromLobby(
     spec.signalFolder = moho::PathToUtf8(folder / "signal");
     spec.matchFile = moho::PathToUtf8(folder / "match.lua");
     spec.recording = ReplayTarget();
-    if (const auto& replay = state->replay.emplace(spec.recording).Get(); replay != nullptr && !replay->file.empty()) {
+    const std::filesystem::path seal = folder / "replay.seal";
+    const auto& replay = state->replay.emplace(spec.recording, seal).Get();
+    if (replay != nullptr && !replay->file.empty()) {
       spec.recording = replay->file;
+      spec.recordingSeal = moho::PathToUtf8(seal);
     }
     spec.tunnel = tunnelAt;
     spec.engineArgs = EngineArgs();

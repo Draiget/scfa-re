@@ -66,6 +66,7 @@ namespace scfa::headless
     std::string linkLogPath;    // --link-log: each link's figures every second
     int stopBeat = 0;           // --stop-beat: end after this beat (0: the game's end)
     std::string recordPath; // --record: record this player's replay there (a restored game's goes on from its save's)
+    std::string recordSeal; // --record-seal: keep the seal of that replay in this file, for the game that started this
     /**
      * Issue #719. The match's `MatchCarried = { [uid] = hostUid }` names the players who don't simulate; no process
      * plays them, and their host gives their orders from this schedule under their armies.

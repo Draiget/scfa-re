@@ -2,9 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/misc/ReplaySource.h"
 
-#include <cstddef>
-#include <exception>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -13,90 +12,58 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/misc/StringUtils.h"
-#include "platform/Platform.h"
+#include "platform/NewFile.h"
 #include "scfa/core/containers/String.h"
-#include "scfa/core/streams/FileStream.h"
 #include "scfa/core/streams/Stream.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace
 {
-  /**
-   * The match's own sink with a word at its end. One that refuses a write is given up, and the match plays on without a
-   * replay: nothing is thrown at whoever records.
-   */
-  class CWatchedRecording final : public scfa::Stream
-  {
-  public:
-    CWatchedRecording(
-      std::unique_ptr<scfa::Stream> sink,
-      std::shared_ptr<moho::SMatchRecording> recording
-    )
-      : mSink(std::move(sink))
-      , mRecording(std::move(recording))
-    {}
-
-    ~CWatchedRecording() override
-    {
-      CWatchedRecording::VirtFlush(); // the sink's own end hides a failed write
-      if (mSink != nullptr) {
-        mSink.reset();
-        mRecording->End(moho::ERecordingState::Whole);
-      }
-    }
-
-    void VirtWrite(
-      const char* const data,
-      const std::size_t size
-    ) override
-    {
-      if (mSink == nullptr) {
-        return;
-      }
-      try {
-        mSink->Write(data, size);
-      } catch (const std::runtime_error& error) {
-        GiveUp(error);
-      }
-    }
-
-    void VirtFlush() override // at every beat, by CDecoder
-    {
-      if (mSink == nullptr) {
-        return;
-      }
-      try {
-        mSink->VirtFlush();
-      } catch (const std::runtime_error& error) {
-        GiveUp(error);
-      }
-    }
-
-    void VirtClose(
-      const Mode mode
-    ) override
-    {
-      if (mSink != nullptr) {
-        mSink->VirtClose(mode);
-      }
-    }
-
-  private:
-    void GiveUp(
-      const std::runtime_error& error
-    )
-    {
-      const char* const where = mRecording->file.empty() ? "sent to the launcher" : mRecording->file.c_str();
-      scfa::Warnf("This match is recorded no further, its replay (%s) refused a write: %s", where, error.what());
-      mSink.reset();
-      mRecording->End(moho::ERecordingState::Failed);
-    }
-
-    std::unique_ptr<scfa::Stream> mSink; ///< null once it refused a write
-    std::shared_ptr<moho::SMatchRecording> mRecording;
-  };
-
   std::shared_ptr<moho::SMatchRecording> sMatchRecording;
+
+  /**
+   * The file is opened once, and the bytes that are checked are the ones in the copy.
+   */
+  [[nodiscard]] std::expected<void, std::string> CopyMatch(
+    const moho::SMatchRecording& match,
+    const std::string& folder,
+    const std::filesystem::path& target
+  )
+  {
+    try {
+      moho::MakeFolder(folder);
+    } catch (const std::runtime_error& error) {
+      return std::unexpected(error.what());
+    }
+    const std::filesystem::path file = moho::NativeFolder(match.file);
+    std::ifstream from(file, std::ios::binary);
+    if (!from) {
+      return std::unexpected("it can't be opened");
+    }
+    std::expected<platform::NewFile, std::error_code> copy = platform::NewFile::In(moho::NativeFolder(folder));
+    if (!copy) {
+      return std::unexpected(copy.error().message());
+    }
+    std::ofstream to(copy->Part(), std::ios::binary);
+    const bool whole = match.seal.has_value() && moho::REPLAY_CopySealed(from, to, *match.seal);
+    to.close();
+    if (!whole || to.fail()) {
+      return std::unexpected("it isn't this match's any more, or can't be read or written");
+    }
+    std::error_code apart; // also set when there is no file under that name
+    if (std::filesystem::equivalent(file, target, apart) && !apart) {
+      return {}; // the match was recorded under that very name
+    }
+    std::error_code none; // the list of replays goes by when they were played
+    const auto played = std::filesystem::last_write_time(file, none);
+    if (!none) {
+      std::filesystem::last_write_time(copy->Part(), played, none);
+    }
+    if (const std::error_code refused = copy->Replace(target)) {
+      return std::unexpected(refused.message());
+    }
+    return {};
+  }
 } // namespace
 
 moho::SMatchRecording::SMatchRecording(
@@ -107,19 +74,12 @@ moho::SMatchRecording::SMatchRecording(
   , program(byProgram)
 {}
 
-std::optional<std::filesystem::file_time_type> moho::SMatchRecording::WrittenAt() const
-{
-  std::error_code none;
-  const auto at = std::filesystem::last_write_time(NativeFolder(file), none);
-  return none ? std::nullopt : std::optional(at);
-}
-
 void moho::SMatchRecording::End(
-  const ERecordingState how
+  const std::optional<SReplaySeal>& written
 )
 {
-  closedAt = WrittenAt();
-  state = how;
+  seal = written;
+  state = written.has_value() ? ERecordingState::Whole : ERecordingState::Failed;
 }
 
 std::shared_ptr<moho::SMatchRecording> moho::REPLAY_Recording(
@@ -148,25 +108,26 @@ std::shared_ptr<moho::SMatchRecording> moho::REPLAY_Recording(
 }
 
 moho::CProgramRecording::CProgramRecording(
-  const std::string& target
+  const std::string& target,
+  std::filesystem::path sealFile
 )
   : mRecording(REPLAY_Recording(target, true))
-  , mBefore(mRecording != nullptr ? mRecording->WrittenAt() : std::nullopt)
-{}
+  , mSealFile(std::move(sealFile))
+{
+  std::error_code none;
+  std::filesystem::remove(mSealFile, none); // an earlier match's
+}
 
 moho::CProgramRecording::~CProgramRecording()
 {
   if (mRecording == nullptr || mRecording->file.empty()) {
     return;
   }
-  const auto now = mRecording->WrittenAt();
-  std::error_code unread;
-  const bool written = now.has_value() && now != mBefore &&
-    std::filesystem::file_size(NativeFolder(mRecording->file), unread) != 0 && !unread;
-  if (!written) {
-    scfa::Logf("The simulating program recorded nothing to \"%s\"", mRecording->file.c_str());
+  const std::optional<SReplaySeal> written = REPLAY_ReadSeal(mSealFile);
+  if (!written.has_value()) {
+    scfa::Logf("The simulating program recorded no match to \"%s\"", mRecording->file.c_str());
   }
-  mRecording->End(written ? ERecordingState::Whole : ERecordingState::Failed);
+  mRecording->End(written);
 }
 
 std::unique_ptr<scfa::Stream> moho::REPLAY_WatchRecording(
@@ -174,10 +135,15 @@ std::unique_ptr<scfa::Stream> moho::REPLAY_WatchRecording(
   std::shared_ptr<SMatchRecording> recording
 )
 {
-  if (sink == nullptr || recording == nullptr) {
+  if (recording == nullptr) {
     return sink;
   }
-  return std::make_unique<CWatchedRecording>(std::move(sink), std::move(recording));
+  std::string where = recording->file.empty() ? "sent to the launcher" : recording->file;
+  return REPLAY_SealRecording(
+    std::move(sink), std::move(where), [recording = std::move(recording)](const std::optional<SReplaySeal>& seal) {
+    recording->End(seal);
+  }
+  );
 }
 
 void moho::REPLAY_SetMatchRecording(
@@ -233,29 +199,10 @@ std::expected<void, std::string> moho::REPLAY_SaveMatchRecording(
   case ERecordingState::Whole:
     break;
   }
-  if (sMatchRecording->WrittenAt() != sMatchRecording->closedAt) { // another game of the same player ended there
-    scfa::Logf("Save Replay: \"%s\" was changed after the match", sMatchRecording->file.c_str());
+  const auto saved = CopyMatch(*sMatchRecording, folder, NativeFolder(folder + name));
+  if (!saved) {
+    scfa::Logf("Save Replay: \"%s\" isn't copied: %s", sMatchRecording->file.c_str(), saved.error().c_str());
     return std::unexpected("The replay couldn't be copied.");
   }
-  const std::string target = folder + name;
-  std::error_code apart; // also set when there is no file under that name
-  if (std::filesystem::equivalent(NativeFolder(sMatchRecording->file), NativeFolder(target), apart) && !apart) {
-    return {}; // the match was recorded under that very name
-  }
-  std::string why;
-  try {
-    MakeFolder(folder);
-    if (
-      ::CopyFileW(
-        scfa::STR_Utf8ToWide(sMatchRecording->file.c_str()).c_str(), scfa::STR_Utf8ToWide(target.c_str()).c_str(), FALSE
-      ) != FALSE
-    ) {
-      return {};
-    }
-    why = scfa::FileStream::IOError(::GetLastError()).what();
-  } catch (const std::runtime_error& error) {
-    why = error.what();
-  }
-  scfa::Logf("Could not copy replay file: %s", why.c_str());
-  return std::unexpected("The replay couldn't be copied.");
+  return {};
 }

@@ -52,6 +52,7 @@
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/LaunchInfoBase.h"
+#include "moho/misc/ReplaySeal.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "scfa/core/streams/MemBufferStream.h"
@@ -88,6 +89,7 @@
 #include "server/ServerViews.h"
 #endif
 #include "headless/ReplayFile.h"
+#include "update/Utf8Path.h"
 #include "headless/ReplayFpuReport.h"
 #include "headless/ReplayEffectOps.h"
 #include "headless/ReplayKeyframes.h"
@@ -1288,9 +1290,14 @@ namespace scfa::headless
     // saved game's replay, so it plays from the start of the game.
     std::unique_ptr<scfa::Stream> recording;
     if (liveLockstep && !options.live.recordPath.empty()) {
-      recording = moho::SESSIONSAVE_BeginRecording(
-        moho::VCR_OpenLinkStreamURI(options.live.recordPath.c_str(), moho::ELinkStreamMode::Write), *sessionInfo, true
-      );
+      std::unique_ptr<scfa::Stream> file =
+        moho::VCR_OpenLinkStreamURI(options.live.recordPath.c_str(), moho::ELinkStreamMode::Write);
+      if (!options.live.recordSeal.empty()) {
+        file = moho::REPLAY_SealRecording(
+          std::move(file), options.live.recordPath, moho::PathFromUtf8(options.live.recordSeal)
+        );
+      }
+      recording = moho::SESSIONSAVE_BeginRecording(std::move(file), *sessionInfo, true);
       if (recording == nullptr) {
         LIVE_Say(std::format("LIVE: --record: {} isn't recorded", options.live.recordPath));
       }

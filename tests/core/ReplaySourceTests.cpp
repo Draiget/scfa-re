@@ -4,10 +4,18 @@
 // written, and never an older match's file.
 #include <gtest/gtest.h>
 
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
+#include <fstream>
+#include <istream>
+#include <iterator>
 #include <memory>
+#include <optional>
+#include <sstream>
 #include <stdexcept>
+#include <streambuf>
 #include <string>
 #include <utility>
 
@@ -16,6 +24,12 @@
 #include "moho/misc/ReplaySource.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/streams/FileStream.h"
+#include "scfa/core/utils/Logging.h"
+
+#if SCFA_PLATFORM_LINUX // inotify, which Android has too
+#include <sys/inotify.h>
+#include <unistd.h>
+#endif
 
 namespace
 {
@@ -23,6 +37,41 @@ namespace
   using scfa_core_tests::ReadWholeFile;
   using scfa_core_tests::TempDir;
   using scfa_core_tests::WriteWholeFile;
+
+  /**
+   * Counts the warnings that have the text.
+   */
+  class CWarnings final : public scfa::LogTarget
+  {
+  public:
+    explicit CWarnings(
+      std::string text
+    )
+      : scfa::LogTarget(true)
+      , mText(std::move(text))
+    {}
+
+    void OnMessage(
+      const scfa::LogSeverity level,
+      const fa::string& message,
+      const fa::vector<fa::string>&,
+      int
+    ) override
+    {
+      if (level == scfa::LogSeverity::Warn && std::string(message.c_str()).find(mText) != std::string::npos) {
+        ++mCount;
+      }
+    }
+
+    [[nodiscard]] int Count() const
+    {
+      return mCount;
+    }
+
+  private:
+    std::string mText;
+    int mCount = 0;
+  };
 
   class ReplaySource : public ::testing::Test
   {
@@ -97,6 +146,21 @@ namespace
     {
       const auto saved = moho::REPLAY_SaveMatchRecording(folder, "kept.SCFAReplay");
       return saved ? "saved" : saved.error();
+    }
+
+    [[nodiscard]] std::string SealFile() const
+    {
+      return mDir.File("replay.seal");
+    }
+
+    /**
+     * As the simulating program opens it.
+     */
+    [[nodiscard]] std::unique_ptr<scfa::Stream> OpenProgramsRecording() const
+    {
+      return moho::REPLAY_SealRecording(
+        std::make_unique<scfa::FileStream>(LastGame().c_str(), scfa::Stream::ModeSend, 0u, 4096), LastGame(), SealFile()
+      );
     }
 
     [[nodiscard]] bool NothingKept() const
@@ -198,7 +262,7 @@ namespace
   }
 
   /**
-   * Both recorded under one name: the match's file is gone, and what stands there now isn't it.
+   * Both recorded under one name: what stands there now isn't the match, whatever its time says.
    */
   TEST_F(
     ReplaySource,
@@ -206,9 +270,12 @@ namespace
   )
   {
     using std::filesystem::last_write_time;
-    StartMatch(LastGame()).reset();
+    auto sink = StartMatch(LastGame());
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    const auto closed = last_write_time(LastGame());
     GiveUpLoad(LastGame());
-    last_write_time(LastGame(), last_write_time(LastGame()) + std::chrono::seconds(5)); // the clock's step
+    last_write_time(LastGame(), closed);
     EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.");
     EXPECT_TRUE(NothingKept());
   }
@@ -250,23 +317,129 @@ namespace
   }
 
   /**
-   * Two games of one player share the usual name, and the other one ends later.
+   * Two games of one player share the usual name, and the other one ends later. Its file can have the same length and
+   * the same time, and be the same file or another one (issue #1488).
    */
   TEST_F(
     ReplaySource,
     AFileThatAnotherGameWroteSinceIsNotSaved
   )
   {
+    using std::filesystem::last_write_time;
+    const std::string others = PatternBytes(kPlayed.size(), 23u);
+    ASSERT_NE(others, kPlayed);
+    for (const bool inPlace : {true, false}) {
+      for (const bool sameTime : {true, false}) {
+        auto sink = StartMatch(LastGame());
+        sink->Write(kPlayed.data(), kPlayed.size());
+        sink.reset();
+        const auto closed = last_write_time(LastGame());
+        const std::string written = inPlace ? LastGame() : mDir.File("new.part");
+        WriteWholeFile(written, others);
+        last_write_time(written, sameTime ? closed : closed + std::chrono::seconds(5));
+        if (!inPlace) {
+          std::filesystem::rename(written, LastGame());
+        }
+        WriteWholeFile(Folder() + "kept.SCFAReplay", kOlder); // a file the player has under that name stays
+        EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.") << inPlace << sameTime;
+        EXPECT_EQ(ReadWholeFile(Folder() + "kept.SCFAReplay"), kOlder) << inPlace << sameTime;
+      }
+    }
+    // Only what the player has: no half copy.
+    EXPECT_EQ(std::distance(std::filesystem::directory_iterator(mDir.Path() / "player"), {}), 2);
+  }
+
+  TEST_F(
+    ReplaySource,
+    AReplayThatWasOnlyTouchedIsSaved
+  )
+  {
+    using std::filesystem::last_write_time;
     auto sink = StartMatch(LastGame());
     sink->Write(kPlayed.data(), kPlayed.size());
     sink.reset();
-    WriteWholeFile(LastGame(), kOlder);
-    std::filesystem::last_write_time(
-      LastGame(), std::filesystem::last_write_time(LastGame()) + std::chrono::seconds(5)
-    );
-    EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.");
-    EXPECT_TRUE(NothingKept());
+    const auto touched = last_write_time(LastGame()) - std::chrono::hours(2);
+    last_write_time(LastGame(), touched); // a backup put back
+    EXPECT_EQ(Refusal(Folder()), "saved");
+    EXPECT_EQ(ReadWholeFile(Folder() + "kept.SCFAReplay"), kPlayed);
+    EXPECT_EQ(last_write_time(Folder() + "kept.SCFAReplay"), last_write_time(LastGame())); // when it was played
   }
+
+  /**
+   * A file that another game writes over while it is read: after `changesAfter` bytes it has the other match's.
+   */
+  class CChangingFile final : public std::streambuf
+  {
+  public:
+    CChangingFile(
+      const std::string& first,
+      const std::string& then,
+      const std::size_t changesAfter
+    )
+      : mContent(first.substr(0, changesAfter) + then.substr(changesAfter))
+    {
+      setg(mContent.data(), mContent.data(), mContent.data() + mContent.size());
+    }
+
+  private:
+    std::string mContent;
+  };
+
+  TEST_F(
+    ReplaySource,
+    AFileThatChangesWhileItIsCopiedIsNoReplay
+  )
+  {
+    const std::string match = PatternBytes(900'000u, 5u); // several pieces
+    const std::string others = PatternBytes(match.size(), 6u);
+    moho::CReplaySealer sealer;
+    sealer.Add(match.data(), 1000u);
+    sealer.Add(match.data() + 1000, match.size() - 1000);
+    for (const std::size_t changesAfter : {std::size_t{0}, std::size_t{300'000}, match.size() - 1, match.size()}) {
+      CChangingFile file(match, others, changesAfter);
+      std::istream from(&file);
+      std::ostringstream to;
+      const bool whole = moho::REPLAY_CopySealed(from, to, sealer.Seal());
+      EXPECT_EQ(whole, changesAfter == match.size()) << changesAfter;
+      EXPECT_EQ(to.str() == match, whole) << changesAfter;
+    }
+    std::istringstream cutShort(match.substr(0, match.size() - 1));
+    std::ostringstream to;
+    EXPECT_FALSE(moho::REPLAY_CopySealed(cutShort, to, sealer.Seal()));
+    std::istringstream whole(match);
+    std::ostringstream full;
+    full.setstate(std::ios::badbit);
+    EXPECT_FALSE(moho::REPLAY_CopySealed(whole, full, sealer.Seal()));
+  }
+
+#if SCFA_PLATFORM_LINUX // inotify
+  /**
+   * What is checked has to be what is copied: whoever opens the file a second time may get another game's.
+   */
+  TEST_F(
+    ReplaySource,
+    TheFileIsOpenedOnce
+  )
+  {
+    const std::string target = mDir.File("chosen.SCFAReplay");
+    auto sink = StartMatch(target);
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    const int watch = ::inotify_init1(IN_NONBLOCK);
+    ASSERT_GE(watch, 0);
+    // The reads too: the system tells of two equal events in a row once.
+    ASSERT_GE(::inotify_add_watch(watch, target.c_str(), IN_OPEN | IN_ACCESS), 0);
+    EXPECT_EQ(Refusal(Folder()), "saved");
+    alignas(inotify_event) std::array<char, 64 * sizeof(inotify_event)> told; // of one file: no names between them
+    const ssize_t size = ::read(watch, told.data(), told.size());
+    int opens = 0;
+    for (ssize_t at = 0; at < size; at += sizeof(inotify_event)) {
+      opens += reinterpret_cast<const inotify_event*>(told.data() + at)->mask == IN_OPEN ? 1 : 0; // as inotify(7) does
+    }
+    EXPECT_EQ(opens, 1);
+    ::close(watch);
+  }
+#endif
 
   TEST_F(
     ReplaySource,
@@ -302,9 +475,11 @@ namespace
   {
   public:
     explicit CFullDisk(
-      const bool whenItCloses
+      const bool whenItCloses,
+      const int beats = 0 // that still fit
     )
       : mWhenItCloses(whenItCloses)
+      , mBeats(beats)
     {}
 
     void VirtWrite(
@@ -312,20 +487,22 @@ namespace
       std::size_t
     ) override
     {
-      if (!mWhenItCloses) {
+      if (!mWhenItCloses && mBeats <= 0) {
         throw std::runtime_error("There is not enough space on the disk.");
       }
     }
 
     void VirtFlush() override
     {
-      if (mWhenItCloses) {
+      if (mWhenItCloses && mBeats <= 0) {
         throw std::runtime_error("There is not enough space on the disk.");
       }
+      --mBeats;
     }
 
   private:
     bool mWhenItCloses;
+    int mBeats;
   };
 
   TEST_F(
@@ -407,23 +584,140 @@ namespace
     AProgramsReplayIsSavedOnlyWhenItWroteOne
   )
   {
-    using std::filesystem::last_write_time;
-    for (const std::string* const wrote : {static_cast<const std::string*>(nullptr), &kNothing, &kPlayed}) {
-      last_write_time(LastGame(), last_write_time(LastGame()) - std::chrono::hours(1));
+    // The last one starts with the seal of the match before it in the folder.
+    const std::array<const std::string*, 4> programs{nullptr, &kNothing, &kPlayed, nullptr};
+    for (const std::string* const wrote : programs) {
+      std::filesystem::remove(Folder() + "kept.SCFAReplay");
       {
-        const moho::CProgramRecording program(LastGame());
+        const moho::CProgramRecording program(LastGame(), SealFile());
         moho::REPLAY_SetMatchRecording(program.Get());
         if (wrote != nullptr) {
-          WriteWholeFile(LastGame(), *wrote);
+          OpenProgramsRecording()->Write(wrote->data(), wrote->size());
         }
         EXPECT_EQ(Refusal(Folder()), "The replay can be saved once you have left the game.");
       }
       EXPECT_EQ(Refusal(Folder()), wrote == &kPlayed ? "saved" : "The replay couldn't be copied.");
       EXPECT_EQ(NothingKept(), wrote != &kPlayed);
     }
-    EXPECT_EQ(ReadWholeFile(Folder() + "kept.SCFAReplay"), kPlayed);
-    moho::REPLAY_SetMatchRecording(moho::CProgramRecording(mDir.File("never.SCFAReplay")).Get());
+    EXPECT_EQ(ReadWholeFile(LastGame()), kPlayed);
+    moho::REPLAY_SetMatchRecording(moho::CProgramRecording(mDir.File("never.SCFAReplay"), SealFile()).Get());
     EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.");
+  }
+
+  /**
+   * A replay file as far as it was written, which Windows lets nobody read while it is open.
+   */
+  class CWrittenSoFar final : public scfa::Stream
+  {
+  public:
+    explicit CWrittenSoFar(
+      std::string& file
+    )
+      : mFile(file)
+    {}
+
+    void VirtWrite(
+      const char* const data,
+      const std::size_t size
+    ) override
+    {
+      mFile.append(data, size);
+    }
+
+  private:
+    std::string& mFile;
+  };
+
+  /**
+   * The game ends its simulating program at any moment when the player leaves: the replay has the match up to the last
+   * beat that was sealed.
+   */
+  TEST_F(
+    ReplaySource,
+    AProgramThatIsEndedLeavesItsReplaySoFar
+  )
+  {
+    std::string written;
+    const auto sink = moho::REPLAY_SealRecording(std::make_unique<CWrittenSoFar>(written), "the replay", SealFile());
+    for (const std::size_t upTo : {std::size_t{100}, std::size_t{5000}, kPlayed.size()}) {
+      sink->Write(kPlayed.data() + written.size(), upTo - written.size());
+      sink->VirtFlush();
+      const std::optional<moho::SReplaySeal> seal = moho::REPLAY_ReadSeal(SealFile());
+      ASSERT_TRUE(seal.has_value());
+      EXPECT_EQ(seal->bytes, upTo);
+      std::istringstream file(written + "a beat it had no time to seal");
+      std::ostringstream copy;
+      EXPECT_TRUE(moho::REPLAY_CopySealed(file, copy, *seal));
+      EXPECT_EQ(copy.str(), kPlayed.substr(0, upTo));
+    }
+  }
+
+  TEST_F(
+    ReplaySource,
+    AProgramsReplayOfAnotherGameIsNotSaved
+  )
+  {
+    {
+      const moho::CProgramRecording program(LastGame(), SealFile());
+      moho::REPLAY_SetMatchRecording(program.Get());
+      OpenProgramsRecording()->Write(kPlayed.data(), kPlayed.size());
+      WriteWholeFile(LastGame(), PatternBytes(kPlayed.size(), 23u)); // between its end and this look
+    }
+    EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.");
+    EXPECT_TRUE(NothingKept());
+  }
+
+  TEST_F(
+    ReplaySource,
+    AProgramOnAFullDiskLeavesNoSeal
+  )
+  {
+    for (const bool whenItCloses : {false, true}) {
+      WriteWholeFile(SealFile(), std::string(40, 's'));
+      auto sink = moho::REPLAY_SealRecording(std::make_unique<CFullDisk>(whenItCloses), "the replay", SealFile());
+      sink->Write(kPlayed.data(), kPlayed.size());
+      sink->VirtFlush();
+      EXPECT_FALSE(moho::REPLAY_ReadSeal(SealFile()).has_value()) << whenItCloses;
+      sink->Write(kPlayed.data(), kPlayed.size());
+      sink.reset();
+      EXPECT_FALSE(moho::REPLAY_ReadSeal(SealFile()).has_value()) << whenItCloses;
+    }
+    for (const bool whenItCloses : {false, true}) {
+      auto sink = moho::REPLAY_SealRecording(std::make_unique<CFullDisk>(whenItCloses, 2), "the replay", SealFile());
+      for (int beat = 1; beat <= 2; ++beat) {
+        sink->Write(kPlayed.data(), kPlayed.size());
+        sink->VirtFlush();
+        ASSERT_TRUE(moho::REPLAY_ReadSeal(SealFile()).has_value()) << whenItCloses << beat;
+      }
+      sink->Write(kPlayed.data(), kPlayed.size());
+      sink->VirtFlush();
+      EXPECT_FALSE(moho::REPLAY_ReadSeal(SealFile()).has_value()) << whenItCloses; // it would offer half a match
+    }
+    WriteWholeFile(SealFile(), std::string(39, 's'));
+    EXPECT_FALSE(moho::REPLAY_ReadSeal(SealFile()).has_value()); // cut short
+  }
+
+  /**
+   * The program's own replay goes on without its seal, and its log says why nobody else can save it.
+   */
+  TEST_F(
+    ReplaySource,
+    ASealThatCantBeWrittenIsReported
+  )
+  {
+    const CWarnings warnings("its seal");
+    auto sink = moho::REPLAY_SealRecording(
+      std::make_unique<scfa::FileStream>(LastGame().c_str(), scfa::Stream::ModeSend, 0u, 4096),
+      LastGame(),
+      mDir.Path() / "no such folder" / "replay.seal"
+    );
+    for (int beat = 0; beat < 3; ++beat) {
+      sink->Write(kPlayed.data(), kPlayed.size());
+      sink->VirtFlush();
+    }
+    sink.reset();
+    EXPECT_EQ(ReadWholeFile(LastGame()), kPlayed + kPlayed + kPlayed);
+    EXPECT_EQ(warnings.Count(), 1);
   }
 
   TEST_F(

@@ -51,6 +51,11 @@ namespace scfa::online
      */
     std::string recording;
     /**
+     * Where the program keeps the seal of that recording (moho/misc/ReplaySeal.h), for this game's Save Replay; empty:
+     * nobody asks.
+     */
+    std::string recordingSeal;
+    /**
      * net_KeepSimulating: this game's process, whose crash the program outlives, and the file that says how to start
      * a new window for it (`WindowStartText`). 0: the program ends with this game's process, however that ends.
      */

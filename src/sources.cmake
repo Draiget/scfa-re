@@ -1264,6 +1264,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiRuntimeTypeUpcastBridges.cpp
   moho/misc/SessionStartup.cpp
   moho/misc/ReplaySource.cpp
+  moho/misc/ReplaySeal.cpp
   moho/misc/ReplaySessionSetup.cpp
   moho/misc/CSaveGameRequestImpl.cpp
   moho/script/ScriptedDecalTypeInfo.cpp

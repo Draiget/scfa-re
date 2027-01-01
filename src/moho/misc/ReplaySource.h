@@ -10,6 +10,8 @@
 #include <optional>
 #include <string>
 
+#include "moho/misc/ReplaySeal.h"
+
 namespace scfa
 {
   class Stream;
@@ -38,17 +40,14 @@ namespace moho
     SMatchRecording(std::string path, bool byProgram);
 
     /**
-     * When the file was written to last; none when it isn't there.
+     * Its writer is gone. The seal tells this match's replay from what others put in its file later; none when the
+     * recording failed.
      */
-    [[nodiscard]] std::optional<std::filesystem::file_time_type> WrittenAt() const;
-    /**
-     * Its writer is gone: the state, and the time that tells this match's file from what others put there later.
-     */
-    void End(ERecordingState how);
+    void End(const std::optional<SReplaySeal>& written);
 
     const std::string file; ///< on this computer; empty: a launcher's stream took it
     const bool program;     ///< another program writes it, and has it open until the player leaves the game
-    std::optional<std::filesystem::file_time_type> closedAt; ///< set before `state` says Whole
+    std::optional<SReplaySeal> seal; ///< set before `state` says Whole
     std::atomic<ERecordingState> state{ERecordingState::Written};
   };
 
@@ -66,14 +65,13 @@ namespace moho
   REPLAY_WatchRecording(std::unique_ptr<scfa::Stream> sink, std::shared_ptr<SMatchRecording> recording);
 
   /**
-   * A recording that another program writes, from before that program starts until it is gone. The file has the match
-   * when it was written to in between: when the program never opened it, an older match's still stands there, and one
-   * that it only opened is empty.
+   * A recording that another program writes, from before that program starts until it is gone. What it wrote is what
+   * it leaves in `sealFile` (REPLAY_SealRecording): without that an older match's replay may still stand in the file.
    */
   class CProgramRecording
   {
   public:
-    explicit CProgramRecording(const std::string& target);
+    CProgramRecording(const std::string& target, std::filesystem::path sealFile);
     ~CProgramRecording();
     CProgramRecording(const CProgramRecording&) = delete;
     CProgramRecording& operator=(const CProgramRecording&) = delete;
@@ -85,7 +83,7 @@ namespace moho
 
   private:
     std::shared_ptr<SMatchRecording> mRecording;
-    std::optional<std::filesystem::file_time_type> mBefore;
+    std::filesystem::path mSealFile;
   };
 
   /**
@@ -114,7 +112,8 @@ namespace moho
   };
 
   /**
-   * Copies the match's replay to `folder`, made when missing, as `name`. An error is a sentence for the player
+   * Copies the match's replay to `folder`, made when missing, as `name`, which it gets once it is there whole. A file
+   * that no longer has the match's own bytes isn't copied (issue #1488). An error is a sentence for the player
    * (enginetext.lua has it in their language); the log has the details. While a replay plays (`watching`) nothing is
    * copied, as the match before it would be taken for the one on the screen.
    */

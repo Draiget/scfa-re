@@ -72,6 +72,10 @@ namespace scfa::online
       "--record",
       spec.recording.empty() ? InFolder(spec, "game.scfareplay") : spec.recording,
     };
+    if (!spec.recordingSeal.empty()) {
+      args.push_back("--record-seal");
+      args.push_back(spec.recordingSeal);
+    }
     if (!spec.bindAddress.empty()) {
       args.push_back("--live-bind");
       args.push_back(spec.bindAddress);
