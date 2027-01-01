@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <ranges>
 #include <sstream>
 #include <string_view>
 #include <utility>
@@ -167,6 +168,7 @@ namespace
     std::string condition; ///< its `if`; empty when it has none
     std::string needs;     ///< the jobs that it waits for, as they are written; left out with any of them
     bool trusted = false;  ///< it has a secret or a right to write, so it may run in this repository alone
+    std::string steps;     ///< the lines under `steps`
   };
 
   /**
@@ -314,13 +316,15 @@ namespace
           : Trimmed(field->line);
       }
       const std::optional<Field> needs = FieldOf(own, "needs", 4);
+      const std::optional<Field> steps = FieldOf(own, "steps", 4);
       // A caller can pass secrets and an environment can supply them. Both are privileged even with a read token.
       jobs.push_back(
         {(*it)[1],
          std::move(condition),
          needs ? needs->line + needs->below : "",
          (*it).length(2) != 0 || !std::regex_search(own, kJobField) || allHaveSecrets ||
-           std::regex_search(own, kSecret) || std::regex_search(own, kPrivilegedField) || mayWrite(own, 4, allMayWrite)}
+           std::regex_search(own, kSecret) || std::regex_search(own, kPrivilegedField) || mayWrite(own, 4, allMayWrite),
+         steps ? steps->below : ""}
       );
     }
     return jobs;
@@ -484,6 +488,110 @@ namespace
     }
     CompareForkGuide(checkout, std::move(unavailable), breaches);
     return breaches;
+  }
+
+  /**
+   * The steps that start a file of this repository in a job that has not fetched it. A job begins in an empty folder.
+   */
+  Breaches StepsWithoutTheRepository(
+    const Texts& checkout
+  )
+  {
+    static const std::regex kFetches(R"(^ *(- )?uses: actions/checkout@|^ *- \*checkout$)");
+    static const std::regex kStarts(
+      R"re((?:^|[\s;&|(])(?:(?:bash|sh|node|python3?|pwsh|source|-P|-File) +["']?(?:\./)?([\w.-]+(?:/[\w.-]+)+)|(?:run: |run: [|>]-? *)?\./([\w.-]+(?:/[\w.-]+)*)))re"
+    );
+    Breaches breaches;
+    int seen = 0;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/")) {
+        continue;
+      }
+      for (const Job& job : JobsOf(WithoutComments(text))) {
+        bool fetched = false;
+        for (const auto part : std::views::split(job.steps, '\n')) {
+          const std::string line(part.begin(), part.end());
+          fetched |= std::regex_search(line, kFetches);
+          std::smatch started;
+          if (!std::regex_search(line, started, kStarts)) {
+            continue;
+          }
+          const std::string path = started[1].matched ? started[1] : started[2];
+          if (!std::filesystem::is_regular_file(kSource / path)) {
+            continue;
+          }
+          ++seen;
+          if (!fetched) {
+            breaches.push_back(
+              {file,
+               0,
+               "the job `" + job.name + "` starts " + path + " and has not fetched the repository",
+               "the file is not there, and the job fails each time",
+               "Put a step with actions/checkout before it, as the other jobs have it"}
+            );
+          }
+        }
+      }
+    }
+    if (seen < 20) {
+      breaches.push_back(
+        {".github/workflows",
+         0,
+         "the steps that start a file of the repository are no longer found",
+         "a job without the repository would go unseen",
+         "Read them anew here"}
+      );
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    AJobFetchesTheRepositoryBeforeItStartsAFileOfIt
+  )
+  {
+    ExpectKept(StepsWithoutTheRepository);
+  }
+
+  TEST(
+    CheckRules,
+    AJobFetchesTheRepositoryBeforeItStartsAFileOfIt_FindsEachOther
+  )
+  {
+    constexpr const char* file = ".github/workflows/planted.yml";
+    const auto with = [&](const std::string& steps) {
+      Texts planted = Checkout();
+      planted[file] =
+        "name: Planted\non:\n  workflow_dispatch:\njobs:\n  tell:\n    runs-on: ubuntu-latest\n    steps:\n" + steps;
+      return planted;
+    };
+    const auto found = [&](const std::string& steps) {
+      ExpectFound(StepsWithoutTheRepository, with(steps), file, "has not fetched the repository");
+    };
+    const auto kept = [&](const std::string& steps) {
+      const Breaches breaches = StepsWithoutTheRepository(with(steps));
+      EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    };
+    const std::string fetch = "      - uses: actions/checkout@v7\n";
+    for (const std::string command :
+         {"bash .github/scripts/raise-tools.sh",
+          "node .github/scripts/commit-lint.js \"$TITLE\"",
+          "cmake -DPROVE=ON -P cmake/launch/check-files.cmake",
+          "./scfa check docs",
+          "cd . && ./scfa check docs"}) {
+      SCOPED_TRACE(command);
+      const std::string step = "      - run: " + command + "\n";
+      const std::string block =
+        "      - name: Several\n        run: |\n          echo first\n          " + command + "\n";
+      found(step);
+      found(block);
+      found(step + fetch);
+      kept(fetch + step);
+      kept(fetch + block);
+      kept("      - *checkout\n" + step); // the step of another job, by its name
+    }
+    kept("      - run: gh attestation verify x --signer-workflow .github/workflows/docs.yml\n");
+    kept("      - run: bash built/elsewhere.sh\n");
   }
 
   TEST(
