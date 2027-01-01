@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`18746aa`](https://github.com/Draiget/scfa-re/commit/18746aa658911a91e51c0ffe7faf13825bf81372) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`3e29708`](https://github.com/Draiget/scfa-re/commit/3e2970805fe36637bb415c0a9dbfa38c71130282) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 8
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 9
 
 ## Speed
 
@@ -28,6 +28,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`18746aa`](https:
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Save Replay keeps your last match when you leave the next game while its map still loads. <a href="https://github.com/Draiget/scfa-re/commit/0ba130d22" title="Commit 0ba130d"><img src="badges/commit.svg" alt="commit 0ba130d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Replays that are saved at the same moment no longer overwrite each other. <a href="https://github.com/Draiget/scfa-re/commit/18746aa65" title="Commit 18746aa"><img src="badges/commit.svg" alt="commit 18746aa" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay opened while the computer's speed test runs plays with its own game version. <a href="https://github.com/Draiget/scfa-re/commit/83f1a9659" title="Commit 83f1a96"><img src="badges/commit.svg" alt="commit 83f1a96" height="14" align="absmiddle"></a>
 
 ## Graphics
 

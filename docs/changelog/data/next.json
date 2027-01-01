@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "18746aa658911a91e51c0ffe7faf13825bf81372",
+  "commit": "3e2970805fe36637bb415c0a9dbfa38c71130282",
   "areas": [
     {
       "name": "Speed",
@@ -101,6 +101,13 @@
           "commits": [
             "18746aa65"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A replay opened while the computer's speed test runs plays with its own game version.",
+          "commits": [
+            "83f1a9659"
+          ]
         }
       ]
     },
@@ -176,6 +183,10 @@
     "67e985157",
     "8d73eb794",
     "f103fa999",
-    "85e39cc93"
+    "85e39cc93",
+    "50facc321",
+    "6b81dcb5b",
+    "b953218bd",
+    "3e2970805"
   ]
 }
