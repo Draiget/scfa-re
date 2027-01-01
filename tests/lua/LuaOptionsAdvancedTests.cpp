@@ -320,6 +320,62 @@ namespace
   }
 
   /**
+   * A row's choices and a button's text are named in the player's language too, for the launcher's options and FAF's
+   * own window; each keeps its English text, which a change of the language starts from.
+   */
+  TEST_F(
+    LuaOptionsAdvanced,
+    TheChoicesAreNamedInThePlayersLanguage
+  )
+  {
+    Run(R"(
+      hdr = Item('hdr', { custom = { states = {
+        { text = 'Soft', key = 2 }, { text = '<LOC faf_film>Film', key = 1 }, { text = '<LOC _Off>', key = 0 } } } })
+      names = Item('fxaa_on', { custom = { states = { { text = 'FXAA', key = 1 }, { text = 'Of a mod', key = 2 } } } })
+      arrange = Item('scfa_hud_arrange', { type = 'button', custom = { text = 'Arrange' } })
+      slider = Item('vsync', { type = 'slider', custom = { min = 0, max = 1 } })
+      data = { video = { items = { hdr, names, arrange, slider, Item('plain') } } }
+      function Choices(item)
+        local out = ''
+        for _, state in item.custom.states do out = out .. state.text .. '|' end
+        return out
+      end
+      -- The game has a text for its own Off alone.
+      function LOC(text)
+        if text == '<LOC _Off>' then return 'Aus' end
+        local close = string.find(text, '>', 1, true)
+        return close and string.sub(text, close + 1) or text
+      end
+    )");
+    Run("__language = 'us' ScfaTranslateRows(data)");
+    EXPECT_EQ(Str("return Choices(hdr)"), "Soft|<LOC faf_film>Film|<LOC _Off>|");
+    for (int listing = 0; listing < 2; ++listing) { // listed again: still from the English text
+      Run("__language = 'es' ScfaTranslateRows(data)");
+      EXPECT_EQ(Str("return Choices(hdr)"), "Suave|Cine|<LOC _Off>|");
+      EXPECT_EQ(Str("return Choices(names)"), "FXAA|Of a mod|");
+      EXPECT_EQ(Str("return arrange.custom.text"), "Colocar");
+    }
+    EXPECT_EQ(Str("return hdr.custom.states[1].scfaOwnText"), "Soft");
+    Run("__language = 'ru' ScfaTranslateRows(data)");
+    EXPECT_EQ(Str("return Choices(hdr)"), "Мягко|Кино|<LOC _Off>|");
+
+    // a choice the game translates itself is the game's
+    Run("gameLOC = LOC function LOC(text) return text == '<LOC faf_film>Film' and 'Плёнка' or gameLOC(text) end");
+    Run("ScfaTranslateRows(data)");
+    EXPECT_EQ(Str("return Choices(hdr)"), "Мягко|<LOC faf_film>Film|<LOC _Off>|");
+    Run("LOC = gameLOC");
+
+    // English, a language without a text, and no help module: the own texts again
+    for (const char* const back : {"__language = 'us'", "__language = 'xx'", "helpBroken = true"}) {
+      Run("helpBroken = false __language = 'ru' ScfaTranslateRows(data)");
+      EXPECT_EQ(Str("return hdr.custom.states[1].text"), "Мягко") << back;
+      Run(std::string(back) + " ScfaTranslateRows(data)");
+      EXPECT_EQ(Str("return Choices(hdr)"), "Soft|<LOC faf_film>Film|<LOC _Off>|") << back;
+      EXPECT_EQ(Str("return arrange.custom.text"), "Arrange") << back;
+    }
+  }
+
+  /**
    * A player who can't read the game's language finds the way back: the row says "Language" in every one of them.
    */
   TEST_F(

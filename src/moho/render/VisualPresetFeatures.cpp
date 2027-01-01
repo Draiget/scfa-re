@@ -87,13 +87,13 @@ namespace moho::render
         feature.title = "Water Quality";
         feature.tip = "Reflection and refraction of the water. Low draws the mirrored units at half the screen size "
                       "and filters their lookup, Medium also filters the refraction and softens the shoreline, High "
-                      "draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the shipped "
+                      "draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the original "
                       "look.";
         feature.console = "ren_WaterQuality";
         feature.after = "texture_anisotropy";
         feature.numericKeys = true;
         feature.states = {
-          {"Off (shipped)", "0", "0"}, {"Low (half size)", "1", "1"}, {"Medium", "2", "2"}, {"High (1.5x)", "3", "3"}
+          {"Off (original)", "0", "0"}, {"Low (half size)", "1", "1"}, {"Medium", "2", "2"}, {"High (1.5x)", "3", "3"}
         };
         feature.defaultLevel = 1;
         SupportOn(feature, false, true, true, true, "Direct3D 9 draws the shipped water");

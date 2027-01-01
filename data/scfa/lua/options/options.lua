@@ -1869,7 +1869,7 @@ do
             custom = {
                 states = {
                     { text = "Griff", key = 'griff' },
-                    { text = german and "Griff - Befehlsrad" or "Griff - Command wheel", key = 'griff_radial' },
+                    { text = "Griff - Command wheel", key = 'griff_radial' },
                     { text = "Griff Enhanced", key = 'griff_enhanced' },
                     { text = "A finger as the mouse", key = 'mouse' },
                     { text = "<LOC _Off>", key = 'off' },

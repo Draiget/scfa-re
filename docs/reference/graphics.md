@@ -78,7 +78,7 @@ What this engine adds to the picture of the 2007 game, as the 54 rows it adds to
 
 | Option | What it does |
 |---|---|
-| Water Quality<br>`water_quality` | Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the shipped look.<br><sub>Choices: Off (shipped), **Low (half size)**, Medium, High (1.5x) · Switch: `ren_WaterQuality` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md#water-quality)</sub> |
+| Water Quality<br>`water_quality` | Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the original look.<br><sub>Choices: Off (original), **Low (half size)**, Medium, High (1.5x) · Switch: `ren_WaterQuality` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md#water-quality)</sub> |
 | Water Reflections<br>`water_reflections` | Seen from a low camera, the water reflects the terrain, buildings and units around it, not only the sky and the mirrored units. "Ray traced" also reflects what is off the screen or hidden in it; it costs frame rate and needs a graphics card that traces rays, on Direct3D 12 or Vulkan. Applies at once.<br><sub>Choices: Off, **Standard**, Ray traced · Ray traced: only on a graphics card that traces rays · Switch: `ren_WaterSSR`, `ren_RayWaterReflections` · On: Direct3D 11, Direct3D 12, Vulkan · More: [RAY_TRACING.md](../graphics/RAY_TRACING.md#water-reflections-ray-traced-and-screen-space)</sub> |
 | Sun glitter and clear shallows<br>`water_detail` | Direct3D 9, 12 and Vulkan, high fidelity: rolling waves, a sun path and sparkles on the water, clear shallows and foam at the shore.<br><sub>Choices: **On**, Off · Switch: `ren_WaterDetail` · On: Direct3D 9, Direct3D 12, Vulkan</sub> |
 | Water Caustics<br>`water_caustics` | Moving light patterns on the sea bed seen through shallow water. They follow the wave simulation. Changes apply at once.<br><sub>Choices: Off, Low, **Medium**, High · Switch: `ren_WaterCaustics` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_REFLECTIONS.md](../graphics/WATER_REFLECTIONS.md)</sub> |
@@ -132,7 +132,7 @@ What this engine adds to the picture of the 2007 game, as the 54 rows it adds to
 | Units Behind Terrain | Off | Silhouette | Silhouette | Silhouette |
 | Shadow Filtering | Off (original) | Low | Low | High (soft shadows) |
 | Sharper near shadows | Off | Off | On | On |
-| Water Quality | Off (shipped) | Low (half size) | Low (half size) | High (1.5x) |
+| Water Quality | Off (original) | Low (half size) | Low (half size) | High (1.5x) |
 | Water Reflections | Off | Off | Standard | Ray traced |
 | Sun glitter and clear shallows | Off | Off | On | On |
 | Water Caustics | Off | Off | Medium | High |

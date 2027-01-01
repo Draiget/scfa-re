@@ -870,7 +870,7 @@ namespace
     EXPECT_EQ(Str("return states[1].key"), "griff");
     EXPECT_EQ(Str("return states[2].key"), "griff_radial");
     EXPECT_EQ(Str("return states[3].key"), "griff_enhanced");
-    EXPECT_EQ(Str("return states[2].text"), "Griff - Befehlsrad");
+    EXPECT_EQ(Str("return states[2].text"), "Griff - Command wheel"); // named with the rows (optionhelp.lua)
     Run("entry.set(entry.key,states[2].key,true)");
     EXPECT_TRUE(Bool("return Active() and scheme=='griff'"));
     Run("entry.set(entry.key,states[1].key,false)");

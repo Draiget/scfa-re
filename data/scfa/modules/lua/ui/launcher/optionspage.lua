@@ -198,14 +198,19 @@ local function SliderText(item, value)
     return num .. unit
 end
 
+--- Whether a toggle's state says `word` in English, which ScfaTranslateRows (optionslogic.lua) keeps in `scfaOwnText`.
+local function Says(state, word)
+    local raw = string.lower(tostring(state.scfaOwnText or state.text or ''))
+    return string.find(raw, '<loc _' .. word .. '>', 1, true) ~= nil or raw == word
+end
+
 local function IsOnState(state)
     if not state then return false end
     local k = state.key
     if k == true or k == 'on' or k == 'On' or k == 'yes' or k == 'Yes' then
         return true
     end
-    local raw = string.lower(tostring(state.text or ''))
-    return string.find(raw, '<loc _on>', 1, true) ~= nil or raw == 'on'
+    return Says(state, 'on')
 end
 
 local function IsOffState(state)
@@ -214,12 +219,11 @@ local function IsOffState(state)
     if k == false or k == 'off' or k == 'Off' or k == 'no' or k == 'No' then
         return true
     end
-    local raw = string.lower(tostring(state.text or ''))
-    return string.find(raw, '<loc _off>', 1, true) ~= nil or raw == 'off'
+    return Says(state, 'off')
 end
 
 --- Normalizes binary On/Off toggles so Off is always on the left and On is always on the right.
-local function OrderedStates(item)
+function OrderedStates(item)
     local states = item and item.custom and item.custom.states or {}
     if table.getn(states) == 2 and IsOnState(states[1]) and IsOffState(states[2]) then
         return { states[2], states[1] }

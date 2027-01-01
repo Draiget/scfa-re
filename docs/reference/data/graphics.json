@@ -1294,11 +1294,11 @@
      "key": "water_quality",
      "from": "registry",
      "title": "Water Quality",
-     "tip": "Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the shipped look.",
+     "tip": "Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the original look.",
      "console": "ren_WaterQuality",
      "states": [
       {
-       "text": "Off (shipped)",
+       "text": "Off (original)",
        "key": "0"
       },
       {
@@ -1321,7 +1321,7 @@
       "Vulkan"
      ],
      "file": "src/moho/render/VisualPresetFeatures.cpp",
-     "help": "Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the shipped look.",
+     "help": "Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the original look.",
      "presets": {
       "original": "0",
       "balanced": "1",

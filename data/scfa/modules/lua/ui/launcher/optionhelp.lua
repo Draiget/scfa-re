@@ -6,7 +6,7 @@
 local texts = {
     graphics_api = {
         us = 'The renderer the game draws with. Automatic uses the newest one this PC can start. Takes effect after a restart, as the renderer is made once, at the start, with every texture, model and shader for it; if the chosen renderer cannot start, the game uses Direct3D 9.',
-        ru = 'Графический интерфейс, которым рисует игра. «Автоматически» выбирает самый новый из тех, что запускаются на этом ПК. Действует после перезапуска, так как графический интерфейс создаётся один раз при запуске вместе со всеми текстурами, моделями и шейдерами; если выбранный не запустится, игра возьмёт Direct3D 9.',
+        ru = 'Графический интерфейс, которым рисует игра. «Авто» выбирает самый новый из тех, что запускаются на этом ПК. Действует после перезапуска, так как графический интерфейс создаётся один раз при запуске вместе со всеми текстурами, моделями и шейдерами; если выбранный не запустится, игра возьмёт Direct3D 9.',
         de = 'Die Grafikschnittstelle, mit der das Spiel zeichnet. Automatisch nimmt die neueste, die dieser PC starten kann. Wirkt nach einem Neustart, da die Schnittstelle einmal beim Start mit allen Texturen, Modellen und Shadern angelegt wird; startet die gewählte nicht, nutzt das Spiel Direct3D 9.',
         fr = "Le moteur de rendu utilisé par le jeu. Automatique prend le plus récent que ce PC peut lancer. Prend effet après un redémarrage, car le moteur de rendu est créé une seule fois au lancement, avec toutes ses textures, modèles et shaders ; si celui choisi ne démarre pas, le jeu utilise Direct3D 9.",
         pl = 'Interfejs graficzny, którym gra rysuje obraz. Automatycznie wybiera najnowszy, jaki ten komputer uruchomi. Działa po ponownym uruchomieniu, bo interfejs graficzny tworzy się raz, przy starcie, razem ze wszystkimi teksturami, modelami i shaderami; jeśli wybrany się nie uruchomi, gra użyje Direct3D 9.',
@@ -34,7 +34,7 @@ local texts = {
     },
     graphics_adapter = {
         us = "The graphics card the game draws with, for a PC with more than one (a laptop's integrated and discrete card). Automatic takes the fastest. Takes effect after a restart, as the renderer is made once, at the start, on its card. The game's log names the card in use.",
-        ru = "Видеокарта, которой рисует игра, если их несколько (встроенная и дискретная в ноутбуке). «Автоматически» выбирает самую быструю. Действует после перезапуска, так как графический интерфейс создаётся на своей видеокарте один раз при запуске. Используемую карту называет журнал игры.",
+        ru = "Видеокарта, которой рисует игра, если их несколько (встроенная и дискретная в ноутбуке). «Авто» выбирает самую быструю. Действует после перезапуска, так как графический интерфейс создаётся на своей видеокарте один раз при запуске. Используемую карту называет журнал игры.",
         de = "Die Grafikkarte, mit der das Spiel zeichnet, bei einem PC mit mehreren (integrierte und dedizierte Karte eines Laptops). Automatisch nimmt die schnellste. Wirkt nach einem Neustart, da die Grafikschnittstelle einmal beim Start auf ihrer Karte angelegt wird. Das Spielprotokoll nennt die verwendete Karte.",
         fr = "La carte graphique utilisée par le jeu, sur un PC qui en a plusieurs (carte intégrée et dédiée d'un portable). Automatique prend la plus rapide. Prend effet après un redémarrage, car le moteur de rendu est créé une seule fois au lancement, sur sa carte. Le journal du jeu indique la carte utilisée.",
         pl = "Karta graficzna, którą gra rysuje obraz, gdy komputer ma ich kilka (zintegrowana i dedykowana w laptopie). Automatycznie wybiera najszybszą. Działa po ponownym uruchomieniu, bo interfejs graficzny tworzy się raz, przy starcie, na swojej karcie. Dziennik gry podaje używaną kartę.",
@@ -120,10 +120,10 @@ local texts = {
         us = 'In games on a game server, your units usually start acting on an order on your screen before the server has answered (client prediction). Off: your units are shown exactly where the server has them, and act on an order about 0.6 to 1 second after the click, depending on your ping. The game itself is the same either way.',
         ru = 'В играх на игровом сервере ваши юниты на экране обычно начинают выполнять приказ, не дожидаясь ответа сервера (клиентское предсказание). «Откл.»: юниты показаны ровно там, где они на сервере, и реагируют на приказ через 0,6–1 секунду после клика, в зависимости от пинга. На саму игру это не влияет.',
         de = 'In Spielen auf einem Spielserver beginnen deine Einheiten auf deinem Bildschirm meist mit einem Befehl, noch bevor der Server geantwortet hat (Client-Vorhersage). Aus: Deine Einheiten werden genau dort gezeigt, wo der Server sie hat, und reagieren je nach Ping etwa 0,6 bis 1 Sekunde nach dem Klick. Am Spiel selbst ändert sich nichts.',
-        fr = "Dans les parties sur un serveur de jeu, vos unités commencent le plus souvent à exécuter un ordre à l'écran avant la réponse du serveur (prédiction côté client). Désactivé : vos unités sont affichées exactement là où le serveur les place et réagissent environ 0,6 à 1 seconde après le clic, selon votre ping. La partie elle-même ne change pas.",
+        fr = "Dans les parties sur un serveur de jeu, vos unités commencent le plus souvent à exécuter un ordre à l'écran avant la réponse du serveur (prédiction côté client). « Sans » : vos unités sont affichées exactement là où le serveur les place et réagissent environ 0,6 à 1 seconde après le clic, selon votre ping. La partie elle-même ne change pas.",
         pl = 'W grach na serwerze gry twoje jednostki zwykle zaczynają wykonywać rozkaz na ekranie, zanim serwer odpowie (przewidywanie po stronie klienta). Wył.: jednostki są pokazane dokładnie tam, gdzie ma je serwer, i reagują około 0,6–1 sekundy po kliknięciu, zależnie od pingu. Sama gra pozostaje taka sama.',
-        es = 'En las partidas en un servidor de juego, tus unidades suelen empezar a cumplir una orden en tu pantalla antes de que responda el servidor (predicción del cliente). Desactivado: tus unidades se muestran exactamente donde las tiene el servidor y reaccionan entre 0,6 y 1 segundo después del clic, según tu ping. La partida en sí no cambia.',
-        it = 'Nelle partite su un server di gioco, le tue unità di solito iniziano a eseguire un ordine sul tuo schermo prima della risposta del server (predizione lato client). Disattivato: le unità sono mostrate esattamente dove le ha il server e reagiscono da 0,6 a 1 secondo dopo il clic, a seconda del ping. La partita in sé non cambia.',
+        es = 'En las partidas en un servidor de juego, tus unidades suelen empezar a cumplir una orden en tu pantalla antes de que responda el servidor (predicción del cliente). «No»: tus unidades se muestran exactamente donde las tiene el servidor y reaccionan entre 0,6 y 1 segundo después del clic, según tu ping. La partida en sí no cambia.',
+        it = 'Nelle partite su un server di gioco, le tue unità di solito iniziano a eseguire un ordine sul tuo schermo prima della risposta del server (predizione lato client). «No»: le unità sono mostrate esattamente dove le ha il server e reagiscono da 0,6 a 1 secondo dopo il clic, a seconda del ping. La partita in sé non cambia.',
         cz = 'Ve hrách na herním serveru vaše jednotky na obrazovce většinou začnou plnit rozkaz ještě předtím, než server odpoví (predikce na straně klienta). Vypnuto: jednotky se zobrazují přesně tam, kde je má server, a na rozkaz reagují asi 0,6 až 1 sekundu po kliknutí, podle vašeho pingu. Samotná hra je v obou případech stejná.',
         cn = '在游戏服务器上进行的对局中，你的单位通常会在屏幕上开始执行命令，而不等待服务器的回应（客户端预测）。关闭：单位会准确显示在服务器中的位置，并根据你的延迟在点击后约 0.6 到 1 秒才作出反应。对局本身不受影响。',
         tw = '在遊戲伺服器上進行的對局中，你的單位通常會在畫面上開始執行命令，而不等待伺服器的回應（用戶端預測）。關閉：單位會準確顯示在伺服器中的位置，並依你的延遲在點擊後約 0.6 到 1 秒才作出反應。對局本身不受影響。',
@@ -216,12 +216,12 @@ local texts = {
     },
     hill_shadows = {
         us = "Hills and crater walls shade the ground and the units behind them. Where a map's sun stands low, that can be most of the ground. Off: only units, buildings and trees cast shadows, as in the original game; their shadows then also go through a hill. Needs Shadow Filtering, or Explosion and weapon lights on Low or more. Render only, never affects the game; applies at once.",
-        ru = "Холмы и стены кратеров затеняют землю и юниты за ними. На картах с низким солнцем это может быть большая часть земли. «Выкл.»: тени отбрасывают только юниты, здания и деревья, как в оригинальной игре; тогда их тени проходят и сквозь холм. Требуется фильтрация теней или свет от взрывов и оружия на «Низко» и выше. Влияет только на картинку, не на игру; применяется сразу.",
+        ru = "Холмы и стены кратеров затеняют землю и юниты за ними. На картах с низким солнцем это может быть большая часть земли. «Откл.»: тени отбрасывают только юниты, здания и деревья, как в оригинальной игре; тогда их тени проходят и сквозь холм. Требуется фильтрация теней или свет от взрывов и оружия на «Низко» и выше. Влияет только на картинку, не на игру; применяется сразу.",
         de = "Hügel und Kraterwände werfen Schatten auf den Boden und die Einheiten dahinter. Steht die Sonne einer Karte tief, kann das der größte Teil des Bodens sein. Aus: Nur Einheiten, Gebäude und Bäume werfen Schatten, wie im Originalspiel; ihre Schatten gehen dann auch durch einen Hügel hindurch. Braucht die Schattenfilterung oder das Licht von Explosionen und Waffen ab „Niedrig“. Betrifft nur das Bild, nie das Spiel; wirkt sofort.",
-        fr = "Les collines et les parois des cratères font de l'ombre au sol et aux unités derrière elles. Quand le soleil d'une carte est bas, cela peut couvrir la plus grande partie du sol. Désactivé : seuls les unités, les bâtiments et les arbres projettent des ombres, comme dans le jeu original ; leurs ombres traversent alors aussi une colline. Nécessite le filtrage des ombres, ou les lumières d'explosions et d'armes sur « Bas » ou plus. N'affecte que l'image, jamais la partie ; s'applique immédiatement.",
+        fr = "Les collines et les parois des cratères font de l'ombre au sol et aux unités derrière elles. Quand le soleil d'une carte est bas, cela peut couvrir la plus grande partie du sol. « Sans » : seuls les unités, les bâtiments et les arbres projettent des ombres, comme dans le jeu original ; leurs ombres traversent alors aussi une colline. Nécessite le filtrage des ombres, ou les lumières d'explosions et d'armes sur « Bas » ou plus. N'affecte que l'image, jamais la partie ; s'applique immédiatement.",
         pl = "Wzgórza i ściany kraterów rzucają cień na ziemię i jednostki za nimi. Gdy słońce na mapie stoi nisko, może to być większość terenu. Wył.: cienie rzucają tylko jednostki, budynki i drzewa, jak w oryginalnej grze; ich cienie przechodzą wtedy także przez wzgórze. Wymaga filtrowania cieni albo świateł wybuchów i broni od poziomu „Niska”. Dotyczy tylko obrazu, nigdy rozgrywki; działa od razu.",
-        es = "Las colinas y las paredes de los cráteres dan sombra al suelo y a las unidades que hay detrás. Si el sol de un mapa está bajo, puede ser la mayor parte del suelo. Desactivado: solo las unidades, los edificios y los árboles proyectan sombras, como en el juego original; sus sombras también atraviesan entonces una colina. Necesita el filtrado de sombras, o las luces de explosiones y armas en «Baja» o más. Solo afecta a la imagen, nunca a la partida; se aplica al instante.",
-        it = "Le colline e le pareti dei crateri fanno ombra al terreno e alle unità dietro di loro. Se il sole di una mappa è basso, può essere gran parte del terreno. Disattivato: solo unità, edifici e alberi proiettano ombre, come nel gioco originale; le loro ombre attraversano allora anche una collina. Richiede il filtro delle ombre, o le luci di esplosioni e armi su «Basso» o più. Riguarda solo l'immagine, mai la partita; si applica subito.",
+        es = "Las colinas y las paredes de los cráteres dan sombra al suelo y a las unidades que hay detrás. Si el sol de un mapa está bajo, puede ser la mayor parte del suelo. «No»: solo las unidades, los edificios y los árboles proyectan sombras, como en el juego original; sus sombras también atraviesan entonces una colina. Necesita el filtrado de sombras, o las luces de explosiones y armas en «Baja» o más. Solo afecta a la imagen, nunca a la partida; se aplica al instante.",
+        it = "Le colline e le pareti dei crateri fanno ombra al terreno e alle unità dietro di loro. Se il sole di una mappa è basso, può essere gran parte del terreno. «No»: solo unità, edifici e alberi proiettano ombre, come nel gioco originale; le loro ombre attraversano allora anche una collina. Richiede il filtro delle ombre, o le luci di esplosioni e armi su «Basso» o più. Riguarda solo l'immagine, mai la partita; si applica subito.",
         cz = "Kopce a stěny kráterů vrhají stín na zem a jednotky za nimi. Stojí-li slunce na mapě nízko, může to být většina země. Vypnuto: stíny vrhají jen jednotky, budovy a stromy jako v původní hře; jejich stíny pak procházejí i kopcem. Vyžaduje filtrování stínů, nebo světla výbuchů a zbraní alespoň na „Nižší“. Týká se jen obrazu, nikdy hry; platí hned.",
         cn = "山丘和陨石坑壁会在其后方的地面和单位上投下阴影。地图的太阳较低时，大部分地面都可能处于阴影中。关闭：只有单位、建筑和树木投射阴影，与原版游戏相同；此时它们的阴影也会穿过山丘。需要阴影过滤，或将爆炸与武器光照设为“低”以上。只影响画面，不影响游戏；立即生效。",
         tw = "山丘和隕石坑壁會在其後方的地面和單位上投下陰影。地圖的太陽較低時，大部分地面都可能處於陰影中。關閉：只有單位、建築和樹木投射陰影，與原版遊戲相同；此時它們的陰影也會穿過山丘。需要陰影過濾，或將爆炸與武器光照設為「低」以上。只影響畫面，不影響遊戲；立即生效。",
@@ -268,7 +268,7 @@ local texts = {
         cn = '3D 世界的像素，占窗口的比例。任何数值下界面都保持清晰。“自适应”在显卡达不到目标帧率时少画一些，有余力时再多画（在 Direct3D 11 中等同于“默认”）。“默认”绘制每边的 75%，但不低于 1920x1080；窗口更小时按窗口大小绘制。高于 100% 时以更大尺寸绘制世界再缩小：边缘更平滑，但显卡负担大得多。',
         tw = '3D 世界的像素，佔視窗的比例。任何數值下介面都保持清晰。「自適應」在顯示卡達不到目標幀率時少畫一些，有餘力時再多畫（在 Direct3D 11 中等同於「預設」）。「預設」繪製每邊的 75%，但不低於 1920x1080；視窗更小時按視窗大小繪製。高於 100% 時以更大尺寸繪製世界再縮小：邊緣更平滑，但顯示卡負擔大得多。',
         ko = '3D 월드의 픽셀 수로, 창에 대한 비율입니다. 어떤 값에서도 인터페이스는 선명합니다. “적응형”은 그래픽 카드가 목표 프레임 속도를 따라가지 못하는 동안 더 적게 그리고, 여유가 생기면 다시 더 많이 그립니다(Direct3D 11에서는 “기본값”과 같습니다). “기본값”은 각 변의 75%를 그리되 1920x1080보다 작아지지 않으며, 창이 더 작으면 창 크기 그대로 그립니다. 100%를 넘으면 월드를 더 크게 그린 뒤 줄입니다. 가장자리가 더 매끄럽지만 그래픽 카드의 부담이 훨씬 커집니다.',
-        kk = '3D әлемнің пиксельдері, терезенің үлесі ретінде. Интерфейс кез келген мәнде анық қалады. «Adaptive» бейнекарта мақсатты кадр жиілігіне үлгермей жатқанда аз салады, ал уақыт қоры пайда болғанда қайтадан көбірек салады (Direct3D 11-де бұл «Default»). «Default» әр жақтың 75 %-ын салады, бірақ 1920x1080-нен кем емес, ал кішірек терезені толық салады. 100 %-дан жоғары болса, әлем үлкенірек салынып, кішірейтіледі: жиектер тегісірек, бірақ бейнекартаға жүк әлдеқайда көп.',
+        kk = '3D әлемнің пиксельдері, терезенің үлесі ретінде. Интерфейс кез келген мәнде анық қалады. «Бейімделгіш» бейнекарта мақсатты кадр жиілігіне үлгермей жатқанда аз салады, ал уақыт қоры пайда болғанда қайтадан көбірек салады (Direct3D 11-де бұл «Әдепкі»). «Әдепкі» әр жақтың 75 %-ын салады, бірақ 1920x1080-нен кем емес, ал кішірек терезені толық салады. 100 %-дан жоғары болса, әлем үлкенірек салынып, кішірейтіледі: жиектер тегісірек, бірақ бейнекартаға жүк әлдеқайда көп.',
     },
     splat_stack = {
         us = 'A unit under fire gets a scorch mark on the ground for every hit, which piles up into a black patch under it. On: at most three are drawn over one another at a spot.',
@@ -370,12 +370,12 @@ local texts = {
     },
     far_trees = {
         us = 'Forests stay in view when you zoom out, and the last trees go one after another. Off: all trees vanish at once at one step of the zoom, as in the original game. Takes effect at once.',
-        ru = 'Леса остаются видны, когда вы отдаляете камеру, а последние деревья исчезают по одному. Выключено: все деревья пропадают разом на одном шаге колёсика, как в оригинальной игре. Применяется сразу.',
+        ru = 'Леса остаются видны, когда вы отдаляете камеру, а последние деревья исчезают по одному. «Откл.»: все деревья пропадают разом на одном шаге колёсика, как в оригинальной игре. Применяется сразу.',
         de = 'Wälder bleiben beim Herauszoomen sichtbar, und die letzten Bäume verschwinden einer nach dem anderen. Aus: Alle Bäume verschwinden bei einem Zoomschritt auf einmal, wie im Originalspiel. Wirkt sofort.',
-        fr = "Les forêts restent visibles quand vous dézoomez, et les derniers arbres disparaissent un par un. Désactivé : tous les arbres disparaissent d'un coup à un cran du zoom, comme dans le jeu d'origine. Prend effet immédiatement.",
-        pl = 'Lasy pozostają widoczne przy oddalaniu kamery, a ostatnie drzewa znikają jedno po drugim. Wyłączone: wszystkie drzewa znikają naraz przy jednym kroku przybliżenia, jak w oryginalnej grze. Działa od razu.',
-        es = 'Los bosques siguen visibles al alejar la cámara, y los últimos árboles desaparecen uno tras otro. Desactivado: todos los árboles desaparecen a la vez en un paso del zoom, como en el juego original. Se aplica al instante.',
-        it = "Le foreste restano visibili quando allontani la visuale, e gli ultimi alberi spariscono uno dopo l'altro. Disattivato: tutti gli alberi spariscono insieme a un passo dello zoom, come nel gioco originale. Ha effetto subito.",
+        fr = "Les forêts restent visibles quand vous dézoomez, et les derniers arbres disparaissent un par un. « Sans » : tous les arbres disparaissent d'un coup à un cran du zoom, comme dans le jeu d'origine. Prend effet immédiatement.",
+        pl = 'Lasy pozostają widoczne przy oddalaniu kamery, a ostatnie drzewa znikają jedno po drugim. Wył.: wszystkie drzewa znikają naraz przy jednym kroku przybliżenia, jak w oryginalnej grze. Działa od razu.',
+        es = 'Los bosques siguen visibles al alejar la cámara, y los últimos árboles desaparecen uno tras otro. «No»: todos los árboles desaparecen a la vez en un paso del zoom, como en el juego original. Se aplica al instante.',
+        it = "Le foreste restano visibili quando allontani la visuale, e gli ultimi alberi spariscono uno dopo l'altro. «No»: tutti gli alberi spariscono insieme a un passo dello zoom, come nel gioco originale. Ha effetto subito.",
         cz = 'Lesy zůstávají při oddálení kamery vidět a poslední stromy mizí jeden po druhém. Vypnuto: všechny stromy zmizí naráz při jednom kroku přiblížení, jako v původní hře. Projeví se ihned.',
         cn = '拉远镜头时森林仍然可见，最后的树木会一棵接一棵地消失。关闭：与原版游戏一样，所有树木在缩放到某一级时同时消失。立即生效。',
         tw = '拉遠鏡頭時森林仍然可見，最後的樹木會一棵接一棵地消失。關閉：與原版遊戲一樣，所有樹木在縮放到某一級時同時消失。立即生效。',
@@ -412,12 +412,12 @@ local texts = {
     },
     modern_lighting = {
         us = 'Direct3D 11, 12 and Vulkan: units and ground lit in linear light, with the sky\'s light in the shade and on metal, exposure and a filmic curve. Best with HDR on. Off is the original lighting.',
-        ru = 'Direct3D 11, 12 и Vulkan: юниты и земля освещаются в линейном свете, с небесным светом в тени и на металле, экспозицией и плёночной кривой. Лучше всего с включённым HDR. «Выкл.» — исходное освещение.',
+        ru = 'Direct3D 11, 12 и Vulkan: юниты и земля освещаются в линейном свете, с небесным светом в тени и на металле, экспозицией и плёночной кривой. Лучше всего с включённым HDR. «Откл.» — исходное освещение.',
         de = 'Direct3D 11, 12 und Vulkan: Einheiten und Boden werden in linearem Licht beleuchtet, mit dem Licht des Himmels im Schatten und auf Metall, Belichtung und einer Filmkurve. Am besten mit HDR. Aus ist die ursprüngliche Beleuchtung.',
-        fr = "Direct3D 11, 12 et Vulkan : unités et sol éclairés en lumière linéaire, avec la lumière du ciel dans l'ombre et sur le métal, une exposition et une courbe filmique. Idéal avec le HDR activé. Désactivé garde l'éclairage d'origine.",
-        pl = 'Direct3D 11, 12 i Vulkan: jednostki i teren oświetlane w świetle liniowym, ze światłem nieba w cieniu i na metalu, ekspozycją i krzywą filmową. Najlepiej z włączonym HDR. Wyłączone to oryginalne oświetlenie.',
-        es = 'Direct3D 11, 12 y Vulkan: unidades y terreno iluminados en luz lineal, con la luz del cielo en la sombra y sobre el metal, exposición y una curva fílmica. Mejor con HDR activado. Desactivado es la iluminación original.',
-        it = 'Direct3D 11, 12 e Vulkan: unità e terreno illuminati in luce lineare, con la luce del cielo nell\'ombra e sul metallo, esposizione e una curva filmica. Meglio con l\'HDR attivo. Disattivato è l\'illuminazione originale.',
+        fr = "Direct3D 11, 12 et Vulkan : unités et sol éclairés en lumière linéaire, avec la lumière du ciel dans l'ombre et sur le métal, une exposition et une courbe filmique. Idéal avec le HDR activé. « Sans » garde l'éclairage d'origine.",
+        pl = 'Direct3D 11, 12 i Vulkan: jednostki i teren oświetlane w świetle liniowym, ze światłem nieba w cieniu i na metalu, ekspozycją i krzywą filmową. Najlepiej z włączonym HDR. „Wył.” to oryginalne oświetlenie.',
+        es = 'Direct3D 11, 12 y Vulkan: unidades y terreno iluminados en luz lineal, con la luz del cielo en la sombra y sobre el metal, exposición y una curva fílmica. Mejor con HDR activado. «No» es la iluminación original.',
+        it = 'Direct3D 11, 12 e Vulkan: unità e terreno illuminati in luce lineare, con la luce del cielo nell\'ombra e sul metallo, esposizione e una curva filmica. Meglio con l\'HDR attivo. «No» è l\'illuminazione originale.',
         cz = 'Direct3D 11, 12 a Vulkan: jednotky a terén osvětlené v lineárním světle, se světlem oblohy ve stínu a na kovu, expozicí a filmovou křivkou. Nejlépe se zapnutým HDR. Vypnuto je původní osvětlení.',
         cn = 'Direct3D 11、12 和 Vulkan：单位和地面在线性光照下着色，阴影和金属上带有天空光，并有曝光和电影色调曲线。最好同时开启 HDR。关闭为原始光照。',
         tw = 'Direct3D 11、12 和 Vulkan：單位和地面在線性光照下著色，陰影和金屬上帶有天空光，並有曝光和電影色調曲線。最好同時開啟 HDR。關閉為原始光照。',
@@ -439,16 +439,16 @@ local texts = {
         kk = 'Direct3D 9, 12 және Vulkan, жоғары сапа: толқындар, судағы күн жолы мен жарқылдар, мөлдір таяз су және жағадағы көбік.',
     },
     water_quality = {
-        us = 'Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the shipped look.',
-        ru = 'Отражение и преломление воды. «Низкое» рисует отражённые юниты в половину размера экрана и сглаживает их, «Среднее» также сглаживает преломление и смягчает береговую линию, «Высокое» рисует отражение в 1,5 раза больше экрана. Изменения применяются сразу. «Выкл.» — исходный вид.',
+        us = 'Reflection and refraction of the water. Low draws the mirrored units at half the screen size and filters their lookup, Medium also filters the refraction and softens the shoreline, High draws the reflection at 1.5 times the screen size. Changes apply at once. Off is the original look.',
+        ru = 'Отражение и преломление воды. «Низко» рисует отражённые юниты в половину размера экрана и сглаживает их, «Средне» также сглаживает преломление и смягчает береговую линию, «Высоко» рисует отражение в 1,5 раза больше экрана. Изменения применяются сразу. «Откл.» — исходный вид.',
         de = 'Spiegelung und Lichtbrechung des Wassers. Niedrig zeichnet die gespiegelten Einheiten in halber Bildschirmgröße und filtert sie, Mittel filtert zusätzlich die Brechung und glättet die Uferlinie, Hoch zeichnet die Spiegelung in 1,5-facher Bildschirmgröße. Änderungen gelten sofort. Aus ist das ursprüngliche Aussehen.',
-        fr = "Reflet et réfraction de l'eau. Bas dessine les unités reflétées à la moitié de la taille de l'écran et les filtre, Moyen filtre aussi la réfraction et adoucit le rivage, Haut dessine le reflet à 1,5 fois la taille de l'écran. Les changements s'appliquent aussitôt. Désactivé garde l'aspect d'origine.",
-        pl = 'Odbicie i załamanie światła w wodzie. Niska rysuje odbite jednostki w połowie rozmiaru ekranu i je filtruje, Średnia filtruje też załamanie i wygładza linię brzegu, Wysoka rysuje odbicie w 1,5-krotnym rozmiarze ekranu. Zmiany działają od razu. Wyłączona to oryginalny wygląd.',
-        es = 'Reflejo y refracción del agua. Bajo dibuja las unidades reflejadas a la mitad del tamaño de la pantalla y las filtra, Medio también filtra la refracción y suaviza la orilla, Alto dibuja el reflejo a 1,5 veces el tamaño de la pantalla. Los cambios se aplican al momento. Desactivado es el aspecto original.',
-        it = "Riflesso e rifrazione dell'acqua. Basso disegna le unità riflesse a metà della dimensione dello schermo e le filtra, Medio filtra anche la rifrazione e ammorbidisce la riva, Alto disegna il riflesso a 1,5 volte la dimensione dello schermo. Le modifiche valgono subito. Disattivato è l'aspetto originale.",
-        cz = 'Odraz a lom světla ve vodě. Nízká kreslí odražené jednotky v poloviční velikosti obrazovky a filtruje je, Střední navíc filtruje lom a změkčuje pobřeží, Vysoká kreslí odraz v 1,5násobku velikosti obrazovky. Změny platí hned. Vypnuto je původní vzhled.',
-        cn = '水面的反射与折射。“低”以屏幕一半的尺寸绘制倒影中的单位并加以过滤，“中”还会过滤折射并柔化岸线，“高”以屏幕 1.5 倍的尺寸绘制反射。更改立即生效。“关”为原版外观。',
-        tw = '水面的反射與折射。「低」以螢幕一半的尺寸繪製倒影中的單位並加以過濾，「中」還會過濾折射並柔化岸線，「高」以螢幕 1.5 倍的尺寸繪製反射。變更立即生效。「關」為原版外觀。',
+        fr = "Reflet et réfraction de l'eau. Bas dessine les unités reflétées à la moitié de la taille de l'écran et les filtre, Moyen filtre aussi la réfraction et adoucit le rivage, Élevé dessine le reflet à 1,5 fois la taille de l'écran. Les changements s'appliquent aussitôt. « Sans » garde l'aspect d'origine.",
+        pl = 'Odbicie i załamanie światła w wodzie. Niska rysuje odbite jednostki w połowie rozmiaru ekranu i je filtruje, Średnia filtruje też załamanie i wygładza linię brzegu, Wysoka rysuje odbicie w 1,5-krotnym rozmiarze ekranu. Zmiany działają od razu. „Wył.” to oryginalny wygląd.',
+        es = 'Reflejo y refracción del agua. Baja dibuja las unidades reflejadas a la mitad del tamaño de la pantalla y las filtra, Media también filtra la refracción y suaviza la orilla, Alta dibuja el reflejo a 1,5 veces el tamaño de la pantalla. Los cambios se aplican al momento. «No» es el aspecto original.',
+        it = "Riflesso e rifrazione dell'acqua. Basso disegna le unità riflesse a metà della dimensione dello schermo e le filtra, Medio filtra anche la rifrazione e ammorbidisce la riva, Alto disegna il riflesso a 1,5 volte la dimensione dello schermo. Le modifiche valgono subito. «No» è l'aspetto originale.",
+        cz = 'Odraz a lom světla ve vodě. Nižší kreslí odražené jednotky v poloviční velikosti obrazovky a filtruje je, Střední navíc filtruje lom a změkčuje pobřeží, Vyšší kreslí odraz v 1,5násobku velikosti obrazovky. Změny platí hned. Vypnuto je původní vzhled.',
+        cn = '水面的反射与折射。“低”以屏幕一半的尺寸绘制倒影中的单位并加以过滤，“中”还会过滤折射并柔化岸线，“高”以屏幕 1.5 倍的尺寸绘制反射。更改立即生效。“关闭”为原版外观。',
+        tw = '水面的反射與折射。「低」以螢幕一半的尺寸繪製倒影中的單位並加以過濾，「中」還會過濾折射並柔化岸線，「高」以螢幕 1.5 倍的尺寸繪製反射。變更立即生效。「關閉」為原版外觀。',
         ko = '물의 반사와 굴절. 낮음은 반사된 유닛을 화면의 절반 크기로 그리고 필터링하며, 중간은 굴절도 필터링하고 해안선을 부드럽게 하고, 높음은 반사를 화면의 1.5배 크기로 그립니다. 변경 사항은 바로 적용됩니다. 끔은 원래 모습입니다.',
         kk = 'Судың шағылысуы мен сынуы. Төмен — шағылысқан бөлімшелерді экранның жарты өлшемінде салып, сүзеді, Орташа — сынуды да сүзіп, жағалау сызығын жұмсартады, Жоғары — шағылысты экраннан 1,5 есе үлкен салады. Өзгерістер бірден қолданылады. Өшірулі — бастапқы көрініс.',
     },
@@ -461,8 +461,8 @@ local texts = {
         es = 'Las explosiones grandes (nucleares, experimentales, nubes de humo y fuego) usan las mismas partículas, pero las mayores se dibujan en una imagen más pequeña que se mezcla con la escena, mucho más barato para la tarjeta gráfica. La mitad de resolución se ve como la completa; un cuarto es para tarjetas más lentas. Solo imagen, no afecta a la partida.',
         it = "Le grandi esplosioni (nucleari, sperimentali, nubi di fumo e fuoco) usano le stesse particelle, ma le più grandi sono disegnate in un'immagine più piccola fusa poi nella scena, molto meno costosa per la scheda video. Metà risoluzione sembra quella piena; un quarto è per le schede più lente. Solo grafica, nessun effetto sulla partita.",
         cz = 'Velké výbuchy (jaderné, experimentální, mračna kouře a ohně) se kreslí ze stejných částic, ale ty největší do menšího obrázku, který se prolne se scénou; pro grafickou kartu je to mnohem levnější. Poloviční rozlišení vypadá jako plné, čtvrtinové je pro pomalejší karty. Jen obraz, hru neovlivňuje.',
-        cn = '大型爆炸（核弹、实验单位、烟云和火云）仍使用相同的粒子，但其中最大的先画到较小的图像上，再混合到场景中，显卡负担小得多。“一半分辨率”看起来与全分辨率相同，“四分之一”适合较慢的显卡。仅影响画面，不影响游戏。',
-        tw = '大型爆炸（核彈、實驗單位、煙雲和火雲）仍使用相同的粒子，但其中最大的先畫到較小的影像上，再混合到場景中，顯示卡負擔小得多。「一半解析度」看起來與全解析度相同，「四分之一」適合較慢的顯示卡。僅影響畫面，不影響遊戲。',
+        cn = '大型爆炸（核弹、实验单位、烟云和火云）仍使用相同的粒子，但其中最大的先画到较小的图像上，再混合到场景中，显卡负担小得多。“一半分辨率”看起来与全分辨率相同，“四分之一分辨率”适合较慢的显卡。仅影响画面，不影响游戏。',
+        tw = '大型爆炸（核彈、實驗單位、煙雲和火雲）仍使用相同的粒子，但其中最大的先畫到較小的影像上，再混合到場景中，顯示卡負擔小得多。「一半解析度」看起來與全解析度相同，「四分之一解析度」適合較慢的顯示卡。僅影響畫面，不影響遊戲。',
         ko = '큰 폭발(핵, 실험 유닛, 연기와 불구름)은 같은 입자로 그리되 가장 큰 것들은 더 작은 이미지에 그려 장면에 합칩니다. 그래픽 카드 부담이 훨씬 작습니다. 절반 해상도는 전체와 같아 보이고, 4분의 1은 느린 카드용입니다. 화면에만 영향을 주며 게임에는 영향이 없습니다.',
         kk = 'Үлкен жарылыстар (ядролық, эксперименттік, түтін мен от бұлттары) сол бөлшектерден салынады, бірақ ең ірілері сахнаға қосылатын кішірек суретке салынады, бұл бейнекартаға әлдеқайда жеңіл. Жарты ажыратымдылық толық сияқты көрінеді, төрттен бірі — баяу карталарға. Тек сурет, ойынға әсер етпейді.',
     },
@@ -482,13 +482,13 @@ local texts = {
     },
     movement_dust = {
         us = "Dust in the colour of the ground behind tracked, wheeled, walking and hovering units on dry land. A higher value makes the same trail denser. Shallow water gets spray and hovercraft leave wakes. Off keeps the game's own dust. No dust in rain, and snow where snow lies. Render only, never affects the game.",
-        ru = 'Пыль цвета земли за гусеничной, колёсной, шагающей и парящей техникой на суше. Чем больше значение, тем гуще след. На мелководье появляются брызги, а за парящей техникой тянется след на воде. «Выкл.» оставляет обычную пыль игры. В дождь пыли нет, а на снегу летит снег. Только изображение, на игру не влияет.',
+        ru = 'Пыль цвета земли за гусеничной, колёсной, шагающей и парящей техникой на суше. Чем больше значение, тем гуще след. На мелководье появляются брызги, а за парящей техникой тянется след на воде. «Откл.» оставляет обычную пыль игры. В дождь пыли нет, а на снегу летит снег. Только изображение, на игру не влияет.',
         de = 'Staub in der Farbe des Bodens hinter Ketten-, Rad-, Lauf- und Schwebefahrzeugen auf trockenem Land. Ein höherer Wert macht dieselbe Spur dichter. Im flachen Wasser spritzt Gischt auf. Schwebefahrzeuge ziehen eine Heckwelle. „Aus“ behält den Staub des Spiels. Bei Regen kein Staub, auf Schnee wirbelt Schnee auf. Nur Grafik, ohne Einfluss auf das Spiel.',
-        fr = "Poussière de la couleur du sol derrière les unités à chenilles, à roues, à pattes et sur coussin d'air, sur terre sèche. Une valeur plus haute rend la même traînée plus dense. Les unités soulèvent des embruns dans les eaux peu profondes et les aéroglisseurs laissent un sillage. « Désactivé » garde la poussière du jeu. Pas de poussière sous la pluie, et de la neige là où il y en a. Affichage seulement, sans effet sur la partie.",
+        fr = "Poussière de la couleur du sol derrière les unités à chenilles, à roues, à pattes et sur coussin d'air, sur terre sèche. Une valeur plus haute rend la même traînée plus dense. Les unités soulèvent des embruns dans les eaux peu profondes et les aéroglisseurs laissent un sillage. « Sans » garde la poussière du jeu. Pas de poussière sous la pluie, et de la neige là où il y en a. Affichage seulement, sans effet sur la partie.",
         pl = 'Kurz w kolorze gruntu za jednostkami gąsienicowymi, kołowymi, kroczącymi i poduszkowcami na suchym lądzie. Wyższa wartość zagęszcza ten sam ślad. Na płyciźnie woda rozpryskuje się, a poduszkowce zostawiają kilwater. „Wył.” zostawia zwykły kurz gry. W deszczu kurzu nie ma, a na śniegu wzbija się śnieg. Tylko obraz, bez wpływu na grę.',
-        es = 'Polvo del color del suelo tras las unidades de orugas, de ruedas, caminantes y aerodeslizantes en tierra seca. Un valor mayor hace más densa la misma estela. En aguas poco profundas hay salpicaduras y los aerodeslizadores dejan estela. «Desactivado» conserva el polvo del juego. Con lluvia no hay polvo, y sobre la nieve se levanta nieve. Solo imagen, no afecta a la partida.',
-        it = 'Polvere del colore del terreno dietro le unità cingolate, su ruote, a zampe e a cuscino d\'aria sulla terra asciutta. Un valore più alto rende più densa la stessa scia. Spruzzi sui fondali bassi e scie dietro gli aeroscafi. «Disattivato» mantiene la polvere del gioco. Niente polvere sotto la pioggia, e neve dove c\'è la neve. Solo grafica, nessun effetto sulla partita.',
-        cz = 'Prach v barvě země za pásovými, kolovými, kráčejícími a vznášejícími se jednotkami na suché zemi. Vyšší hodnota stejnou stopu zahustí. Na mělčině stříká voda a vznášedla za sebou nechávají brázdu. „Vyp.“ ponechá původní prach hry. V dešti se nepráší a na sněhu se víří sníh. Jen obraz, hru neovlivňuje.',
+        es = 'Polvo del color del suelo tras las unidades de orugas, de ruedas, caminantes y aerodeslizantes en tierra seca. Un valor mayor hace más densa la misma estela. En aguas poco profundas hay salpicaduras y los aerodeslizadores dejan estela. «No» conserva el polvo del juego. Con lluvia no hay polvo, y sobre la nieve se levanta nieve. Solo imagen, no afecta a la partida.',
+        it = 'Polvere del colore del terreno dietro le unità cingolate, su ruote, a zampe e a cuscino d\'aria sulla terra asciutta. Un valore più alto rende più densa la stessa scia. Spruzzi sui fondali bassi e scie dietro gli aeroscafi. «No» mantiene la polvere del gioco. Niente polvere sotto la pioggia, e neve dove c\'è la neve. Solo grafica, nessun effetto sulla partita.',
+        cz = 'Prach v barvě země za pásovými, kolovými, kráčejícími a vznášejícími se jednotkami na suché zemi. Vyšší hodnota stejnou stopu zahustí. Na mělčině stříká voda a vznášedla za sebou nechávají brázdu. „Vypnuto“ ponechá původní prach hry. V dešti se nepráší a na sněhu se víří sníh. Jen obraz, hru neovlivňuje.',
         cn = '履带、轮式、步行和悬浮单位在干燥陆地上移动时扬起与地面同色的尘土。数值越高，尘迹越浓。浅水中会溅起水花，悬浮单位在水面留下尾迹。关闭则保留游戏原有的扬尘。下雨时没有尘土，积雪处扬起的是雪。仅影响画面，不影响游戏。',
         tw = '履帶、輪式、步行和懸浮單位在乾燥陸地上移動時揚起與地面同色的塵土。數值越高，塵跡越濃。淺水中會濺起水花，懸浮單位在水面留下尾跡。關閉則保留遊戲原有的揚塵。下雨時沒有塵土，積雪處揚起的是雪。僅影響畫面，不影響遊戲。',
         ko = '마른 땅에서 궤도, 바퀴, 보행, 호버 유닛 뒤로 땅 색깔의 먼지가 일어납니다. 값이 높을수록 같은 자국이 더 짙어집니다. 얕은 물에서는 물보라가 일고 호버 유닛은 수면에 항적을 남깁니다. 끄면 게임의 원래 먼지가 그대로 나옵니다. 비가 오면 먼지가 없고, 눈이 쌓인 곳에서는 눈이 날립니다. 화면에만 영향을 주며 게임에는 영향이 없습니다.',
@@ -506,7 +506,7 @@ local texts = {
         cn = "游戏每秒最多绘制的帧数。“显示器刷新率”跟随窗口所在显示器的刷新率；“一半”“三分之一”“四分之一”是它的一半、三分之一和四分之一，帧间隔均匀，更省电，发热和噪音更小。“无限制”按显卡的能力尽量绘制；开启垂直同步时，节奏仍由显示器决定。仅影响画面，不影响游戏。立即生效。",
         tw = "遊戲每秒最多繪製的影格數。「螢幕更新率」跟隨視窗所在螢幕的更新率；「一半」「三分之一」「四分之一」是它的一半、三分之一和四分之一，影格間隔均勻，更省電，發熱和噪音更小。「無限制」依顯示卡的能力盡量繪製；開啟垂直同步時，節奏仍由螢幕決定。僅影響畫面，不影響遊戲。立即生效。",
         ko = "게임이 초당 그리는 최대 프레임 수입니다. '화면 주사율'은 창이 있는 화면의 주사율을 따르고, '절반', '3분의 1', '4분의 1'은 그 절반, 3분의 1, 4분의 1로 프레임 간격이 고르고 전력과 발열, 소음이 줄어듭니다. '제한 없음'은 그래픽 카드가 그릴 수 있는 만큼 그리며, 수직 동기화를 켜면 속도는 여전히 화면이 정합니다. 화면에만 영향을 주며 게임에는 영향이 없습니다. 바로 적용됩니다.",
-        kk = "Ойын секундына ең көп дегенде салатын кадр саны. «Display's rate» — терезе тұрған экранның жиілігі; «Half», «Third», «Quarter» — оның жартысы, үштен бірі және төрттен бірі: кадрлар біркелкі, қуат, қызу мен шу аз. «Unlimited» бейнекарта қанша салса, сонша салады; тік синхрондау қосулы болса, қарқынды бәрібір экран береді. Тек сурет, ойынға әсер етпейді. Бірден күшіне енеді.",
+        kk = "Ойын секундына ең көп дегенде салатын кадр саны. «Экран жиілігі» — терезе тұрған экранның жиілігі; «Жартысы», «Үштен бірі», «Төрттен бірі» — оның жартысы, үштен бірі және төрттен бірі: кадрлар біркелкі, қуат, қызу мен шу аз. «Шектеусіз» бейнекарта қанша салса, сонша салады; тік синхрондау қосулы болса, қарқынды бәрібір экран береді. Тек сурет, ойынға әсер етпейді. Бірден күшіне енеді.",
     },
     stutter_log = {
         us = 'Writes into the game log what the processor was busy with in every frame longer than 25 ms. For a report about stutter: turn it on, play until it stutters, then send the log. It costs a little speed, so turn it off again afterwards.',
@@ -608,17 +608,17 @@ local texts = {
     },
     grade_on = {
         us = 'Livelier dull colours and slightly deeper contrast; team colours stay as they are. Film: calmer colours, like a photograph. Direct3D 11, 12 and Vulkan only.',
-        ru = 'Более живые блёклые цвета и чуть глубже контраст; цвета команд не меняются. Film: более спокойные цвета, как на фотографии. Только Direct3D 11, 12 и Vulkan.',
+        ru = 'Более живые блёклые цвета и чуть глубже контраст; цвета команд не меняются. «Кино»: более спокойные цвета, как на фотографии. Только Direct3D 11, 12 и Vulkan.',
         de = 'Lebendigere matte Farben und etwas tieferer Kontrast; Teamfarben bleiben, wie sie sind. Film: ruhigere Farben wie auf einem Foto. Nur Direct3D 11, 12 und Vulkan.',
         fr = 'Couleurs ternes plus vives et contraste un peu plus profond ; les couleurs des équipes ne changent pas. Film : des couleurs plus calmes, comme sur une photo. Direct3D 11, 12 et Vulkan seulement.',
         pl = 'Żywsze matowe kolory i nieco głębszy kontrast; kolory drużyn się nie zmieniają. Film: spokojniejsze kolory, jak na zdjęciu. Tylko Direct3D 11, 12 i Vulkan.',
-        es = 'Colores apagados más vivos y un contraste algo más profundo; los colores de equipo no cambian. Film: colores más tranquilos, como en una fotografía. Solo Direct3D 11, 12 y Vulkan.',
+        es = 'Colores apagados más vivos y un contraste algo más profundo; los colores de equipo no cambian. Cine: colores más tranquilos, como en una fotografía. Solo Direct3D 11, 12 y Vulkan.',
         it = 'Colori spenti più vivaci e contrasto un po\' più profondo; i colori delle squadre restano invariati. Film: colori più calmi, come in una fotografia. Solo Direct3D 11, 12 e Vulkan.',
         cz = 'Živější mdlé barvy a o něco hlubší kontrast; barvy týmů zůstanou. Film: klidnější barvy jako na fotografii. Jen Direct3D 11, 12 a Vulkan.',
         cn = '让暗淡的颜色更鲜活，对比度略加深；队伍颜色保持不变。Film：色彩更柔和，像照片一样。仅限 Direct3D 11、12 和 Vulkan。',
         tw = '讓暗淡的顏色更鮮活，對比度略加深；隊伍顏色保持不變。Film：色彩更柔和，像照片一樣。僅限 Direct3D 11、12 和 Vulkan。',
-        ko = '칙칙한 색을 더 생생하게 하고 대비를 조금 깊게 합니다. 팀 색은 그대로입니다. Film: 사진처럼 차분한 색감입니다. Direct3D 11, 12와 Vulkan 전용입니다.',
-        kk = 'Күңгірт түстерді жандырып, контрастты сәл тереңдетеді; команда түстері өзгермейді. Film: фотосуреттегідей сабырлы түстер. Тек Direct3D 11, 12 және Vulkan.',
+        ko = '칙칙한 색을 더 생생하게 하고 대비를 조금 깊게 합니다. 팀 색은 그대로입니다. 필름: 사진처럼 차분한 색감입니다. Direct3D 11, 12와 Vulkan 전용입니다.',
+        kk = 'Күңгірт түстерді жандырып, контрастты сәл тереңдетеді; команда түстері өзгермейді. «Кино»: фотосуреттегідей сабырлы түстер. Тек Direct3D 11, 12 және Vulkan.',
     },
     bloom_wide_level = {
         us = 'A soft, wide halo around lights, explosions and shields, added to the bloom. With HDR lighting on, everything brighter than white glows too. Needs Bloom Render. Direct3D 12 and Vulkan only.',
@@ -636,7 +636,7 @@ local texts = {
     },
     interface_text = {
         us = 'MSDF fonts is a modern scalable font renderer built on multi-channel signed distance fields: text stays sharp at any size of the interface. Original draws text with the Windows glyphs, as the original game does. The remastered UI look always uses MSDF fonts.',
-        ru = '«MSDF-шрифты» — современная масштабируемая отрисовка шрифтов на многоканальных полях расстояний со знаком: текст остаётся чётким при любом размере интерфейса. «Оригинальный» рисует текст глифами Windows, как оригинальная игра. Обновлённый вид интерфейса всегда использует MSDF-шрифты.',
+        ru = '«MSDF-шрифты» — современная масштабируемая отрисовка шрифтов на многоканальных полях расстояний со знаком: текст остаётся чётким при любом размере интерфейса. «Оригинал» рисует текст глифами Windows, как оригинальная игра. Обновлённый вид интерфейса всегда использует MSDF-шрифты.',
         de = 'MSDF-Schriften sind eine moderne skalierbare Schriftdarstellung auf Basis mehrkanaliger vorzeichenbehafteter Distanzfelder: Text bleibt bei jeder Größe der Oberfläche scharf. Original zeichnet Text mit den Windows-Glyphen wie das Originalspiel. Der überarbeitete UI-Look verwendet immer MSDF-Schriften.',
         fr = "Polices MSDF : un rendu de polices moderne et redimensionnable fondé sur des champs de distance signée multicanaux ; le texte reste net à toute taille de l'interface. Original dessine le texte avec les glyphes de Windows, comme le jeu d'origine. L'apparence remastérisée de l'interface utilise toujours les polices MSDF.",
         pl = 'Czcionki MSDF to nowoczesne skalowalne renderowanie czcionek oparte na wielokanałowych polach odległości ze znakiem: tekst pozostaje ostry w każdym rozmiarze interfejsu. Oryginalny rysuje tekst glifami Windows, jak oryginalna gra. Odświeżony wygląd interfejsu zawsze używa czcionek MSDF.',
@@ -650,16 +650,16 @@ local texts = {
     },
     splat_budget_tier = {
         us = 'Maximum ground splats drawn in each view, including tread marks. At Medium/High fidelity: Original 2,499; Enhanced 10,000; Very high 25,000; Extreme 50,000. At Low fidelity: 249; 1,000; 2,500; 5,000. Applies after pressing Apply or OK, without restarting. Higher limits use more memory and rendering time. Marks can still disappear when the selected limit or available memory is exceeded. This does not change splat lifetime or every type of decal.',
-        ru = 'Сколько наземных отметин (в том числе следов гусениц) рисуется в каждом виде. При среднем/высоком качестве: исходный 2499; улучшенный 10 000; очень высокий 25 000; предельный 50 000. При низком качестве: 249; 1000; 2500; 5000. Действует после «Применить» или «ОК», без перезапуска. Больший предел требует больше памяти и времени рисования. Отметины всё равно могут исчезать при превышении предела или памяти. Время жизни отметин и прочие декали не меняются.',
-        de = 'Höchstzahl der Bodenmarkierungen (auch Kettenspuren) je Ansicht. Bei mittlerer/hoher Qualität: Original 2.499; Verbessert 10.000; Sehr hoch 25.000; Extrem 50.000. Bei niedriger Qualität: 249; 1.000; 2.500; 5.000. Gilt nach Übernehmen oder OK, ohne Neustart. Höhere Grenzen brauchen mehr Speicher und Zeichenzeit. Markierungen können trotzdem verschwinden, wenn Grenze oder Speicher überschritten werden. Lebensdauer der Markierungen und andere Decals bleiben unverändert.',
+        ru = 'Сколько наземных отметин (в том числе следов гусениц) рисуется в каждом виде. При среднем/высоком качестве: «Оригинал» 2499; «Увеличенный» 10 000; «Очень высокий» 25 000; «Предельный» 50 000. При низком качестве: 249; 1000; 2500; 5000. Действует после «Применить» или «ОК», без перезапуска. Больший предел требует больше памяти и времени рисования. Отметины всё равно могут исчезать при превышении предела или памяти. Время жизни отметин и прочие декали не меняются.',
+        de = 'Höchstzahl der Bodenmarkierungen (auch Kettenspuren) je Ansicht. Bei mittlerer/hoher Qualität: Original 2.499; Erhöht 10.000; Sehr hoch 25.000; Extrem 50.000. Bei niedriger Qualität: 249; 1.000; 2.500; 5.000. Gilt nach Übernehmen oder OK, ohne Neustart. Höhere Grenzen brauchen mehr Speicher und Zeichenzeit. Markierungen können trotzdem verschwinden, wenn Grenze oder Speicher überschritten werden. Lebensdauer der Markierungen und andere Decals bleiben unverändert.',
         fr = "Nombre maximal de marques au sol (traces de chenilles comprises) dessinées par vue. En qualité moyenne/haute : Original 2 499 ; Amélioré 10 000 ; Très élevé 25 000 ; Extrême 50 000. En qualité basse : 249 ; 1 000 ; 2 500 ; 5 000. S'applique après Appliquer ou OK, sans redémarrer. Des limites plus hautes utilisent plus de mémoire et de temps de rendu. Des marques peuvent encore disparaître si la limite ou la mémoire est dépassée. La durée de vie des marques et les autres décalques ne changent pas.",
-        pl = 'Największa liczba śladów na ziemi (także gąsienic) rysowanych w każdym widoku. Przy średniej/wysokiej jakości: oryginalny 2499; ulepszony 10 000; bardzo wysoki 25 000; ekstremalny 50 000. Przy niskiej: 249; 1000; 2500; 5000. Działa po Zastosuj lub OK, bez ponownego uruchamiania. Wyższe limity zużywają więcej pamięci i czasu rysowania. Ślady mogą nadal znikać po przekroczeniu limitu lub pamięci. Czas życia śladów i inne naklejki się nie zmieniają.',
+        pl = 'Największa liczba śladów na ziemi (także gąsienic) rysowanych w każdym widoku. Przy średniej/wysokiej jakości: oryginalny 2499; zwiększony 10 000; bardzo wysoki 25 000; ekstremalny 50 000. Przy niskiej: 249; 1000; 2500; 5000. Działa po Zastosuj lub OK, bez ponownego uruchamiania. Wyższe limity zużywają więcej pamięci i czasu rysowania. Ślady mogą nadal znikać po przekroczeniu limitu lub pamięci. Czas życia śladów i inne naklejki się nie zmieniają.',
         es = 'Número máximo de marcas en el suelo (huellas de orugas incluidas) dibujadas en cada vista. Con calidad media/alta: Original 2.499; Mejorado 10.000; Muy alto 25.000; Extremo 50.000. Con calidad baja: 249; 1.000; 2.500; 5.000. Se aplica al pulsar Aplicar o Aceptar, sin reiniciar. Límites más altos usan más memoria y tiempo de dibujo. Las marcas aún pueden desaparecer si se supera el límite o la memoria. No cambia la duración de las marcas ni otros tipos de calcomanías.',
-        it = 'Numero massimo di segni sul terreno (impronte dei cingoli comprese) disegnati in ogni vista. Con qualità media/alta: Originale 2.499; Migliorato 10.000; Molto alto 25.000; Estremo 50.000. Con qualità bassa: 249; 1.000; 2.500; 5.000. Si applica premendo Applica o OK, senza riavviare. Limiti più alti usano più memoria e tempo di disegno. I segni possono comunque sparire se si supera il limite o la memoria. Non cambia la durata dei segni né gli altri decal.',
-        cz = 'Nejvyšší počet stop na zemi (i stop pásů) kreslených v každém pohledu. Při střední/vysoké kvalitě: původní 2 499; vylepšený 10 000; velmi vysoký 25 000; extrémní 50 000. Při nízké: 249; 1 000; 2 500; 5 000. Platí po Použít nebo OK, bez restartu. Vyšší limity berou víc paměti a času kreslení. Stopy mohou mizet i tak, když se překročí limit nebo paměť. Nemění dobu života stop ani jiné obtisky.',
-        cn = '每个视图中最多绘制的地面印记数量（包括履带痕迹）。中/高画质：原版 2,499；增强 10,000；很高 25,000；极限 50,000。低画质：249；1,000；2,500；5,000。点击“应用”或“确定”后生效，无需重启。上限越高，占用内存和绘制时间越多。超出所选上限或可用内存时，印记仍可能消失。不改变印记的存在时间，也不影响所有贴花。',
-        tw = '每個視圖中最多繪製的地面印記數量（包括履帶痕跡）。中/高畫質：原版 2,499；增強 10,000；很高 25,000；極限 50,000。低畫質：249；1,000；2,500；5,000。按下「套用」或「確定」後生效，無需重新啟動。上限越高，佔用記憶體和繪製時間越多。超出所選上限或可用記憶體時，印記仍可能消失。不改變印記的存在時間，也不影響所有貼花。',
-        ko = '각 화면에 그리는 지면 자국(궤도 자국 포함)의 최대 수입니다. 중간/높은 품질: 원본 2,499, 향상 10,000, 매우 높음 25,000, 극한 50,000. 낮은 품질: 249, 1,000, 2,500, 5,000. 적용 또는 확인을 누르면 다시 시작하지 않고 적용됩니다. 한도가 높을수록 메모리와 그리기 시간이 더 듭니다. 한도나 메모리를 넘으면 자국이 사라질 수 있습니다. 자국의 지속 시간이나 모든 데칼 종류는 바뀌지 않습니다.',
+        it = 'Numero massimo di segni sul terreno (impronte dei cingoli comprese) disegnati in ogni vista. Con qualità media/alta: Originale 2.499; Aumentato 10.000; Molto alto 25.000; Estremo 50.000. Con qualità bassa: 249; 1.000; 2.500; 5.000. Si applica premendo Applica o OK, senza riavviare. Limiti più alti usano più memoria e tempo di disegno. I segni possono comunque sparire se si supera il limite o la memoria. Non cambia la durata dei segni né gli altri decal.',
+        cz = 'Nejvyšší počet stop na zemi (i stop pásů) kreslených v každém pohledu. Při střední/vysoké kvalitě: původní 2 499; zvýšený 10 000; velmi vysoký 25 000; extrémní 50 000. Při nízké: 249; 1 000; 2 500; 5 000. Platí po Použít nebo OK, bez restartu. Vyšší limity berou víc paměti a času kreslení. Stopy mohou mizet i tak, když se překročí limit nebo paměť. Nemění dobu života stop ani jiné obtisky.',
+        cn = '每个视图中最多绘制的地面印记数量（包括履带痕迹）。中/高画质：原版 2,499；增强 10,000；很高 25,000；极高 50,000。低画质：249；1,000；2,500；5,000。点击“应用”或“确定”后生效，无需重启。上限越高，占用内存和绘制时间越多。超出所选上限或可用内存时，印记仍可能消失。不改变印记的存在时间，也不影响所有贴花。',
+        tw = '每個視圖中最多繪製的地面印記數量（包括履帶痕跡）。中/高畫質：原版 2,499；增強 10,000；非常高 25,000；極高 50,000。低畫質：249；1,000；2,500；5,000。按下「套用」或「確定」後生效，無需重新啟動。上限越高，佔用記憶體和繪製時間越多。超出所選上限或可用記憶體時，印記仍可能消失。不改變印記的存在時間，也不影響所有貼花。',
+        ko = '각 화면에 그리는 지면 자국(궤도 자국 포함)의 최대 수입니다. 중간/높은 품질: 원본 2,499, 향상 10,000, 매우 높음 25,000, 최고 50,000. 낮은 품질: 249, 1,000, 2,500, 5,000. 적용 또는 확인을 누르면 다시 시작하지 않고 적용됩니다. 한도가 높을수록 메모리와 그리기 시간이 더 듭니다. 한도나 메모리를 넘으면 자국이 사라질 수 있습니다. 자국의 지속 시간이나 모든 데칼 종류는 바뀌지 않습니다.',
         kk = 'Әр көріністе салынатын жер іздерінің (шынжыр табан іздерін қоса) ең көп саны. Орташа/жоғары сапада: бастапқы 2 499; жақсартылған 10 000; өте жоғары 25 000; шекті 50 000. Төмен сапада: 249; 1 000; 2 500; 5 000. «Қолдану» не «OK» басқанда, қайта іске қоспай әсер етеді. Жоғары шек көбірек жад пен салу уақытын алады. Шектен не жадтан асса, іздер бәрібір жоғалуы мүмкін. Іздердің өмір сүру уақыты мен басқа декальдар өзгермейді.',
     },
     menu_scale = {
@@ -856,7 +856,21 @@ local texts = {
         cn = '游戏上方的 Steam 界面（Shift+Tab：好友、聊天、浏览器、截图）。需要开启“在 Steam 显示游戏状态”。下次启动游戏时生效。',
         tw = '遊戲上方的 Steam 介面（Shift+Tab：好友、聊天、瀏覽器、截圖）。需要開啟「在 Steam 顯示遊戲狀態」。下次啟動遊戲時生效。',
         ko = '게임 위에 Steam 오버레이(Shift+Tab: 친구, 채팅, 브라우저, 스크린샷)를 띄웁니다. "Steam에 내 게임 표시"이 켜져 있어야 합니다. 다음에 게임을 시작할 때 적용됩니다.',
-        kk = 'Ойынның үстінде Steam оверлейі (Shift+Tab: достар, чат, браузер, скриншоттар). «Show my game in Steam» қосулы болуы керек. Ойын келесі рет іске қосылғанда күшіне енеді.',
+        kk = 'Ойынның үстінде Steam оверлейі (Shift+Tab: достар, чат, браузер, скриншоттар). «Ойынды Steam-де көрсету» қосулы болуы керек. Ойын келесі рет іске қосылғанда күшіне енеді.',
+    },
+    snd_DistantSounds = {
+        us = "Keeps battle sounds audible when the camera is zoomed out or far away, in areas you have explored. Sounds play at full volume up close and fade to this level at a distance, in place of each sound's own fade. 0: the original game's fades, and sounds beyond the camera's range are not played.",
+        ru = 'Звуки боя слышны и при отдалённой камере, в разведанных местах. Вблизи они звучат в полную громкость, а с расстоянием стихают до этого уровня вместо собственного затухания. 0: затухание как в оригинальной игре, а звуки за пределами слышимости камеры не играют.',
+        de = 'Hält Kampfgeräusche in erkundeten Gebieten auch bei weit entfernter Kamera hörbar. Aus der Nähe spielen sie in voller Lautstärke und werden mit der Entfernung bis auf diesen Wert leiser, statt wie sonst auszuklingen. 0: wie im Originalspiel; Klänge außerhalb der Reichweite der Kamera werden nicht abgespielt.',
+        fr = "Garde les sons de combat audibles quand la caméra est loin, dans les zones explorées. De près ils jouent à plein volume, puis baissent jusqu'à ce niveau avec la distance. 0 : comme dans le jeu d'origine, et les sons hors de portée de la caméra ne sont pas joués.",
+        pl = 'Odgłosy walki słychać także przy oddalonej kamerze, na odkrytych terenach. Z bliska grają pełną głośnością, a z odległością cichną do tego poziomu. 0: jak w oryginalnej grze, a dźwięki poza zasięgiem kamery nie są odtwarzane.',
+        es = 'Los sonidos de combate se oyen aunque la cámara esté lejos, en zonas exploradas. De cerca suenan a todo volumen y bajan hasta este nivel con la distancia. 0: como en el juego original, y los sonidos fuera del alcance de la cámara no se reproducen.',
+        it = 'I suoni di battaglia si sentono anche con la visuale lontana, nelle zone esplorate. Da vicino suonano a pieno volume e con la distanza calano fino a questo livello. 0: come nel gioco originale, e i suoni oltre la portata della visuale non vengono riprodotti.',
+        cz = 'Zvuky boje jsou v prozkoumaných místech slyšet i při vzdálené kameře. Zblízka hrají naplno a se vzdáleností zeslábnou na tuto úroveň. 0: jako v původní hře a zvuky mimo dosah kamery se nepřehrávají.',
+        cn = '镜头拉远时，已探索区域的战斗声音仍可听见。近处以全音量播放，随距离减弱到此音量。0：与原版游戏一样衰减，镜头范围之外的声音不播放。',
+        tw = '鏡頭拉遠時，已探索區域的戰鬥音效仍可聽見。近處以全音量播放，隨距離減弱到此音量。0：與原版遊戲一樣衰減，鏡頭範圍之外的音效不播放。',
+        ko = '카메라가 멀리 있어도 탐색한 지역의 전투 소리가 들립니다. 가까이에서는 최대 음량으로, 멀어지면 이 음량까지 줄어듭니다. 0: 원래 게임처럼 줄어들고, 카메라 범위 밖의 소리는 재생되지 않습니다.',
+        kk = 'Барланған жерлердегі шайқас дыбыстары камера алыс болса да естіледі. Жақыннан толық қаттылықта, алыстаған сайын осы деңгейге дейін бәсеңдейді. 0: түпнұсқа ойындағыдай, камера ауқымынан тыс дыбыстар ойналмайды.',
     },
     scfa_menu_toasts = {
         us = 'Show pop-ups in the corner of the launcher. The bell still keeps notices when this is off.',
@@ -1048,8 +1062,8 @@ local texts = {
         es = 'Abre el menú de la partida, sus opciones y teclas rápidas, y las notas del parche de la sala con el aspecto del lanzador en lugar del de FAF. Con el aspecto de interfaz remasterizado activado, las opciones, teclas y notas siempre son las nuevas. Auto (predeterminado) los usa salvo en partidas iniciadas por el cliente FAF.',
         it = 'Apre il menu in gioco, le sue opzioni, i tasti rapidi e le note della patch della lobby nello stile del launcher invece di quello di FAF. Con la grafica dell\'interfaccia rinnovata attiva, opzioni, tasti e note sono sempre i nuovi. Auto (predefinito) li usa tranne nelle partite avviate dal client FAF.',
         cz = 'Otevírá herní menu, jeho nastavení a klávesové zkratky i poznámky k aktualizacím v lobby ve vzhledu spouštěče místo vzhledu FAF. Při zapnutém přepracovaném rozhraní jsou nastavení, klávesy i poznámky vždy nové. Automaticky (výchozí) je používá kromě her spuštěných klientem FAF.',
-        cn = '以启动器而非 FAF 的外观打开游戏内菜单、设置、按键绑定和大厅更新日志。开启“重制界面外观”时，设置、按键绑定和更新日志始终使用新外观。“自动”（默认）会在非 FAF 客户端启动的游戏中使用。',
-        tw = '以啟動器而非 FAF 的外觀開啟遊戲內選單、設定、按鍵綁定和大廳更新日誌。開啟「重製介面外觀」時，設定、按鍵綁定與更新日誌始終使用新外觀。「自動」（預設）會在非 FAF 用戶端啟動的遊戲中使用。',
+        cn = '以启动器而非 FAF 的外观打开游戏内菜单、设置、按键绑定和大厅更新日志。开启“重制版界面外观”时，设置、按键绑定和更新日志始终使用新外观。“自动”（默认）会在非 FAF 客户端启动的游戏中使用。',
+        tw = '以啟動器而非 FAF 的外觀開啟遊戲內選單、設定、按鍵綁定和大廳更新日誌。開啟「重製版介面外觀」時，設定、按鍵綁定與更新日誌始終使用新外觀。「自動」（預設）會在非 FAF 用戶端啟動的遊戲中使用。',
         ko = '게임 내 메뉴, 설정, 단축키, 로비 패치 노트를 FAF 기본 모양 대신 런처 스타일로 엽니다. 리마스터 UI 외형을 켜면 설정, 단축키, 패치 노트는 항상 새 스타일로 열립니다. 자동(기본값)은 FAF 클라이언트가 시작한 게임을 제외하고 사용합니다.',
     },
     scfa_launcher_look = {
@@ -1076,7 +1090,7 @@ local texts = {
         cz = 'Kreslí herní rozhraní v novém vzhledu: obráběný kov a světlo, stejné pro každou frakci, s barvou frakce ve světle. Panely si ponechají velikost i místo. Platí hned, i během hry. „V záznamech“ ho ukáže jen při sledování záznamu. Ve výchozím stavu vypnuto, v aplikaci pro Android zapnuto.',
         cn = '以全新外观绘制游戏界面：所有阵营相同的金属与光效，阵营颜色体现在光中。各面板大小和位置不变。立即生效，游戏中也可切换。“回放中”仅在观看回放时显示。默认关闭，Android 应用中默认开启。',
         tw = '以全新外觀繪製遊戲介面：所有陣營相同的金屬與光效，陣營顏色呈現在光中。各面板大小與位置不變。立即生效，遊戲中也可切換。「重播中」僅在觀看重播時顯示。預設關閉，Android 應用程式中預設開啟。',
-        ko = '게임 인터페이스를 새로운 모습으로 그립니다. 모든 진영에 같은 가공 금속과 빛을 쓰고, 진영의 색은 빛에 담깁니다. 패널의 크기와 위치는 그대로입니다. 게임 중에도 바로 적용됩니다. ‘리플레이에서’는 리플레이를 볼 때만 보여 줍니다. 기본값은 끔이며, Android 앱에서는 켬입니다.',
+        ko = '게임 인터페이스를 새로운 모습으로 그립니다. 모든 진영에 같은 가공 금속과 빛을 쓰고, 진영의 색은 빛에 담깁니다. 패널의 크기와 위치는 그대로입니다. 게임 중에도 바로 적용됩니다. ‘리플레이에서만’는 리플레이를 볼 때만 보여 줍니다. 기본값은 끔이며, Android 앱에서는 켬입니다.',
         kk = 'Ойын интерфейсін жаңартылған түрде салады: барлық фракцияға бірдей өңделген металл мен жарық, фракцияның түсі жарықта қалады. Панельдер өлшемі мен орнын сақтайды. Бірден, ойын кезінде де әсер етеді. «Қайталауларда» тек қайталауды көргенде көрсетеді. Әдепкі бойынша өшірулі, Android қолданбасында қосулы.',
     },
     scfa_hud_arrange = {
@@ -1095,12 +1109,12 @@ local texts = {
     },
     scfa_ui_map_pings = {
         us = "Draws the map's pings (alert, move, attack and nuke), their arrows at the screen's edge and named markers in the updated look. Off brings back the game's own. Needs Remastered UI look; with it off, the game's own pings are always shown. Takes effect at once.",
-        ru = 'Рисует метки на карте (тревога, движение, атака, ядерный удар), их стрелки у края экрана и именованные маркеры в обновлённом виде. «Выкл.» возвращает оригинальные. Нужен обновлённый интерфейс: без него метки всегда оригинальные. Действует сразу.',
+        ru = 'Рисует метки на карте (тревога, движение, атака, ядерный удар), их стрелки у края экрана и именованные маркеры в обновлённом виде. «Откл.» возвращает оригинальные. Нужен обновлённый интерфейс: без него метки всегда оригинальные. Действует сразу.',
         de = 'Zeichnet die Signale auf der Karte (Alarm, Bewegung, Angriff und Atomschlag), ihre Pfeile am Bildschirmrand und benannte Markierungen im neuen Aussehen. Aus bringt die des Spiels zurück. Braucht die neue Oberfläche; ohne sie erscheinen immer die des Spiels. Wirkt sofort.',
-        fr = "Dessine les signaux de la carte (alerte, déplacement, attaque et nucléaire), leurs flèches au bord de l'écran et les marqueurs nommés avec le nouvel aspect. Désactivé : ceux du jeu. Nécessite la nouvelle interface ; sans elle, ceux du jeu sont toujours affichés. Prend effet tout de suite.",
+        fr = "Dessine les signaux de la carte (alerte, déplacement, attaque et nucléaire), leurs flèches au bord de l'écran et les marqueurs nommés avec le nouvel aspect. « Sans » : ceux du jeu. Nécessite la nouvelle interface ; sans elle, ceux du jeu sont toujours affichés. Prend effet tout de suite.",
         pl = 'Rysuje sygnały na mapie (alarm, ruch, atak i atak nuklearny), ich strzałki przy krawędzi ekranu i nazwane znaczniki w nowym wyglądzie. Wyłączenie przywraca oryginalne. Wymaga nowego wyglądu interfejsu; bez niego zawsze widać oryginalne. Działa od razu.',
-        es = 'Dibuja las señales del mapa (alerta, movimiento, ataque y nuclear), sus flechas en el borde de la pantalla y los marcadores con nombre con el aspecto renovado. Desactivado, vuelven las del juego. Necesita la interfaz renovada; sin ella siempre se ven las del juego. Se aplica al momento.',
-        it = 'Disegna i segnali sulla mappa (allarme, movimento, attacco e nucleare), le loro frecce al bordo dello schermo e i marcatori con nome nel nuovo aspetto. Disattivato, tornano quelli del gioco. Richiede la nuova interfaccia; senza, si vedono sempre quelli del gioco. Ha effetto subito.',
+        es = 'Dibuja las señales del mapa (alerta, movimiento, ataque y nuclear), sus flechas en el borde de la pantalla y los marcadores con nombre con el aspecto renovado. Con «No» vuelven las del juego. Necesita la interfaz renovada; sin ella siempre se ven las del juego. Se aplica al momento.',
+        it = 'Disegna i segnali sulla mappa (allarme, movimento, attacco e nucleare), le loro frecce al bordo dello schermo e i marcatori con nome nel nuovo aspetto. Con «No» tornano quelli del gioco. Richiede la nuova interfaccia; senza, si vedono sempre quelli del gioco. Ha effetto subito.',
         cz = 'Kreslí signály na mapě (poplach, pohyb, útok a jaderný úder), jejich šipky u okraje obrazovky a pojmenované značky v novém vzhledu. Vypnuto vrátí původní. Vyžaduje nový vzhled rozhraní; bez něj jsou vždy původní. Platí hned.',
         cn = '以新外观绘制地图信号（警报、移动、攻击、核打击）、屏幕边缘的指示箭头和带名称的标记。关闭则恢复游戏原有样式。需要开启新版界面外观；未开启时始终显示原有样式。立即生效。',
         tw = '以新外觀繪製地圖信號（警報、移動、攻擊、核打擊）、螢幕邊緣的指示箭頭和帶名稱的標記。關閉則恢復遊戲原有樣式。需要開啟新版介面外觀；未開啟時一律顯示原有樣式。立即生效。',
@@ -1328,13 +1342,13 @@ local texts = {
         kk = 'Жарқырау (bloom) күші: 10-нан (іс жүзінде жоқ) 17-ге дейін (әдеттегіден жарық). Әдеттегі мәні 15. Тек жарқырау қосулы болса жұмыс істейді.',
     },
     experimental_graphics = {
-        ru = 'Нужно качество «Высокое». Включает экспериментальную графику, которую должно тянуть мощное железо. Может работать нестабильно — на ваш риск.',
+        ru = 'Нужно качество «Высоко». Включает экспериментальную графику, которую должно тянуть мощное железо. Может работать нестабильно — на ваш риск.',
         de = 'Braucht Qualität „Hoch“. Schaltet experimentelle Grafik ein, die starke Hardware schaffen sollte. Kann instabil sein – auf eigene Gefahr.',
-        fr = "Demande la qualité « Haute ». Active des graphismes expérimentaux qu'un matériel haut de gamme devrait supporter. Peut être instable : à vos risques.",
+        fr = "Demande la qualité « Élevé ». Active des graphismes expérimentaux qu'un matériel haut de gamme devrait supporter. Peut être instable : à vos risques.",
         pl = 'Wymaga jakości „Wysoka”. Włącza eksperymentalną grafikę, którą mocny sprzęt powinien udźwignąć. Może być niestabilna — na własne ryzyko.',
         es = 'Necesita calidad «Alta». Activa gráficos experimentales que un equipo potente debería soportar. Puede ser inestable: bajo tu responsabilidad.',
-        it = 'Richiede qualità «Alta». Attiva grafica sperimentale che un hardware potente dovrebbe reggere. Può essere instabile: a tuo rischio.',
-        cz = 'Vyžaduje kvalitu „Vysoká“. Zapne experimentální grafiku, kterou by měl zvládnout výkonný hardware. Může být nestabilní – na vlastní riziko.',
+        it = 'Richiede qualità «Alto». Attiva grafica sperimentale che un hardware potente dovrebbe reggere. Può essere instabile: a tuo rischio.',
+        cz = 'Vyžaduje kvalitu „Vyšší“. Zapne experimentální grafiku, kterou by měl zvládnout výkonný hardware. Může být nestabilní – na vlastní riziko.',
         cn = '需要画质设为“高”。启用高端硬件应能支持的实验性画面。可能不稳定，风险自负。',
         ko = '품질을 높음으로 해야 합니다. 고성능 하드웨어라면 감당할 실험적 그래픽을 켭니다. 불안정할 수 있으니 직접 판단해 쓰세요.',
         kk = 'Сапа «Жоғары» болуы керек. Қуатты жабдық көтеруге тиіс тәжірибелік графиканы қосады. Тұрақсыз болуы мүмкін — өз жауапкершілігіңізбен.',
@@ -1783,16 +1797,16 @@ local texts = {
 -- also names the device's class.
 texts.scfa_visual_preset = {
     us = "One choice for every graphics row below it. Low: the original game's look, lightest on the graphics card. Medium: the same look with smoother edges and sharper textures. High: adds the new lighting, water and effects. Ultra: everything at its best, for a strong graphics card. Custom: you changed a row by hand. At the first start the game picks one for this computer.",
-    ru = 'Один выбор для всех графических настроек ниже. Низкие: вид оригинальной игры, самая лёгкая нагрузка на видеокарту. Средние: тот же вид с более гладкими краями и чёткими текстурами. Высокие: добавляют новое освещение, воду и эффекты. Ультра: всё на максимуме, для мощной видеокарты. Своя: вы изменили настройку вручную. При первом запуске игра выбирает уровень для этого компьютера.',
+    ru = 'Один выбор для всех графических настроек ниже. «Низко»: вид оригинальной игры, самая лёгкая нагрузка на видеокарту. «Средне»: тот же вид с более гладкими краями и чёткими текстурами. «Высоко»: добавляет новое освещение, воду и эффекты. «Ультра»: всё на максимуме, для мощной видеокарты. «Свой»: вы изменили настройку вручную. При первом запуске игра выбирает уровень для этого компьютера.',
     de = 'Eine Wahl für alle Grafikeinstellungen darunter. Niedrig: der Look des Originalspiels, am schonendsten für die Grafikkarte. Mittel: derselbe Look mit glatteren Kanten und schärferen Texturen. Hoch: fügt die neue Beleuchtung, das Wasser und die Effekte hinzu. Ultra: alles in bester Qualität, für eine starke Grafikkarte. Benutzerdefiniert: Sie haben eine Einstellung von Hand geändert. Beim ersten Start wählt das Spiel eine Stufe für diesen Computer.',
     fr = "Un seul choix pour tous les réglages graphiques ci-dessous. Bas : l'apparence du jeu d'origine, la plus légère pour la carte graphique. Moyen : la même apparence avec des contours plus lisses et des textures plus nettes. Élevé : ajoute le nouvel éclairage, l'eau et les effets. Ultra : tout au mieux, pour une carte graphique puissante. Personnalisé : vous avez changé un réglage à la main. Au premier lancement, le jeu en choisit un pour cet ordinateur.",
-    pl = 'Jeden wybór dla wszystkich ustawień grafiki poniżej. Niskie: wygląd oryginalnej gry, najlżejsze dla karty graficznej. Średnie: ten sam wygląd z gładszymi krawędziami i ostrzejszymi teksturami. Wysokie: dodaje nowe oświetlenie, wodę i efekty. Ultra: wszystko na najwyższym poziomie, dla mocnej karty graficznej. Własne: zmieniono ustawienie ręcznie. Przy pierwszym uruchomieniu gra wybiera poziom dla tego komputera.',
-    es = 'Una sola elección para todos los ajustes gráficos de abajo. Bajo: el aspecto del juego original, el más ligero para la tarjeta gráfica. Medio: el mismo aspecto con bordes más suaves y texturas más nítidas. Alto: añade la nueva iluminación, el agua y los efectos. Ultra: todo al máximo, para una tarjeta gráfica potente. Personalizado: has cambiado un ajuste a mano. En el primer inicio el juego elige uno para este ordenador.',
-    it = "Un'unica scelta per tutte le impostazioni grafiche sottostanti. Bassa: l'aspetto del gioco originale, la più leggera per la scheda grafica. Media: lo stesso aspetto con bordi più morbidi e texture più nitide. Alta: aggiunge la nuova illuminazione, l'acqua e gli effetti. Ultra: tutto al massimo, per una scheda grafica potente. Personalizzata: hai cambiato un'impostazione a mano. Al primo avvio il gioco ne sceglie una per questo computer.",
-    cz = 'Jedna volba pro všechna grafická nastavení níže. Nízké: vzhled původní hry, nejšetrnější ke grafické kartě. Střední: stejný vzhled s hladšími hranami a ostřejšími texturami. Vysoké: přidává nové osvětlení, vodu a efekty. Ultra: vše na maximum, pro výkonnou grafickou kartu. Vlastní: změnili jste nastavení ručně. Při prvním spuštění hra vybere úroveň pro tento počítač.',
+    pl = 'Jeden wybór dla wszystkich ustawień grafiki poniżej. Niska: wygląd oryginalnej gry, najlżejsze dla karty graficznej. Średnia: ten sam wygląd z gładszymi krawędziami i ostrzejszymi teksturami. Wysoka: dodaje nowe oświetlenie, wodę i efekty. Ultra: wszystko na najwyższym poziomie, dla mocnej karty graficznej. Własne: zmieniono ustawienie ręcznie. Przy pierwszym uruchomieniu gra wybiera poziom dla tego komputera.',
+    es = 'Una sola elección para todos los ajustes gráficos de abajo. Baja: el aspecto del juego original, el más ligero para la tarjeta gráfica. Media: el mismo aspecto con bordes más suaves y texturas más nítidas. Alta: añade la nueva iluminación, el agua y los efectos. Ultra: todo al máximo, para una tarjeta gráfica potente. Personalizado: has cambiado un ajuste a mano. En el primer inicio el juego elige uno para este ordenador.',
+    it = "Un'unica scelta per tutte le impostazioni grafiche sottostanti. Basso: l'aspetto del gioco originale, la più leggera per la scheda grafica. Medio: lo stesso aspetto con bordi più morbidi e texture più nitide. Alto: aggiunge la nuova illuminazione, l'acqua e gli effetti. Ultra: tutto al massimo, per una scheda grafica potente. Personalizzato: hai cambiato un'impostazione a mano. Al primo avvio il gioco ne sceglie una per questo computer.",
+    cz = 'Jedna volba pro všechna grafická nastavení níže. Nižší: vzhled původní hry, nejšetrnější ke grafické kartě. Střední: stejný vzhled s hladšími hranami a ostřejšími texturami. Vyšší: přidává nové osvětlení, vodu a efekty. Ultra: vše na maximum, pro výkonnou grafickou kartu. Vlastní: změnili jste nastavení ručně. Při prvním spuštění hra vybere úroveň pro tento počítač.',
     cn = '一个选项设定下方所有图形设置。低：原版游戏的画面，对显卡负担最小。中：同样的画面，边缘更平滑、纹理更清晰。高：加入新的光照、水面和特效。极致：全部最佳效果，适合高性能显卡。自定义：你手动改过某项设置。首次启动时，游戏会为这台电脑选择一个档位。',
     tw = '一個選項設定下方所有圖形設定。低：原版遊戲的畫面，對顯示卡負擔最小。中：同樣的畫面，邊緣更平滑、材質更清晰。高：加入新的光照、水面與特效。極致：全部最佳效果，適合高效能顯示卡。自訂：你手動改過某項設定。首次啟動時，遊戲會為這台電腦選擇一個等級。',
-    ko = '아래의 모든 그래픽 설정을 한 번에 정합니다. 낮음: 원작 게임의 모습, 그래픽 카드 부담이 가장 적습니다. 중간: 같은 모습에 가장자리가 더 매끄럽고 텍스처가 더 선명합니다. 높음: 새로운 조명, 물, 효과를 더합니다. 울트라: 모든 것을 최고 품질로, 강력한 그래픽 카드용입니다. 사용자 지정: 설정을 직접 바꿨습니다. 처음 시작할 때 게임이 이 컴퓨터에 맞는 단계를 고릅니다.',
+    ko = '아래의 모든 그래픽 설정을 한 번에 정합니다. 낮음: 원작 게임의 모습, 그래픽 카드 부담이 가장 적습니다. 중간: 같은 모습에 가장자리가 더 매끄럽고 텍스처가 더 선명합니다. 높음: 새로운 조명, 물, 효과를 더합니다. 최상: 모든 것을 최고 품질로, 강력한 그래픽 카드용입니다. 사용자 지정: 설정을 직접 바꿨습니다. 처음 시작할 때 게임이 이 컴퓨터에 맞는 단계를 고릅니다.',
     kk = 'Төмендегі барлық графика баптауларына бір таңдау. Төмен: түпнұсқа ойынның көрінісі, видеокартаға ең жеңіл. Орташа: сол көрініс, жиектері тегісірек, текстуралары анығырақ. Жоғары: жаңа жарықтандыру, су және эффектілер қосылады. Ультра: бәрі ең жақсы деңгейде, қуатты видеокартаға арналған. Өзіндік: баптауды қолмен өзгерттіңіз. Алғаш іске қосқанда ойын осы компьютерге бір деңгей таңдайды.',
 }
 
@@ -1810,11 +1824,11 @@ texts.render_scale_fps = {
     cn = '3D 分辨率为“自适应”时保持的帧率：显卡达不到时，以较低分辨率绘制世界。有余力时绘制更多帧，直到帧率上限。使用其他 3D 分辨率时此项不起作用。需要 Direct3D 12 或 Vulkan。',
     tw = '3D 解析度為「自適應」時維持的幀率：顯示卡達不到時，以較低解析度繪製世界。有餘力時繪製更多幀，直到幀率上限。使用其他 3D 解析度時此項不起作用。需要 Direct3D 12 或 Vulkan。',
     ko = '3D 해상도가 “적응형”일 때 유지하는 값입니다. 그래픽 카드가 이 프레임 속도를 따라가지 못하는 동안 월드를 낮은 해상도로 그립니다. 여유가 있으면 프레임 속도 제한까지 더 많은 프레임을 그립니다. 다른 3D 해상도에서는 아무것도 바뀌지 않습니다. Direct3D 12 또는 Vulkan이 필요합니다.',
-    kk = '3D ажыратымдылығы «Adaptive» болғанда ұсталатын жиілік: бейнекарта бұл кадр жиілігіне үлгермей жатқанда әлем төменірек ажыратымдылықта салынады. Артық уақыт кадр жиілігінің шегіне дейін көбірек кадр береді. Басқа 3D ажыратымдылығында бұл ештеңені өзгертпейді. Direct3D 12 немесе Vulkan қажет.',
+    kk = '3D ажыратымдылығы «Бейімделгіш» болғанда ұсталатын жиілік: бейнекарта бұл кадр жиілігіне үлгермей жатқанда әлем төменірек ажыратымдылықта салынады. Артық уақыт кадр жиілігінің шегіне дейін көбірек кадр береді. Басқа 3D ажыратымдылығында бұл ештеңені өзгертпейді. Direct3D 12 немесе Vulkan қажет.',
 }
 texts.render_scale_highest = {
     us = 'How far up 3D resolution goes on "Adaptive". Above 100% the world is drawn larger and shrunk, for smoother edges, but only while the graphics card holds the Frame rate limit at 100%, and never with an unlimited frame rate. "Automatic" draws about 1.5 million pixels at most, for phones and weak graphics chips. Needs Direct3D 12 or Vulkan.',
-    ru = 'До какого значения поднимается разрешение 3D в режиме «Адаптивно». Больше 100 % — мир рисуется крупнее и уменьшается, края глаже, но только пока видеокарта держит ограничение частоты кадров при 100 %; без ограничения частоты этого не бывает. «Автоматически» рисует не больше примерно 1,5 млн пикселей: для телефонов и слабых видеочипов. Требует Direct3D 12 или Vulkan.',
+    ru = 'До какого значения поднимается разрешение 3D в режиме «Адаптивно». Больше 100 % — мир рисуется крупнее и уменьшается, края глаже, но только пока видеокарта держит ограничение частоты кадров при 100 %; без ограничения частоты этого не бывает. «Авто» рисует не больше примерно 1,5 млн пикселей: для телефонов и слабых видеочипов. Требует Direct3D 12 или Vulkan.',
     de = 'Wie hoch die 3D-Auflösung auf „Adaptiv“ steigt. Über 100 % wird die Welt größer gezeichnet und verkleinert, für glattere Kanten, aber nur solange die Grafikkarte die Bildratenbegrenzung bei 100 % hält, und nie bei unbegrenzter Bildrate. „Automatisch“ zeichnet höchstens etwa 1,5 Millionen Pixel, für Telefone und schwache Grafikchips. Benötigt Direct3D 12 oder Vulkan.',
     fr = "Jusqu'où monte la résolution 3D sur « Adaptatif ». Au-dessus de 100 %, le monde est dessiné plus grand puis réduit, pour des bords plus lisses, mais seulement tant que la carte graphique tient la limite d'images par seconde à 100 %, et jamais sans limite. « Automatique » dessine au plus environ 1,5 million de pixels, pour les téléphones et les puces graphiques faibles. Nécessite Direct3D 12 ou Vulkan.",
     pl = 'Jak wysoko sięga rozdzielczość 3D w trybie „Adaptacyjnie”. Powyżej 100% świat jest rysowany większy i pomniejszany, co daje gładsze krawędzie, ale tylko gdy karta graficzna utrzymuje limit klatek na sekundę przy 100%, a bez limitu klatek nigdy. „Automatycznie” rysuje najwyżej około 1,5 miliona pikseli, dla telefonów i słabych układów graficznych. Wymaga Direct3D 12 lub Vulkan.',
@@ -1824,11 +1838,11 @@ texts.render_scale_highest = {
     cn = '3D 分辨率为“自适应”时最高到多少。高于 100% 时以更大尺寸绘制世界再缩小，边缘更平滑，但仅在显卡于 100% 时能保持帧率上限的情况下进行；帧率不设上限时不会高于 100%。“自动”最多绘制约 150 万像素，适合手机和较弱的图形芯片。需要 Direct3D 12 或 Vulkan。',
     tw = '3D 解析度為「自適應」時最高到多少。高於 100% 時以更大尺寸繪製世界再縮小，邊緣更平滑，但僅在顯示卡於 100% 時能維持幀率上限的情況下進行；幀率不設上限時不會高於 100%。「自動」最多繪製約 150 萬像素，適合手機和較弱的圖形晶片。需要 Direct3D 12 或 Vulkan。',
     ko = '“적응형”일 때 3D 해상도가 올라가는 한도입니다. 100%를 넘으면 월드를 더 크게 그린 뒤 줄여 가장자리가 더 매끄럽지만, 그래픽 카드가 100%에서 프레임 속도 제한을 유지할 때만 그렇게 하며 제한이 없으면 넘지 않습니다. “자동”은 최대 약 150만 픽셀만 그리며 휴대폰과 약한 그래픽 칩에 알맞습니다. Direct3D 12 또는 Vulkan이 필요합니다.',
-    kk = '«Adaptive» кезінде 3D ажыратымдылығы қаншаға дейін көтеріледі. 100 %-дан жоғары болса, әлем үлкенірек салынып, кішірейтіледі, жиектер тегісірек болады, бірақ бейнекарта 100 % кезінде кадр жиілігінің шегін ұстап тұрғанда ғана; шексіз кадр жиілігінде болмайды. «Automatic» ең көбі шамамен 1,5 миллион пиксель салады: телефондар мен әлсіз графикалық чиптерге арналған. Direct3D 12 немесе Vulkan қажет.',
+    kk = '«Бейімделгіш» кезінде 3D ажыратымдылығы қаншаға дейін көтеріледі. 100 %-дан жоғары болса, әлем үлкенірек салынып, кішірейтіледі, жиектер тегісірек болады, бірақ бейнекарта 100 % кезінде кадр жиілігінің шегін ұстап тұрғанда ғана; шексіз кадр жиілігінде болмайды. «Автоматты» ең көбі шамамен 1,5 миллион пиксель салады: телефондар мен әлсіз графикалық чиптерге арналған. Direct3D 12 немесе Vulkan қажет.',
 }
 texts.hdr = {
     us = 'Lights the world with brightness above white, so explosions, the sun and bright lights keep their detail instead of burning out. "Soft" changes only the brightest parts; "Film" shapes the whole picture like a film camera. Needs Direct3D 12 or Vulkan.',
-    ru = 'Мир освещается с запасом яркости выше белого, поэтому взрывы, солнце и яркие огни сохраняют детали, а не выгорают в белое. «Мягкий» меняет только самые яркие участки; «Кино» обрабатывает всю картинку, как киноплёнка. Требует Direct3D 12 или Vulkan.',
+    ru = 'Мир освещается с запасом яркости выше белого, поэтому взрывы, солнце и яркие огни сохраняют детали, а не выгорают в белое. «Мягко» меняет только самые яркие участки; «Кино» обрабатывает всю картинку, как киноплёнка. Требует Direct3D 12 или Vulkan.',
     de = 'Beleuchtet die Welt mit Helligkeit oberhalb von Weiß, sodass Explosionen, die Sonne und helle Lichter ihre Details behalten, statt auszubrennen. „Weich“ verändert nur die hellsten Stellen; „Film“ formt das ganze Bild wie eine Filmkamera. Benötigt Direct3D 12 oder Vulkan.',
     fr = "Éclaire le monde avec une luminosité au-delà du blanc : les explosions, le soleil et les lumières vives gardent leurs détails au lieu d'être brûlés. « Doux » ne modifie que les parties les plus lumineuses ; « Film » façonne toute l'image comme une caméra de cinéma. Nécessite Direct3D 12 ou Vulkan.",
     pl = 'Oświetla świat z jasnością powyżej bieli, dzięki czemu wybuchy, słońce i jasne światła zachowują szczegóły zamiast się przepalać. „Miękki” zmienia tylko najjaśniejsze miejsca; „Film” kształtuje cały obraz jak kamera filmowa. Wymaga Direct3D 12 lub Vulkan.',
@@ -1838,7 +1852,7 @@ texts.hdr = {
     cn = '以高于白色的亮度照亮世界，使爆炸、太阳和强光保留细节而不会过曝。“柔和”只改变最亮的部分；“电影”像电影摄影机一样处理整个画面。需要 Direct3D 12 或 Vulkan。',
     tw = '以高於白色的亮度照亮世界，使爆炸、太陽和強光保留細節而不會過曝。「柔和」只改變最亮的部分；「電影」像電影攝影機一樣處理整個畫面。需要 Direct3D 12 或 Vulkan。',
     ko = '흰색보다 밝은 범위까지 사용해 월드를 비추므로 폭발, 태양, 밝은 조명이 하얗게 날아가지 않고 디테일을 유지합니다. “부드럽게”는 가장 밝은 부분만 바꾸고, “필름”은 영화 카메라처럼 화면 전체를 다듬습니다. Direct3D 12 또는 Vulkan이 필요합니다.',
-    kk = 'Әлем ақ түстен жоғары жарықтық қорымен жарықтандырылады, сондықтан жарылыстар, күн және жарық шамдар аппақ болып кетпей, бөлшектерін сақтайды. «Soft» тек ең жарық жерлерді өзгертеді; «Film» бүкіл суретті кинокамера сияқты өңдейді. Direct3D 12 немесе Vulkan қажет.',
+    kk = 'Әлем ақ түстен жоғары жарықтық қорымен жарықтандырылады, сондықтан жарылыстар, күн және жарық шамдар аппақ болып кетпей, бөлшектерін сақтайды. «Жұмсақ» тек ең жарық жерлерді өзгертеді; «Кино» бүкіл суретті кинокамера сияқты өңдейді. Direct3D 12 немесе Vulkan қажет.',
 }
 texts.hdr_auto_exposure = {
     us = "With HDR lighting on: the picture brightens over about a second when the view is dark (under cloud, on a dark map), as an eye adapts. Bright views keep the map's own brightness.",
@@ -1894,7 +1908,7 @@ texts.render_scale_fast = {
     cn = '3D 分辨率为“自适应”时：用一次处理把世界送上屏幕，代替放大、锐化和 FXAA。在显卡较弱的大屏幕（如平板）上快得多；画面略软。界面保持清晰。',
     tw = '3D 解析度為「自適應」時：用一次處理把世界送上螢幕，取代放大、銳利化和 FXAA。在顯示卡較弱的大螢幕（如平板）上快得多；畫面略軟。介面保持清晰。',
     ko = '3D 해상도가 “적응형”일 때: 업스케일, 선명화, FXAA 대신 한 번의 패스로 월드를 화면에 그립니다. 태블릿처럼 그래픽 카드가 약한 큰 화면에서 훨씬 빠르며 화면이 약간 부드러워집니다. 인터페이스는 선명하게 유지됩니다.',
-    kk = '3D ажыратымдылығы «Adaptive» болғанда: әлем экранға масштабтау, айқындау және FXAA орнына бір өтумен шығарылады. Планшет сияқты бейнекартасы әлсіз үлкен экранда әлдеқайда жылдам; сурет сәл жұмсағырақ. Интерфейс анық күйінде қалады.',
+    kk = '3D ажыратымдылығы «Бейімделгіш» болғанда: әлем экранға масштабтау, айқындау және FXAA орнына бір өтумен шығарылады. Планшет сияқты бейнекартасы әлсіз үлкен экранда әлдеқайда жылдам; сурет сәл жұмсағырақ. Интерфейс анық күйінде қалады.',
 }
 texts.sky_sim = {
     us = 'A sky lit by the map\'s sun in the map\'s own colours, with or without clouds. Clouds show only above the horizon, never over the battlefield. "Classic" keeps the original sky. Needs Direct3D 12 or Vulkan.',
@@ -1908,7 +1922,7 @@ texts.sky_sim = {
     cn = '由地图的太阳照亮、采用地图自身色彩的天空，可带云或无云。云只出现在地平线上方，不会遮住战场。“经典”保留原版天空。需要 Direct3D 12 或 Vulkan。',
     tw = '由地圖的太陽照亮、採用地圖自身色彩的天空，可帶雲或無雲。雲只出現在地平線上方，不會遮住戰場。「經典」保留原版天空。需要 Direct3D 12 或 Vulkan。',
     ko = '맵의 태양이 비추는, 맵 고유의 색을 띤 하늘이며 구름을 넣거나 뺄 수 있습니다. 구름은 지평선 위에만 보이고 전장 위에는 나타나지 않습니다. “클래식”은 원래 하늘을 유지합니다. Direct3D 12 또는 Vulkan이 필요합니다.',
-    kk = 'Картаның күнімен жарықтандырылған, картаның өз түстеріндегі аспан, бұлтпен немесе бұлтсыз. Бұлттар тек көкжиектен жоғары көрінеді, ұрыс алаңының үстінде болмайды. «Classic» бастапқы аспанды қалдырады. Direct3D 12 немесе Vulkan қажет.',
+    kk = 'Картаның күнімен жарықтандырылған, картаның өз түстеріндегі аспан, бұлтпен немесе бұлтсыз. Бұлттар тек көкжиектен жоғары көрінеді, ұрыс алаңының үстінде болмайды. «Классика» бастапқы аспанды қалдырады. Direct3D 12 немесе Vulkan қажет.',
 }
 texts.cloud_shadows = {
     us = 'With Sky look on "With clouds": the clouds\' shadows drift over the ground and the units. "Light" makes them fainter. Needs Direct3D 12 or Vulkan.',
@@ -1922,11 +1936,11 @@ texts.cloud_shadows = {
     cn = '天空设为“有云”时：云的影子在地面和单位上飘移。“轻微”使影子更淡。需要 Direct3D 12 或 Vulkan。',
     tw = '天空設為「有雲」時：雲的影子在地面和單位上飄移。「輕微」使影子更淡。需要 Direct3D 12 或 Vulkan。',
     ko = '하늘이 “구름 있음”일 때: 구름 그림자가 땅과 유닛 위를 흘러갑니다. “가볍게”는 그림자를 더 옅게 합니다. Direct3D 12 또는 Vulkan이 필요합니다.',
-    kk = 'Аспан «With clouds» күйінде болғанда: бұлт көлеңкелері жер мен бөлімшелер үстімен жылжиды. «Light» оларды әлсіретеді. Direct3D 12 немесе Vulkan қажет.',
+    kk = 'Аспан «Бұлттармен» күйінде болғанда: бұлт көлеңкелері жер мен бөлімшелер үстімен жылжиды. «Жеңіл» оларды әлсіретеді. Direct3D 12 немесе Vulkan қажет.',
 }
 texts.weather = {
     us = 'Rain, snow or a storm on any map, seen only by you; it never affects the game. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see. "From the map" shows the weather set by the author of the map; "Changing" lets rain come and go by itself.',
-    ru = 'Дождь, снег или гроза на любой карте; видны только вам и не влияют на игру. Мокрая земля и снег накапливаются за минуту. При сильном отдалении пропадает, чтобы юниты было хорошо видно. «Из карты» показывает погоду, заданную автором карты; при «Переменная» дождь приходит и уходит сам.',
+    ru = 'Дождь, снег или буря на любой карте; видны только вам и не влияют на игру. Мокрая земля и снег накапливаются за минуту. При сильном отдалении пропадает, чтобы юниты было хорошо видно. «Из карты» показывает погоду, заданную автором карты; при «Переменная» дождь приходит и уходит сам.',
     de = 'Regen, Schnee oder Sturm auf jeder Karte, nur für dich sichtbar; das Spiel wird nie beeinflusst. Nasser Boden und Schnee bauen sich über eine Minute auf. Wird beim weiten Herauszoomen ausgeblendet, damit Einheiten gut sichtbar bleiben. „Aus der Karte“ zeigt das Wetter, das der Autor der Karte festgelegt hat; bei „Wechselnd“ kommt und geht der Regen von selbst.',
     fr = "Pluie, neige ou orage sur n'importe quelle carte, visibles par vous seul ; sans aucun effet sur la partie. Le sol mouillé et la neige s'accumulent en une minute. S'estompe avec un zoom arrière important pour que les unités restent bien visibles. « Selon la carte » montre la météo définie par l'auteur de la carte ; avec « Changeante », la pluie va et vient d'elle-même.",
     pl = 'Deszcz, śnieg lub burza na dowolnej mapie, widoczne tylko dla ciebie; nie wpływają na grę. Mokra ziemia i śnieg narastają przez minutę. Zanika przy dużym oddaleniu, aby jednostki były dobrze widoczne. „Z mapy” pokazuje pogodę ustawioną przez autora mapy; przy „Zmienna” deszcz przychodzi i odchodzi sam.',
@@ -1936,7 +1950,7 @@ texts.weather = {
     cn = '在任何地图上显示雨、雪或风暴，只有你能看到，绝不影响对局。湿地面和积雪会在一分钟内逐渐形成。镜头拉远时淡出，以便看清单位。“随地图”显示地图作者设置的天气；“动态变化”让雨自行来去。',
     tw = '在任何地圖上顯示雨、雪或風暴，只有你能看到，絕不影響對局。濕地面和積雪會在一分鐘內逐漸形成。鏡頭拉遠時淡出，以便看清單位。「隨地圖」顯示地圖作者設定的天氣；「動態變化」讓雨自行來去。',
     ko = '어느 맵에서든 비, 눈 또는 폭풍이 내리며 본인에게만 보이고 게임에는 영향을 주지 않습니다. 젖은 땅과 쌓인 눈은 1분에 걸쳐 나타납니다. 멀리 축소하면 유닛이 잘 보이도록 사라집니다. “맵 설정 따름”은 맵 제작자가 설정한 날씨를 보여 주고, “변화함”은 비가 저절로 오고 그칩니다.',
-    kk = 'Кез келген картада жаңбыр, қар немесе дауыл; тек сізге көрінеді және ойынға ешқашан әсер етпейді. Дымқыл жер мен қар бір минут ішінде жиналады. Бөлімшелер жақсы көрінуі үшін алыстатқанда жоғалады. «From the map» карта авторы белгілеген ауа райын көрсетеді; «Changing» кезінде жаңбыр өздігінен жауып, басылады.',
+    kk = 'Кез келген картада жаңбыр, қар немесе дауыл; тек сізге көрінеді және ойынға ешқашан әсер етпейді. Дымқыл жер мен қар бір минут ішінде жиналады. Бөлімшелер жақсы көрінуі үшін алыстатқанда жоғалады. «Картадан» карта авторы белгілеген ауа райын көрсетеді; «Ауыспалы» кезінде жаңбыр өздігінен жауып, басылады.',
 }
 texts.day_night = {
     us = 'The sun rises, sets and leaves a moonlit night during the game. "From the map": only on maps whose author set a day. "Always": on every map. Seen only by you; it never affects the game, and every player and replay sees the same hour.',
@@ -1950,11 +1964,11 @@ texts.day_night = {
     cn = '对局中太阳会升起、落下，随后是有月光的夜晚。“随地图”：仅在作者设置了昼夜的地图上。“始终”：在所有地图上。只有你能看到，绝不影响对局；所有玩家和回放看到的时刻相同。',
     tw = '對局中太陽會升起、落下，隨後是有月光的夜晚。「隨地圖」：僅在作者設定了晝夜的地圖上。「始終」：在所有地圖上。只有你能看到，絕不影響對局；所有玩家和重播看到的時刻相同。',
     ko = '게임 중에 해가 뜨고 지며 달빛이 비치는 밤이 옵니다. “맵 설정 따름”: 제작자가 하루를 설정한 맵에서만. “항상”: 모든 맵에서. 본인에게만 보이고 게임에는 영향을 주지 않으며, 모든 플레이어와 리플레이가 같은 시각을 봅니다.',
-    kk = 'Ойын барысында күн шығады, батады, содан кейін айлы түн түседі. «From the map»: тек авторы тәулікті белгілеген карталарда. «Always»: кез келген картада. Тек сізге көрінеді және ойынға әсер етпейді; барлық ойыншылар мен қайталаулар бірдей сағатты көреді.',
+    kk = 'Ойын барысында күн шығады, батады, содан кейін айлы түн түседі. «Картадан»: тек авторы тәулікті белгілеген карталарда. «Әрқашан»: кез келген картада. Тек сізге көрінеді және ойынға әсер етпейді; барлық ойыншылар мен қайталаулар бірдей сағатты көреді.',
 }
 texts.lobby_look = {
     us = 'In a game whose host picked the weather or the time of day for everyone: On shows the host\'s choice, Off your own Weather and Day and night. It is only a look and never affects the game.',
-    ru = 'В игре, где хост выбрал погоду или время суток для всех: «Вкл.» показывает выбор хоста, «Выкл.» — ваши собственные «Погода» и «День и ночь». Это только внешний вид и не влияет на игру.',
+    ru = 'В игре, где хост выбрал погоду или время суток для всех: «Вкл.» показывает выбор хоста, «Откл.» — ваши собственные «Погода» и «День и ночь». Это только внешний вид и не влияет на игру.',
     de = 'In einem Spiel, dessen Host Wetter oder Tageszeit für alle gewählt hat: „An“ zeigt die Wahl des Hosts, „Aus“ dein eigenes „Wetter“ und „Tag und Nacht“. Das ändert nur das Aussehen und nie das Spiel.',
     fr = "Dans une partie dont l'hôte a choisi la météo ou l'heure du jour pour tous : activé, le choix de l'hôte s'affiche ; désactivé, vos propres réglages « Météo » et « Jour et nuit ». C'est seulement visuel et sans effet sur la partie.",
     pl = 'W grze, w której host wybrał pogodę lub porę dnia dla wszystkich: włączone pokazuje wybór hosta, wyłączone twoje własne „Pogoda” oraz „Dzień i noc”. To tylko wygląd, bez wpływu na grę.',
@@ -1996,7 +2010,7 @@ texts.dynlights_quality = {
 }
 texts.display_monitor = {
     us = 'The display the game goes full screen on. "Automatic" keeps the display the window is on.',
-    ru = 'Дисплей, на котором игра переходит в полноэкранный режим. «Автоматически» оставляет тот дисплей, на котором находится окно.',
+    ru = 'Дисплей, на котором игра переходит в полноэкранный режим. «Авто» оставляет тот дисплей, на котором находится окно.',
     de = 'Der Bildschirm, auf dem das Spiel in den Vollbildmodus wechselt. „Automatisch“ behält den Bildschirm, auf dem sich das Fenster befindet.',
     fr = "L'écran sur lequel le jeu passe en plein écran. « Automatique » garde l'écran où se trouve la fenêtre.",
     pl = 'Ekran, na którym gra przechodzi w tryb pełnoekranowy. „Automatycznie” pozostawia ekran, na którym jest okno.',
@@ -2006,7 +2020,7 @@ texts.display_monitor = {
     cn = '游戏进入全屏时使用的显示器。“自动”保持窗口所在的显示器。',
     tw = '遊戲進入全螢幕時使用的顯示器。「自動」維持視窗所在的顯示器。',
     ko = '게임이 전체 화면으로 전환되는 디스플레이입니다. “자동”은 창이 있는 디스플레이를 유지합니다.',
-    kk = 'Ойын толық экранға өтетін дисплей. «Automatic» терезе тұрған дисплейді қалдырады.',
+    kk = 'Ойын толық экранға өтетін дисплей. «Автоматты» терезе тұрған дисплейді қалдырады.',
 }
 texts.shadow_filtering = {
     us = 'Softer shadows with smooth edges. From "Low" on, hills shade the ground behind them and a unit\'s shadow stops at the hill; from "High" on, shadows soften with distance from what casts them. "Off" keeps the original shadows.',
@@ -2020,7 +2034,7 @@ texts.shadow_filtering = {
     cn = '边缘平滑的柔和阴影。从“低”起，山丘会遮住其后的地面，单位的阴影止于山丘；从“高”起，阴影离投射物越远越柔和。“关闭”保留原版阴影。',
     tw = '邊緣平滑的柔和陰影。從「低」起，山丘會遮住其後的地面，單位的陰影止於山丘；從「高」起，陰影離投射物越遠越柔和。「關閉」保留原版陰影。',
     ko = '가장자리가 매끄러운 부드러운 그림자입니다. “낮음”부터는 언덕이 뒤쪽 땅에 그림자를 드리우고 유닛의 그림자가 언덕에서 멈추며, “높음”부터는 그림자를 만드는 물체에서 멀어질수록 그림자가 부드러워집니다. “끔”은 원래 그림자를 유지합니다.',
-    kk = 'Жиектері тегіс, жұмсағырақ көлеңкелер. «Low» деңгейінен бастап төбелер артындағы жерді көлеңкелейді, ал бөлімшенің көлеңкесі төбеде тоқтайды; «High» деңгейінен бастап көлеңкелер оларды түсіретін нәрседен алыстаған сайын жұмсарады. «Off» бастапқы көлеңкелерді қалдырады.',
+    kk = 'Жиектері тегіс, жұмсағырақ көлеңкелер. «Төмен» деңгейінен бастап төбелер артындағы жерді көлеңкелейді, ал бөлімшенің көлеңкесі төбеде тоқтайды; «Жоғары» деңгейінен бастап көлеңкелер оларды түсіретін нәрседен алыстаған сайын жұмсарады. «Өшірулі» бастапқы көлеңкелерді қалдырады.',
 }
 texts.water_sim = {
     us = 'Wind and shore waves, with splashes from shells and wrecks. Runs on the graphics card every frame. Off also turns off simulated foam and ship wakes. Fully applies at the next map load.',
@@ -2094,13 +2108,13 @@ texts.windowed_menu = {
 }
 texts.touch_scheme = {
     us = 'How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what is still being tried out: a drag from a group\'s circle gives that group a route, a building\'s plan shows above the finger that rests, a rested finger drags a waypoint, and a tap beside an enemy or a wreck means it. A finger as the mouse: a tap clicks, a held finger is the right button, two fingers move the camera. Off: the first finger is a plain mouse.',
-    ru = 'Как работают жесты на экране. Griff: перетаскивание от ручки рядом с выделением задаёт маршрут, касание выбирает или отдаёт приказ, а на панели слева вверху есть рамка и «+». Griff Enhanced: Griff с новыми возможностями: перетаскивание от кружка группы задаёт ей маршрут, чертёж здания показывается над удерживаемым пальцем, удержание перетаскивает точку маршрута, а касание рядом с врагом или обломком выбирает их. Палец как мышь: касание — клик, удержание — правая кнопка, два пальца двигают камеру. Выкл.: первый палец работает как обычная мышь.',
+    ru = 'Как работают жесты на экране. Griff: перетаскивание от ручки рядом с выделением задаёт маршрут, касание выбирает или отдаёт приказ, а на панели слева вверху есть рамка и «+». Griff Enhanced: Griff с новыми возможностями: перетаскивание от кружка группы задаёт ей маршрут, чертёж здания показывается над удерживаемым пальцем, удержание перетаскивает точку маршрута, а касание рядом с врагом или обломком выбирает их. «Палец как мышь»: касание — клик, удержание — правая кнопка, два пальца двигают камеру. «Откл.»: первый палец работает как обычная мышь.',
     de = 'Wie Finger steuern. Griff: Ziehen am Griff neben der Auswahl legt eine Route fest, Tippen wählt aus oder gibt Befehle, und die Leiste oben links bietet Rahmen und Plus. Griff Enhanced: Griff mit experimentellen Funktionen: Ziehen am Gruppenkreis gibt der Gruppe eine Route, der Bauplan erscheint über dem ruhenden Finger, Gedrückthalten verschiebt Wegpunkte und Tippen neben einem Gegner oder Wrack wählt es. Ein Finger als Maus: Tippen klickt, Halten ist Rechtsklick, zwei Finger bewegen die Kamera. Aus: Der erste Finger ist eine einfache Maus.',
-    fr = 'Fonctionnement des doigts. Griff : glisser depuis la poignée près de la sélection trace un itinéraire, toucher sélectionne ou ordonne, et la barre en haut à gauche propose Cadre et Plus. Griff Enhanced : Griff avec les fonctions en essai : glisser depuis le cercle d\'un groupe lui trace un itinéraire, le plan d\'un bâtiment apparaît au-dessus du doigt posé, maintenir déplace un point de passage et toucher près d\'un ennemi ou d\'une épave le cible. Un doigt comme la souris : toucher clique, maintenir fait un clic droit, deux doigts déplacent la caméra. Désactivé : le premier doigt agit comme une simple souris.',
+    fr = 'Fonctionnement des doigts. Griff : glisser depuis la poignée près de la sélection trace un itinéraire, toucher sélectionne ou ordonne, et la barre en haut à gauche propose Cadre et Plus. Griff Enhanced : Griff avec les fonctions en essai : glisser depuis le cercle d\'un groupe lui trace un itinéraire, le plan d\'un bâtiment apparaît au-dessus du doigt posé, maintenir déplace un point de passage et toucher près d\'un ennemi ou d\'une épave le cible. Un doigt comme la souris : toucher clique, maintenir fait un clic droit, deux doigts déplacent la caméra. « Sans » : le premier doigt agit comme une simple souris.',
     pl = 'Jak działają gesty. Griff: przeciągnięcie uchwytu przy zaznaczeniu wyznacza trasę, dotknięcie zaznacza lub wydaje rozkaz, a pasek u góry po lewej ma Ramkę i Plus. Griff Enhanced: Griff z funkcjami w fazie testów: przeciągnięcie z kółka grupy wyznacza jej trasę, plan budynku pojawia się nad przytrzymanym palcem, przytrzymanie przesuwa punkt trasy, a dotknięcie obok wroga lub wraku wybiera go. Palec jak mysz: dotknięcie klika, przytrzymanie to prawy przycisk, dwa palce przesuwają kamerę. Wył.: pierwszy palec działa jak zwykła mysz.',
-    es = 'Cómo juegan los dedos. Griff: arrastrar desde el asa junto a la selección traza una ruta, tocar selecciona u ordena y la barra superior izquierda tiene Recuadro y Más. Griff Enhanced: Griff con funciones en prueba: arrastrar desde el círculo de un grupo le traza una ruta, el plano del edificio sale sobre el dedo quieto, mantener mueve un punto de ruta y tocar junto a un enemigo o resto lo selecciona. Un dedo como ratón: tocar hace clic, mantener es clic derecho, dos dedos mueven la cámara. Desactivado: el primer dedo es un ratón normal.',
-    it = 'Come funzionano le dita. Griff: trascinare dalla maniglia accanto alla selezione traccia un percorso, toccare seleziona o ordina e la barra in alto a sinistra ha Riquadro e Più. Griff Enhanced: Griff con funzioni sperimentali: trascinare dal cerchio di un gruppo gli assegna un percorso, il progetto di un edificio compare sopra il dito fermo, tenere premuto sposta un punto di rotta e toccare vicino a un nemico o relitto lo seleziona. Un dito come mouse: toccare fa clic, tenere premuto è il tasto destro, due dita muovono la camera. Disattivato: il primo dito è un mouse semplice.',
-    cz = 'Jak funguje dotyk. Griff: tažením za úchyt u výběru zadáte trasu, klepnutím vyberete nebo zadáte rozkaz a lišta vlevo nahoře má Rámeček a Plus. Griff Enhanced: Griff s testovanými funkcemi: tažení z kolečka skupiny jí zadá trasu, plán budovy se ukáže nad přidrženým prstem, podržením přesunete bod trasy a klepnutí vedle nepřítele nebo trosek ho vybere. Prst jako myš: klepnutí je klik, podržení pravé tlačítko, dva prsty pohybují kamerou. Vyp.: první prst je běžná myš.',
+    es = 'Cómo juegan los dedos. Griff: arrastrar desde el asa junto a la selección traza una ruta, tocar selecciona u ordena y la barra superior izquierda tiene Recuadro y Más. Griff Enhanced: Griff con funciones en prueba: arrastrar desde el círculo de un grupo le traza una ruta, el plano del edificio sale sobre el dedo quieto, mantener mueve un punto de ruta y tocar junto a un enemigo o resto lo selecciona. Un dedo como ratón: tocar hace clic, mantener es clic derecho, dos dedos mueven la cámara. «No»: el primer dedo es un ratón normal.',
+    it = 'Come funzionano le dita. Griff: trascinare dalla maniglia accanto alla selezione traccia un percorso, toccare seleziona o ordina e la barra in alto a sinistra ha Riquadro e Più. Griff Enhanced: Griff con funzioni sperimentali: trascinare dal cerchio di un gruppo gli assegna un percorso, il progetto di un edificio compare sopra il dito fermo, tenere premuto sposta un punto di rotta e toccare vicino a un nemico o relitto lo seleziona. Un dito come mouse: toccare fa clic, tenere premuto è il tasto destro, due dita muovono la camera. «No»: il primo dito è un mouse semplice.',
+    cz = 'Jak funguje dotyk. Griff: tažením za úchyt u výběru zadáte trasu, klepnutím vyberete nebo zadáte rozkaz a lišta vlevo nahoře má Rámeček a Plus. Griff Enhanced: Griff s testovanými funkcemi: tažení z kolečka skupiny jí zadá trasu, plán budovy se ukáže nad přidrženým prstem, podržením přesunete bod trasy a klepnutí vedle nepřítele nebo trosek ho vybere. Prst jako myš: klepnutí je klik, podržení pravé tlačítko, dva prsty pohybují kamerou. Vypnuto: první prst je běžná myš.',
     cn = '手指操作方式。Griff：从选中单位旁的手柄拖动可规划路线，点击用于选择或下令，左上角栏提供框选和“+”。Griff Enhanced：包含实验功能的 Griff：从编组圆圈拖动可为该编组规划路线，长按时建筑蓝图会显示在手指上方，长按可拖动路径点，点在敌人或残骸旁边即可选中。单指模拟鼠标：点击即左键，长按为右键，双指移动镜头。关闭：第一根手指作为普通鼠标使用。',
     tw = '手指操作方式。Griff：從選取單位旁的控點拖曳可規劃路線，點按用於選取或下令，左上角列提供框選和「+」。Griff Enhanced：包含實驗功能的 Griff：從編組圓圈拖曳可為該編組規劃路線，長按時建築藍圖會顯示在手指上方，長按可拖曳路徑點，點在敵人或殘骸旁邊即可選取。單指模擬滑鼠：點按即左鍵，長按為右鍵，雙指移動鏡頭。關閉：第一根手指作為一般滑鼠使用。',
     ko = '손가락 조작 방식입니다. Griff: 선택 옆 손잡이를 끌어 경로를 지정하고, 탭으로 선택하거나 명령하며, 왼쪽 위 바에 박스와 플러스가 있습니다. Griff Enhanced: 시험 중인 기능이 추가된 Griff로, 그룹 원에서 끌어 그룹 경로를 지정하고, 손가락을 대고 있으면 건물 설계도가 위에 보이며, 웨이포인트를 끌고 적이나 잔해 옆을 탭해도 선택됩니다. 손가락을 마우스로: 탭은 클릭, 길게 누르기는 오른쪽 버튼, 두 손가락은 카메라 이동입니다. 끄기: 첫 번째 손가락이 일반 마우스로 동작합니다.',
@@ -3207,6 +3221,13 @@ local titles = {
         ko = 'Steam에 내 게임 표시',
         kk = 'Ойынды Steam-де көрсету',
     },
+    snd_DistantSounds = {
+        ru = 'Наименьшая громкость далёких звуков', de = 'Mindestlautstärke ferner 3D-Klänge',
+        fr = 'Volume minimal des sons 3D lointains', pl = 'Najmniejsza głośność dalekich dźwięków',
+        es = 'Volumen mínimo de sonidos 3D lejanos', it = 'Volume minimo dei suoni 3D lontani',
+        cz = 'Nejnižší hlasitost vzdálených zvuků', cn = '远处 3D 声音的最低音量', tw = '遠處 3D 音效的最低音量', ko = '먼 3D 소리의 최소 음량',
+        kk = 'Алыс дыбыстардың ең аз қаттылығы',
+    },
     scfa_steam_overlay = {
         ru = 'Оверлей Steam',
         de = 'Steam-Overlay',
@@ -3219,6 +3240,521 @@ local titles = {
         tw = 'Steam 內嵌介面',
         ko = 'Steam 오버레이',
         kk = 'Steam қабаттамасы',
+    },
+}
+
+-- The choices of the rows, by their English text: the option's own, without a <LOC> tag. One set of words for every row, so
+-- they agree with no title in particular; On, Off, Low, Medium, High and Ultra are the game's own words for them. The help
+-- above names a choice by its word here. Where the game translates a tagged choice itself, its text comes first
+-- (ScfaTranslateRows in lua/options/optionslogic.lua). FXAA, Direct3D 12, 4x, 60 fps and the like stay as they are.
+local values = {
+    ['Off'] = {
+        ru = 'Откл.', de = 'Aus', fr = 'Sans', pl = 'Wył.', es = 'No', it = 'No', cz = 'Vypnuto', cn = '关闭',
+        tw = '關閉', ko = '끔', kk = 'Өшірулі',
+    },
+    ['On'] = {
+        ru = 'Вкл.', de = 'An', fr = 'Avec', pl = 'Wł.', es = 'Sí', it = 'Si', cz = 'Zapnuto', cn = '开启', tw = '開啟',
+        ko = '켬', kk = 'Қосулы',
+    },
+    ['Low'] = {
+        ru = 'Низко', de = 'Niedrig', fr = 'Bas', pl = 'Niska', es = 'Baja', it = 'Basso', cz = 'Nižší', cn = '低',
+        tw = '低', ko = '낮음', kk = 'Төмен',
+    },
+    ['Medium'] = {
+        ru = 'Средне', de = 'Mittel', fr = 'Moyen', pl = 'Średnia', es = 'Media', it = 'Medio', cz = 'Střední',
+        cn = '中', tw = '中', ko = '중간', kk = 'Орташа',
+    },
+    ['High'] = {
+        ru = 'Высоко', de = 'Hoch', fr = 'Élevé', pl = 'Wysoka', es = 'Alta', it = 'Alto', cz = 'Vyšší', cn = '高',
+        tw = '高', ko = '높음', kk = 'Жоғары',
+    },
+    ['Ultra'] = {
+        ru = 'Ультра', de = 'Ultra', fr = 'Ultra', pl = 'Ultra', es = 'Ultra', it = 'Ultra', cz = 'Ultra', cn = '极致',
+        tw = '極致', ko = '최상', kk = 'Ультра',
+    },
+    ['Custom'] = {
+        ru = 'Свой', de = 'Benutzerdefiniert', fr = 'Personnalisé', pl = 'Własne', es = 'Personalizado',
+        it = 'Personalizzato', cz = 'Vlastní', cn = '自定义', tw = '自訂', ko = '사용자 지정', kk = 'Өзіндік',
+    },
+    ['Standard'] = {
+        ru = 'Стандарт', de = 'Standard', fr = 'Standard', pl = 'Standard', es = 'Estándar', it = 'Standard',
+        cz = 'Standard', cn = '标准', tw = '標準', ko = '표준', kk = 'Стандарт',
+    },
+    ['Simple'] = {
+        ru = 'Просто', de = 'Einfach', fr = 'Simple', pl = 'Prosto', es = 'Simple', it = 'Semplice', cz = 'Jednoduše',
+        cn = '简单', tw = '簡單', ko = '단순', kk = 'Қарапайым',
+    },
+    ['Ray traced'] = {
+        ru = 'Трассировка лучей', de = 'Raytracing', fr = 'Lancer de rayons', pl = 'Śledzenie promieni',
+        es = 'Trazado de rayos', it = 'Ray tracing', cz = 'Sledování paprsků', cn = '光线追踪', tw = '光線追蹤',
+        ko = '레이 트레이싱', kk = 'Сәулелік трассировка',
+    },
+    ['Low (big explosions)'] = {
+        ru = 'Низко (крупные взрывы)', de = 'Niedrig (große Explosionen)', fr = 'Bas (grosses explosions)',
+        pl = 'Niska (duże wybuchy)', es = 'Baja (grandes explosiones)', it = 'Basso (grandi esplosioni)',
+        cz = 'Nižší (velké výbuchy)', cn = '低（大型爆炸）', tw = '低（大型爆炸）', ko = '낮음(큰 폭발)', kk = 'Төмен (ірі жарылыстар)',
+    },
+    ['Ultra (everything)'] = {
+        ru = 'Ультра (всё)', de = 'Ultra (alles)', fr = 'Ultra (tout)', pl = 'Ultra (wszystko)', es = 'Ultra (todo)',
+        it = 'Ultra (tutto)', cz = 'Ultra (vše)', cn = '极致（全部）', tw = '極致（全部）', ko = '최상(모두)', kk = 'Ультра (бәрі)',
+    },
+    ['Low (half size)'] = {
+        ru = 'Низко (половина)', de = 'Niedrig (halbe Größe)', fr = 'Bas (demi-taille)',
+        pl = 'Niska (połowa rozmiaru)', es = 'Baja (mitad de tamaño)', it = 'Basso (metà dimensione)',
+        cz = 'Nižší (poloviční velikost)', cn = '低（半尺寸）', tw = '低（半尺寸）', ko = '낮음(절반 크기)', kk = 'Төмен (жарты өлшем)',
+    },
+    ['High (1.5x)'] = {
+        ru = 'Высоко (1,5x)', de = 'Hoch (1,5x)', fr = 'Élevé (1,5x)', pl = 'Wysoka (1,5x)', es = 'Alta (1,5x)',
+        it = 'Alto (1,5x)', cz = 'Vyšší (1,5x)', cn = '高（1.5 倍）', tw = '高（1.5 倍）', ko = '높음(1.5배)',
+        kk = 'Жоғары (1,5x)',
+    },
+    ['Off (original)'] = {
+        ru = 'Откл. (оригинал)', de = 'Aus (Original)', fr = "Sans (d'origine)", pl = 'Wył. (oryginał)',
+        es = 'No (original)', it = 'No (originale)', cz = 'Vypnuto (původní)', cn = '关闭（原版）', tw = '關閉（原版）',
+        ko = '끔(원본)', kk = 'Өшірулі (бастапқы)',
+    },
+    ['High (soft shadows)'] = {
+        ru = 'Высоко (мягкие тени)', de = 'Hoch (weiche Schatten)', fr = 'Élevé (ombres douces)',
+        pl = 'Wysoka (miękkie cienie)', es = 'Alta (sombras suaves)', it = 'Alto (ombre morbide)',
+        cz = 'Vyšší (měkké stíny)', cn = '高（柔和阴影）', tw = '高（柔和陰影）', ko = '높음(부드러운 그림자)',
+        kk = 'Жоғары (жұмсақ көлеңкелер)',
+    },
+    ['Ultra (4096 map)'] = {
+        ru = 'Ультра (тени 4096)', de = 'Ultra (Schatten 4096)', fr = 'Ultra (ombres 4096)',
+        pl = 'Ultra (cienie 4096)', es = 'Ultra (sombras 4096)', it = 'Ultra (ombre 4096)', cz = 'Ultra (stíny 4096)',
+        cn = '极致（阴影 4096）', tw = '極致（陰影 4096）', ko = '최상(그림자 4096)', kk = 'Ультра (көлеңке 4096)',
+    },
+    ['Brightest'] = {
+        ru = 'Ярче всего', de = 'Am hellsten', fr = 'Le plus clair', pl = 'Najjaśniej', es = 'El más claro',
+        it = 'Il più chiaro', cz = 'Nejsvětlejší', cn = '最亮', tw = '最亮', ko = '가장 밝게', kk = 'Ең жарық',
+    },
+    ['Brighter'] = {
+        ru = 'Ярче', de = 'Heller', fr = 'Plus clair', pl = 'Jaśniej', es = 'Más claro', it = 'Più chiaro',
+        cz = 'Světlejší', cn = '更亮', tw = '更亮', ko = '더 밝게', kk = 'Жарығырақ',
+    },
+    ['Bright'] = {
+        ru = 'Ярко', de = 'Hell', fr = 'Clair', pl = 'Jasno', es = 'Claro', it = 'Chiaro', cz = 'Světlá', cn = '亮',
+        tw = '亮', ko = '밝게', kk = 'Жарық',
+    },
+    ['Normal'] = {
+        ru = 'Стандарт', de = 'Normal', fr = 'Normal', pl = 'Normalnie', es = 'Normal', it = 'Normale',
+        cz = 'Normální', cn = '标准', tw = '標準', ko = '보통', kk = 'Қалыпты',
+    },
+    ['Dark'] = {
+        ru = 'Темно', de = 'Dunkel', fr = 'Sombre', pl = 'Ciemno', es = 'Oscuro', it = 'Scuro', cz = 'Tmavá',
+        cn = '暗', tw = '暗', ko = '어둡게', kk = 'Қараңғы',
+    },
+    ['Darker'] = {
+        ru = 'Темнее', de = 'Dunkler', fr = 'Plus sombre', pl = 'Ciemniej', es = 'Más oscuro', it = 'Più scuro',
+        cz = 'Tmavší', cn = '更暗', tw = '更暗', ko = '더 어둡게', kk = 'Қараңғырақ',
+    },
+    ['Strongest'] = {
+        ru = 'Максимум', de = 'Am stärksten', fr = 'Maximum', pl = 'Najmocniej', es = 'Máximo', it = 'Massimo',
+        cz = 'Nejsilnější', cn = '最强', tw = '最強', ko = '가장 강하게', kk = 'Ең күшті',
+    },
+    ['Strong'] = {
+        ru = 'Сильно', de = 'Stark', fr = 'Fort', pl = 'Mocno', es = 'Fuerte', it = 'Forte', cz = 'Silné', cn = '强',
+        tw = '強', ko = '강하게', kk = 'Күшті',
+    },
+    ['Soft'] = {
+        ru = 'Мягко', de = 'Weich', fr = 'Doux', pl = 'Miękki', es = 'Suave', it = 'Morbido', cz = 'Měkký', cn = '柔和',
+        tw = '柔和', ko = '부드럽게', kk = 'Жұмсақ',
+    },
+    ['Always'] = {
+        ru = 'Всегда', de = 'Immer', fr = 'Toujours', pl = 'Zawsze', es = 'Siempre', it = 'Sempre', cz = 'Vždy',
+        cn = '始终', tw = '始終', ko = '항상', kk = 'Әрқашан',
+    },
+    ['From the map'] = {
+        ru = 'Из карты', de = 'Aus der Karte', fr = 'Selon la carte', pl = 'Z mapy', es = 'Del mapa',
+        it = 'Dalla mappa', cz = 'Z mapy', cn = '随地图', tw = '隨地圖', ko = '맵 설정 따름', kk = 'Картадан',
+    },
+    ['Film'] = {
+        ru = 'Кино', de = 'Film', fr = 'Film', pl = 'Film', es = 'Cine', it = 'Film', cz = 'Film', cn = '电影',
+        tw = '電影', ko = '필름', kk = 'Кино',
+    },
+    ['Trilinear'] = {
+        ru = 'Трилинейно', de = 'Trilinear', fr = 'Trilinéaire', pl = 'Trójliniowo', es = 'Trilineal',
+        it = 'Trilineare', cz = 'Trilineární', cn = '三线性', tw = '三線性', ko = '삼선형', kk = 'Үшсызықты',
+    },
+    ['Adaptive'] = {
+        ru = 'Адаптивно', de = 'Adaptiv', fr = 'Adaptatif', pl = 'Adaptacyjnie', es = 'Adaptativo', it = 'Adattivo',
+        cz = 'Adaptivně', cn = '自适应', tw = '自適應', ko = '적응형', kk = 'Бейімделгіш',
+    },
+    ['Default'] = {
+        ru = 'По умолчанию', de = 'Standard', fr = 'Par défaut', pl = 'Domyślny', es = 'Predeterminado',
+        it = 'Predefinito', cz = 'Výchozí', cn = '默认', tw = '預設', ko = '기본값', kk = 'Әдепкі',
+    },
+    ['Automatic'] = {
+        ru = 'Авто', de = 'Automatisch', fr = 'Automatique', pl = 'Automatycznie', es = 'Automático',
+        it = 'Automatico', cz = 'Automaticky', cn = '自动', tw = '自動', ko = '자동', kk = 'Автоматты',
+    },
+    ["Display's rate"] = {
+        ru = 'Частота экрана', de = 'Monitorfrequenz', fr = "Fréquence de l'écran", pl = 'Częstotliwość ekranu',
+        es = 'Frecuencia de la pantalla', it = 'Frequenza dello schermo', cz = 'Frekvence obrazovky', cn = '显示器刷新率',
+        tw = '螢幕更新率', ko = '화면 주사율', kk = 'Экран жиілігі',
+    },
+    ['Half'] = {
+        ru = 'Половина', de = 'Hälfte', fr = 'Moitié', pl = 'Połowa', es = 'Mitad', it = 'Metà', cz = 'Polovina',
+        cn = '一半', tw = '一半', ko = '절반', kk = 'Жартысы',
+    },
+    ['Third'] = {
+        ru = 'Треть', de = 'Drittel', fr = 'Tiers', pl = 'Jedna trzecia', es = 'Tercio', it = 'Un terzo',
+        cz = 'Třetina', cn = '三分之一', tw = '三分之一', ko = '3분의 1', kk = 'Үштен бірі',
+    },
+    ['Quarter'] = {
+        ru = 'Четверть', de = 'Viertel', fr = 'Quart', pl = 'Jedna czwarta', es = 'Cuarto', it = 'Un quarto',
+        cz = 'Čtvrtina', cn = '四分之一', tw = '四分之一', ko = '4분의 1', kk = 'Төрттен бірі',
+    },
+    ['Unlimited'] = {
+        ru = 'Без ограничения', de = 'Unbegrenzt', fr = 'Illimité', pl = 'Bez limitu', es = 'Sin límite',
+        it = 'Illimitato', cz = 'Bez omezení', cn = '无限制', tw = '無限制', ko = '제한 없음', kk = 'Шектеусіз',
+    },
+    ['Outline'] = {
+        ru = 'Контур', de = 'Kontur', fr = 'Contour', pl = 'Obrys', es = 'Contorno', it = 'Contorno', cz = 'Obrys',
+        cn = '轮廓', tw = '輪廓', ko = '윤곽선', kk = 'Контур',
+    },
+    ['Silhouette'] = {
+        ru = 'Силуэт', de = 'Silhouette', fr = 'Silhouette', pl = 'Sylwetka', es = 'Silueta', it = 'Sagoma',
+        cz = 'Silueta', cn = '剪影', tw = '剪影', ko = '실루엣', kk = 'Силуэт',
+    },
+    ['Full resolution'] = {
+        ru = 'Полное разрешение', de = 'Volle Auflösung', fr = 'Pleine résolution', pl = 'Pełna rozdzielczość',
+        es = 'Resolución completa', it = 'Risoluzione piena', cz = 'Plné rozlišení', cn = '全分辨率', tw = '全解析度',
+        ko = '전체 해상도', kk = 'Толық ажыратымдылық',
+    },
+    ['Half resolution'] = {
+        ru = 'Половинное разрешение', de = 'Halbe Auflösung', fr = 'Demi-résolution', pl = 'Połowa rozdzielczości',
+        es = 'Mitad de resolución', it = 'Metà risoluzione', cz = 'Poloviční rozlišení', cn = '一半分辨率', tw = '一半解析度',
+        ko = '절반 해상도', kk = 'Жарты ажыратымдылық',
+    },
+    ['Quarter resolution'] = {
+        ru = 'Четверть разрешения', de = 'Viertel der Auflösung', fr = 'Quart de résolution',
+        pl = 'Ćwierć rozdzielczości', es = 'Un cuarto de resolución', it = 'Un quarto di risoluzione',
+        cz = 'Čtvrtinové rozlišení', cn = '四分之一分辨率', tw = '四分之一解析度', ko = '4분의 1 해상도',
+        kk = 'Төрттен бір ажыратымдылық',
+    },
+    ['Electric arcs'] = {
+        ru = 'Электрические разряды', de = 'Elektrische Entladungen', fr = 'Arcs électriques',
+        pl = 'Wyładowania elektryczne', es = 'Arcos eléctricos', it = 'Archi elettrici', cz = 'Elektrické výboje',
+        cn = '电弧', tw = '電弧', ko = '전기 방전', kk = 'Электр разрядтары',
+    },
+    ['Lightning ring'] = {
+        ru = 'Кольцо молнии', de = 'Blitzring', fr = 'Anneau de foudre', pl = 'Pierścień błyskawicy',
+        es = 'Anillo de rayos', it = 'Anello di fulmini', cz = 'Prstenec blesku', cn = '闪电环', tw = '閃電環',
+        ko = '번개 고리', kk = 'Найзағай сақинасы',
+    },
+    ['Bolts from the hit'] = {
+        ru = 'Молнии от попадания', de = 'Blitze vom Einschlag', fr = 'Éclairs depuis l’impact',
+        pl = 'Błyskawice od trafienia', es = 'Rayos desde el impacto', it = 'Fulmini dal punto colpito',
+        cz = 'Blesky od zásahu', cn = '命中点闪电', tw = '命中點閃電', ko = '명중점 번개', kk = 'Тиген жерден найзағай',
+    },
+    ['Ring of light'] = {
+        ru = 'Кольцо света', de = 'Lichtring', fr = 'Anneau de lumière', pl = 'Pierścień światła',
+        es = 'Anillo de luz', it = 'Anello di luce', cz = 'Prstenec světla', cn = '光环', tw = '光環', ko = '빛의 고리',
+        kk = 'Жарық сақинасы',
+    },
+    ['Automatic (newest available)'] = {
+        ru = 'Авто (самый новый)', de = 'Automatisch (neueste)', fr = 'Automatique (le plus récent)',
+        pl = 'Automatycznie (najnowszy)', es = 'Automático (el más nuevo)', it = 'Automatico (il più recente)',
+        cz = 'Automaticky (nejnovější)', cn = '自动（最新可用）', tw = '自動（最新可用）', ko = '자동(최신)',
+        kk = 'Автоматты (ең жаңасы)',
+    },
+    ['Automatic (where the window is)'] = {
+        ru = 'Авто (где окно)', de = 'Automatisch (Fenster-Monitor)', fr = 'Automatique (écran de la fenêtre)',
+        pl = 'Automatycznie (gdzie okno)', es = 'Automático (donde esté la ventana)',
+        it = 'Automatico (schermo della finestra)', cz = 'Automaticky (kde je okno)', cn = '自动（窗口所在屏幕）',
+        tw = '自動（視窗所在螢幕）', ko = '자동(창이 있는 모니터)', kk = 'Автоматты (терезе тұрған)',
+    },
+    ['Automatic (the fastest)'] = {
+        ru = 'Авто (самая быстрая)', de = 'Automatisch (schnellste)', fr = 'Automatique (la plus rapide)',
+        pl = 'Automatycznie (najszybsza)', es = 'Automático (la más rápida)', it = 'Automatico (la più veloce)',
+        cz = 'Automaticky (nejrychlejší)', cn = '自动（最快）', tw = '自動（最快）', ko = '자동(가장 빠름)',
+        kk = 'Автоматты (ең жылдамы)',
+    },
+    ['Borderless window (desktop resolution)'] = {
+        ru = 'Окно без рамки (экран)', de = 'Rahmenloses Fenster (Desktop)', fr = 'Fenêtre sans bordure (bureau)',
+        pl = 'Okno bez ramki (pulpit)', es = 'Ventana sin bordes (escritorio)', it = 'Finestra senza bordi (desktop)',
+        cz = 'Okno bez rámečku (plocha)', cn = '无边框窗口（桌面分辨率）', tw = '無邊框視窗（桌面解析度）', ko = '테두리 없는 창(바탕화면 해상도)',
+        kk = 'Жиексіз терезе (экран)',
+    },
+    ['Borderless window (old default)'] = {
+        ru = 'Окно без рамки (прежнее)', de = 'Rahmenloses Fenster (früherer Standard)',
+        fr = 'Fenêtre sans bordure (ancien choix)', pl = 'Okno bez ramki (dawne domyślne)',
+        es = 'Ventana sin bordes (valor anterior)', it = 'Finestra senza bordi (vecchio valore)',
+        cz = 'Okno bez rámečku (dřívější)', cn = '无边框窗口（旧默认值）', tw = '無邊框視窗（舊預設值）', ko = '테두리 없는 창(이전 기본값)',
+        kk = 'Жиексіз терезе (бұрынғы)',
+    },
+    ['Buildings only'] = {
+        ru = 'Только здания', de = 'Nur Gebäude', fr = 'Bâtiments uniquement', pl = 'Tylko budynki',
+        es = 'Solo edificios', it = 'Solo edifici', cz = 'Pouze budovy', cn = '仅建筑', tw = '僅建築', ko = '건물만',
+        kk = 'Тек ғимараттар',
+    },
+    ['All units'] = {
+        ru = 'Все юниты', de = 'Alle Einheiten', fr = 'Toutes les unités', pl = 'Wszystkie jednostki',
+        es = 'Todas las unidades', it = 'Tutte le unità', cz = 'Všechny jednotky', cn = '所有单位', tw = '所有單位',
+        ko = '모든 유닛', kk = 'Барлық юниттер',
+    },
+    ['Original'] = {
+        ru = 'Оригинал', de = 'Original', fr = 'Original', pl = 'Oryginalny', es = 'Original', it = 'Originale',
+        cz = 'Původní', cn = '原版', tw = '原版', ko = '원본', kk = 'Бастапқы',
+    },
+    ['Enhanced (about 4x)'] = {
+        ru = 'Увеличенный (~4x)', de = 'Erhöht (ca. 4x)', fr = 'Amélioré (env. 4x)', pl = 'Zwiększony (ok. 4x)',
+        es = 'Mejorado (unos 4x)', it = 'Aumentato (circa 4x)', cz = 'Zvýšený (asi 4x)', cn = '增强（约 4x）',
+        tw = '增強（約 4x）', ko = '향상(약 4배)', kk = 'Жақсартылған (~4x)',
+    },
+    ['Very high (about 10x)'] = {
+        ru = 'Очень высокий (~10x)', de = 'Sehr hoch (ca. 10x)', fr = 'Très élevé (env. 10x)',
+        pl = 'Bardzo wysoki (ok. 10x)', es = 'Muy alto (unos 10x)', it = 'Molto alto (circa 10x)',
+        cz = 'Velmi vysoký (asi 10x)', cn = '很高（约 10x）', tw = '非常高（約 10x）', ko = '매우 높음(약 10배)',
+        kk = 'Өте жоғары (~10x)',
+    },
+    ['Extreme (about 20x)'] = {
+        ru = 'Предельный (~20x)', de = 'Extrem (ca. 20x)', fr = 'Extrême (env. 20x)', pl = 'Ekstremalny (ok. 20x)',
+        es = 'Extremo (unos 20x)', it = 'Estremo (circa 20x)', cz = 'Extrémní (asi 20x)', cn = '极高（约 20x）',
+        tw = '極高（約 20x）', ko = '최고(약 20배)', kk = 'Шекті (~20x)',
+    },
+    ['With clouds'] = {
+        ru = 'С облаками', de = 'Mit Wolken', fr = 'Avec nuages', pl = 'Z chmurami', es = 'Con nubes',
+        it = 'Con nuvole', cz = 'S mraky', cn = '有云', tw = '有雲', ko = '구름 있음', kk = 'Бұлттармен',
+    },
+    ['Clear sky'] = {
+        ru = 'Ясное небо', de = 'Wolkenlos', fr = 'Dégagé', pl = 'Bezchmurne', es = 'Despejado', it = 'Sereno',
+        cz = 'Jasné', cn = '晴空', tw = '晴空', ko = '맑음', kk = 'Ашық аспан',
+    },
+    ['Classic'] = {
+        ru = 'Классика', de = 'Klassisch', fr = 'Classique', pl = 'Klasyczny', es = 'Clásico', it = 'Classico',
+        cz = 'Klasický', cn = '经典', tw = '經典', ko = '클래식', kk = 'Классика',
+    },
+    ['Full'] = {
+        ru = 'Полные', de = 'Voll', fr = 'Complet', pl = 'Pełne', es = 'Completa', it = 'Completo', cz = 'Plné',
+        cn = '完整', tw = '完整', ko = '전체', kk = 'Толық',
+    },
+    ['Light'] = {
+        ru = 'Лёгкие', de = 'Leicht', fr = 'Léger', pl = 'Lekkie', es = 'Ligera', it = 'Leggero', cz = 'Lehké',
+        cn = '轻微', tw = '輕微', ko = '가볍게', kk = 'Жеңіл',
+    },
+    ['Rain'] = {
+        ru = 'Дождь', de = 'Regen', fr = 'Pluie', pl = 'Deszcz', es = 'Lluvia', it = 'Pioggia', cz = 'Déšť', cn = '雨',
+        tw = '雨', ko = '비', kk = 'Жаңбыр',
+    },
+    ['Snow'] = {
+        ru = 'Снег', de = 'Schnee', fr = 'Neige', pl = 'Śnieg', es = 'Nieve', it = 'Neve', cz = 'Sníh', cn = '雪',
+        tw = '雪', ko = '눈', kk = 'Қар',
+    },
+    ['Storm'] = {
+        ru = 'Буря', de = 'Sturm', fr = 'Tempête', pl = 'Burza', es = 'Tormenta', it = 'Tempesta', cz = 'Bouře',
+        cn = '暴风雨', tw = '暴風雨', ko = '폭풍', kk = 'Дауыл',
+    },
+    ['Changing'] = {
+        ru = 'Переменная', de = 'Wechselnd', fr = 'Changeante', pl = 'Zmienna', es = 'Cambiante', it = 'Variabile',
+        cz = 'Proměnlivé', cn = '动态变化', tw = '動態變化', ko = '변화함', kk = 'Ауыспалы',
+    },
+    ['MSDF fonts'] = {
+        ru = 'MSDF-шрифты', de = 'MSDF-Schriften', fr = 'Polices MSDF', pl = 'Czcionki MSDF', es = 'Fuentes MSDF',
+        it = 'Font MSDF', cz = 'Písma MSDF', cn = 'MSDF 字体', tw = 'MSDF 字型', ko = 'MSDF 글꼴', kk = 'MSDF қаріптері',
+    },
+    ['Match menu size'] = {
+        ru = 'Как меню', de = 'Wie das Menü', fr = 'Comme les menus', pl = 'Jak menu', es = 'Como el menú',
+        it = 'Come il menu', cz = 'Jako nabídky', cn = '随菜单大小', tw = '隨選單大小', ko = '메뉴와 동일', kk = 'Мәзірдегідей',
+    },
+    ['In replays'] = {
+        ru = 'В повторах', de = 'In Wiederholungen', fr = 'Dans les replays', pl = 'W powtórkach',
+        es = 'En repeticiones', it = 'Nei replay', cz = 'V záznamech', cn = '回放中', tw = '重播中', ko = '리플레이에서만',
+        kk = 'Қайталауларда',
+    },
+    ['Auto'] = {
+        ru = 'Авто', de = 'Automatisch', fr = 'Auto', pl = 'Auto', es = 'Auto', it = 'Auto', cz = 'Automaticky',
+        cn = '自动', tw = '自動', ko = '자동', kk = 'Авто',
+    },
+    ['Metal'] = {
+        ru = 'Металл', de = 'Metall', fr = 'Métal', pl = 'Metal', es = 'Metal', it = 'Metallo', cz = 'Kov', cn = '金属',
+        tw = '金屬', ko = '메탈', kk = 'Металл',
+    },
+    ['Modern'] = {
+        ru = 'Современный', de = 'Modern', fr = 'Moderne', pl = 'Nowoczesny', es = 'Moderno', it = 'Moderno',
+        cz = 'Moderní', cn = '现代', tw = '現代', ko = '모던', kk = 'Заманауи',
+    },
+    ['Hidden from the start'] = {
+        ru = 'Скрыта сразу', de = 'Von Anfang an verborgen', fr = 'Masquée dès le début', pl = 'Ukryty od początku',
+        es = 'Oculta desde el inicio', it = "Nascosta dall'inizio", cz = 'Skrytý od začátku', cn = '一开始就隐藏',
+        tw = '一開始就隱藏', ko = '처음부터 숨김', kk = 'Басынан жасырын',
+    },
+    ['Do not auto-hide'] = {
+        ru = 'Не скрывать', de = 'Nicht ausblenden', fr = 'Ne pas masquer', pl = 'Nie ukrywaj', es = 'No ocultar',
+        it = 'Non nascondere', cz = 'Neskrývat', cn = '不自动隐藏', tw = '不自動隱藏', ko = '자동 숨김 안 함', kk = 'Жасырмау',
+    },
+    ['Hidden until shown'] = {
+        ru = 'Скрыты', de = 'Bis Anzeige verborgen', fr = "Masquée jusqu'à affichage", pl = 'Ukryta do pokazania',
+        es = 'Oculta hasta mostrar', it = 'Nascosta finché mostrata', cz = 'Skrytá do zobrazení', cn = '显示前隐藏',
+        tw = '顯示前隱藏', ko = '표시할 때까지 숨김', kk = 'Жасырын',
+    },
+    ['Shown'] = {
+        ru = 'Показаны', de = 'Sichtbar', fr = 'Affichés', pl = 'Widoczne', es = 'Visibles', it = 'Mostrati',
+        cz = 'Zobrazeno', cn = '显示', tw = '顯示', ko = '표시', kk = 'Көрсетілген',
+    },
+    ['Match interface size'] = {
+        ru = 'Как интерфейс', de = 'Wie die Oberfläche', fr = "Comme l'interface", pl = 'Jak interfejs',
+        es = 'Como la interfaz', it = "Come l'interfaccia", cz = 'Jako rozhraní', cn = '随界面大小', tw = '隨介面大小',
+        ko = '인터페이스와 동일', kk = 'Интерфейстегідей',
+    },
+    ['As the battle interface'] = {
+        ru = 'Как у интерфейса боя', de = 'Wie das Gefechts-UI', fr = "Comme l'interface de bataille",
+        pl = 'Jak interfejs bitwy', es = 'Como la interfaz de batalla', it = "Come l'interfaccia di battaglia",
+        cz = 'Jako rozhraní bitvy', cn = '与战斗界面一致', tw = '比照戰鬥介面', ko = '전투 인터페이스와 동일', kk = 'Ұрыс интерфейсіндей',
+    },
+    ['Griff - Command wheel'] = {
+        ru = 'Griff - Колесо приказов', de = 'Griff - Befehlsrad', fr = "Griff - Roue d'ordres",
+        pl = 'Griff - Koło rozkazów', es = 'Griff - Rueda de órdenes', it = 'Griff - Ruota dei comandi',
+        cz = 'Griff - Kolo příkazů', cn = 'Griff - 指令轮盘', tw = 'Griff - 指令輪盤', ko = 'Griff - 명령 휠',
+        kk = 'Griff - Бұйрық дөңгелегі',
+    },
+    ['A finger as the mouse'] = {
+        ru = 'Палец как мышь', de = 'Finger als Maus', fr = 'Un doigt comme souris', pl = 'Palec jak mysz',
+        es = 'Un dedo como ratón', it = 'Un dito come mouse', cz = 'Prst jako myš', cn = '单指模拟鼠标', tw = '單指模擬滑鼠',
+        ko = '손가락을 마우스로', kk = 'Саусақ тышқан ретінде',
+    },
+    ['Arrange'] = {
+        ru = 'Расположить', de = 'Anordnen', fr = 'Disposer', pl = 'Ułóż', es = 'Colocar', it = 'Disponi',
+        cz = 'Uspořádat', cn = '布置', tw = '佈置', ko = '배치', kk = 'Орналастыру',
+    },
+    ['Do nothing'] = {
+        ru = 'Ничего не делать', de = 'Nichts tun', fr = 'Ne rien faire', pl = 'Nic nie rób', es = 'No hacer nada',
+        it = 'Non fare nulla', cz = 'Nic nedělat', cn = '不执行操作', tw = '不執行動作', ko = '아무것도 안 함', kk = 'Ештеңе істемеу',
+    },
+    ['Only translate'] = {
+        ru = 'Только сместить камеру', de = 'Nur Kamera bewegen', fr = 'Déplacer seulement la caméra',
+        pl = 'Tylko przesuń kamerę', es = 'Solo mover la cámara', it = 'Sposta solo la visuale',
+        cz = 'Jen posunout kameru', cn = '仅移动镜头', tw = '僅移動鏡頭', ko = '카메라 이동만', kk = 'Тек камераны жылжыту',
+    },
+    ['Translate, zoom only out'] = {
+        ru = 'Сместить и только отдалять', de = 'Bewegen, nur herauszoomen', fr = 'Déplacer, dézoomer seulement',
+        pl = 'Przesuń, tylko oddalaj', es = 'Mover, solo alejar', it = 'Sposta, allontana soltanto',
+        cz = 'Posunout, jen oddálit', cn = '移动，仅拉远', tw = '移動，僅拉遠', ko = '이동, 축소만', kk = 'Жылжыту, тек алыстату',
+    },
+    ['Translate and zoom'] = {
+        ru = 'Сместить и масштабировать', de = 'Bewegen und zoomen', fr = 'Déplacer et zoomer',
+        pl = 'Przesuń i przybliż', es = 'Mover y ajustar el zoom', it = 'Sposta e regola lo zoom',
+        cz = 'Posunout a přiblížit', cn = '移动并缩放', tw = '移動並縮放', ko = '이동 및 확대/축소', kk = 'Жылжыту және масштабтау',
+    },
+    ['Tech 1 extractors'] = {
+        ru = 'Экстракторы Т1', de = 'T1-Extraktoren', fr = 'Extracteurs T1', pl = 'Ekstraktory T1',
+        es = 'Extractores T1', it = 'Estrattori T1', cz = 'Extraktory T1', cn = 'T1 萃取机', tw = 'T1 萃取機',
+        ko = 'T1 추출기', kk = 'Т1 экстракторлары',
+    },
+    ['Tech 1 and tech 2 extractors'] = {
+        ru = 'Экстракторы Т1 и Т2', de = 'T1- und T2-Extraktoren', fr = 'Extracteurs T1 et T2',
+        pl = 'Ekstraktory T1 i T2', es = 'Extractores T1 y T2', it = 'Estrattori T1 e T2', cz = 'Extraktory T1 a T2',
+        cn = 'T1 和 T2 萃取机', tw = 'T1 與 T2 萃取機', ko = 'T1 및 T2 추출기', kk = 'Т1 және Т2 экстракторлары',
+    },
+    ['Only tech 1 radars'] = {
+        ru = 'Только радары Т1', de = 'Nur T1-Radare', fr = 'Radars T1 seulement', pl = 'Tylko radary T1',
+        es = 'Solo radares T1', it = 'Solo radar T1', cz = 'Jen radary T1', cn = '仅 T1 雷达', tw = '僅 T1 雷達',
+        ko = 'T1 레이더만', kk = 'Тек Т1 радарлары',
+    },
+    ['Tech 1 and tech 2 radars'] = {
+        ru = 'Радары Т1 и Т2', de = 'T1- und T2-Radare', fr = 'Radars T1 et T2', pl = 'Radary T1 i T2',
+        es = 'Radares T1 y T2', it = 'Radar T1 e T2', cz = 'Radary T1 a T2', cn = 'T1 和 T2 雷达', tw = 'T1 與 T2 雷達',
+        ko = 'T1 및 T2 레이더', kk = 'Т1 және Т2 радарлары',
+    },
+    ['Only extractors and radars'] = {
+        ru = 'Только экстракторы и радары', de = 'Nur Extraktoren und Radare', fr = 'Extracteurs et radars seulement',
+        pl = 'Tylko ekstraktory i radary', es = 'Solo extractores y radares', it = 'Solo estrattori e radar',
+        cz = 'Jen extraktory a radary', cn = '仅萃取机和雷达', tw = '僅萃取機與雷達', ko = '추출기와 레이더만',
+        kk = 'Тек экстракторлар мен радарлар',
+    },
+    ['Engineers'] = {
+        ru = 'Инженеры', de = 'Techniker', fr = 'Ingénieurs', pl = 'Inżynierowie', es = 'Ingenieros',
+        it = 'Ingegneri', cz = 'Ženisté', cn = '工程师', tw = '工程師', ko = '공병', kk = 'Инженерлер',
+    },
+    ['Engineers and add to the selection'] = {
+        ru = 'Инженеры, и добавить в выделение', de = 'Techniker, und zur Auswahl hinzufügen',
+        fr = 'Ingénieurs, et les ajouter à la sélection', pl = 'Inżynierowie, z dodaniem do zaznaczenia',
+        es = 'Ingenieros, y añadir a la selección', it = 'Ingegneri, e aggiungi alla selezione',
+        cz = 'Ženisté, a přidat k výběru', cn = '工程师，并加入选中', tw = '工程師，並加入選取', ko = '공병, 선택에 추가',
+        kk = 'Инженерлер, таңдауға қосу',
+    },
+    ['Up to 4 Mass Fabricators'] = {
+        ru = 'До 4 фабрикаторов', de = 'Bis zu 4 Massefabrikatoren', fr = "Jusqu'à 4 fabricateurs",
+        pl = 'Do 4 kreatorów masy', es = 'Hasta 4 productores de masa', it = 'Fino a 4 fabbricatori',
+        cz = 'Až 4 fabrikátory hmoty', cn = '最多 4 台质量制造机', tw = '最多 4 台質量製造機', ko = '매스 생산기 최대 4개',
+        kk = '4 фабрикаторға дейін',
+    },
+    ['Up to 8 Mass Fabricators'] = {
+        ru = 'До 8 фабрикаторов', de = 'Bis zu 8 Massefabrikatoren', fr = "Jusqu'à 8 fabricateurs",
+        pl = 'Do 8 kreatorów masy', es = 'Hasta 8 productores de masa', it = 'Fino a 8 fabbricatori',
+        cz = 'Až 8 fabrikátorů hmoty', cn = '最多 8 台质量制造机', tw = '最多 8 台質量製造機', ko = '매스 생산기 최대 8개',
+        kk = '8 фабрикаторға дейін',
+    },
+    ['Unless holding control'] = {
+        ru = 'Если не зажат Ctrl', de = 'Außer bei gedrücktem Strg', fr = 'Sauf avec Ctrl enfoncé',
+        pl = 'Chyba że z Ctrl', es = 'Salvo con Ctrl pulsado', it = 'Tranne tenendo Ctrl',
+        cz = 'Pokud není držen Ctrl', cn = '未按住 Ctrl 时', tw = '未按住 Ctrl 時', ko = 'Ctrl을 누르지 않을 때',
+        kk = 'Ctrl басылмаса',
+    },
+    ['Only when holding control'] = {
+        ru = 'Только с зажатым Ctrl', de = 'Nur bei gedrücktem Strg', fr = 'Seulement avec Ctrl enfoncé',
+        pl = 'Tylko z Ctrl', es = 'Solo con Ctrl pulsado', it = 'Solo tenendo Ctrl', cz = 'Jen při držení Ctrl',
+        cn = '仅按住 Ctrl 时', tw = '僅按住 Ctrl 時', ko = 'Ctrl을 누를 때만', kk = 'Тек Ctrl басулы кезде',
+    },
+    ['Never'] = {
+        ru = 'Никогда', de = 'Nie', fr = 'Jamais', pl = 'Nigdy', es = 'Nunca', it = 'Mai', cz = 'Nikdy', cn = '从不',
+        tw = '從不', ko = '안 함', kk = 'Ешқашан',
+    },
+    ['Enabled'] = {
+        ru = 'Вкл.', de = 'Aktiviert', fr = 'Activé', pl = 'Włączone', es = 'Activado', it = 'Attivo', cz = 'Zapnuto',
+        cn = '启用', tw = '啟用', ko = '켬', kk = 'Қосулы',
+    },
+    ['Enabled when observing'] = {
+        ru = 'Вкл. при наблюдении', de = 'Beim Zuschauen', fr = 'En observateur', pl = 'Podczas obserwacji',
+        es = 'Al observar', it = 'Da osservatore', cz = 'Při pozorování', cn = '观战时启用', tw = '觀戰時啟用', ko = '관전할 때',
+        kk = 'Бақылау кезінде',
+    },
+    ['Only when building'] = {
+        ru = 'Только при постройке', de = 'Nur beim Bauen', fr = 'Seulement en construisant',
+        pl = 'Tylko podczas budowy', es = 'Solo al construir', it = 'Solo costruendo', cz = 'Jen při stavbě',
+        cn = '仅建造时', tw = '僅建造時', ko = '건설할 때만', kk = 'Тек салу кезінде',
+    },
+    ['When you issue commands'] = {
+        ru = 'При отдаче приказов', de = 'Beim Erteilen von Befehlen', fr = 'En donnant des ordres',
+        pl = 'Podczas wydawania rozkazów', es = 'Al dar órdenes', it = 'Dando ordini', cz = 'Při zadávání příkazů',
+        cn = '下达指令时', tw = '下達指令時', ko = '명령을 내릴 때', kk = 'Бұйрық бергенде',
+    },
+    ['Allies only'] = {
+        ru = 'Только союзники', de = 'Nur Verbündete', fr = 'Alliés seulement', pl = 'Tylko sojusznicy',
+        es = 'Solo aliados', it = 'Solo alleati', cz = 'Jen spojenci', cn = '仅盟友', tw = '僅盟友', ko = '동맹만',
+        kk = 'Тек одақтастар',
+    },
+    ['150% (may cause distortions)'] = {
+        ru = '150% (возможны искажения)', de = '150% (kann verzerren)', fr = '150% (distorsions possibles)',
+        pl = '150% (możliwe zniekształcenia)', es = '150% (puede distorsionar)', it = '150% (possibili distorsioni)',
+        cz = '150% (může zkreslovat)', cn = '150%（可能失真）', tw = '150%（可能失真）', ko = '150%(왜곡될 수 있음)',
+        kk = '150% (бұрмалануы мүмкін)',
+    },
+    ['Only when observing'] = {
+        ru = 'Только при наблюдении', de = 'Nur beim Zuschauen', fr = 'Seulement en observateur',
+        pl = 'Tylko podczas obserwacji', es = 'Solo al observar', it = 'Solo da osservatore',
+        cz = 'Jen při pozorování', cn = '仅观战时', tw = '僅觀戰時', ko = '관전할 때만', kk = 'Тек бақылау кезінде',
+    },
+    ['Extreme'] = {
+        ru = 'Предельно', de = 'Extrem', fr = 'Extrême', pl = 'Ekstremalna', es = 'Extrema', it = 'Estremo',
+        cz = 'Extrémní', cn = '极高', tw = '極高', ko = '최고', kk = 'Шекті',
+    },
+    ['Bigger icons'] = {
+        ru = 'Большие иконки', de = 'Größere Icons', fr = 'Icônes agrandies', pl = 'Większe ikony',
+        es = 'Iconos más grandes', it = 'Icone più grandi', cz = 'Větší ikony', cn = '大型图标', tw = '大型圖示',
+        ko = '큰 아이콘', kk = 'Үлкен белгішелер',
+    },
+    ['Bigger icons with TechMarker'] = {
+        ru = 'Большие иконки с уровнем технологии', de = 'Größere Icons mit Techmarkierung',
+        fr = 'Icônes agrandies avec chevron de Tech', pl = 'Większe ikony z poziomem technologii',
+        es = 'Iconos más grandes con nivel tecnológico', it = 'Icone più grandi con livello tecnologico',
+        cz = 'Větší ikony s úrovní techu', cn = '带科技标志的大型图标', tw = '具科技等級標記的大型圖示', ko = '테크 단계 표시가 있는 큰 아이콘',
+        kk = 'Технология деңгейі бар үлкен белгішелер',
+    },
+    [', primary'] = {
+        ru = ', основной', de = ', Hauptbildschirm', fr = ', principal', pl = ', główny', es = ', principal',
+        it = ', principale', cz = ', hlavní', cn = '，主显示器', tw = '，主顯示器', ko = ', 기본', kk = ', негізгі',
     },
 }
 
@@ -3258,6 +3794,42 @@ end
 function Title(key)
     local entry = titles[key]
     return entry and entry[Language()] or nil
+end
+
+local function Named(text)
+    local entry = text and values[text]
+    return entry and entry[Language()] or nil
+end
+
+--- A choice in the player's language, by its English text, with or without the game's <LOC> tag; nil in English and for
+--- one without a text here, which keeps its own.
+function Value(text)
+    local _, _, tagged = string.find(text, '^<LOC [^>]*>(.*)$')
+    text = tagged or text
+    local named = Named(text)
+    if named then
+        return named
+    end
+    -- what the choice comes to now, which the engine adds: "Default (1920x1080)"
+    local _, _, name, now = string.find(text, '^(.-)( %(%d[%dx.]*%))$')
+    named = Named(name)
+    if named then
+        return named .. now
+    end
+    -- a display: "1: Name (2560x1440), primary"
+    _, _, name = string.find(text, '^(.*), primary$')
+    named = name and Named(', primary')
+    return named and name .. named or nil
+end
+
+--- The English text of every choice listed here (for the test walk).
+function ValueTexts()
+    local found = {}
+    for text in values do
+        table.insert(found, text)
+    end
+    table.sort(found)
+    return found
 end
 
 --- Every row key with a translated title here (for the test walk).

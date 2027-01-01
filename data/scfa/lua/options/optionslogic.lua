@@ -363,6 +363,7 @@ do
                         for index, state in feature.states do
                             if item.custom.states[index] then
                                 item.custom.states[index].text = state.text
+                                item.custom.states[index].scfaOwnText = nil -- ScfaTranslateRows names it again
                             end
                         end
                     end
@@ -761,9 +762,10 @@ end
 
 -- Added in our engine implementation: the options in the player's language. The rows of Options > Video are named
 -- from the launcher's optionhelp.lua (a row whose title the game translates itself, `<LOC ...>`, is left to it; one
--- the game has no string for in this language is not) and so are the group headers. A row without an entry in FAF's
--- tooltip table gets one: FAF's options screen shows only that table, and names a row without an entry "No
--- Description". Its text is read when it is shown: the help in the player's language, else the row's own tip.
+-- the game has no string for in this language is not), and so are the group headers and every row's choices. A row
+-- without an entry in FAF's tooltip table gets one: FAF's options screen shows only that table, and names a row
+-- without an entry "No Description". Its text is read when it is shown: the help in the player's language, else the
+-- row's own tip.
 local scfaTipRows = {} -- option key -> the row listed last under it (a new sync of the render features makes new rows)
 local function ScfaRowTooltip(key)
     return setmetatable({}, {
@@ -799,6 +801,22 @@ local function ScfaGameTranslates(title)
     return not ok or text ~= string.sub(title, close + 1)
 end
 
+-- Names `holder` (a choice, or a button's `custom`) in the player's language. Its own text, English, is kept: a change
+-- of the language starts from it again, and optionspage.lua knows On and Off by it.
+local function ScfaTranslateText(holder, help)
+    if type(holder) ~= 'table' or type(holder.text) ~= 'string' then
+        return
+    end
+    local own = holder.scfaOwnText or holder.text
+    local named = help.Value and help.Value(own)
+    if named and not ScfaGameTranslates(own) then
+        holder.scfaOwnText = own
+        holder.text = named
+    elseif holder.scfaOwnText then
+        holder.text = own
+    end
+end
+
 -- Global for tests/lua/LuaOptionsAdvancedTests.cpp.
 function ScfaTranslateRows(data)
     local okHelp, help = pcall(import, '/scfa/modules/lua/ui/launcher/optionhelp.lua')
@@ -822,11 +840,11 @@ function ScfaTranslateRows(data)
                         end
                         item.title = own or item.scfaOwnTitle
                     end
-                    if item.type == 'button' and item.custom then
-                        item.scfaOwnText = item.scfaOwnText or item.custom.text
-                        local okLang, Lang = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
-                        item.custom.text = okLang and type(Lang) == 'table' and Lang.T and Lang.T(item.scfaOwnText)
-                            or item.scfaOwnText
+                    if type(item.custom) == 'table' then
+                        ScfaTranslateText(item.custom, help)
+                        for _, state in type(item.custom.states) == 'table' and item.custom.states or {} do
+                            ScfaTranslateText(state, help)
+                        end
                     end
                     if item.key == 'selectedlanguage' then
                         item.scfaOwnTitle = item.scfaOwnTitle or item.title
