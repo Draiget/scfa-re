@@ -1322,7 +1322,7 @@ TEST_P(
         world.TickArmyByArmy();
       }
     });
-    EXPECT_GT(counts.mLater, 50u);
+    EXPECT_GT(counts.mLater, compared ? 50u : 0u); // as in a game, a queue waits only for a search that still runs
     EXPECT_EQ(counts.mLaterMismatches, 0u);
   }
 }
@@ -1336,42 +1336,47 @@ TEST_P(
   WhatAWaitingQueueReadsIsAboutToChange
 )
 {
-  const moho::SPathPassCounts counts = ExpectSame([](World& world) {
-    Yards yards(world, 31u);
-    for (int tick = 0; tick < 600; ++tick) {
-      yards.Orders();
-      world.TickArmyByArmy([&](const int army) {
-        if (army == 0) {
-          return;
-        }
-        switch (yards.Pick(0, 12)) {
-        case 0:
-        case 1: {
-          std::uint64_t& states = yards.Any().mUnit->mUnitVarDat.mUnitStates;
-          moho::SIM_SharedWrite(states, states ^ (1ull << moho::UNITSTATE_Attached));
-          break;
-        }
-        case 2: {
-          const moho::SOCellPos cell = yards.Any().mNavigator->mCurrentPos;
-          world.Wall({cell.x + 2, cell.z - 1, cell.x + 3, cell.z + 2}, yards.Pick(0, 2) != 0);
-          break;
-        }
-        case 3:
-          yards.Any().GoTo(yards.Cell());
-          break;
-        case 4: {
-          Strider& gone = yards.Any();
-          gone.NewNavigator();
-          gone.GoTo(yards.Cell());
-          break;
-        }
-        default:
-          break;
-        }
-      });
-    }
-  });
-  EXPECT_GT(counts.mLater, 50u);
+  for (const bool compared : {false, true}) {
+    SCOPED_TRACE(compared ? "answers compared" : "as in a game");
+    moho::sim_PathWorkLaterCheck = compared;
+    const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+      Yards yards(world, 31u);
+      for (int tick = 0; tick < 600; ++tick) {
+        yards.Orders();
+        world.TickArmyByArmy([&](const int army) {
+          if (army == 0) {
+            return;
+          }
+          switch (yards.Pick(0, 12)) {
+          case 0:
+          case 1: {
+            std::uint64_t& states = yards.Any().mUnit->mUnitVarDat.mUnitStates;
+            moho::SIM_SharedWrite(states, states ^ (1ull << moho::UNITSTATE_Attached));
+            break;
+          }
+          case 2: {
+            const moho::SOCellPos cell = yards.Any().mNavigator->mCurrentPos;
+            world.Wall({cell.x + 2, cell.z - 1, cell.x + 3, cell.z + 2}, yards.Pick(0, 2) != 0);
+            break;
+          }
+          case 3:
+            yards.Any().GoTo(yards.Cell());
+            break;
+          case 4: {
+            Strider& gone = yards.Any();
+            gone.NewNavigator();
+            gone.GoTo(yards.Cell());
+            break;
+          }
+          default:
+            break;
+          }
+        });
+      }
+    });
+    EXPECT_GT(counts.mLater, compared ? 50u : 0u);
+    EXPECT_EQ(counts.mLaterMismatches, 0u);
+  }
 }
 
 namespace
