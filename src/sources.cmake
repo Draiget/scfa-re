@@ -833,6 +833,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GeometryDebugText.cpp
   moho/render/PerformanceJson.cpp
   moho/render/PerformancePanel.cpp
+  moho/render/PerformancePanelPlace.cpp
   moho/render/PerformanceNetwork.cpp
   moho/render/PerformanceReading.cpp
   moho/render/PerformanceWords.cpp
