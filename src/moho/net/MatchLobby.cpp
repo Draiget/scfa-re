@@ -3227,7 +3227,7 @@ void CMatchLobby::LaunchGame(
   }
 
   auto sessionInfo = fa::auto_ptr<SWldSessionInfo>(new SWldSessionInfo());
-  sessionInfo->mIsBeingRecorded = true;
+  sessionInfo->mReplayWanted = true;
   sessionInfo->mIsReplay = false;
   sessionInfo->mIsMultiplayer = isMultiplayer;
   sessionInfo->mSourceId = build.localSourceId;

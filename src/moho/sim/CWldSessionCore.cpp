@@ -203,6 +203,7 @@ namespace moho
     ourCmdSource = static_cast<std::int32_t>(sessionInfo.mSourceId);
     IsReplay = sessionInfo.mIsReplay;
     IsBeingRecorded = sessionInfo.mIsBeingRecorded;
+    ReplayWanted = sessionInfo.mReplayWanted;
     IsMultiplayer = sessionInfo.mIsMultiplayer;
     IsGameOver = 0;
 

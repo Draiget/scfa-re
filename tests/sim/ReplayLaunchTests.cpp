@@ -37,7 +37,7 @@ namespace
     launch->mInitSeed = 7;
     info->mLaunchInfo = launch;
     info->mMapName = "/maps/test/test.scmap";
-    info->mIsBeingRecorded = true;
+    info->mReplayWanted = true;
     info->mIsReplay = false;
     info->mIsMultiplayer = multiplayer;
     info->mClientManager = nullptr;

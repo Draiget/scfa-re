@@ -2928,7 +2928,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
         break;
       }
     }
-    sessionInfo->mIsBeingRecorded = true;
+    sessionInfo->mReplayWanted = true;
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = true;
     sessionInfo->mSourceId = static_cast<std::uint32_t>(ownSource);
@@ -3020,7 +3020,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       break;
     }
   }
-  sessionInfo->mIsBeingRecorded = true;
+  sessionInfo->mReplayWanted = true;
   sessionInfo->mIsReplay = false;
   sessionInfo->mIsMultiplayer = true;
   sessionInfo->mSourceId = static_cast<std::uint32_t>(localSource);

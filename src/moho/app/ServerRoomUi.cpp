@@ -545,7 +545,7 @@ namespace
     );
 
     auto sessionInfo = fa::auto_ptr<moho::SWldSessionInfo>(new moho::SWldSessionInfo());
-    sessionInfo->mIsBeingRecorded = false; // the server keeps the replay
+    sessionInfo->mReplayWanted = false; // the server keeps the replay
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = true;
     sessionInfo->mSourceId = build.localSourceId;

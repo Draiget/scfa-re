@@ -1966,7 +1966,7 @@ namespace
     }
 
     auto sessionInfo = std::make_unique<moho::SWldSessionInfo>();
-    sessionInfo->mIsBeingRecorded = true;
+    sessionInfo->mReplayWanted = true;
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mSourceId = build.localSourceId;

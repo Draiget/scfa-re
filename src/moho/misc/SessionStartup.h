@@ -31,6 +31,7 @@ namespace moho
   class CScrLuaInitForm;
   struct SWldSessionInfo;
   class CMatchStart;
+  class CWldSession;
   struct SMatchRecording;
 
   /**
@@ -86,11 +87,12 @@ namespace moho
   [[nodiscard]] fa::string VCR_ReplayTarget(scfa::StrArg name);
 
   /**
-   * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
-   * to record into. `matchStart` holds the recording for Save Replay until the session has its driver.
+   * Opens the replay sink for a session that wants one, writes the replay header, and hands the stream back for
+   * `SIM_CreateDriver` to record into. `matchStart` holds the recording for Save Replay until the session has its
+   * driver. The session's `mIsBeingRecorded` says what came of it: one that can't be opened stops no match.
    */
   [[nodiscard]] fa::auto_ptr<scfa::Stream>
-  VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name, CMatchStart& matchStart);
+  VCR_CreateReplay(SWldSessionInfo& sessionInfo, scfa::StrArg name, CMatchStart& matchStart);
 
   /**
    * Added in our engine implementation (issue #1486): its second half, from `sink`, which `recording` describes. A sink
@@ -167,6 +169,12 @@ namespace moho
    * Builds one single-player `SWldSessionInfo` from Lua launch payload.
    */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> WLD_SetupSessionInfo(const LuaPlus::LuaObject& launchData);
+
+  /**
+   * Added in our engine implementation: the launch that plays `session`'s game again from its start. It asks for a
+   * replay when that launch did, also when its file couldn't be written (issue #1487).
+   */
+  [[nodiscard]] fa::auto_ptr<SWldSessionInfo> WLD_SetupRestart(const CWldSession& session);
 
   /**
    * Added in our engine implementation (the map editor, src/editor): when set, `WLD_SetupSessionInfo`
@@ -311,7 +319,6 @@ namespace moho
    */
   CScrLuaInitForm* func_GetSessionClients_LuaFuncDef();
 
-  class CWldSession;
 
   /**
    * Added in our engine implementation (multiplayer saves, issue #575): the header a save of `session` starts

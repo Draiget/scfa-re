@@ -1235,7 +1235,7 @@ namespace scfa::headless
     }
 
     setup.sessionInfo = std::make_unique<moho::SWldSessionInfo>();
-    setup.sessionInfo->mIsBeingRecorded = true;
+    setup.sessionInfo->mReplayWanted = true;
     setup.sessionInfo->mIsReplay = false;
     setup.sessionInfo->mIsMultiplayer = true;
     setup.sessionInfo->mSourceId = build.localSourceId;

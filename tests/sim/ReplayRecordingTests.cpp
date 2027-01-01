@@ -1,8 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The replay that a match records is optional: a file that refuses its first bytes is the same as none (issue #1486).
+// The replay that a match records is optional: a file that refuses its first bytes is the same as none (issue #1486),
+// and a match that is played again asks for its file again (issue #1487).
 
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -11,11 +15,15 @@
 
 #include <gtest/gtest.h>
 
+#include "lua/LuaObject.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/misc/ReplaySource.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/NetConVars.h"
+#include "moho/sim/CWldMap.h"
+#include "moho/sim/CWldSession.h"
+#include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "scfa/core/streams/Stream.h"
 
@@ -34,7 +42,7 @@ namespace
     launch->mInitSeed = 7;
     info->mLaunchInfo = launch;
     info->mMapName = "/maps/test/test.scmap";
-    info->mIsBeingRecorded = true;
+    info->mReplayWanted = true;
     info->mIsReplay = false;
     info->mIsMultiplayer = multiplayer;
     info->mClientManager = nullptr;
@@ -232,5 +240,96 @@ namespace
         EXPECT_EQ(beats, replay != nullptr ? 120 : 0) << rejoin << " " << room;
       }
     }
+  }
+
+  /**
+   * Matches played one after the other, as Restart Session starts them: each from the one before.
+   */
+  class RestartedMatch : public RecordedReplay
+  {
+  protected:
+    void SetUp() override
+    {
+      RecordedReplay::SetUp();
+      std::filesystem::remove_all(mFolder);
+    }
+
+    void TearDown() override
+    {
+      std::filesystem::remove_all(mFolder);
+      RecordedReplay::TearDown();
+    }
+
+    /**
+     * Its session, with its replay, if any, closed: that is where the next match finds the file.
+     */
+    [[nodiscard]] std::unique_ptr<moho::CWldSession> Play(
+      moho::SWldSessionInfo& launch
+    )
+    {
+      launch.mLaunchInfo->GetNew()->mInitSeed = ++mSeed;
+      mStart.SetRecording(nullptr);
+      const fa::auto_ptr<scfa::Stream> replay =
+        moho::VCR_CreateReplay(launch, (mFolder / "match.SCFAReplay").string().c_str(), mStart);
+      EXPECT_EQ(launch.mIsBeingRecorded, replay.get() != nullptr);
+      mStart.Take();
+      fa::auto_ptr<LuaPlus::LuaState> state(new LuaPlus::LuaState(LuaPlus::LuaState::LIB_BASE));
+      fa::auto_ptr<moho::RRuleGameRules> rules;
+      fa::auto_ptr<moho::CWldMap> map(new moho::CWldMap());
+      map->mTerrainRes = moho::WLD_CreateHeadlessTerrainRes();
+      auto session = std::make_unique<moho::CWldSession>(state, rules, map, launch);
+      session->mLaunchInfo = launch.mLaunchInfo; // as the loader gives it to a match that can be restarted
+      return session;
+    }
+
+    [[nodiscard]] std::string File() const
+    {
+      std::ifstream file(mFolder / "match.SCFAReplay", std::ios::binary);
+      return {std::istreambuf_iterator<char>(file), {}};
+    }
+
+    const std::filesystem::path mFolder = std::filesystem::temp_directory_path() / "scfa_restarted_match";
+    std::uint32_t mSeed = 100;
+  };
+
+  TEST_F(
+    RestartedMatch,
+    AsksForItsReplayAgainAfterAFileThatCouldntBeWritten
+  )
+  {
+    const auto launch = MakeLaunch();
+    auto session = Play(*launch); // there is no such folder
+    EXPECT_FALSE(session->IsBeingRecorded);
+    EXPECT_EQ(SaveReplaySays(), "This game has no replay on this computer.");
+
+    fa::auto_ptr<moho::SWldSessionInfo> again = moho::WLD_SetupRestart(*session);
+    session = Play(*again); // still none
+    EXPECT_FALSE(session->IsBeingRecorded);
+
+    std::filesystem::create_directories(mFolder);
+    fa::auto_ptr<moho::SWldSessionInfo> third = moho::WLD_SetupRestart(*session);
+    session = Play(*third);
+    EXPECT_TRUE(session->IsBeingRecorded);
+    EXPECT_EQ(File(), Header(*third)); // this match's own, by its seed
+
+    std::filesystem::remove_all(mFolder);
+    fa::auto_ptr<moho::SWldSessionInfo> fourth = moho::WLD_SetupRestart(*session);
+    session = Play(*fourth);
+    EXPECT_FALSE(session->IsBeingRecorded); // what came of the match before says nothing about this one
+  }
+
+  TEST_F(
+    RestartedMatch,
+    IsntRecordedWhenItsLaunchDoesntWantIt
+  )
+  {
+    std::filesystem::create_directories(mFolder);
+    const auto launch = MakeLaunch();
+    launch->mReplayWanted = false;
+    const auto session = Play(*launch);
+    EXPECT_FALSE(session->IsBeingRecorded);
+    const fa::auto_ptr<moho::SWldSessionInfo> again = moho::WLD_SetupRestart(*session);
+    EXPECT_FALSE(Play(*again)->IsBeingRecorded);
+    EXPECT_TRUE(std::filesystem::is_empty(mFolder));
   }
 } // namespace

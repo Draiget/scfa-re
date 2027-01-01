@@ -48,7 +48,7 @@ namespace moho
   {
     fa::string mMapName;
     std::shared_ptr<LaunchInfoBase> mLaunchInfo;
-    bool mIsBeingRecorded;
+    bool mIsBeingRecorded = false; // what came of `mReplayWanted`, by VCR_CreateReplay alone
     bool mIsReplay;
     bool mIsMultiplayer;
     IClientManager* mClientManager;
@@ -64,6 +64,12 @@ namespace moho
      * Added in our engine implementation: set for a replay that the viewer plays (`REPLAY_SetupViewerSession`).
      */
     std::optional<SReplayView> mReplayView;
+
+    /**
+     * Added in our engine implementation (issue #1487): the launch asks for a replay. A file that can't be written
+     * leaves it as it is, so the restarted match tries again.
+     */
+    bool mReplayWanted = false;
 
     /**
      * Releases owned client-manager bootstrap object, then tears down launch

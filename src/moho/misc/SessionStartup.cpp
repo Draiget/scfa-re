@@ -246,12 +246,13 @@ namespace moho
    * passes it into `SIM_CreateDriver` so every dispatched command is mirrored into it.
    */
   fa::auto_ptr<scfa::Stream> VCR_CreateReplay(
-    const SWldSessionInfo* const sessionInfo,
+    SWldSessionInfo& sessionInfo,
     const scfa::StrArg name,
     CMatchStart& matchStart
   )
   {
-    LaunchInfoBase* const launchInfoBase = sessionInfo != nullptr ? sessionInfo->mLaunchInfo.get() : nullptr;
+    sessionInfo.mIsBeingRecorded = false;
+    LaunchInfoBase* const launchInfoBase = sessionInfo.mReplayWanted ? sessionInfo.mLaunchInfo.get() : nullptr;
     LaunchInfoNew* const launchInfo = launchInfoBase != nullptr ? launchInfoBase->GetNew() : nullptr;
     if (launchInfo == nullptr) {
       return fa::auto_ptr<scfa::Stream>(nullptr);
@@ -273,9 +274,11 @@ namespace moho
     } catch (const std::runtime_error& error) {
       scfa::Warnf("This game is not recorded: %s", error.what());
     }
-    return fa::auto_ptr<scfa::Stream>(
-      VCR_BeginReplay(std::move(replayStream), std::move(recording), *sessionInfo, matchStart).release()
+    fa::auto_ptr<scfa::Stream> replay(
+      VCR_BeginReplay(std::move(replayStream), std::move(recording), sessionInfo, matchStart).release()
     );
+    sessionInfo.mIsBeingRecorded = replay.get() != nullptr;
+    return replay;
   }
 
   std::unique_ptr<scfa::Stream> VCR_BeginReplay(
@@ -315,7 +318,7 @@ namespace moho
 
   /**
    * Seeds one local command source, applies it to all army launch source sets, and binds a one-client local
-   * client-manager lane for single-player startup. `WLD_SetupSessionInfo` and the session restart both use it.
+   * client-manager lane for single-player startup. `WLD_SetupSessionInfo` and `WLD_SetupRestart` both use it.
    */
   void SetupSinglePlayerCommandSourceLane(
     SWldSessionInfo& sessionInfo,
@@ -352,6 +355,27 @@ namespace moho
     if (sessionInfo.mClientManager != nullptr) {
       sessionInfo.mClientManager->CreateLocalClient(localPlayerName, 0, 0, sessionInfo.mSourceId);
     }
+  }
+
+  fa::auto_ptr<SWldSessionInfo> WLD_SetupRestart(
+    const CWldSession& session
+  )
+  {
+    fa::auto_ptr<SWldSessionInfo> sessionInfo(new SWldSessionInfo());
+    sessionInfo->mMapName = session.mMapName;
+    sessionInfo->mLaunchInfo = session.mLaunchInfo;
+    sessionInfo->mReplayWanted = session.ReplayWanted;
+    sessionInfo->mIsReplay = false;
+    sessionInfo->mIsMultiplayer = false;
+    sessionInfo->mClientManager = nullptr;
+    sessionInfo->mSourceId = kInvalidSourceIndex;
+
+    // A session without a local source would read past the vector.
+    const std::size_t localSourceIndex = static_cast<std::uint32_t>(session.ourCmdSource);
+    const char* const localName =
+      localSourceIndex < session.cmdSources.size() ? session.cmdSources[localSourceIndex].mName.c_str() : "";
+    SetupSinglePlayerCommandSourceLane(*sessionInfo, localName);
+    return sessionInfo;
   }
 
   bool gSessionCheats = false; // Added in our engine implementation, SessionStartup.h
@@ -408,7 +432,7 @@ namespace moho
     const char* const mapName = scenarioInfo["map"].GetString();
     sessionInfo->mMapName = mapName != nullptr ? mapName : "";
     sessionInfo->mLaunchInfo = std::static_pointer_cast<LaunchInfoBase>(launchInfo);
-    sessionInfo->mIsBeingRecorded = launchData["createReplay"].GetBoolean();
+    sessionInfo->mReplayWanted = launchData["createReplay"].GetBoolean();
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mClientManager = nullptr;
@@ -1173,7 +1197,7 @@ namespace moho
     fa::auto_ptr<SWldSessionInfo> sessionInfo(new SWldSessionInfo());
     sessionInfo->mMapName = mHeader.mMapName;
     sessionInfo->mLaunchInfo = std::static_pointer_cast<LaunchInfoBase>(launchInfo);
-    sessionInfo->mIsBeingRecorded = false;
+    sessionInfo->mReplayWanted = false;
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mClientManager = CLIENT_CreateClientManager(1u, nullptr, 0, true);

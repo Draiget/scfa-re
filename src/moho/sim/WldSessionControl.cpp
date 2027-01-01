@@ -486,8 +486,7 @@ namespace moho
     }
 
     /**
-     * The replay sink of a session that starts, when it records one. A sink that can't be opened is not fatal: the
-     * session stops being a recorded one.
+     * The replay sink of a session that starts, when it records one.
      */
     [[nodiscard]] fa::auto_ptr<scfa::Stream> OpenReplaySink(
       SWldSessionInfo& sessionInfo,
@@ -502,15 +501,8 @@ namespace moho
       if (match && !SIMULATE_PlaysMatch()) {
         matchStart.SetRecording(nullptr);
       }
-      if (!sessionInfo.mIsBeingRecorded) {
-        return fa::auto_ptr<scfa::Stream>(nullptr);
-      }
       const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
-      fa::auto_ptr<scfa::Stream> sink = VCR_CreateReplay(&sessionInfo, defaultReplayName.c_str(), matchStart);
-      if (sink.get() == nullptr) {
-        sessionInfo.mIsBeingRecorded = false;
-      }
-      return sink;
+      return VCR_CreateReplay(sessionInfo, defaultReplayName.c_str(), matchStart);
     }
 
     /**
@@ -1324,7 +1316,7 @@ namespace moho
 
     /**
      * Drives the world-session `CreateSession` frame action, which only an explicit restart request (`RestartSession`)
-     * sets: builds a fresh session info from the active session - its map, its launch info, whether it is recorded.
+     * sets: starts a session from the active one's launch.
      */
     void WLD_CreateSessionInfo()
     {
@@ -1334,22 +1326,7 @@ namespace moho
         return;
       }
 
-      fa::auto_ptr<SWldSessionInfo> sessionInfo(new SWldSessionInfo());
-      sessionInfo->mMapName = session->mMapName;
-      sessionInfo->mLaunchInfo = session->mLaunchInfo;
-      sessionInfo->mIsBeingRecorded = session->IsBeingRecorded;
-      sessionInfo->mIsReplay = false;
-      sessionInfo->mIsMultiplayer = false;
-      sessionInfo->mClientManager = nullptr;
-      sessionInfo->mSourceId = 0xFFu;
-
-      // Only a single-player session can get here (see
-      // `cfunc_RestartSessionL`), but a session without a local source (0xFF)
-      // would read past the vector.
-      const std::size_t localSourceIndex = static_cast<std::uint32_t>(session->ourCmdSource);
-      const char* const localName =
-        localSourceIndex < session->cmdSources.size() ? session->cmdSources[localSourceIndex].mName.c_str() : "";
-      SetupSinglePlayerCommandSourceLane(*sessionInfo, localName);
+      fa::auto_ptr<SWldSessionInfo> sessionInfo = WLD_SetupRestart(*session);
       WLD_BeginSession(sessionInfo);
     }
   } // namespace

@@ -584,7 +584,7 @@ namespace moho
     fa::auto_ptr<SWldSessionInfo> sessionInfo(new SWldSessionInfo());
     sessionInfo->mMapName = replayMapName;
     (void)CopyLaunchInfoBasePtr(&sessionInfo->mLaunchInfo, launchInfo);
-    sessionInfo->mIsBeingRecorded = false;
+    sessionInfo->mReplayWanted = false;
     sessionInfo->mIsReplay = true;
     sessionInfo->mReplayGameVersion = recordedGameVersion;
     sessionInfo->mIsMultiplayer = false;

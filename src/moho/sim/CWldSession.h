@@ -738,6 +738,7 @@ namespace moho
     int32_t ourCmdSource;
     bool IsReplay;
     bool IsBeingRecorded;
+    bool ReplayWanted; // added in our engine implementation: SWldSessionInfo::mReplayWanted, for a restart
     bool IsMultiplayer;
     bool IsObservingAllowed;
     int32_t FocusArmy;
