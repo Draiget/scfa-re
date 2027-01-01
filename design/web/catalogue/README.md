@@ -37,10 +37,13 @@ Joins the kit and Design Preview, and nothing else does.
 
 ## over
 
+- `beside-press.ts`: Where a panel stands beside what was pressed, in the pixels of the screen
+- `opens.ts`: Which way the panel over the screen opened from a place of the map
 - `over-screen.module.css`: Where a window lies over the whole screen
 - `over-screen.tsx`: A window over the whole screen of the preview
-- `pressed.ts`: Which button of the screen was pressed last
+- `pressed.ts`: Which button of the screen was pressed last, and where
 - `use-keys-inside.ts`: The keys belong to the window that lies over a screen
+- `use-stand.ts`: Puts the panel beside what was pressed, before it is seen, and again whenever the panel or the screen changes its size
 
 ## viewed
 

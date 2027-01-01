@@ -28,7 +28,7 @@ const FactionLine = ({ faction, onChoose }: FactionLineProperties): JSX.Element 
     </Cell>
   ));
   return (
-    <Line kind="factions" label={texts['places/faction']}>
+    <Line kind="factions" label={texts['places/faction']} nearest>
       {cells}
     </Line>
   );

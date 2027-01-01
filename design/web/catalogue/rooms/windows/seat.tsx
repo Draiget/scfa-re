@@ -1,12 +1,16 @@
 // The panel of one place over the demo room, from the map or from the list.
 // What can be changed about the place is changed in the roster. A colour another has stands dimmed there, as the panel draws it.
 import type { JSX } from 'preact';
-import { useCallback, useMemo, useState } from 'preact/hooks';
+import { useCallback, useContext, useMemo, useState } from 'preact/hooks';
 import { texts } from '#parts/foundations/tokens/tokens.ts';
 import { SeatPanel } from '#parts/widgets/dialogs/seat-panel/seat-panel.tsx';
+import { OpensFromPlace } from '#catalogue/over/opens.ts';
 import type { Show } from '#catalogue/rooms/room-panels.tsx';
 import type { RosterAction, Seat } from '#catalogue/rooms/roster-seats.ts';
 import { AIS } from './ais.ts';
+
+/** What is used most stands at the pointer: on top of a panel that opens downwards, at the foot of one that opens upwards. */
+const ORDERS = { down: 'near-first', list: 'title-first', up: 'near-last' } as const;
 
 interface SeatDemoProps {
   readonly act: (action: RosterAction) => void;
@@ -92,6 +96,20 @@ const SeatDemo = ({ act, ai = false, onClose, onShow, seat, seats, still }: Seat
     },
     [act, onClose, place],
   );
+  const moveHere = useCallback(
+    (from: number): void => {
+      act({ from, kind: 'move', to: place });
+      onClose();
+    },
+    [act, onClose, place],
+  );
+  const others = useMemo(
+    () =>
+      seats
+        .filter((one) => one.kind === 'taken' && one.holder !== 'own')
+        .map((one) => ({ name: one.name ?? '', place: one.place })),
+    [seats],
+  );
   const used = useMemo(
     () =>
       seats
@@ -118,11 +136,14 @@ const SeatDemo = ({ act, ai = false, onClose, onShow, seat, seats, still }: Seat
       onColour={colour}
       onFaction={faction}
       onMoreAi={moreAi}
+      onMoveHere={moveHere}
       onMoveTo={moveTo}
       onOpen={openPlace}
       onRemove={remove}
       onTake={take}
       onTeam={team}
+      order={ORDERS[useContext(OpensFromPlace) ?? 'list']}
+      others={others}
       place={place}
       places={seats.length}
       still={still && seat.holder !== 'own'}

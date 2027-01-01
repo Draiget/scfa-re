@@ -60,6 +60,10 @@ const fromOf = (kind: Shown, form: Form): From => {
   return form === 'tall' ? 'across' : 'pressed';
 };
 
+/** The place of the map that the panel stands beside. On a flat screen it is a sheet at the end, as from everywhere else. */
+const markOf = ({ at, kind, place }: Panel, form: Form): number | undefined =>
+  at === 'map' && kind === 'seat' && form !== 'flat' ? place : undefined;
+
 type Placed = Pick<
   Given,
   'act' | 'auto' | 'fillTeams' | 'me' | 'observers' | 'options' | 'presets' | 'seats' | 'watching'
@@ -103,7 +107,12 @@ const useRoomPanels = (
   const built = shown && (peopleWindow(shown.kind, given) ?? setupWindow(shown.kind, given));
   return [
     shown && built && (
-      <OverScreen from={fromOf(shown.kind, placed.form)} notice={said} onClose={onClose}>
+      <OverScreen
+        from={fromOf(shown.kind, placed.form)}
+        mark={markOf(shown, placed.form)}
+        notice={said}
+        onClose={onClose}
+      >
         {built}
       </OverScreen>
     ),

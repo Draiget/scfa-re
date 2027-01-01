@@ -36,6 +36,7 @@ const GIVEN: Given = {
   onColour: nothing,
   onFaction: nothing,
   onMoreAi: nothing,
+  onMoveHere: nothing,
   onMoveTo: nothing,
   onOpen: nothing,
   onRemove: nothing,
@@ -117,6 +118,14 @@ describe('the panel of a place', () => {
     buttonOf(panel, `Place ${String(OPEN)}`).click();
 
     expect(move.mock.calls).toStrictEqual([[OPEN]]);
+  });
+
+  it('moves another player to an open place', () => {
+    const move = vi.fn<(place: number) => void>();
+    const others = [{ name: 'M3RT1N99', place: 2 }];
+    buttonOf(shown({ kind: 'open', name: undefined, onMoveHere: move, others }), '2 M3RT1N99').click();
+
+    expect(move.mock.calls).toStrictEqual([[2]]);
   });
 
   it('opens the list of AIs from an open place, before the list is known', () => {

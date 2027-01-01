@@ -4,6 +4,7 @@ import type { Finding } from '#checks/finding.ts';
 import type { CheckedSource } from '#checks/source/checked-source.ts';
 import type { Document } from '#checks/source/text.ts';
 import { checkChoices } from './choices.ts';
+import { checkFamily } from './family.ts';
 import { checkApart, checkApartName } from './colours.ts';
 import { checkPairNames, checkPairs } from './contrast.ts';
 import { checkDevices } from './devices.ts';
@@ -41,6 +42,7 @@ const checkSense = ({
   const known = { levels, parts, texts: new Set(texts.map(({ name }) => name)) };
   const names = [
     ...checkChoices(definitions),
+    ...checkFamily(documents),
     ...checkTokenReferences(definitions),
     ...checkGroups(levels, parts, need(GROUPS)),
     ...checkPages(pages, { parts: new Set(parts.map(({ path }) => path)), texts: known.texts }),

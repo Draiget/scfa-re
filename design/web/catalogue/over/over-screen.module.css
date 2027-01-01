@@ -45,45 +45,46 @@
     pointer-events: auto;
   }
 
-  /* A panel beside what was pressed: below it, from the same edge; above it or from its other edge where there is no room. The page
-     beneath stays as bright as it is. A browser that cannot place by what was pressed shows it at the end of the screen. */
+  /* A panel beside what was pressed: use-stand.ts says where. The page beneath stays as bright as it is. An address that opens it
+     with nothing pressed shows it at the end of the screen. */
   .frame:is([data-from="across"], [data-from="pressed"], [data-from="sheet"]) > .beside {
     background-color: var(--ground-none);
   }
 
-  .frame[data-from="pressed"] > .window {
-    place-items: center end;
+  /* An empty piece is as high as what lies above the panel, another as wide as what lies to the left of it. */
+  .down,
+  .across {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    pointer-events: none;
   }
 
-  @supports (position-area: block-end) {
-    [data-pressed] {
-      anchor-name: --pressed;
-    }
+  .across {
+    position: relative;
+    flex: none;
+    flex-direction: row;
+    align-items: flex-start;
+    block-size: 100%;
+  }
 
-    .frame[data-from="pressed"] > .window {
-      position: fixed;
-      position-anchor: --pressed;
-      position-area: block-end span-inline-end;
-      position-try-fallbacks:
-        flip-block,
-        flip-inline,
-        flip-block flip-inline;
-      inline-size: max-content;
-      block-size: max-content;
-      margin-block: var(--space-tight);
-    }
+  :is(.down, .across) > svg {
+    flex: none;
+  }
 
-    /* A narrow screen has no side to stand at: the panel is as wide as the screen leaves it. */
-    .frame[data-from="across"] > .window {
-      position: fixed;
-      position-anchor: --pressed;
-      position-area: block-end span-all;
-      position-try-fallbacks: flip-block;
-      box-sizing: border-box;
-      block-size: max-content;
-      margin-block: var(--space-tight);
-      padding-inline: var(--space-medium);
-    }
+  .across > .window {
+    flex: none;
+    inline-size: max-content;
+    max-inline-size: calc(100% - var(--space-medium) - var(--space-medium));
+    block-size: max-content;
+    max-block-size: calc(100% - var(--space-medium) - var(--space-medium));
+  }
+
+  /* A narrow screen has no side to stand at: the panel is as wide as the screen leaves it. */
+  .frame[data-from="across"] .window {
+    inline-size: calc(100% - var(--space-medium) - var(--space-medium));
   }
 
   /* On a screen with no height to spare: at its end, over its whole height where the panel needs it. */

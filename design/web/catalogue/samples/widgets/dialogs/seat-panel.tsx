@@ -21,6 +21,10 @@ const sample: Sample = {
     faction: 'uef',
     free: [FIFTH_PLACE, SEVENTH_PLACE],
     holder: 'own',
+    others: [
+      { name: texts['samples/player'], place: 1 },
+      { name: texts['samples/computer'], place: 2 },
+    ],
     place: 3,
     team: 1,
     used: ['red', 'yellow'],
@@ -32,6 +36,8 @@ const sample: Sample = {
     'An AI, its list open': { given: { ...AN_AI, ais: ['AI: Easy', 'AI: Normal', 'AIx: Rush', 'AIx: M28 Adaptive'] } },
     'An open place, for a guest': { given: { kind: 'open', still: true } },
     'Another player, for a guest': { given: { holder: 'other', still: true } },
+    'From the map, opened downwards': { given: { kind: 'open', order: 'near-first' } },
+    'From the map, opened upwards': { given: { holder: 'other', order: 'near-last' } },
     'The longest name': { given: { holder: 'other', name: texts['samples/long-player'] } },
   },
 };

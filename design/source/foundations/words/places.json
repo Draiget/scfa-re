@@ -18,6 +18,11 @@
     "where": "On the button that takes an open place, in its panel under the words Open place",
     "most-letters": 10
   },
+  "move-here": {
+    "english": "Move here",
+    "where": "Before the players to move to an open place, in its panel",
+    "most-letters": 12
+  },
   "open": { "english": "Open place", "where": "Title of the panel of a place that nobody has", "most-letters": 16 },
   "closed": {
     "english": "Closed place",

@@ -27,6 +27,7 @@
     "players/team-caption",
     "places/colour",
     "places/ai",
+    "places/move-here",
     "places/move-to",
     "places/take",
     "actions/add-ai",
@@ -82,6 +83,16 @@
       "optional": true
     },
     "team": { "says": "The team, from 0 for no team", "type": "number", "optional": true, "samples": [0, 2] },
+    "order": {
+      "says": "Where its parts stand. Opened from the map, what is used most lies at the pointer",
+      "type": "choice",
+      "one-of": {
+        "title-first": "The title, then the parts by how often they are used",
+        "near-first": "It opens downwards from a place of the map: the parts by how often they are used, and the title at the foot",
+        "near-last": "It opens upwards from a place of the map: all of that turned round, the part that is used most at the foot"
+      },
+      "default": "title-first"
+    },
     "still": {
       "says": "This player can change nothing of a taken place, and none of the host's lines of an open one stand here. Taking an open place and closing the panel stay",
       "type": "flag",
@@ -90,12 +101,16 @@
   },
   "rules": {
     "same-lines": {
-      "when": "The panel shows a taken place that can be changed",
+      "when": "The panel shows a taken place that can be changed, and was not opened upwards",
       "holds": "Its lines stand in one order: the factions, the teams, the colours, the places to move to, then the button that changes an AI, and Remove last"
     },
     "long-name": {
       "when": "The name is longer than the title line",
       "holds": "The name is cut with three dots on one line, and its whole text stands as the title of the heading"
+    },
+    "near-the-pointer": {
+      "when": "The panel was opened from a place of the map",
+      "holds": "The part that is used most is the one nearest to that place: Take of an open place, the factions of a taken one. The title is the furthest"
     },
     "kept-place": {
       "when": "A colour, a faction, a team or an AI is chosen",
@@ -117,6 +132,7 @@
     "colour": "The player wants this colour for the place",
     "ai": "The player wants this AI in the place",
     "more-ai": "The player wants the list of AIs for the place",
+    "move-here": "The host wants this player moved to the open place",
     "move-to": "The player wants who has the place moved to this open place",
     "remove": "The host sends away who has the place"
   }

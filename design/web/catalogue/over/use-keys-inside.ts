@@ -2,13 +2,13 @@
 // Go back to where they were when it closes.
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { markPressed } from './pressed.ts';
 
 /** What takes the keys, the first of them that the window has. */
 const TAKERS = ['input', '[aria-selected="true"]', '[role="option"]', '[role="checkbox"]', 'footer button', 'button'];
 
-const giveKeys = (window: Element | null): void => {
-  const taker = TAKERS.map((one) => window?.querySelector<HTMLElement>(one)).find(Boolean);
+const giveKeys = (window: Element | null | undefined): void => {
+  const nearest = window?.querySelector<HTMLElement>('[data-nearest] button');
+  const taker = nearest ?? TAKERS.map((one) => window?.querySelector<HTMLElement>(one)).find(Boolean);
   taker?.focus();
 };
 
@@ -25,7 +25,6 @@ const useKeysInside = (): KeysInside => {
   useLayoutEffect(() => {
     const { current: shown } = layer;
     const { current: holder } = place;
-    const unmark = markPressed();
     shown?.showModal();
     giveKeys(holder);
     // One window takes the place of another where a step follows a step.
@@ -37,11 +36,10 @@ const useKeysInside = (): KeysInside => {
     }
     return (): void => {
       steps.disconnect();
-      unmark();
       shown?.close();
     };
   }, []);
   return { layer, place };
 };
 
-export { useKeysInside };
+export { giveKeys, useKeysInside };

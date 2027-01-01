@@ -22,8 +22,9 @@ const CONSOLE = 720;
 /** Narrower than this, a list has no room for anything beside it. */
 const DETAILS = 640;
 
-/** Up to this many times its height, a screen shows the film of 16:9 alone, cut a little above and below. */
-const ALONE = 2;
+/** Up to this many times its height, a window shows the film of 16:9 alone, cut above and below. The bars of a browser make a window
+    Flatter than its screen: on a screen of 16:9 it is about 2.2 times as wide as high, on one of 21:9 about 2.8, on 32:9 over 3.5. */
+const ALONE = 3;
 
 /** What each form of the bar needs so that all its words are whole. */
 const BARS = { broad: 1880, folded: 1000, middle: 1700, narrow: 1340, wide: 2000 } as const;

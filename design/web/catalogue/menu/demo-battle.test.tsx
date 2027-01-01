@@ -77,7 +77,11 @@ const SCREENS = [
   { high: 900, pictures: 1, wide: 1600 },
   { high: 1000, pictures: 1, wide: 1600 },
   { high: 900, pictures: 1, wide: 1800 },
-  { high: 900, pictures: 3, wide: 2150 },
+  // A screen of 16:9 and one of 21:9, less what the bars of a browser take; then one of 32:9 with and without them.
+  { high: 880, pictures: 1, wide: 1920 },
+  { high: 930, pictures: 1, wide: 2560 },
+  { high: 930, pictures: 3, wide: 3840 },
+  { high: 1080, pictures: 3, wide: 3840 },
   { high: 900, pictures: 3, wide: 3200 },
 ] as const;
 

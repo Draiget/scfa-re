@@ -21,7 +21,7 @@ const PlaceMark = ({
   team,
   words = first.words,
 }: PlaceMarkProperties): JSX.Element => {
-  const marks = useMemo(() => ({ 'data-words': words }), [words]);
+  const marks = useMemo(() => ({ 'data-place': String(place), 'data-words': words }), [place, words]);
   const said = [name ?? filled(texts['players/place'], { place }), team].filter((one) => one !== undefined);
   return (
     <Pressable
