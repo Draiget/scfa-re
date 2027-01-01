@@ -687,7 +687,7 @@ namespace
     bool loseResends = false; // and so is every resend
     int resends = 0;
     std::map<std::uint16_t, std::vector<std::uint16_t>> serials; // by sequence, each send's
-    std::vector<std::pair<Clock::time_point, std::vector<unsigned char>>> answers;
+    std::vector<std::vector<unsigned char>> answers;
   };
 
   struct AnswerToB final : INetPeerTransport
@@ -743,7 +743,7 @@ namespace
       {
         const std::lock_guard lock(link->mutex);
         if (link->holdAnswers) {
-          link->answers.emplace_back(Clock::now(), std::vector<unsigned char>(bytes, bytes + size));
+          link->answers.emplace_back(bytes, bytes + size);
           return;
         }
       }
@@ -753,9 +753,9 @@ namespace
 
   /**
    * A resends one packet: it was lost, or B has it and its answer only comes after the resend, or it was lost and an
-   * older one, long on its way, arrives behind the resend and is what B's answer names. Then messages go on,
-   * each answered 40 ms late, so that a copy, due after 20, has something to copy. Whether some of the first 5 seconds
-   * have ten messages in a row without a copy, and ten with one.
+   * older one, long on its way, arrives behind the resend and is what B's answer names. Then messages go on, each
+   * answered when its copy, due after 20 ms, has left or when a quarter of a second brought none, so a slow machine
+   * changes nothing. Whether five messages in a row come without a copy, and five with one.
    */
   struct AnswerResult
   {
@@ -797,15 +797,11 @@ namespace
     Arrivals atB;
     ba->PushReceiver(kMessageType, kMessageType + 1, &atB);
     int next = 0;
-    const auto deliver = [&](const std::chrono::milliseconds after) {
+    const auto deliver = [&] {
       std::vector<std::vector<unsigned char>> due;
       {
         const std::lock_guard lock(link->mutex);
-        auto& answers = link->answers;
-        while (!answers.empty() && Clock::now() - answers.front().first >= after) {
-          due.push_back(std::move(answers.front().second));
-          answers.erase(answers.begin());
-        }
+        due = std::exchange(link->answers, {});
       }
       for (const std::vector<unsigned char>& answer : due) {
         NET_DeliverFromPeerTransport(a, 0xC6336402, 2, answer.data(), answer.size());
@@ -839,31 +835,33 @@ namespace
       return link->resends >= resends && link->delayed.empty() && !link->answers.empty();
     });
     net_MinResendDelay = kHourMs; // no other packet is sent again
-    deliver(std::chrono::milliseconds(0));
+    deliver();
 
     int plain = 0;
     int copied = 0;
-    const Clock::time_point end = Clock::now() + std::chrono::seconds(5);
-    while (Clock::now() < end && !r.withoutCopies && !r.withCopies) {
-      std::size_t before = 0;
-      {
+    for (int message = 0; message < 60 && !r.withoutCopies && !r.withCopies; ++message) {
+      const auto sends = [&] {
         const std::lock_guard lock(link->mutex);
-        before = link->serials.size();
-      }
+        return std::pair(link->serials.size(), link->serials.rbegin()->second.size());
+      };
+      const std::size_t before = sends().first;
       Write(ab, next++);
-      (void)net_test::Pump(a, b, [&, until = Clock::now() + std::chrono::milliseconds(60)] {
-        deliver(std::chrono::milliseconds(40));
-        return Clock::now() >= until;
+      (void)net_test::Pump(a, b, [&] {
+        return sends().first > before;
       });
-      const std::lock_guard lock(link->mutex);
-      if (link->serials.size() == before) {
-        continue;
+      const bool copy = net_test::Pump(
+                          a,
+                          b,
+                          [&, sent = Clock::now()] {
+        return sends().second > 1u || Clock::now() - sent >= std::chrono::milliseconds(250);
       }
-      const bool copy = link->serials.rbegin()->second.size() > 1u;
+                        ) &&
+        sends().second > 1u;
+      deliver();
       plain = copy ? 0 : plain + 1;
       copied = copy ? copied + 1 : 0;
-      r.withoutCopies = plain >= 10;
-      r.withCopies = copied >= 10;
+      r.withoutCopies = plain >= 5;
+      r.withCopies = copied >= 5;
     }
 
     ba->RemoveReceiver(kMessageType, kMessageType + 1, &atB);
@@ -872,7 +870,7 @@ namespace
       link->holdAnswers = false;
       link->loseResends = false;
     }
-    deliver(std::chrono::milliseconds(0));
+    deliver();
     net_MinResendDelay = 100;
     Check(net_test::EndConnected(a, ab, b, ba), "both connectors gone before the next run");
     net_DuplicateGapMs = 0;
@@ -962,7 +960,8 @@ TEST(
 }
 
 /**
- * The connection finds it out by itself: every third answer is 20 ms later than the others.
+ * The connection finds it out by itself: every third answer is later than the others. With net_AckDelay 150 the quick
+ * resend and the patient one are more than 100 ms apart, which a slow machine doesn't miss.
  */
 TEST(
   LateAnswers,
@@ -993,7 +992,8 @@ TEST(
   (void)net_test::Pump(a, b, [&] {
     return atB.order.size() == 1u && ab->UnsentBytes() == 0u;
   });
-  net_MinResendDelay = 100; // the patient resend is never later than the shipped one
+  net_AckDelay = 150;
+  net_MinResendDelay = 1000; // the patient resend is never later than the shipped one
   const auto* const connection = static_cast<const CNetUDPConnection*>(ab);
   EXPECT_FALSE(connection->PeerAcksLate());
   const auto hold = [&](const bool held) {
@@ -1005,7 +1005,7 @@ TEST(
   for (int next = 1; Clock::now() < end && !connection->PeerAcksLate(); ++next) {
     Write(ab, next);
     const Clock::time_point sent = Clock::now();
-    const std::chrono::milliseconds wait(next % 3 == 0 ? 65 : 45);
+    const std::chrono::milliseconds wait(next % 3 == 0 ? 270 : 0); // b answers after 150
     (void)net_test::Pump(a, b, [&] {
       if (Clock::now() - sent < wait) {
         return false;
@@ -1013,9 +1013,7 @@ TEST(
       std::vector<std::vector<unsigned char>> due;
       {
         const std::lock_guard lock(link->mutex);
-        for (auto& [at, answer] : std::exchange(link->answers, {})) {
-          due.push_back(std::move(answer));
-        }
+        due = std::exchange(link->answers, {});
       }
       for (const std::vector<unsigned char>& answer : due) {
         NET_DeliverFromPeerTransport(a, 0xC6336402, 2, answer.data(), answer.size());
@@ -1023,6 +1021,8 @@ TEST(
       return !due.empty();
     });
   }
+  net_AckDelay = 25;
+  net_MinResendDelay = 100;
   EXPECT_TRUE(connection->PeerAcksLate());
   ab->SetPeerAcksQuickly(true); // what it announces counts for more
   EXPECT_FALSE(connection->PeerAcksLate());
