@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`cb06142`](https://github.com/Draiget/scfa-re/commit/cb0614204d471b9ba96623fde33c18ba87325f2e) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`6e3881e`](https://github.com/Draiget/scfa-re/commit/6e3881e07b3ca029e1ba5a97ad881495b13b3eef) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 9 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -14,6 +14,9 @@ On master, in no release yet. Last change 2027-01-01 · up to [`cb06142`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On a Linux server or PC with every core busy, the short pause a few times a minute that came with cleaning up script memory is smaller. <a href="https://github.com/Draiget/scfa-re/commit/72d3c7c1c" title="Commit 72d3c7c"><img src="badges/commit.svg" alt="commit 72d3c7c" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fights with much smoke and fire run a little faster where the graphics card is the limit. <a href="https://github.com/Draiget/scfa-re/commit/3cfb61a13" title="Commit 3cfb61a"><img src="badges/commit.svg" alt="commit 3cfb61a" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Giving an order to a very large group of units causes a shorter pause. <a href="https://github.com/Draiget/scfa-re/commit/ec56a7780" title="Commit ec56a77"><img src="badges/commit.svg" alt="commit ec56a77" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fog and haze take less work from the graphics card at 4K. <a href="https://github.com/Draiget/scfa-re/commit/9755ee9bf" title="Commit 9755ee9"><img src="badges/commit.svg" alt="commit 9755ee9" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With Direct3D 12, the game draws faster, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/c14ff78fa" title="Commit c14ff78"><img src="badges/commit.svg" alt="commit c14ff78" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Dynamic lights cost the graphics card less while nothing near them changes. <a href="https://github.com/Draiget/scfa-re/commit/d4bad1605" title="Commit d4bad16"><img src="badges/commit.svg" alt="commit d4bad16" height="14" align="absmiddle"></a>
 
 ## Interface
 

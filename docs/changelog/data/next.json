@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "cb0614204d471b9ba96623fde33c18ba87325f2e",
+  "commit": "6e3881e07b3ca029e1ba5a97ad881495b13b3eef",
   "areas": [
     {
       "name": "Speed",
@@ -47,6 +47,27 @@
           "text": "Giving an order to a very large group of units causes a shorter pause.",
           "commits": [
             "ec56a7780"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fog and haze take less work from the graphics card at 4K.",
+          "commits": [
+            "9755ee9bf"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With Direct3D 12, the game draws faster, with the same picture.",
+          "commits": [
+            "c14ff78fa"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Dynamic lights cost the graphics card less while nothing near them changes.",
+          "commits": [
+            "d4bad1605"
           ]
         }
       ]
@@ -251,9 +272,6 @@
     "6b81dcb5b",
     "b953218bd",
     "3e2970805",
-    "8d73eb794",
-    "f103fa999",
-    "85e39cc93",
     "bb8487fdd",
     "42db60206"
   ]
