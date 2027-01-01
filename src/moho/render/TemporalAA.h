@@ -8,12 +8,14 @@
 // and Vulkan (scfa/gal/upscale/TemporalUpscaler.h). `Jitter` hands the world passes a copy of the view's camera whose
 // projection is moved by a sub-pixel offset that changes every frame; the view's overlay (strategic icons) draws with
 // the unmoved camera, so it stays pixel-exact. `Resolve`, in the post passes, blends the frame with the reprojected
-// history and replaces FXAA while it runs. Off by default.
+// history and replaces FXAA while it runs. Off by default. `ren_Upscaler` gives that work to AMD's FSR 3.1
+// (scfa/gal/upscale/Fsr3Upscaler.h) in the frames that it can take.
 
 #include <cstdint>
 
 #include "moho/render/UnitMotion.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "scfa/gal/upscale/Fsr3Upscaler.h"
 #include "scfa/gal/upscale/TemporalUpscaler.h"
 
 namespace scfa::gal
@@ -40,6 +42,12 @@ namespace moho
      * `ren_Taa` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built.
      */
     [[nodiscard]] bool IsActive();
+
+    /**
+     * FSR 3.1 is chosen and can run. It takes no world larger than the view, so Adaptive draws none while this holds:
+     * else the two upscalers would take turns, each with a history that starts over.
+     */
+    [[nodiscard]] bool TakesNoLargerWorld() const noexcept;
 
     /**
      * This frame's camera for the world passes: `camera` with its projection moved by this frame's offset and, with
@@ -78,7 +86,7 @@ namespace moho
     {
       if (mPending) {
         mPending = false;
-        mUpscaler.Forget();
+        ForgetFrames();
       }
       EndWorldTextures();
     }
@@ -121,7 +129,7 @@ namespace moho
      */
     [[nodiscard]] scfa::gal::RenderTarget* ResolvedFrame() const noexcept
     {
-      return mUpscaler.Picture();
+      return Current().Picture();
     }
 
     /**
@@ -131,7 +139,7 @@ namespace moho
       const scfa::view::Area& view
     )
     {
-      mUpscaler.Draw(view);
+      Current().Draw(view);
     }
 
   private:
@@ -143,8 +151,34 @@ namespace moho
      * ren_ShadingRate: the tiles of this frame, from what the last one showed.
      */
     void UpdateShadingRate();
+    /**
+     * The upscaler of this frame.
+     */
+    [[nodiscard]] const scfa::gal::Upscaler& Current() const noexcept
+    {
+      return mWithFsr3 ? static_cast<const scfa::gal::Upscaler&>(mFsr3) : mUpscaler;
+    }
+    [[nodiscard]] scfa::gal::Upscaler& Current() noexcept
+    {
+      return mWithFsr3 ? static_cast<scfa::gal::Upscaler&>(mFsr3) : mUpscaler;
+    }
+    [[nodiscard]] bool HasHistory() const noexcept
+    {
+      return mWithFsr3 ? mFsr3.HasHistory() : mUpscaler.HasHistory();
+    }
+    void ForgetFrames() noexcept
+    {
+      mUpscaler.Forget();
+      mFsr3.Forget();
+    }
+    /**
+     * Gives this frame to FSR 3.1 or to our own, and frees what the other one kept. False without memory for either.
+     */
+    [[nodiscard]] bool ChooseUpscaler(bool fsr3, scfa::view::Extent drawn, scfa::view::Extent view);
 
     scfa::gal::TemporalUpscaler mUpscaler;
+    scfa::gal::Fsr3Upscaler mFsr3; // ren_Upscaler
+    bool mWithFsr3 = false;
     UnitMotion mUnitMotion; // ren_TaaMotion
     bool mPending = false;
     bool mPreview = false;

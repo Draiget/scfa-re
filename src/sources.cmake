@@ -1360,6 +1360,8 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/LongFrameLines.cpp
   scfa/gal/LongFrameLog.cpp
   scfa/gal/RenderScalePass.cpp
+  scfa/gal/upscale/Fsr3Sources.cpp
+  scfa/gal/upscale/Fsr3Upscaler.cpp
   scfa/gal/upscale/TemporalUpscaler.cpp
   scfa/gal/FitPass.cpp
   scfa/view/DisplayKind.cpp

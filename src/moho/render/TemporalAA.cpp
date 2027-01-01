@@ -49,9 +49,21 @@ namespace moho
    * Added in our engine implementation: the resolve writes the frame itself. See TemporalUpscalerShader.h.
    */
   int ren_TaaTextures = 1;
+  /**
+   * Added in our engine implementation: who makes the picture. See scfa/gal/upscale/Upscaler.h.
+   */
+  int ren_Upscaler = 0;
 
   namespace
   {
+    TConVar<int> gTConVar_ren_Upscaler(
+      "ren_Upscaler",
+      "ren_Taa: which program makes the picture from a world drawn smaller than the view and from the last frames. 0 "
+      "(the default) our own; 1 AMD's FSR 3.1, on graphics cards that can (the log says so), for a 3D resolution up to "
+      "100 %. FSR takes more graphics memory and time, and ren_ShadingRate has no effect with it.",
+      &ren_Upscaler
+    );
+
     TConVar<int> gTConVar_ren_TaaPack(
       "ren_TaaPack",
       "ren_Taa: 1 (the default) the last frames are kept at 16 bits a channel, half the graphics memory and half of "
@@ -163,7 +175,7 @@ namespace moho
   bool TemporalAA::IsActive()
   {
     if (ren_Taa <= 0) {
-      mUpscaler.Forget();
+      ForgetFrames();
       mPending = false;
       return false;
     }
@@ -179,7 +191,33 @@ namespace moho
       mUnitMotion.Reset();
     }
     mUpscaler.Set({HistoryShare(), ren_TaaReject > 0, ren_TaaTiles != 0});
+    if (ren_Upscaler == 1) {
+      mFsr3.Prepare(*device, size);
+    }
     return mUpscaler.Usable();
+  }
+
+  bool TemporalAA::TakesNoLargerWorld() const noexcept
+  {
+    return ren_Taa > 0 && ren_Upscaler == 1 && mFsr3.Usable();
+  }
+
+  bool TemporalAA::ChooseUpscaler(
+    const bool fsr3,
+    const scfa::view::Extent drawn,
+    const scfa::view::Extent view
+  )
+  {
+    const bool chosen = fsr3 && mFsr3.MakeRoom(drawn, view);
+    if (chosen != mWithFsr3) {
+      mWithFsr3 = chosen;
+      if (chosen) {
+        mUpscaler.Free();
+      } else {
+        mFsr3.Free();
+      }
+    }
+    return chosen || mUpscaler.MakeRoom(view.width, view.height);
   }
 
   GeomCamera3* TemporalAA::Jitter(
@@ -203,7 +241,7 @@ namespace moho
       &camera != mHistoryCamera || map != mHistoryMap || tick < mHistoryTick ||
       dx * dx + dy * dy + dz * dz > jump * jump
     ) {
-      mUpscaler.Forget();
+      ForgetFrames();
     }
     mHistoryCamera = &camera;
     mHistoryMap = map;
@@ -215,14 +253,17 @@ namespace moho
     const float fullHeight = std::max(camera.viewport.r[3].w, 1.0f);
     // Without the post passes or the history buffers the resolve can't run: an offset nothing takes back would
     // shake the picture by a fraction of a pixel every frame, so the world is drawn as it is.
-    if (
-      !allowScale || (larger && !mUpscaler.TakesDepthApart()) ||
-      !mUpscaler.MakeRoom(static_cast<int>(fullWidth), static_cast<int>(fullHeight))
-    ) {
+    const scfa::view::Extent full{static_cast<int>(fullWidth), static_cast<int>(fullHeight)};
+    const auto asItIs = [this] {
       mPending = false;
-      mUpscaler.Forget();
+      ForgetFrames();
       ShadingRate::Get().Drop();
       return &mJittered;
+    };
+    const bool fsr3 = ren_Upscaler == 1 && mFsr3.Usable() && !larger && camera.viewport.r[3].x == 0.0f &&
+      camera.viewport.r[3].y == 0.0f;
+    if (!allowScale || (larger && !mUpscaler.TakesDepthApart()) || (!fsr3 && !ChooseUpscaler(false, full, full))) {
+      return asItIs();
     }
     // ren_RenderScale: the world is drawn into the top-left share of the view; the resolve rebuilds the rest (only
     // with the history for the full view, so a resolve that couldn't run never leaves the world in a corner).
@@ -242,9 +283,15 @@ namespace moho
     };
     const float width = side(fullWidth);
     const float height = side(fullHeight);
+    if (fsr3 && !ChooseUpscaler(true, {static_cast<int>(width), static_cast<int>(height)}, full)) {
+      return asItIs();
+    }
     // Offsets of the Halton (2, 3) sequence, within the pixel; in clip space x grows right and y up.
     mFrameDrawn = mFrame;
-    const std::uint32_t step = (mFrame++ % (ren_TaaSharp != 0 ? scfa::gal::JitterPlaces(mScale) : 8U)) + 1U;
+    const std::uint32_t places = mWithFsr3 ? scfa::gal::Fsr3JitterPlaces(mScale)
+      : ren_TaaSharp != 0                  ? scfa::gal::JitterPlaces(mScale)
+                                           : 8U;
+    const std::uint32_t step = (mFrame++ % places) + 1U;
     mJitterPixels[0] = Halton(step, 2U) - 0.5f;
     mJitterPixels[1] = Halton(step, 3U) - 0.5f;
     const float jitterX = mJitterPixels[0] * 2.0f / width;
@@ -294,13 +341,14 @@ namespace moho
     const MeshRenderer& meshes
   )
   {
-    if (mPending && mUpscaler.HasHistory() && ren_TaaMotion != 0) {
+    if (mPending && HasHistory() && ren_TaaMotion != 0) {
       mUnitMotion.Collect(meshes, mViewProjection, mEye, mFullRect[2], mFullRect[3]);
     }
   }
 
   void TemporalAA::UpdateShadingRate()
   {
+    // FSR keeps none, and after a change to it our own has none either.
     scfa::gal::GpuBuffer* const distance = mUpscaler.HistoryDistance(mFullRect[2], mFullRect[3]);
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (distance == nullptr || device == nullptr) {
@@ -353,7 +401,7 @@ namespace moho
       input.shadedBlocks = snowblocks::Packed(rates.SnowPlace());
     }
     input.draws = composite;
-    if (!mUpscaler.Upscale(input)) {
+    if (!Current().Upscale(input)) {
       return false;
     }
     mUnitMotion.EndFrame();

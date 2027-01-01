@@ -60,6 +60,11 @@ namespace scfa::gal
     [[nodiscard]] bool MakeRoom(int width, int height);
 
     /**
+     * @brief Frees the last frames while another upscaler works; the programs stay.
+     */
+    void Free() noexcept;
+
+    /**
      * @brief Whether the depth may be of another size than the view: that of a world drawn larger than it.
      */
     [[nodiscard]] bool TakesDepthApart();

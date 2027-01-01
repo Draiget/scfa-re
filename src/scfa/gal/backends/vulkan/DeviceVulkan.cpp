@@ -532,6 +532,7 @@ namespace scfa::gal
 
   void DeviceVulkan::Shutdown() noexcept
   {
+    EndBackgroundWork();
     if (mDevice != VK_NULL_HANDLE) {
       WaitIdle();
     }
@@ -944,6 +945,10 @@ namespace scfa::gal
     mBlockCompression = available.features.textureCompressionBC == VK_TRUE && (noBc == nullptr || noBc[0] != '1');
     features.features.textureCompressionBC = mBlockCompression ? VK_TRUE : VK_FALSE;
     features.features.tessellationShader = available.features.tessellationShader;
+    mImagesWithoutFormat = available.features.shaderStorageImageReadWithoutFormat == VK_TRUE &&
+      available.features.shaderStorageImageWriteWithoutFormat == VK_TRUE;
+    features.features.shaderStorageImageReadWithoutFormat = mImagesWithoutFormat ? VK_TRUE : VK_FALSE;
+    features.features.shaderStorageImageWriteWithoutFormat = mImagesWithoutFormat ? VK_TRUE : VK_FALSE;
     mAnisotropy = available.features.samplerAnisotropy == VK_TRUE;
     mWireframeSupported = available.features.fillModeNonSolid == VK_TRUE;
     mTessellationSupported = available.features.tessellationShader == VK_TRUE;
@@ -1738,7 +1743,8 @@ namespace scfa::gal
     const VkFormat format,
     const std::uint32_t width,
     const std::uint32_t height,
-    const VkImageUsageFlags use
+    const VkImageUsageFlags use,
+    const std::uint32_t levels
   )
   {
     RenderTargetVulkan::Buffer buffer;
@@ -1747,7 +1753,7 @@ namespace scfa::gal
     info.imageType = VK_IMAGE_TYPE_2D;
     info.format = format;
     info.extent = {std::max(width, 1U), std::max(height, 1U), 1U};
-    info.mipLevels = 1U;
+    info.mipLevels = levels;
     info.arrayLayers = 1U;
     info.samples = VK_SAMPLE_COUNT_1_BIT;
     info.tiling = VK_IMAGE_TILING_OPTIMAL;
@@ -1755,7 +1761,12 @@ namespace scfa::gal
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImage(mDevice, &info, nullptr, &buffer.image.image));
     VkMemoryRequirements requirements{};
     Vk().vkGetImageMemoryRequirements(mDevice, buffer.image.image, &requirements);
-    buffer.image.memory = AllocateMemory(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+    try {
+      buffer.image.memory = AllocateMemory(requirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, false);
+    } catch (...) {
+      Vk().vkDestroyImage(mDevice, buffer.image.image, nullptr);
+      throw;
+    }
     CheckVk(
       "DeviceVulkan.cpp",
       __LINE__,
@@ -1764,13 +1775,20 @@ namespace scfa::gal
     buffer.image.format = format;
     buffer.image.width = info.extent.width;
     buffer.image.height = info.extent.height;
+    buffer.image.mipLevels = levels;
     VkImageViewCreateInfo view{};
     view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
     view.image = buffer.image.image;
     view.viewType = VK_IMAGE_VIEW_TYPE_2D;
     view.format = format;
-    view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0U, 1U, 0U, 1U};
+    view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0U, levels, 0U, 1U};
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImageView(mDevice, &view, nullptr, &buffer.view));
+    for (std::uint32_t level = 0U; levels > 1U && level < levels; ++level) {
+      view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, level, 1U, 0U, 1U};
+      CheckVk(
+        "DeviceVulkan.cpp", __LINE__, Vk().vkCreateImageView(mDevice, &view, nullptr, &buffer.levelViews.emplace_back())
+      );
+    }
     return buffer;
   }
 

@@ -575,6 +575,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::Shutdown() noexcept
   {
+    EndBackgroundWork();
     if (mQueue != nullptr && mFence != nullptr && mRealList != nullptr) {
       try {
         try {

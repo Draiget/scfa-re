@@ -16,7 +16,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/ScfaSources.cmake")
 # "<its name there>|<the library, or nothing for the project's own>|<its place: below the checkout, or below dependencies/>".
 function(scfa_licences_of out system)
   set(files "scfa-re-LICENSE.txt||LICENSE" "scfa-re-LEGAL.md||LEGAL.md" "Lua-LICENSE.txt||src/lua/luaplus/LICENSE"
-    "ported-code.txt||docs/reference/ported-code.txt")
+    "ported-code.txt||docs/reference/ported-code.txt" "FSR3-LICENSE.txt||dependencies/fsr3/LICENSE.txt")
   _scfa_load_tools()
   get_property(names GLOBAL PROPERTY SCFA_TOOL_NAMES)
   foreach(name IN LISTS names)
@@ -110,7 +110,8 @@ scfa-re is free software under the GNU Affero General Public License, version 3 
 additional terms in scfa-re-LEGAL.md. Its source, and how each library below is built into it:
 https://github.com/Draiget/scfa-re
 
-Lua-LICENSE.txt is for the Lua in it, ported-code.txt for other code that was ported into its source.
+Lua-LICENSE.txt is for the Lua in it, FSR3-LICENSE.txt for AMD's FSR 3.1 upscaler, and ported-code.txt for other code that
+was ported into its source.
 
 The libraries in this package:
 @list@")

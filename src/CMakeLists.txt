@@ -166,6 +166,9 @@ target_link_libraries(scfa_engine PUBLIC scfa_monocypher scfa_zstd)
 target_link_libraries(scfa_engine PUBLIC scfa_freetype scfa_msdfgen scfa_lunasvg scfa_directxtex)
 # Coarser triangle lists for models (moho/mesh/MeshAutoLod.cpp): static, client only.
 target_link_libraries(scfa_engine PUBLIC scfa_meshoptimizer)
+# AMD's shaders of ren_Upscaler (scfa/gal/upscale/Fsr3Sources.cpp).
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaFsr3.cmake")
+target_link_libraries(scfa_engine PRIVATE scfa_fsr3_shaders)
 
 # The DirectX SDK (June 2010) goes after the Windows SDK: d3d9.h, dxgi.h and d3d10.h must resolve to the Windows SDK
 # copies, d3dx9*.h and xact3.h to the DirectX SDK.

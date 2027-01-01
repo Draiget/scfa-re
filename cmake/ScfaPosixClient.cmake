@@ -654,6 +654,9 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update scfa_scrip
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings scfa_zlib scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_lunasvg scfa_meshoptimizer scfa_ffmpeg scfa_netlink)
+# AMD's shaders of ren_Upscaler (src/scfa/gal/upscale/Fsr3Sources.cpp).
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaFsr3.cmake")
+target_link_libraries(scfa_client_objs PRIVATE scfa_fsr3_shaders)
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")

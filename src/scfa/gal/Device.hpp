@@ -4,6 +4,7 @@
 
 #include <cstdint>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -415,10 +416,11 @@ namespace scfa::gal
     virtual std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc);
     /**
      * Added in our engine implementation: a colour target that compute programs write (`GpuBindings::writeTargets`) and
-     * shaders read (`targets`, `extraTarget`); no draw may go into it. Empty here and without kGpuFeatureTextureWrites.
+     * shaders read (`targets`, `extraTarget`); no draw may go into it. Empty here and without kGpuFeatureTextureWrites,
+     * or kGpuFeatureManyTextures for another format than Rgba8 or more than one mip level.
      */
     virtual std::shared_ptr<RenderTarget>
-    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format);
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format, std::uint32_t levels = 1U);
     /**
      * One vertex-pulling draw (GpuDrivenFeature::kGpuFeatureVertexPulling); no-op here.
      */
@@ -427,6 +429,10 @@ namespace scfa::gal
      * One compute dispatch (GpuDrivenFeature::kGpuFeatureCompute); no-op here.
      */
     virtual void DispatchGpuProgram(const GpuDispatch& dispatch);
+    /**
+     * Added in our engine implementation: one dispatch with many textures (kGpuFeatureManyTextures); no-op here.
+     */
+    virtual void DispatchManyTextures(const GpuTextureDispatch& dispatch);
     /**
      * Pixels a side of the tiles `SetShadingRates` works in (GpuDrivenFeature::kGpuFeatureShadingRates); 0 here.
      */
@@ -558,9 +564,22 @@ namespace scfa::gal
       static_cast<void>(head);
       return nullptr;
     }
+    /**
+     * Added in our engine implementation: runs `job` on a shader worker (EffectRuntime.h), for programs that take
+     * seconds to compile. The device lives until it ends; one that has not begun by then is dropped.
+     */
+    void RunInBackground(std::function<void(Device&)> job);
 
   protected:
+    /**
+     * Waits for the running jobs of RunInBackground. First thing in the end of a backend that compiles GPU programs.
+     */
+    void EndBackgroundWork() noexcept;
     OutputContext outputContext_{}; // the bound targets (`ClearTarget` / `GetContext`)
+
+  private:
+    struct BackgroundWork;
+    std::shared_ptr<BackgroundWork> mBackgroundWork; // none before the first job
   };
 
   /**

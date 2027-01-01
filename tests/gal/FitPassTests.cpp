@@ -38,6 +38,7 @@
 #include "scfa/gal/RenderScalePass.h"
 #include "scfa/gal/RenderTarget.hpp"
 #include "scfa/gal/RenderTargetContext.hpp"
+#include "scfa/gal/upscale/Fsr3Upscaler.h"
 #include "scfa/gal/upscale/TemporalUpscaler.h"
 #include "scfa/view/ScreenSpaces.h"
 
@@ -534,6 +535,63 @@ namespace
    * The rounding of three steps, and the 1/256 of a pixel a card places its reads with.
    */
   constexpr double kRounding = 3.0;
+
+  /**
+   * A camera at the origin that looks along z, twice as wide as high, and a wall across its view.
+   */
+  constexpr float kNearest = 1.0f;
+  constexpr float kFarthest = 1000.0f;
+  constexpr float kWall = 100.0f;
+  constexpr float kHalfWidth = 1.0f; // of the view at a distance of 1
+  constexpr float kHalfHeight = 0.5f;
+  constexpr float kDepthSpan = kNearest * kFarthest / (kFarthest - kNearest);
+
+  /**
+   * The depth of the wall.
+   */
+  constexpr float kWallDepth = (1.0f / kNearest - 1.0f / kWall) * kDepthSpan;
+
+  void LookAtTheWall(
+    scfa::gal::UpscaleInput& input
+  )
+  {
+    scfa::gal::Matrix& to = input.viewProjection;
+    to = {};
+    to.r[0].x = 1.0f / kHalfWidth;
+    to.r[1].y = 1.0f / kHalfHeight;
+    to.r[2].z = kFarthest / (kFarthest - kNearest);
+    to.r[2].w = 1.0f;
+    to.r[3].z = -kDepthSpan;
+    scfa::gal::Matrix& back = input.inverseViewProjection;
+    back = {};
+    back.r[0].x = kHalfWidth;
+    back.r[1].y = kHalfHeight;
+    back.r[2].w = -1.0f / kDepthSpan;
+    back.r[3].z = 1.0f;
+    back.r[3].w = 1.0f / kNearest;
+  }
+
+  /**
+   * Waits for FSR's programs. False where the renderer or the card can't have them.
+   */
+  [[nodiscard]] bool MakeFsr3(
+    scfa::gal::Fsr3Upscaler& upscaler,
+    Device& device,
+    const Extent window
+  )
+  {
+    upscaler.Prepare(device, window);
+    constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureManyTextures | scfa::gal::kGpuFeatureTextureWrites;
+    if ((device.GetGpuDrivenFeatures() & kNeeded) != kNeeded) {
+      EXPECT_FALSE(upscaler.Usable());
+      return false;
+    }
+    for (int tenth = 0; tenth < 1200 && !upscaler.Usable(); ++tenth) {
+      ::Sleep(100);
+    }
+    EXPECT_TRUE(upscaler.Usable()) << "its programs are not made in two minutes";
+    return upscaler.Usable();
+  }
 } // namespace
 
 TEST_P(
@@ -1020,5 +1078,241 @@ TEST_P(
     }
   }
   EXPECT_GT(contrast[1], 150.0) << "the stripes are drawn 160 apart";
+  EXPECT_LT(contrast[0], 0.8 * contrast[1]) << "without the unit, the last frames are read beside them";
+}
+
+/**
+ * FSR 3.1 makes the whole view from a world in its corner, and refuses what it can't take.
+ */
+TEST_P(
+  FitPass,
+  Fsr3FillsTheViewFromAWorldInItsCorner
+)
+{
+  constexpr Extent kView{512, 256};
+  constexpr std::array<std::uint32_t, 4> kColors{0xC04020, 0x20C040, 0x4020C0, 0xC0C020};
+  if (!Start(kView, kView, false)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  scfa::gal::Fsr3Upscaler upscaler;
+  if (!MakeFsr3(upscaler, *mDevice, kView)) {
+    GTEST_SKIP() << "not on this renderer or graphics card";
+  }
+  const scfa::gal::OutputContext head = *mDevice->GetHeadOutputContext(0U);
+  const scfa::gal::RenderTargetContext size(kView.width, kView.height, head.surface->GetContext()->format_);
+  const std::shared_ptr<scfa::gal::RenderTarget> world = mDevice->CreateRenderTarget(&size);
+  ASSERT_NE(world, nullptr);
+
+  scfa::gal::UpscaleInput input{.colour = *world};
+  input.drawn = {0, 0, kView.width / 2, kView.height / 2};
+  input.view = {0, 0, kView.width, kView.height};
+  LookAtTheWall(input);
+  for (int frame = 0; frame < 5; ++frame) {
+    // A colour round the drawn part that must not show; and from the third frame on another picture.
+    const int turn = frame / 3;
+    const scfa::gal::OutputContext drawing(world, head.depthStencil);
+    mDevice->ClearTarget(&drawing);
+    FillAll(0xFF00FF);
+    for (int block = 0; block < 4; ++block) {
+      Fill({128 * (block % 2), 64 * (block / 2), 128, 64}, kColors[static_cast<std::size_t>(block + turn) % 4U]);
+    }
+    mDevice->ClearTarget(&head);
+    FillAll(0x000000);
+    mDevice->Clear(false, true, false, 0U, kWallDepth, 0);
+    if (frame == 3) {
+      input.view.x = 8;
+      EXPECT_FALSE(upscaler.Upscale(input)) << "a view that is not in the corner";
+      EXPECT_FALSE(upscaler.HasHistory());
+      EXPECT_EQ(upscaler.Picture(), nullptr);
+      input.view.x = 0;
+    }
+    ASSERT_TRUE(upscaler.Upscale(input));
+    EXPECT_NE(upscaler.Picture(), nullptr);
+    const Image shown = Shown();
+    ASSERT_EQ(shown.size, kView);
+    for (int block = 0; block < 4; ++block) {
+      const std::uint32_t color = kColors[static_cast<std::size_t>(block + turn) % 4U];
+      for (const auto& [x, y] : {std::pair{8, 8}, std::pair{128, 64}, std::pair{247, 119}}) {
+        const Color& pixel = shown.Near(256 * (block % 2) + x, 128 * (block / 2) + y);
+        for (std::size_t channel = 0; channel < pixel.size(); ++channel) {
+          EXPECT_NEAR(pixel[channel], static_cast<double>((color >> (8U * channel)) & 0xFFU), kRounding)
+            << "frame " << frame << ", block " << block << " at " << x << "," << y;
+        }
+      }
+    }
+  }
+  // The window grows and the view keeps its size: the picture is as large as the frame again, and the history stays.
+  constexpr Extent kLarger{kView.width + 128, kView.height + 64};
+  upscaler.Prepare(*mDevice, kLarger);
+  ASSERT_TRUE(upscaler.Upscale(input));
+  EXPECT_TRUE(upscaler.HasHistory());
+  ASSERT_NE(upscaler.Picture(), nullptr);
+  EXPECT_EQ(static_cast<int>(upscaler.Picture()->GetContext()->width_), kLarger.width);
+  EXPECT_EQ(static_cast<int>(upscaler.Picture()->GetContext()->height_), kLarger.height);
+}
+
+/**
+ * Both upscalers find lines again that each drawn frame has only parts of: upright ones in the upper half of the view
+ * and level ones in the lower, so the offset has the right sign both ways.
+ */
+TEST_P(
+  FitPass,
+  AnUpscalerGathersFineLinesFromTheOffsets
+)
+{
+  constexpr Extent kView{512, 256};
+  constexpr Extent kDrawn{kView.width / 2, kView.height / 2};
+  constexpr int kFrames = 64;
+  if (!Start(kView, kView, false)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  scfa::gal::TemporalUpscaler own;
+  (void)own.Prepare(*mDevice, {}, kView, GetParam() != DeviceApi::Direct3D11);
+  scfa::gal::Fsr3Upscaler fsr3;
+  if (!own.Usable() || !MakeFsr3(fsr3, *mDevice, kView)) {
+    GTEST_SKIP() << "not on this renderer or graphics card";
+  }
+  const scfa::gal::OutputContext head = *mDevice->GetHeadOutputContext(0U);
+  const scfa::gal::RenderTargetContext size(kView.width, kView.height, head.surface->GetContext()->format_);
+  const std::shared_ptr<scfa::gal::RenderTarget> world = mDevice->CreateRenderTarget(&size);
+  ASSERT_NE(world, nullptr);
+
+  // Lines two pixels of the view wide, eight apart, half a drawn pixel off its grid: each offset shows other parts.
+  const auto line = [](const float at) {
+    return std::fmod(at + 801.0f, 8.0f) < 2.0f;
+  };
+  const auto halton = [](int index, const int base) {
+    float fraction = 1.0f;
+    float result = 0.0f;
+    for (; index > 0; index /= base) {
+      fraction /= static_cast<float>(base);
+      result += fraction * static_cast<float>(index % base);
+    }
+    return result;
+  };
+  const auto error = [&](scfa::gal::Upscaler& upscaler, const float sign) {
+    upscaler.Forget();
+    for (int frame = 0; frame < kFrames; ++frame) {
+      const float across = halton(frame % 32 + 1, 2) - 0.5f;
+      const float down = halton(frame % 32 + 1, 3) - 0.5f;
+      const scfa::gal::OutputContext drawing(world, head.depthStencil);
+      mDevice->ClearTarget(&drawing);
+      FillAll(0x404040);
+      for (int x = 0; x < kDrawn.width; ++x) {
+        if (line((static_cast<float>(x) + 0.5f - across) * 2.0f)) {
+          Fill({x, 0, 1, kDrawn.height / 2}, 0xC0C0C0);
+        }
+      }
+      for (int y = kDrawn.height / 2; y < kDrawn.height; ++y) {
+        if (line((static_cast<float>(y) + 0.5f - down) * 2.0f)) {
+          Fill({0, y, kDrawn.width, 1}, 0xC0C0C0);
+        }
+      }
+      mDevice->ClearTarget(&head);
+      FillAll(0x000000);
+      mDevice->Clear(false, true, false, 0U, kWallDepth, 0);
+      scfa::gal::UpscaleInput input{.colour = *world};
+      input.drawn = {0, 0, kDrawn.width, kDrawn.height};
+      input.view = {0, 0, kView.width, kView.height};
+      input.jitter[0] = sign * across;
+      input.jitter[1] = sign * down;
+      input.movers.square = 64;
+      LookAtTheWall(input);
+      EXPECT_TRUE(upscaler.Upscale(input));
+    }
+    const Image shown = Shown();
+    EXPECT_EQ(shown.size, kView);
+    std::array<double, 2> apart{}; // the upright lines, the level ones
+    for (int step = 32; step < 224; ++step) {
+      const auto wanted = [&](const int at) {
+        return line(static_cast<float>(at) + 0.5f) ? 192.0 : 64.0;
+      };
+      apart[0] += std::abs(shown.Near(step, 64)[1] - wanted(step)) / 192.0;
+      const int y = kView.height / 2 + 16 + (step - 32) / 2;
+      apart[1] += std::abs(shown.Near(256, y)[1] - wanted(y)) / 192.0;
+    }
+    return apart;
+  };
+  for (scfa::gal::Upscaler* const upscaler :
+       {static_cast<scfa::gal::Upscaler*>(&own), static_cast<scfa::gal::Upscaler*>(&fsr3)}) {
+    const char* const name = upscaler == &own ? "our own" : "FSR 3.1";
+    const std::array<double, 2> right = error(*upscaler, 1.0f);
+    const std::array<double, 2> wrong = error(*upscaler, -1.0f);
+    for (const std::size_t way : {0U, 1U}) {
+      RecordProperty(std::string(name) + (way == 0U ? " upright" : " level"), std::to_string(right[way]));
+      EXPECT_LT(right[way], 24.0) << name << ", " << (way == 0U ? "upright" : "level");
+      EXPECT_LT(right[way], 0.7 * wrong[way]) << name << ", " << (way == 0U ? "upright" : "level");
+    }
+  }
+}
+
+/**
+ * As the test above for our own upscaler: FSR 3.1 learns from the motion that is made for it where a unit was.
+ */
+TEST_P(
+  FitPass,
+  Fsr3KeepsTheStripesOfAMoverThatItKnowsOf
+)
+{
+  constexpr Extent kView{256, 128};
+  constexpr int kSquare = moho::UnitMotionGrid::kSquare;
+  constexpr int kColumns = kView.width / kSquare;
+  constexpr std::uint32_t kSquares = kColumns * (kView.height / kSquare);
+  constexpr int kStep = 2; // pixels a frame, to the right; a stripe and its gap are two of them each
+  if (!Start(kView, kView, false)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  scfa::gal::Fsr3Upscaler upscaler;
+  if (!MakeFsr3(upscaler, *mDevice, kView)) {
+    GTEST_SKIP() << "not on this renderer or graphics card";
+  }
+  const scfa::gal::OutputContext head = *mDevice->GetHeadOutputContext(0U);
+  const scfa::gal::RenderTargetContext size(kView.width, kView.height, head.surface->GetContext()->format_);
+  const std::shared_ptr<scfa::gal::RenderTarget> world = mDevice->CreateRenderTarget(&size);
+  ASSERT_NE(world, nullptr);
+
+  // The wall is a unit that moves across the view, over a ground far below it.
+  constexpr float kPixel = 2.0f * kHalfWidth * kWall / static_cast<float>(kView.width);
+  const moho::MovingUnitRows unit{
+    {{0.005f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.01f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.1f, -0.1f * kWall}},
+    {{1.0f, 0.0f, 0.0f, -kPixel * kStep}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}},
+    {-10.0f, -10.0f, -10.0f, -10.0f}
+  };
+  std::vector<std::uint32_t> squares(kSquares, (kSquares << 8U) | 1U);
+  squares.push_back(0U);
+  moho::GpuArrayStream units("TestUnits", sizeof(unit));
+  moho::GpuArrayStream tiles("TestUnitTiles", sizeof(std::uint32_t));
+
+  double contrast[2]{};
+  for (const bool told : {false, true}) {
+    upscaler.Forget();
+    for (int frame = 0; frame < 8; ++frame) {
+      const scfa::gal::OutputContext drawing(world, head.depthStencil);
+      mDevice->ClearTarget(&drawing);
+      FillAll(0x303030);
+      for (int x = (frame % 2) * kStep; x < kView.width; x += 2 * kStep) {
+        Fill({x, 0, kStep, kView.height}, 0xD0D0D0);
+      }
+      mDevice->ClearTarget(&head);
+      FillAll(0x000000);
+      mDevice->Clear(false, true, false, 0U, kWallDepth, 0);
+
+      scfa::gal::UpscaleInput input{.colour = *world};
+      input.drawn = {0, 0, kView.width, kView.height};
+      input.view = input.drawn;
+      LookAtTheWall(input);
+      input.movers.square = kSquare;
+      if (told) {
+        input.movers = {units.Update(&unit, 1U), tiles.Update(squares.data(), squares.size()), kColumns, kSquare};
+      }
+      ASSERT_TRUE(upscaler.Upscale(input));
+    }
+    const Image shown = Shown();
+    ASSERT_EQ(shown.size, kView);
+    for (int x = 32; x < 224; ++x) {
+      contrast[told ? 1 : 0] += std::abs(shown.Near(x, 64)[1] - shown.Near(x + kStep, 64)[1]) / 192.0;
+    }
+  }
+  EXPECT_GT(contrast[1], 120.0) << "the stripes are drawn 160 apart";
   EXPECT_LT(contrast[0], 0.8 * contrast[1]) << "without the unit, the last frames are read beside them";
 }

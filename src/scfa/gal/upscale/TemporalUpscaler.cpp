@@ -11,6 +11,7 @@
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/RenderTarget.hpp"
 #include "scfa/gal/RenderTargetContext.hpp"
+#include "scfa/gal/upscale/MoversShader.h"
 #include "scfa/gal/upscale/TemporalUpscalerShader.h"
 
 namespace scfa::gal
@@ -55,14 +56,7 @@ namespace scfa::gal
     mApartCompute.reset();
     mApartTried = false;
     mComposite.reset();
-    mHistory[0].reset();
-    mHistory[1].reset();
-    mHistoryDistance[0].reset();
-    mHistoryDistance[1].reset();
-    mHistoryCapacity = 0U;
-    mHistoryValid = false;
-    mPicture.reset();
-    mPictureWritten = false;
+    Free();
     constexpr std::uint32_t kNeeded = kGpuFeatureVertexPulling | kGpuFeatureCompute;
     const std::uint32_t features = device.GetGpuDrivenFeatures();
     if (readsBoundDepth && (features & kNeeded) == kNeeded) {
@@ -75,7 +69,7 @@ namespace scfa::gal
       mTilesCompute = MakeCompute("Tiles", "TAA_TILES");
 
       const std::string source = std::string(form.packed ? "#define TAA_PACKED 1\n" : "") +
-        (form.sharp ? "#define TAA_SHARP 1\n" : "") + kTemporalAAShaderSource;
+        (form.sharp ? "#define TAA_SHARP 1\n" : "") + kMoversShaderSource + kTemporalAAShaderSource;
       GpuProgramDesc composite{};
       composite.name = form.packed ? "TemporalAACompositePacked" : "TemporalAAComposite";
       composite.source = source.c_str();
@@ -138,14 +132,20 @@ namespace scfa::gal
   {
     mRefused = true;
     mUsable = false;
-    mHistoryValid = false;
+    Free();
+    scfa::Warnf("TAA: no memory for its frames of %dx%d, off until the window has another size", width, height);
+  }
+
+  void TemporalUpscaler::Free() noexcept
+  {
     for (int index = 0; index < 2; ++index) {
       mHistory[index].reset();
       mHistoryDistance[index].reset();
     }
     mHistoryCapacity = 0U;
+    mHistoryValid = false;
     mPicture.reset();
-    scfa::Warnf("TAA: no memory for its frames of %dx%d, off until the window has another size", width, height);
+    mPictureWritten = false;
   }
 
   bool TemporalUpscaler::MakePicture(
@@ -191,6 +191,7 @@ namespace scfa::gal
     if (mTextures > 0) {
       add("TAA_FRAME_OUT");
     }
+    source += kMoversShaderSource;
     source += kTemporalAAShaderSource;
     const std::string name =
       std::string("TemporalAA") + part + (mForm.packed ? "Packed" : "") + (mTextures > 0 ? "FrameOut" : "");

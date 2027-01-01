@@ -17,7 +17,8 @@
 //
 // A pixel on a unit that moves reads its history where that point of the unit was (`ren_TaaMotion`): `Units` has each
 // moving unit's box with its place now and a frame ago, `UnitTiles` which of them each square of the view may show
-// (UnitMotion.h). What moves within a unit (turrets, legs) follows its body.
+// (UnitMotion.h; their text, kMoversShaderSource, goes before this one). What moves within a unit (turrets, legs)
+// follows its body.
 //
 // The history also keeps each pixel's distance along the view (clip w). Where the point a pixel shows now was at
 // another distance in the last frame - a unit moved away from it, or onto it - the history there belongs to something
@@ -134,14 +135,6 @@ RWTexture2D<unorm float4> FrameOut : register(u2); // as large as the frame, the
 #endif
 StructuredBuffer<TaaStored> HistoryIn : register(t0);
 StructuredBuffer<float> HistoryDistanceIn : register(t1);
-struct MovingUnit
-{
-    float4 ToBox[3];  // a point relative to the camera, in the unit's box: -1 to 1 along each side
-    float4 Before[3]; // where that point was a frame ago, relative to this frame's camera
-    float4 Ground;    // how high the ground lies in the box at its corners (-x -z, +x -z, -x +z, +x +z); it stands still
-};
-StructuredBuffer<MovingUnit> Units : register(t2);
-StructuredBuffer<uint> UnitTiles : register(t3); // a square's first entry << 8 | its number of them; then the entries
 Texture2D<float4> Frame : register(t4);
 #ifdef __spirv__
 [[vk::binding(10, 0)]]
@@ -238,29 +231,6 @@ float4 ReadSample(int2 cell, out float before)
     const float4 around = mul(float4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, saturate(SceneDepth.Load(DepthAt(cell))), 1.0), InverseViewProjection);
     before = mul(float4(around.xyz / around.w + Eye.xyz, 1.0), PrevViewProjection).w;
     return float4(ToYCoCg(sampled.rgb), sampled.a);
-}
-
-// Where the point `seen`, in the pixel `at` of the view, was a frame ago, both relative to this frame's camera; false
-// when it is on no unit that moved.
-bool WasOnUnit(float3 seen, uint2 at, out float3 before)
-{
-    const float4 p = float4(seen, 1.0);
-    before = seen;
-    const uint tile = UnitTiles[(at.y / (uint)UnitGrid.x) * (uint)UnitGrid.y + at.x / (uint)UnitGrid.x];
-    const uint first = tile >> 8;
-    const uint end = first + (tile & 0xFFu);
-    [loop]
-    for (uint index = first; index < end; ++index) {
-        const MovingUnit unit = Units[UnitTiles[index]];
-        const float3 own = float3(dot(unit.ToBox[0], p), dot(unit.ToBox[1], p), dot(unit.ToBox[2], p));
-        const float2 along = own.xz * 0.5 + 0.5;
-        const float ground = lerp(lerp(unit.Ground.x, unit.Ground.y, along.x), lerp(unit.Ground.z, unit.Ground.w, along.x), along.y);
-        if (all(abs(own) <= 1.0) && own.y > ground) {
-            before = float3(dot(unit.Before[0], p), dot(unit.Before[1], p), dot(unit.Before[2], p));
-            return true;
-        }
-    }
-    return false;
 }
 
 #ifdef TAA_TILES
@@ -424,7 +394,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
                 const float3 shown = onFront.xyz / onFront.w;
                 float3 before;
                 [branch]
-                if (WasOnUnit(shown, id.xy, before)) {
+                if (WasOnUnit(shown, id.xy, UnitGrid, before)) {
                     block = 0.0; // every pixel of a unit is shaded
                     const float4 there = mul(float4(shown + Eye.xyz, 1.0), PrevViewProjection);
                     const float4 then = mul(float4(before + Eye.xyz, 1.0), PrevViewProjection);

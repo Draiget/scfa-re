@@ -12,7 +12,9 @@
 // textures), a table of two UAVs (u0..u1) and the sampler as a static sampler
 // at s0 - shared by draw and compute programs. Compute programs that write
 // targets (GpuProgramDesc::writesTargets) have another one per GpuSampler, whose
-// UAV table has four: u0..u1 and the targets at u2..u3.
+// UAV table has four: u0..u1 and the targets at u2..u3. Programs with many textures
+// (GpuProgramDesc::manyTextures) have one for all of them: root CBVs at b0..b1, a
+// table of twelve SRVs, one of nine UAVs, and both samplers of GpuTextureDispatch.
 
 #include <atomic>
 #include <cstdint>
