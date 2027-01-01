@@ -42,7 +42,7 @@ namespace moho
 
   TConVar<int> gTConVar_ren_HdrCurve(
     "ren_HdrCurve",
-    "Tone curve of ren_Hdr: 0 clamp (the 8-bit picture), 1 the ACES filmic fit, 2 (the default) roll-off (linear "
+    "Tone curve of ren_Hdr: 0 clamp (the 8-bit picture), 1 a film curve, 2 (the default) roll-off (linear "
     "light below ren_HdrKnee unchanged, highlights compressed above it, so the interface drawn in the world keeps its "
     "colours).",
     &ren_HdrCurve
@@ -52,8 +52,7 @@ namespace moho
 
   TConVar<float> gTConVar_ren_HdrExposure(
     "ren_HdrExposure",
-    "Multiplier on linear light before ren_HdrCurve, 0.05 to 8 (1 the default; the ACES fit adds its own 1.1, which "
-    "keeps the mean brightness of land views about where the 8-bit picture has it).",
+    "Multiplier on linear light before ren_HdrCurve, 0.05 to 8 (1 the default).",
     &ren_HdrExposure
   );
 
@@ -135,11 +134,11 @@ namespace moho
     &ren_HdrAutoExposure
   );
 
-  float ren_HdrAutoKey = 0.1f;
+  float ren_HdrAutoKey = 0.065f;
 
   TConVar<float> gTConVar_ren_HdrAutoKey(
     "ren_HdrAutoKey",
-    "ren_HdrAutoExposure: the linear brightness a frame's log average is brought to (0.1 the default), 0.01 to 0.5.",
+    "ren_HdrAutoExposure: the linear brightness a frame's log average is brought to (0.065 the default), 0.01 to 0.5.",
     &ren_HdrAutoKey
   );
 

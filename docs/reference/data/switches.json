@@ -5819,7 +5819,20 @@
    "default": "0.8",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Dynamic Lights on the ground and on the water, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units have a limit of their own (`ren_DynLightsUnits`); maps on Direct3D 11 whose ground shader does not light itself have none",
+   "text": "Dynamic Lights on the ground, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units have a limit of their own (`ren_DynLightsUnits`); maps on Direct3D 11 whose ground shader does not light itself have none",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsWater"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Dynamic Lights on water by day: the part of what `ren_DynLightsRelative` allows on the ground that a light may add to the water's colour, 0 to 1. Water scatters little light back, so a building site at sea no longer stands in a coloured disc. What the waves mirror is not changed, and by night a light may add all of it",
    "group": "Light, HDR and colour"
   },
   {
@@ -6741,6 +6754,19 @@
   },
   {
    "names": [
+    "ren_WaterDepthHue"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "100",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WaterDepthLook`: a sea is navy where it is deep and turquoise over a bed, in percent. 0: its colour goes toward a pale grey with depth. Swamps, acid and lava keep their colour",
+   "group": "Water"
+  },
+  {
+   "names": [
     "ren_WaterUnitShapes"
    ],
    "kind": "console variable",
@@ -7224,7 +7250,7 @@
    "default": "2",
    "startup": "`/con`, and Options > Video > HDR lighting (Soft 2, Film 1)",
    "applies": "live",
-   "text": "Tone curve of `ren_Hdr`, applied to linear light (display values decoded with a 2.2 power): 0 clamp (the 8-bit picture), 1 the ACES filmic fit (Narkowicz 2016), 2 roll-off (unchanged below `ren_HdrKnee`, compressed smoothly towards white above it). Roll-off is the default because ACES also changes mid tones: on SCMP_009 at 1080p it changed 80-86 % of the selection-bracket and range-ring pixels by about 10-13 levels, while roll-off leaves 99.4 % or more of each frame within 8 levels of `ren_Hdr 0`",
+   "text": "Tone curve of `ren_Hdr`, applied to linear light (display values decoded with a 2.2 power): 0 clamp (the 8-bit picture), 1 a film curve (half way between the ACES fit at 1.1 times the light and the roll-off, so shade is not pressed to black), 2 roll-off (unchanged below `ren_HdrKnee`, compressed smoothly towards white above it). Roll-off is the default because a film curve also changes mid tones: on SCMP_009 at 1080p the ACES fit changed 80-86 % of the selection-bracket and range-ring pixels by about 10-13 levels, while roll-off leaves 99.4 % or more of each frame within 8 levels of `ren_Hdr 0`",
    "group": "Light, HDR and colour"
   },
   {
@@ -7237,7 +7263,7 @@
    "default": "1",
    "startup": "`/con`, and Options > Video > Picture brightness (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it)",
    "applies": "live",
-   "text": "Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off. The ACES fit multiplies by a further 1.1, which keeps the mean brightness of land views within a few percent of the 8-bit picture (about 1.2 matches land exactly, 0.9 to 1.0 sea)",
+   "text": "Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off.",
    "group": "Light, HDR and colour"
   },
   {
@@ -7312,10 +7338,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0.1",
+   "default": "0.065",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_HdrAutoExposure`: the linear brightness a frame's log average is brought to, 0.01 to 0.5. On SCMP_009 under cloud with the Ultra preset, 0.1 brings land views from a mean of 34-42 to 86-91 (of 255)",
+   "text": "`ren_HdrAutoExposure`: the linear brightness a frame's log average is brought to, 0.01 to 0.5. A base on Seton's Clutch shows a middle brightness of 73 of 255 at 0.065 and 104 at 0.1",
    "group": "Light, HDR and colour"
   },
   {

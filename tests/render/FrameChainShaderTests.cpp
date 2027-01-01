@@ -3883,9 +3883,8 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
     if (packed > 0.5f) {
       const auto shown = [film = packed < 2000.0f, knee = packed - std::floor(packed)](const float c) {
         const float light = std::pow(std::max(c, 0.0f), 2.2f);
-        const float y = 1.1f * light;
         const float span = 1.0f - knee;
-        const float out = film ? y * (2.51f * y + 0.03f) / (y * (2.43f * y + 0.59f) + 0.14f)
+        const float out = film ? light * (8.7364f * light + 0.6491f) / (light * (8.4619f * light + 2.0395f) + 1.0f)
                                : std::min(light, knee) + span * (1.0f - std::exp(-std::max(light - knee, 0.0f) / span));
         return std::pow(std::clamp(out, 0.0f, 1.0f), 1.0f / 2.2f);
       };
