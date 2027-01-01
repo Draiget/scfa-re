@@ -1,7 +1,91 @@
 {
   "version": "next",
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "c7b4e9104d2246d2e0e6d666e17c957c1006579b",
-  "areas": []
+  "commit": "0345c370cba89214964e89491f00e3416dab23f1",
+  "areas": [
+    {
+      "name": "Interface",
+      "entries": [
+        {
+          "type": "new",
+          "text": "Graphics options now have one row per effect: HDR bloom sits under HDR lighting, and ray tracing is set per effect.",
+          "commits": [
+            "7294bb43a"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The choices in Options are in the player's language everywhere, not half in English.",
+          "commits": [
+            "8b8282371"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the options of a running game, \"Sharper near shadows\" no longer shows On and Off the wrong way round.",
+          "commits": [
+            "0dae2e63c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Graphics",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Build beams and explosions no longer turn the water round them into a disc of plain bright colour.",
+          "commits": [
+            "342831c9f",
+            "aba97c7ed"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Units and buildings next to many build beams keep their own colours instead of turning plain blue.",
+          "commits": [
+            "bf04231a5"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Units that come out of the water are wet and drip until they dry (Ultra preset, Options > Video).",
+          "commits": [
+            "9518f02f4",
+            "8f3f42777"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Rain, snow, storms and fog now come and go over about 25 seconds, and the sun glides to the hour you pick.",
+          "commits": [
+            "a300d1967"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The sun now shines in the sky with a glow round it, and the moon by night (Ultra preset, Options > Video).",
+          "commits": [
+            "4079194df",
+            "88045576b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Ultra the sea is dark blue where it is deep and turquoise near the shore, no longer a pale grey-blue.",
+          "commits": [
+            "7ad657183"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "HDR lighting has softer shadows and less contrast, and the Ultra preset no longer brightens maps so much.",
+          "commits": [
+            "b3cc76a8a"
+          ]
+        }
+      ]
+    }
+  ]
 }
