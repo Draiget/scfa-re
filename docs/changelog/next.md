@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`897d559`](https://github.com/Draiget/scfa-re/commit/897d559e36c7ef2ca2a7d835630b9830899d9c88) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`65795dd`](https://github.com/Draiget/scfa-re/commit/65795dde95ef3417acfb2637be3428429dc7849f) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -24,6 +24,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`897d559`](https:
 ## Interface
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Interface size enlarges everything, also mods and old windows that stayed small before <a href="https://github.com/Draiget/scfa-re/commit/897d559e3" title="Commit 897d559"><img src="badges/commit.svg" alt="commit 897d559" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> At a resolution below your display's, text and panels of the interface stay sharp and keep their size. <a href="https://github.com/Draiget/scfa-re/commit/65795dde9" title="Commit 65795dd"><img src="badges/commit.svg" alt="commit 65795dd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher's music plays on through the background battle, Skirmish and the lobbies, dialogs match the chosen theme, and closing a lobby returns to the launcher. [#1421](https://github.com/Draiget/scfa-re/pull/1421) <a href="https://github.com/Draiget/scfa-re/commit/7934a3281" title="Commit 7934a32"><img src="badges/commit.svg" alt="commit 7934a32" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Loss, resends and Reconnect are always those of the right player, also when the lobby had to change a name. <a href="https://github.com/Draiget/scfa-re/commit/81fa900d9" title="Commit 81fa900"><img src="badges/commit.svg" alt="commit 81fa900" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The battle behind the menu no longer shows chat lines of its computer players. <a href="https://github.com/Draiget/scfa-re/commit/c94e39dcb" title="Commit c94e39d"><img src="badges/commit.svg" alt="commit c94e39d" height="14" align="absmiddle"></a>

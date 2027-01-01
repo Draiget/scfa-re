@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "897d559e36c7ef2ca2a7d835630b9830899d9c88",
+  "commit": "65795dde95ef3417acfb2637be3428429dc7849f",
   "areas": [
     {
       "name": "Speed",
@@ -125,6 +125,13 @@
           "text": "Interface size enlarges everything, also mods and old windows that stayed small before",
           "commits": [
             "897d559e3"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "At a resolution below your display's, text and panels of the interface stay sharp and keep their size.",
+          "commits": [
+            "65795dde9"
           ]
         }
       ]
