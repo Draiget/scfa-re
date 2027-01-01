@@ -98,7 +98,7 @@ What keeps the design in its form. No other folder uses it.
 - `colours.ts`: Gate 4, colours of players
 - `contrast.ts`: Gate 4, writing and signs
 - `devices.ts`: Gate 4, devices
-- `family.ts`: Gate 4, the name of the typeface is one name
+- `family.ts`: The name of the typeface stands beside its files and in the token that the sheets take it from
 - `groups.ts`: Gate 4, structure
 - `pages.ts`: Gate 4, pages
 - `parts.ts`: Gate 4, parts
