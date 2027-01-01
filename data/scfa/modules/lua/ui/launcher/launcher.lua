@@ -4734,6 +4734,29 @@ function Launcher:SignOut(anotherAccount)
     end
 end
 
+--- Joins the game with that FAF id as the list's Join does, and says why when it can't be joined now.
+function Launcher:JoinListed(uid)
+    local status = self.lastStatus or FafOnline_Status()
+    local found = FindListedGame(uid)
+    local why = not found and T('The game is no longer open.') or WhyNotJoinable(found, status)
+    if not why and (status.match == 'preparing' or status.match == 'running') then
+        why = T('You are in a game already.')
+    end
+    if why then
+        Message(self.root, T('Join game'), why)
+    else
+        self:JoinGame(found)
+    end
+end
+
+--- FAF's replays of one player's games, newest first.
+function Launcher:ShowReplaysOf(login)
+    self:ShowPage('replays')
+    if self.page == 'replays' and self.replaysView then
+        self.replaysView:ShowPlayer(login)
+    end
+end
+
 --- A FAF player's profile over the launcher (profile.lua): ratings, rating history, maps, previous names, clan.
 function Launcher:ShowProfile(login)
     local ok, err = pcall(function()

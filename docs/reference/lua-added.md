@@ -2,7 +2,7 @@
 
 # Lua functions this engine adds
 
-277 of the engine's 1521 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
+278 of the engine's 1522 Lua functions are not in the original game or in FAF's patches to it: mods and FAF's Lua can call them only on scfa-re. A script that must also run on FAF's game checks first, for example `if rawget(_G, 'GetRenderFeatures') then ... end`, or for a method `if unit.SetSelectionBracketPositionOverride then ... end`.
 
 *Since* is the first release that has the function; *next release* means it is on master and not in a release yet. The full lists, with the game's own functions: [simulation](lua-sim.md), [interface](lua-interface.md), [both](lua-both.md), [start-up](lua-startup.md).
 
@@ -33,7 +33,7 @@ The game's rules: units, armies, AI. Mods that change gameplay call these.
 |---|---|---|
 | [`UnitWeapon:SetWeaponBusy`](lua/UnitWeapon.md#unitweaponsetweaponbusy) | Arguments: `busy: boolean` | 2026.12.005 |
 
-## Interface (266)
+## Interface (267)
 
 The player's side: the screen, the launcher, the lobby, replays. UI mods call these.
 
@@ -236,6 +236,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_ReturnToMatch`](lua/FafOnline.md#fafonline_returntomatch) | Goes back to that match, or says why not.<br><sub>Returns: `bool`, `string`</sub> | 2026.12.007 |
 | [`FafOnline_Room`](lua/FafOnline.md#fafonline_room) | The room server's regions and the room this player is in, or nil without a room server.<br><sub>Returns: `table`</sub> | 2026.12.007 |
 | [`FafOnline_RoomDo`](lua/FafOnline.md#fafonline_roomdo) | In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.<br><sub>Arguments: `what: string`</sub> | 2026.12.007 |
+| [`FafOnline_Roster`](lua/FafOnline.md#fafonline_roster) | The friends, foes and clan members online, by login, and every game with its players.<br><sub>Returns: `table`</sub> | next release |
 | [`FafOnline_RunningMatch`](lua/FafOnline.md#fafonline_runningmatch) | The match the player's game crashed in, and whether they can return to it.<br><sub>Returns: `table\|nil`</sub> | 2026.12.007 |
 | [`FafOnline_Search`](lua/FafOnline.md#fafonline_search) | Starts or stops searching in a matchmaker queue.<br><sub>Arguments: `queue: string`, `on: boolean` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Server`](lua/FafOnline.md#fafonline_server) | The FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.<br><sub>Returns: `table`</sub> | 2026.11.016 |

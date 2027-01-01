@@ -1483,6 +1483,11 @@
     {"type": "table", "text": "the friends and foes; online ones with `login`, `country`, `clan` and rating, the others by id"}
    ]
   },
+  "user||FafOnline_Roster": {
+   "returns": [
+    {"type": "table", "text": "`friends`, `foes` and `clan` (the members of your own clan): of the players online, each login to true; `games`: every game with its `uid`, `title`, `map`, `host`, `state`, `visibility`, `playingSeconds` once it runs, and the `logins` of its players"}
+   ]
+  },
   "user||FafOnline_GameListReady": {
    "returns": [
     {"type": "boolean", "text": "true once the first list has come"}
@@ -1530,7 +1535,7 @@
   },
   "user||FafOnline_Queues": {
    "returns": [
-    {"type": "table", "text": "the queues, and which of them this player searches in"}
+    {"type": "table", "text": "the queues: `name`, `teamSize`, `players`, `ratings` (about the rating of each search in it, highest first), `popIn` and whether this player searches in it"}
    ]
   },
   "user||FafOnline_ReplayFilesDone": {

@@ -18003,7 +18003,7 @@
    "returns": [
     {
      "type": "table",
-     "text": "the queues, and which of them this player searches in"
+     "text": "the queues: `name`, `teamSize`, `players`, `ratings` (about the rating of each search in it, highest first), `popIn` and whether this player searches in it"
     }
    ],
    "signature": "notes",
@@ -18226,6 +18226,23 @@
    ],
    "returns": [],
    "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_Roster",
+   "help": "table FafOnline_Roster() - the friends, foes and clan members online, by login, and every game with its players.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table",
+     "text": "`friends`, `foes` and `clan` (the members of your own clan): of the players online, each login to true; `games`: every game with its `uid`, `title`, `map`, `host`, `state`, `visibility`, `playingSeconds` once it runs, and the `logins` of its players"
+    }
+   ],
+   "signature": "notes",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {

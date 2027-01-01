@@ -87,7 +87,9 @@ namespace
             return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected', hover = 'hover' },
                      Wash = Light, Lightable = function(piece) piece.Light = Noop return piece end, Press = Noop,
                      Underline = Light, HoverFill = function() return 'hover' end,
-                     Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
+                     Upper = launcherLang.Upper, Cell = Control, Text = Control, SetColor = Noop,
+                     SetText = function(control, text) control.shown = text end,
+                     Icon = function() local icon = Control() icon.SetIcon = Noop return icon end, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Tick = function(box) local tick = Control() table.insert(tickMarks, { box = box, tick = tick }) return tick end,
@@ -102,7 +104,7 @@ namespace
                        lastPanel = Control()
                        lastPanel.fill = fill
                        return lastPanel
-                     end, Title = function() return Control() end, HitArea = Noop,
+                     end, Title = function() return Control() end, HitArea = function() return Control() end,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
                      ChosenText = function() return 'chosen' end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
@@ -555,6 +557,57 @@ namespace
       handled = row:HandleEvent(click)
     )");
     EXPECT_TRUE(Bool("return not handled and target == nil"));
+  }
+
+  /**
+   * The vault's pages come in order from FAF: a title only asks for another one.
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    AListInTheCallersOrderIsNotRearranged
+  )
+  {
+    Run(R"(
+      listTest = true
+      function ScrollMark() end
+      local function Name(item) return item.key end
+      list = VirtualList({}, { { 'Title', 0.5, Name }, { 'Map', 0.5, Name } }, function() end,
+                         { onSort = function(title) asked = title end })
+      list.items = { { key = 'b' }, { key = 'a' } }
+      list.sort:Click('Title')
+      list.sort:Set('Title', false)
+      list:Paint()
+    )");
+    EXPECT_EQ(Str("return asked"), "Title");
+    EXPECT_EQ(Str("return list.rows[1].item.key .. list.rows[2].item.key"), "ba");
+  }
+
+  /**
+   * The chat's groups: a heading's row has its text and no cells, and a right click is told apart from a left one.
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    AHeadingsRowShowsItsTextAlone
+  )
+  {
+    Run(R"(
+      listTest = true
+      function ScrollMark() end
+      list = VirtualList({}, { { 'Title', 1, function(item) return item.key end } },
+        function(item, double, row, context) picked, byMenu = item.key, context end,
+        { section = function(item) return item.title and { text = item.title, open = item.open } end,
+          onContext = function() end })
+      list.items = { { key = '#friends', title = 'Friends (1)', open = true }, { key = 'Ann' } }
+      list:Paint()
+      heading, person = list.rows[1], list.rows[2]
+    )");
+    EXPECT_TRUE(Bool("return heading.heading.visible and heading.arrow.visible and heading.cells[1].shown == ''"));
+    EXPECT_TRUE(Bool("return not person.heading.visible and not person.arrow.visible"));
+    EXPECT_EQ(Str("return person.cells[1].shown"), "Ann");
+    Run("person:HandleEvent({ Type = 'ButtonPress', Modifiers = { Right = true } })");
+    EXPECT_TRUE(Bool("return picked == 'Ann' and byMenu"));
+    Run("heading:HandleEvent({ Type = 'ButtonPress', Modifiers = { Left = true } })");
+    EXPECT_TRUE(Bool("return picked == '#friends' and not byMenu"));
   }
 
   /**
