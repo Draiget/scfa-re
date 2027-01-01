@@ -438,6 +438,16 @@ namespace
     }
 
     /**
+     * As a map's script does when the map grows.
+     */
+    void SetPlayableArea(
+      const scfa::Rect2i& area
+    )
+    {
+      mMap.mPlayableRect = area;
+    }
+
+    /**
      * The background work between two ticks, until no cluster waits for its rebuild or `budget` is spent.
      */
     void RebuildClusters(
@@ -529,7 +539,7 @@ namespace
     {
       ++mSim->mCurTick;
       std::optional<scfa::tests::HeldWorkers> held;
-      if (workers != EWorkers::Free) {
+      if (workers != EWorkers::Free && moho::sim_ParallelPath) {
         held.emplace();
       }
       moho::PATH_BeginArmiesPhase(*mSim);
@@ -1583,6 +1593,102 @@ TEST_P(
       EXPECT_GT(counts.mAnswers, 3u);
       EXPECT_GT(counts.mClusters, 3u);
     }
+  }
+}
+
+/**
+ * The answer a navigator was expected to ask for is there, and then it asks for something else in the same step, or
+ * what it asked for becomes something else before its army's turn: that answer must not be handed to it. Each change
+ * has to matter, or it tested nothing.
+ */
+TEST_P(
+  PathQueuePass,
+  ANavigatorAsksForSomethingElseThanExpected
+)
+{
+  moho::sim_PathAheadExpected = true;
+  moho::sim_PathAheadQueued = false; // or what it asks for instead is run ahead too, and counted as the expected one
+  static moho::SNamedFootprint wide; // as the unit's own, three cells wide
+  struct SChange
+  {
+    const char* mWhat;
+    std::function<void(World&, Strider&, std::int16_t)> mChange;
+    bool mGapIsFree = false;
+    bool mAfterItAsked = false;
+  };
+  const SChange changes[] = {
+    {"another goal",
+     [](World&, Strider& strider, const std::int16_t goal) {
+    strider.GoTo({goal, 36});
+  }},
+    {"from another place",
+     [](World&, Strider& strider, std::int16_t) {
+    strider.StandAt({40, 34});
+  }},
+    {"another kind of search, for which the units standing in the way count",
+     [](World&, Strider& strider, std::int16_t) {
+    strider.mNavigator->mPathRequestMode = 3;
+  }},
+    {"another kind of search, which goes by single cells around the unit",
+     [](World&, Strider& strider, std::int16_t) {
+    strider.mNavigator->mPathRequestMode = 3;
+  },
+     true},
+    {"another footprint",
+     [](World&, Strider& strider, std::int16_t) {
+    moho::CAiPathFinder& finder = *strider.mNavigator->mPathFinder;
+    moho::PATH_AheadFinderWrite(finder);
+    wide = static_cast<const moho::SNamedFootprint&>(*finder.mFootprint);
+    wide.mSizeX = wide.mSizeZ = 3u;
+    finder.mFootprint = &wide;
+  }},
+    {"another cap on its cells",
+     [](World& world, Strider&, std::int16_t) {
+    world.SetPathCap(2);
+  }},
+    {"another cap after it asked",
+     [](World& world, Strider&, std::int16_t) {
+    world.SetPathCap(2);
+  },
+     false,
+     true},
+    {"another playable area after it asked", [](World& world, Strider&, std::int16_t) {
+    world.SetPlayableArea({2, 2, 44, 120});
+  }, false, true},
+  };
+  for (const SChange& change : changes) {
+    SCOPED_TRACE(change.mWhat);
+    const auto goal = static_cast<std::int16_t>(NewGoal() - 40);
+    std::vector<std::string> logs[2];
+    for (const bool changed : {false, true}) {
+      const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+        Strider& strider = world.AddStrider(0, {40, 40});
+        // In the gap of a wall, one cell wide, or beside it.
+        world.AddStrider(1, {44, static_cast<std::int16_t>(change.mGapIsFree ? 60 : 40)});
+        world.Wall({44, 30, 45, 40});
+        world.Wall({44, 41, 45, 50});
+        strider.GoTo({goal, 40});
+        world.Step([&] {
+          if (changed && !change.mAfterItAsked) {
+            change.mChange(world, strider, goal);
+          }
+          strider.Think();
+          if (changed && change.mAfterItAsked) {
+            change.mChange(world, strider, goal);
+          }
+        });
+        for (int step = 0; step < 3; ++step) {
+          world.Step([&] {
+            strider.Think();
+          });
+        }
+        logs[changed ? 1 : 0] = world.mLog;
+      });
+      EXPECT_EQ(counts.mExpected, 1u);
+      EXPECT_EQ(counts.mExpectedTaken, changed ? 0u : 1u);
+      EXPECT_EQ(counts.mExpectedOther, changed && !change.mAfterItAsked ? 1u : 0u);
+    }
+    EXPECT_NE(logs[0], logs[1]);
   }
 }
 
