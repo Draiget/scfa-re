@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`eac62fb`](https://github.com/Draiget/scfa-re/commit/eac62fbf5208d431ba82337572eaf158691418ea) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`133d0b4`](https://github.com/Draiget/scfa-re/commit/133d0b46d337340d3b360fbd536723e68f681ca2) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 21
 
 ## Speed
 
@@ -38,6 +38,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`eac62fb`](https:
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game. <a href="https://github.com/Draiget/scfa-re/commit/8b3724600" title="Commit 8b37246"><img src="badges/commit.svg" alt="commit 8b37246" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The menu background movie plays again when the background battle is turned off and while game files are being checked or downloaded. [#1482](https://github.com/Draiget/scfa-re/pull/1482) <a href="https://github.com/Draiget/scfa-re/commit/a7039d5b7" title="Commit a7039d5"><img src="badges/commit.svg" alt="commit a7039d5" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Joining or creating a FAF game works again when the menus have been open for a while: the battle behind the menus no longer starts over it, and the reason stays readable when a game can't start. <a href="https://github.com/Draiget/scfa-re/commit/133d0b46d" title="Commit 133d0b4"><img src="badges/commit.svg" alt="commit 133d0b4" height="14" align="absmiddle"></a>
 
 ## Replays
 

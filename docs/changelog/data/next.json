@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "eac62fbf5208d431ba82337572eaf158691418ea",
+  "commit": "133d0b46d337340d3b360fbd536723e68f681ca2",
   "areas": [
     {
       "name": "Speed",
@@ -189,6 +189,13 @@
           ],
           "pulls": [
             1482
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Joining or creating a FAF game works again when the menus have been open for a while: the battle behind the menus no longer starts over it, and the reason stays readable when a game can't start.",
+          "commits": [
+            "133d0b46d"
           ]
         }
       ]
