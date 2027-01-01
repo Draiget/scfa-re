@@ -44,8 +44,8 @@ namespace scfa::tests
             return held.mFree;
           });
         }, this));
+        stream.Publish(); // each time: a publish wakes one sleeping worker, and every one of them has to come
       }
-      stream.Publish();
       {
         std::unique_lock<std::mutex> lock(mMutex);
         static bool allCome = true;
