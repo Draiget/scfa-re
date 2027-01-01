@@ -1894,8 +1894,12 @@ fa::string moho::OPTIONS_GetString(
     LuaPlus::LuaObject optionValue = getOptionFn(key);
     // An option the profile never set is nil (a new profile, a feature added since): the empty string, not an error in
     // the log each time the renderer asks for the level of a feature.
-    const char* const optionText = !optionValue.IsNil() ? optionValue.GetString() : nullptr;
     fa::string result;
+    if (optionValue.IsNumber()) { // the options screen stores a key such as "0" or "-1" as a number
+      result = scfa::STR_Printf("%.14g", optionValue.GetNumber());
+      return result;
+    }
+    const char* const optionText = !optionValue.IsNil() ? optionValue.GetString() : nullptr;
     result.assign_owned(optionText != nullptr ? optionText : "");
     return result;
   } catch (const std::exception& exception) {
