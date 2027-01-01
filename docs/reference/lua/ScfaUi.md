@@ -199,7 +199,7 @@ icon:SetTexture(ScfaUi_Icon(check, 24, 'ff8fd3ff', 1.8))
 number, boolean ScfaUi_InterfaceSize( [number pixels] )
 ```
 
-*Interface · since next release · [source](../../../src/moho/sim/UserLuaSession.cpp)*
+*Interface · since 2027.01.001 · [source](../../../src/moho/sim/UserLuaSession.cpp)*
 
 A unit of the interface is so many pixels of the picture from here on, 1 by default: root frames, layouts, events and the world view's functions count in units. Nil where Lua enlarges the interface itself (ui_EngineUnits 0). Absent on the original executable.
 

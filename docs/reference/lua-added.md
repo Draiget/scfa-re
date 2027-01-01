@@ -296,8 +296,8 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 
 | Function | What it does | Since |
 |---|---|---|
-| [`ScfaAudio_KeepLauncherMusicOnExit`](lua/ScfaAudio.md#scfaaudio_keeplaunchermusiconexit) | Keeps launcher menu music alive across the next StopAllSounds call.<br><sub>Arguments: `keep` · Returns: `void`</sub> | next release |
-| [`ScfaAudio_SetLauncherMusic`](lua/ScfaAudio.md#scfaaudio_setlaunchermusic) | Starts (idempotent) or stops the launcher menu music outside Lua VM lifetime.<br><sub>Arguments: `on` · Returns: `bool`</sub> | next release |
+| [`ScfaAudio_KeepLauncherMusicOnExit`](lua/ScfaAudio.md#scfaaudio_keeplaunchermusiconexit) | Keeps launcher menu music alive across the next StopAllSounds call.<br><sub>Arguments: `keep` · Returns: `void`</sub> | 2027.01.001 |
+| [`ScfaAudio_SetLauncherMusic`](lua/ScfaAudio.md#scfaaudio_setlaunchermusic) | Starts (idempotent) or stops the launcher menu music outside Lua VM lifetime.<br><sub>Arguments: `on` · Returns: `bool`</sub> | 2027.01.001 |
 
 ### `ScfaBenchmark_` functions
 
@@ -401,7 +401,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`ScfaUi_FrameOnChange`](lua/ScfaUi.md#scfaui_frameonchange) | Calls control's OnFrame only when a control ScfaUi_Edges read changed or was shown or hidden, at least once in most + 1 frames, and in the next frame; 0 calls it every frame again.<br><sub>Arguments: `control: Control`, `most: number`</sub> | 2026.12.005 |
 | [`ScfaUi_GraphBars`](lua/ScfaUi.md#scfaui_graphbars) | Whether ui_GraphBars is on: Bitmap:SetBars bars are drawn as one GPU shape list per lane.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_Icon`](lua/ScfaUi.md#scfaui_icon) | An icon drawn from SVG elements, as a texture path.<br><sub>Arguments: `svgElements: string`, `sizePixels: number`, `color: string`, `strokeWidth: number` (optional), `viewBox: number` (optional) · Returns: `string`</sub> | 2026.12.001 |
-| [`ScfaUi_InterfaceSize`](lua/ScfaUi.md#scfaui_interfacesize) | A unit of the interface is so many pixels of the picture from here on, 1 by default: root frames, layouts, events and the world view's functions count in units. Nil where Lua enlarges the interface itself (ui_EngineUnits 0). Absent on the original executable.<br><sub>Arguments: `pixels: number` (optional) · Returns: `number`, `boolean`</sub> | next release |
+| [`ScfaUi_InterfaceSize`](lua/ScfaUi.md#scfaui_interfacesize) | A unit of the interface is so many pixels of the picture from here on, 1 by default: root frames, layouts, events and the world view's functions count in units. Nil where Lua enlarges the interface itself (ui_EngineUnits 0). Absent on the original executable.<br><sub>Arguments: `pixels: number` (optional) · Returns: `number`, `boolean`</sub> | 2027.01.001 |
 | [`ScfaUi_LoadingInfo`](lua/ScfaUi.md#scfaui_loadinginfo) | The game that is loading: { replay, multiplayer, saved, player = this player's name, scenario = its scenario table, armies = { each army's setup, in order } }; nil when no game loads.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`ScfaUi_NativeLayout`](lua/ScfaUi.md#scfaui_nativelayout) | Whether ui.lua solves the layout of its builds in the engine (ui_NativeLayout).<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_QuietFrames`](lua/ScfaUi.md#scfaui_quietframes) | Whether ui_QuietFrames leaves out calls now; wake = true counts a change only Lua knows of, so every control that asked (ScfaUi_FrameOnChange) is called in the next frame.<br><sub>Arguments: `wake: boolean` (optional) · Returns: `boolean`</sub> | 2026.12.005 |

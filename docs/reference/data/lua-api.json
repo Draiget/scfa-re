@@ -22195,7 +22195,7 @@
    "name": "ScfaAudio_KeepLauncherMusicOnExit",
    "help": "void ScfaAudio_KeepLauncherMusicOnExit(keep) - keeps launcher menu music alive across the next StopAllSounds call.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2027.01.001",
    "arguments": [
     {
      "name": "keep"
@@ -22215,7 +22215,7 @@
    "name": "ScfaAudio_SetLauncherMusic",
    "help": "bool ScfaAudio_SetLauncherMusic(on) - starts (idempotent) or stops the launcher menu music outside Lua VM lifetime.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2027.01.001",
    "arguments": [
     {
      "name": "on"
@@ -23410,7 +23410,7 @@
    "name": "ScfaUi_InterfaceSize",
    "help": "number|nil ScfaUi_InterfaceSize([pixels]) - a unit of the interface is so many pixels of the picture from here on, 1 by default: root frames, layouts, events and the world view's functions count in units. Nil where Lua enlarges the interface itself (ui_EngineUnits 0). Absent on the original executable.",
    "origin": "scfa-re",
-   "since": "next release",
+   "since": "2027.01.001",
    "arguments": [
     {
      "name": "pixels",
