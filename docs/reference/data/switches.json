@@ -3159,6 +3159,18 @@
   },
   {
    "names": [
+    "sim_ParallelPathJobLinks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPath`: a path finder has the number of its newest search run ahead, so a write of the finder (a new goal, a stop) ends that search at once. Before, every write looked through all searches of the phase, which for an order to thousands of units took up to half of the step. `sim_ParallelPathCheck` compares both. Same paths. 0: every write looks through them"
+  },
+  {
+   "names": [
     "sim_ParallelPoseQuietAim"
    ],
    "kind": "console variable",

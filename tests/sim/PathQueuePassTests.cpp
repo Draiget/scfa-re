@@ -570,6 +570,8 @@ namespace
     void TearDown() override
     {
       moho::sim_ParallelPath = true;
+      moho::sim_ParallelPathCheck = false;
+      moho::sim_ParallelPathJobLinks = true;
       moho::sim_PathAheadAcrossTicks = true;
       moho::sim_PathAheadAcrossTicksCheck = false;
       moho::sim_PathAheadExpected = false;
@@ -923,6 +925,124 @@ TEST_P(
       EXPECT_GT(counts.mFinderWritten, 5u);
       EXPECT_GT(counts.mPutBack, 5u);
       EXPECT_GT(counts.mTaken, 50u);
+    }
+  }
+}
+
+/**
+ * The searches run ahead as they are queued: each write of a finder ends that finder's search and no other's.
+ */
+TEST_P(
+  PathQueuePass,
+  AFinderKnowsItsOwnSearchRunAhead
+)
+{
+  if (std::get<1>(GetParam())) {
+    GTEST_SKIP() << "a queued search runs in a pass of its own";
+  }
+  for (const bool links : {false, true}) {
+    SCOPED_TRACE(links ? "by its number" : "looked for among all");
+    moho::sim_ParallelPathJobLinks = links;
+    moho::sim_ParallelPathCheck = true;
+    moho::sim_PathReplay = false;
+    World world;
+    std::vector<Walker*> walkers;
+    for (std::int16_t i = 0; i < 6; ++i) {
+      walkers.push_back(&world.Add(i % kArmies, {static_cast<std::int16_t>(20 + 3 * i), 20}));
+    }
+    const std::int16_t goal = NewGoal();
+    const auto written = [&](const std::function<void()>& act) {
+      const moho::SPathPassCounts before = moho::PATH_PassCounts();
+      act();
+      const moho::SPathPassCounts counts = moho::PATH_PassCounts() - before;
+      EXPECT_EQ(counts.mJobMismatches, 0u);
+      EXPECT_EQ(counts.mJobsFound > 0, links);
+      return std::pair(counts.mJobs, counts.mJobsWritten);
+    };
+    using Counts = std::pair<std::uint64_t, std::uint64_t>;
+    for (int phase = 0; phase < 3; ++phase) {
+      world.Step([&] {
+        EXPECT_EQ(
+          written([&] { // in another order in each phase: the numbers of the one before are of others now
+          for (std::size_t i = 0; i < walkers.size(); ++i) {
+            walkers[(i + static_cast<std::size_t>(phase)) % walkers.size()]->GoTo({goal, 60});
+          }
+        }),
+          Counts(6u, 0u)
+        );
+        EXPECT_EQ(
+          written([&] {
+          moho::PATH_AheadFinderWrite(*walkers[2]->mFinder);
+          moho::PATH_AheadFinderWrite(*walkers[2]->mFinder);
+        }),
+          Counts(0u, 1u)
+        );
+        EXPECT_EQ(
+          written([&] {
+          walkers[4]->GoTo({goal, 61});
+          walkers[2]->GoTo({goal, 61});
+          walkers[4]->GoTo({goal, 62});
+        }),
+          Counts(3u, 2u)
+        );
+        EXPECT_EQ(
+          written([&] { // a new finder, in the memory of the old one
+          walkers[0]->NewFinder();
+        }),
+          Counts(0u, 1u)
+        );
+        EXPECT_EQ(
+          written([&] {
+          walkers[0]->GoTo({goal, 63});
+          moho::PATH_AheadFinderWrite(*walkers[0]->mFinder);
+        }),
+          Counts(1u, 1u)
+        );
+      }, {-1, -1, -1});
+      for (int step = 0; step < 40; ++step) {
+        world.Step(); // the queues are served, so that the next phase starts without passes
+      }
+    }
+  }
+}
+
+/**
+ * Orders in a crowd with the finders' own searches compared at every write, then taken.
+ */
+TEST_P(
+  PathQueuePass,
+  FindersKnowTheirSearchesInACrowd
+)
+{
+  if (std::get<1>(GetParam())) {
+    GTEST_SKIP() << "a queued search runs in a pass of its own";
+  }
+  for (const bool check : {true, false}) {
+    SCOPED_TRACE(check ? "compared" : "taken");
+    moho::sim_ParallelPathCheck = check;
+    const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+      Crowd crowd(world, 71u);
+      crowd.mGoals = Records() ? 6 : 0;
+      for (int step = 0; step < 150; ++step) {
+        world.Step([&] {
+          crowd.Orders();
+          crowd.Any().NewFinder();
+          Walker& again = crowd.Any();
+          const moho::SOCellPos goal = crowd.Cell();
+          if (again.mFinder->mIsQueuedOnPathQueue != 0u) {
+            again.GoTo(goal);
+          }
+          moho::CSimJobStream::Get().FinishAll(); // or their turn comes before they end
+        });
+      }
+    });
+    EXPECT_GT(counts.mJobs, 50u);
+    EXPECT_GT(counts.mJobsWritten, 5u);
+    EXPECT_EQ(counts.mJobMismatches, 0u);
+    if (check) {
+      EXPECT_GT(counts.mJobsFound, 100u);
+    } else {
+      EXPECT_GT(counts.mJobsTaken, 10u);
     }
   }
 }

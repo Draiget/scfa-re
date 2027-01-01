@@ -44,8 +44,10 @@ namespace moho
   extern bool sim_ParallelPathCheck;
 
   /**
-   * `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel` (docs/reference/SWITCHES.md).
+   * `sim_ParallelPathJobLinks`, `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel`
+   * (docs/reference/SWITCHES.md).
    */
+  extern bool sim_ParallelPathJobLinks;
   extern bool sim_ParallelPathNoWait;
   extern bool sim_ParallelPathWarm;
   extern bool sim_ParallelPathCancel;
@@ -157,6 +159,11 @@ namespace moho
     std::uint64_t mMismatches = 0;       ///< with sim_PathAheadAcrossTicksCheck: searches that differ
     std::uint64_t mLater = 0;            ///< turns that ended after a later army's tick (sim_PathWorkLater)
     std::uint64_t mLaterMismatches = 0;  ///< with sim_PathWorkLaterCheck: answers that changed meanwhile
+    std::uint64_t mJobs = 0;             ///< searches run ahead as they were queued (sim_ParallelPath)
+    std::uint64_t mJobsTaken = 0;        ///< of them, handed over
+    std::uint64_t mJobsWritten = 0;      ///< of them, refused: the finder was written
+    std::uint64_t mJobsFound = 0;        ///< with sim_ParallelPathCheck: finders' own searches compared with all
+    std::uint64_t mJobMismatches = 0;    ///< with sim_ParallelPathCheck: searches or finders' notes that differ
 
     [[nodiscard]] SPathPassCounts operator-(
       const SPathPassCounts& other
@@ -182,6 +189,11 @@ namespace moho
         mMismatches - other.mMismatches,
         mLater - other.mLater,
         mLaterMismatches - other.mLaterMismatches,
+        mJobs - other.mJobs,
+        mJobsTaken - other.mJobsTaken,
+        mJobsWritten - other.mJobsWritten,
+        mJobsFound - other.mJobsFound,
+        mJobMismatches - other.mJobMismatches,
       };
     }
   };

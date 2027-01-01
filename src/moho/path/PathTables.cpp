@@ -2988,6 +2988,14 @@ namespace moho
     &sim_ParallelPathSkipRecorded
   );
 
+  bool sim_ParallelPathJobLinks = true;
+  TConVar<bool> gTConVar_sim_ParallelPathJobLinks(
+    "sim_ParallelPathJobLinks",
+    "With sim_ParallelPath: a path finder knows its own searches run ahead, instead of looking for them among all of "
+    "the phase at every write (same paths; sim_ParallelPathCheck compares both).",
+    &sim_ParallelPathJobLinks
+  );
+
   bool sim_ParallelPathWarm = true;
   TConVar<bool> gTConVar_sim_ParallelPathWarm(
     "sim_ParallelPathWarm",
@@ -3151,6 +3159,7 @@ namespace moho
       std::uint64_t mRefusedDirty = 0;
       std::uint64_t mRefusedBudget = 0;
       std::uint64_t mChecked = 0;
+      std::uint64_t mLinksChecked = 0;
       std::uint64_t mMismatches = 0;
     };
 
@@ -3245,20 +3254,53 @@ namespace moho
     }
 
     /**
-     * The newest job of `finder` in this phase, or null.
+     * The newest job of `finder` in this phase, or null. With sim_ParallelPathJobLinks the finder has its number: one
+     * left from an earlier phase, or from a slot that another finder has now, is of a job that isn't this finder's.
      */
     [[nodiscard]] static SJob* FindJob(
-      const CAiPathFinder* const finder
+      const CAiPathFinder& finder
     )
     {
       SPhase& phase = Phase();
+      if (sim_ParallelPathJobLinks) {
+        const std::size_t number = finder.mAheadJob;
+        SJob* const job = number != 0 && number <= phase.mUsed ? phase.mJobs[number - 1].get() : nullptr;
+        SJob* const own = job != nullptr && job->mFinder == &finder ? job : nullptr;
+        if (sim_ParallelPathCheck) [[unlikely]] {
+          CompareJobs(finder, own);
+        }
+        return own;
+      }
       for (std::size_t i = phase.mUsed; i > 0; --i) {
         SJob* const job = phase.mJobs[i - 1].get();
-        if (job->mFinder == finder) {
+        if (job->mFinder == &finder) {
           return job;
         }
       }
       return nullptr;
+    }
+
+    /**
+     * sim_ParallelPathCheck: every other job that names `finder` must have ended and be refused: a finder is written
+     * before it is queued again, and before another one gets its memory.
+     */
+    static void CompareJobs(
+      const CAiPathFinder& finder,
+      const SJob* const own
+    )
+    {
+      SPhase& phase = Phase();
+      const CSimJobStream& stream = CSimJobStream::Get();
+      ++phase.mLinksChecked;
+      for (std::size_t i = 0; i < phase.mUsed; ++i) {
+        const SJob& job = *phase.mJobs[i];
+        if (job.mFinder != &finder || &job == own || (job.mStale && stream.IsDone(job.mTicket))) {
+          continue;
+        }
+        if (++phase.mMismatches <= 50u) {
+          scfa::Warnf("PATHAHEAD mismatch: a finder doesn't know its search %zu of %zu", i + 1, phase.mUsed);
+        }
+      }
     }
 
     /**
@@ -4805,6 +4847,7 @@ namespace moho
       }
       SJob& job = *phase.mJobs[phase.mUsed];
       ++phase.mUsed;
+      finder.mAheadJob = static_cast<std::uint32_t>(phase.mUsed);
       job.mFinder = &finder;
       job.mQueue = queue;
       job.mOwner = queue->mImpl->mOwner;
@@ -4843,19 +4886,25 @@ namespace moho
         FinishArmyWork(); // another army's step: the search belongs before it
       }
       PassFinderWrite(finder);
-      CSimJobStream& stream = CSimJobStream::Get();
-      for (std::size_t i = phase.mUsed; i > 0; --i) {
-        SJob& job = *phase.mJobs[i - 1];
-        if (job.mFinder != &finder) {
-          continue;
-        }
+      const auto endJob = [&phase](SJob& job) {
         if (sim_ParallelPathCancel) {
           job.mCancel.store(true, std::memory_order_relaxed);
         }
-        stream.Finish(job.mTicket);
+        CSimJobStream::Get().Finish(job.mTicket);
         if (!job.mStale) {
           job.mStale = true; // never taken: its finder changed after it was queued
           ++phase.mStale;
+        }
+      };
+      if (sim_ParallelPathJobLinks) {
+        if (SJob* const job = FindJob(finder); job != nullptr) {
+          endJob(*job); // the ones before it ended at the write before it was queued
+        }
+        return;
+      }
+      for (std::size_t i = phase.mUsed; i > 0; --i) {
+        if (SJob& job = *phase.mJobs[i - 1]; job.mFinder == &finder) {
+          endJob(job);
         }
       }
     }
@@ -4953,7 +5002,7 @@ namespace moho
           "after), barriers that waited: cluster %llu, Lua %llu, unit grid %llu; %llu taken (%llu expansions), at the "
           "turn not started %llu, still running %llu; "
           "refused: inputs %llu, answers %llu, dirty %llu, budget "
-          "%llu; checked %llu, mismatches %llu",
+          "%llu; checked %llu, finders' own %llu, mismatches %llu",
           static_cast<unsigned long long>(phase.mPhases),
           static_cast<unsigned long long>(phase.mQueued),
           static_cast<unsigned long long>(phase.mSkippedRecorded),
@@ -4971,6 +5020,7 @@ namespace moho
           static_cast<unsigned long long>(phase.mRefusedDirty),
           static_cast<unsigned long long>(phase.mRefusedBudget),
           static_cast<unsigned long long>(phase.mChecked),
+          static_cast<unsigned long long>(phase.mLinksChecked),
           static_cast<unsigned long long>(phase.mMismatches)
         );
       }
@@ -5025,7 +5075,7 @@ namespace moho
       const std::uint64_t before = phase.mTaken + phase.mChecked;
       while (budget > 0 && impl.mBase.mTraveler.empty() && !impl.mPendingTravelers.empty()) {
         CAiPathFinder* const finder = dynamic_cast<CAiPathFinder*>(impl.mPendingTravelers.front());
-        SJob* const job = finder != nullptr ? FindJob(finder) : nullptr;
+        SJob* const job = finder != nullptr ? FindJob(*finder) : nullptr;
         if (job == nullptr || job->mQueue != &queue || job->mStale) {
           break;
         }
@@ -5114,6 +5164,7 @@ namespace moho
   SPathPassCounts PATH_PassCounts() noexcept
   {
     const auto& stats = PathQueueAhead::PassStats();
+    const auto& phase = PathQueueAhead::Phase();
     return {
       .mTaken = stats.mTaken,
       .mContinued = stats.mContinued,
@@ -5134,6 +5185,11 @@ namespace moho
       .mMismatches = stats.mMismatches,
       .mLater = stats.mLater,
       .mLaterMismatches = stats.mLaterMismatches,
+      .mJobs = phase.mQueued,
+      .mJobsTaken = phase.mTaken,
+      .mJobsWritten = phase.mStale,
+      .mJobsFound = phase.mLinksChecked,
+      .mJobMismatches = phase.mMismatches,
     };
   }
 
