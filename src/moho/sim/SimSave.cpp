@@ -420,6 +420,11 @@ void Sim::SerializeLoadBody(
       NAV_LoadExact(archive);
     }
   }
+#if SCFA_ARCH_64BIT
+  else if (mOGrid != nullptr) {
+    mOGrid->mEntityOccupationManager.RefreshUnits(); // sim_GridUnitCells
+  }
+#endif
 }
 
 /**

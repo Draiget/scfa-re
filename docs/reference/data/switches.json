@@ -2859,6 +2859,30 @@
   },
   {
    "names": [
+    "sim_GridUnitCells"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: the occupation grid keeps the units of each 4x4 cell side by side in memory, with their army and blueprint, and the bounds of all units in one table, instead of a linked list for each cell. Searches for units (steering, units around a point, boxes, target searches) drop a unit met in another cell, one of an unwanted army or blueprint, or one out of reach, without reading it. Same results, same order; a change of the switch counts from the next step"
+  },
+  {
+   "names": [
+    "sim_GridUnitCellsCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_GridUnitCells`, also keeps the lists, compares both in every search and logs `GRIDCELLS mismatch` when the units, their order, bounds, army or blueprint differ (slow; for tests)"
+  },
+  {
+   "names": [
     "sim_GatherProjectileCells"
    ],
    "kind": "console variable",

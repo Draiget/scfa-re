@@ -1921,6 +1921,12 @@ void Sim::AdvanceBeat(
   CPartSlab::ResetThread(); // Added in our engine implementation (sim_UnitParts): no part scope a script error left
                             // open lives on
 
+#if SCFA_ARCH_64BIT
+  if (mOGrid != nullptr) {
+    mOGrid->mEntityOccupationManager.SettleUnitCells(); // sim_GridUnitCells
+  }
+#endif
+
   // Added in our engine implementation: the map editor's edits into its solo play, between beats (null in the
   // game). Read once: the editor may clear it from its own thread at any time.
   if (const SimBeforeBeatHook beforeBeat = gSimBeforeBeat.load(std::memory_order_acquire); beforeBeat != nullptr) {

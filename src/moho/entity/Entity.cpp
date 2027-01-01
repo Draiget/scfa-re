@@ -2689,6 +2689,9 @@ namespace moho
 
     mAABox = CollisionExtents->GetBoundingBox();
 #if SCFA_ARCH_64BIT
+    if (mSpatialGrid != nullptr) {
+      mSpatialGrid->mUnitCells.SetBounds(*this, mAABox); // sim_GridUnitCells
+    }
     // Added in our engine implementation (sim_MotionPrepass): a unit's or prop's bounds changed. Workers only get
     // here while the beat's coordinates advance, outside any prepass.
     if ((mBucketFlags & 0x300u) != 0u && !IsSimWorkerThread()) {
