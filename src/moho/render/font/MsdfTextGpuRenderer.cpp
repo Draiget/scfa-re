@@ -526,8 +526,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     expected.r[1].y = view.scale;
     expected.r[3].x = view.x;
     expected.r[3].y = view.y;
-    // the interface's own size (UI_PixelsPerUnit) moves nothing
-    const bool rests = mViewRests || (view.scale == UI_PixelsPerUnit() && view.x == 0.0f && view.y == 0.0f);
+    // the interface's own size and place (UI_InterfacePlacement) move nothing
+    const UiPlacement home = UI_InterfacePlacement();
+    const bool rests = mViewRests || (view.scale == home.mScale && view.x == home.mX && view.y == home.mY);
     if (
       !rests || !ren_UiRasterCacheMoved || !(view.scale > 0.0f) ||
       std::memcmp(&batcher.mViewMatrix, &expected, sizeof(expected)) != 0
@@ -785,10 +786,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   )
   {
     // TechniqueAllowsQuads: the interface's technique, the one the text's own check asks for too
-    // blocks are noted under the interface's own view alone (CMauiFrame.cpp), and DrawSwitches says its size
+    // blocks are noted under the interface's own view alone (CMauiFrame.cpp), and DrawSwitches says its size and place
+    const UiPlacement home = UI_InterfacePlacement();
     if (
       !IsActive() || !TechniqueAllowsQuads() || !ren_UiRasterCache || mCacheFailed ||
-      CacheView(batcher) != UiRestingView{UI_PixelsPerUnit(), 0.0f, 0.0f}
+      CacheView(batcher) != UiRestingView{home.mScale, home.mX, home.mY}
     ) {
       return false;
     }

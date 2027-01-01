@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/app/FrameSpaces.h"
 
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <utility>
@@ -11,10 +12,12 @@
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/CScApp.h"
 #include "moho/app/MainDisplay.h"
+#include "moho/console/CConCommand.h"
 #include "moho/render/InterfaceInWindow.h"
 #include "moho/render/RenderScale.h"
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/UiPlacement.h"
+#include "platform/Display.h"
 #include "platform/shell/gdicmn.h"
 #include "platform/shell/window.h"
 #include "scfa/core/utils/Logging.h"
@@ -22,10 +25,23 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/Head.hpp"
 
+namespace moho
+{
+  fa::string ui_SafeArea{"system"};
+
+  TConVar<fa::string> gTConVar_ui_SafeArea(
+    "ui_SafeArea",
+    "Which edges of the window the interface keeps off: system (default) what the system says a camera hole takes, on "
+    "Android; off none; left,top,right,bottom that many of the window's pixels.",
+    &ui_SafeArea
+  );
+} // namespace moho
+
 namespace
 {
   using scfa::view::Area;
   using scfa::view::Extent;
+  using scfa::view::Insets;
   using scfa::view::Point;
   using scfa::view::ScreenSpaces;
 
@@ -80,6 +96,52 @@ namespace
       moho::g_UIManager->SetPictureEnlargement(enlargement);
     } else {
       moho::UI_SetPictureEnlargement(enlargement);
+    }
+  }
+
+  /**
+   * What ui_SafeArea says of the window's edges.
+   */
+  [[nodiscard]] Insets WindowInsets()
+  {
+    if (moho::ui_SafeArea.equals_no_case("system")) {
+      return moho::sMainWindow != nullptr ? platform::window::CutOuts(moho::sMainWindow->GetPlatformWindow())
+                                          : Insets{};
+    }
+    return scfa::view::ReadInsets(moho::ui_SafeArea.view()).value_or(Insets{});
+  }
+
+  /**
+   * The interface keeps off what the safe area takes of the picture in `spaces`.
+   */
+  void KeepInterfaceSafe(
+    const ScreenSpaces& spaces
+  )
+  {
+    Insets insets;
+    if (const Insets window = WindowInsets(); window != insets) {
+      insets = spaces.InsetsOfPicture(window);
+      if (!moho::REN_DrawsInterfaceInWindow() && spaces.Fitted()) { // in the picture's pixels
+        const auto inPicture = [&spaces](const int pixels) {
+          return static_cast<int>(std::ceil(static_cast<float>(pixels) / spaces.Enlargement()));
+        };
+        insets = {inPicture(insets.left), inPicture(insets.top), inPicture(insets.right), inPicture(insets.bottom)};
+      }
+    }
+    if (insets == moho::UI_SafeInsets()) {
+      return;
+    }
+    scfa::Logf(
+      "display: the interface keeps %d, %d, %d and %d pixels off the left, top, right and bottom edge",
+      insets.left,
+      insets.top,
+      insets.right,
+      insets.bottom
+    );
+    if (moho::g_UIManager != nullptr) {
+      moho::g_UIManager->SetSafeInsets(insets);
+    } else {
+      moho::UI_SetSafeInsets(insets);
     }
   }
 
@@ -157,6 +219,7 @@ namespace moho
   {
     const std::optional<ScreenSpaces> now = SpacesNow();
     EnlargeInterfaceFor(now ? *now : sSpaces);
+    KeepInterfaceSafe(now ? *now : sSpaces);
     if (now) {
       sSpaces = *now;
     }

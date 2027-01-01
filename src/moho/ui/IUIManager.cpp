@@ -648,15 +648,8 @@ void moho::UI_StartCursorText(
     const LuaPlus::LuaObject startCursorTextObj = uiMainModule["StartCursorText"];
     LuaPlus::LuaFunction<void> startCursorTextFn(startCursorTextObj);
     const LuaPlus::LuaObject encodedColor = SCR_EncodeColor(state, colorValue);
-    const float pixels = UI_PixelsPerUnit(); // Lua places the text in units of the interface
-    startCursorTextFn(
-      screenPos.x / pixels,
-      screenPos.y / pixels,
-      text != nullptr ? text : "",
-      encodedColor,
-      durationSeconds,
-      anchorToCursor
-    );
+    const math::Vector2f place = UI_InterfacePlacement().ToLayout(screenPos.x, screenPos.y); // Lua places it in units
+    startCursorTextFn(place.x, place.y, text != nullptr ? text : "", encodedColor, durationSeconds, anchorToCursor);
   } catch (const std::exception& exception) {
     scfa::Warnf(
       "Error running '/lua/ui/uimain.lua:StartCursorText':\n%s", exception.what() != nullptr ? exception.what() : ""

@@ -4341,6 +4341,18 @@
   },
   {
    "names": [
+    "ui_SafeArea"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "`system`",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Which edges of the window the interface keeps off, so that no button lies under a phone's camera hole. `system`: what Android says that the hole takes; other systems say nothing. `off`: none, as before. `left,top,right,bottom`, as `120,0,0,40`: that many of the window's pixels, to try it on a computer. The 3D view and a picture behind the whole interface fill the window in any case. At most a quarter of the picture at each edge"
+  },
+  {
+   "names": [
     "ui_EngineUnits"
    ],
    "kind": "console variable",

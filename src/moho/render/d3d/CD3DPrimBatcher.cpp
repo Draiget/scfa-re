@@ -1422,10 +1422,14 @@ namespace moho
     };
 
     SetProjectionMatrix(projection);
-    // Added in our engine implementation (issue #1113): the interface counts in units, each this many pixels.
+    // Added in our engine implementation (issue #1113): the interface counts in units, each this many pixels, from the
+    // corner of the safe area.
+    const UiPlacement place = UI_InterfacePlacement();
     VMatrix4 units = UI_IdentityMatrix();
-    units.r[0].x = UI_PixelsPerUnit();
-    units.r[1].y = UI_PixelsPerUnit();
+    units.r[0].x = place.mScale;
+    units.r[1].y = place.mScale;
+    units.r[3].x = place.mX;
+    units.r[3].y = place.mY;
     SetViewMatrix(units);
     this->mAlphaMultiplier = manager.mUIControlsAlpha;
   }

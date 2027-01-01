@@ -752,9 +752,9 @@ namespace
   void SendGlass()
   {
     const bool moving = moho::UI_TransitionsRunning();
-    const float pixels = moho::UI_PixelsPerUnit(); // Lua tells it in units of the interface
-    const auto onScreen = [pixels](const moho::UiBackdropArea& area) {
-      return moho::UI_MovedBackdropArea(area, pixels, pixels, 0.0f, 0.0f);
+    const moho::UiPlacement units = moho::UI_InterfacePlacement(); // Lua tells it in units of the interface
+    const auto onScreen = [units](const moho::UiBackdropArea& area) {
+      return moho::UI_MovedBackdropArea(area, units.mScale, units.mScale, units.mX, units.mY);
     };
     std::vector<moho::UiBackdropArea> areas;
     areas.reserve(gRestingGlass.size());

@@ -1947,7 +1947,10 @@ int moho::cfunc_CUIWorldViewProjectL(
   const float height = worldView->Layout(moho::CMauiControl::kLayoutHeight);
   const float width = worldView->Layout(moho::CMauiControl::kLayoutWidth);
 
-  const moho::math::Vector2f projectedPoint = camera->CameraGetView().Project(worldPoint, 0.0f, width, height, 0.0f);
+  const UiReach reach = UI_ReachOfView(*worldView); // the camera's picture goes on past the layout
+  const moho::math::Vector2f projectedPoint = camera->CameraGetView().Project(
+    worldPoint, 0.0f - reach.left, width + reach.right, height + reach.bottom, 0.0f - reach.top
+  );
   LuaPlus::LuaObject projectedPointObject = SCR_ToLua<moho::math::Vector2f>(state, projectedPoint);
   projectedPointObject.PushStack(state);
   return 1;
@@ -2629,10 +2632,16 @@ void moho::CUIWorldView::DoRender(
     // Changed in our engine implementation (UiPlacement.h): the camera counts in the pixels the view covers.
     const UiPlacement placement = UI_PlacementOf(this);
     const moho::math::Vector2f corner = placement.ToScreen(Layout(kLayoutLeft), Layout(kLayoutTop));
-    const float left = corner.x;
-    const float top = corner.y;
-    const float width = Layout(kLayoutWidth) * placement.mScale;
-    const float height = Layout(kLayoutHeight) * placement.mScale;
+    float left = corner.x;
+    float top = corner.y;
+    float width = Layout(kLayoutWidth) * placement.mScale;
+    float height = Layout(kLayoutHeight) * placement.mScale;
+    if (const UiReach reach = UI_ReachOfView(*this); reach != UiReach{}) { // to the window's edge, a whole pixel
+      left = std::round(left - (reach.left * placement.mScale));
+      top = std::round(top - (reach.top * placement.mScale));
+      width = std::round(width + ((reach.left + reach.right) * placement.mScale));
+      height = std::round(height + ((reach.top + reach.bottom) * placement.mScale));
+    }
 
     if (mCachedViewLeft != left || mCachedViewTop != top || mCachedViewWidth != width || mCachedViewHeight != height) {
       mCachedViewLeft = left;
@@ -3724,8 +3733,10 @@ int moho::cfunc_CUIWorldViewGetScreenPosL(
   }
 
   // Changed in our engine implementation (UiPlacement.h): from the view's corner, in units.
+  const UiReach reach = UI_ReachOfView(*worldView);
   const moho::math::Vector2f screenPoint2 =
-    moho::math::Vector2f{screenPoint.x, screenPoint.y} / UI_PlacementOf(worldView).mScale;
+    moho::math::Vector2f{screenPoint.x, screenPoint.y} / UI_PlacementOf(worldView).mScale -
+    moho::math::Vector2f{reach.left, reach.top};
   LuaPlus::LuaObject screenPointObject = SCR_ToLua<moho::math::Vector2f>(state, screenPoint2);
   screenPointObject.PushStack(state);
   return 1;

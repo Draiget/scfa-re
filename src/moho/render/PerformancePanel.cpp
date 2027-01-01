@@ -816,20 +816,24 @@ namespace moho::perfpanel
 
       /**
        * Finds the place for a window of this size and returns its left edge: where the player has put it, else left of
-       * the score, never past the screen's edge. On a narrow screen it would lie on the game's own buttons in the
-       * middle of the upper edge, so it goes under them there.
+       * the score, never past the edge of the interface, which keeps off a phone's camera hole. On a narrow screen it
+       * would lie on the game's own buttons in the middle of the upper edge, so it goes under them there.
        */
       [[nodiscard]] float Stand(
         const Size panel
       ) noexcept
       {
-        float left = std::round(std::max(Pixels(8.0f), mScreen.width - 430.0f * mScale - panel.width));
-        const bool onButtons = left < mScreen.width * 0.5f + 85.0f * mScale;
-        top = Pixels(onButtons ? 72.0f : 8.0f);
+        const UiPlacement interfacePlace = UI_InterfacePlacement();
+        const math::Vector2f units = UI_UnitsIn(mScreen.width, mScreen.height);
+        const math::Vector2f first = interfacePlace.ToScreen(0.0f, 0.0f);
+        const math::Vector2f last = interfacePlace.ToScreen(units.x, units.y);
+        float left = std::round(std::max(first.x + Pixels(8.0f), last.x - 430.0f * mScale - panel.width));
+        const bool onButtons = left < (first.x + last.x) * 0.5f + 85.0f * mScale;
+        top = first.y + Pixels(onButtons ? 72.0f : 8.0f);
         if (mPlace) {
           const Corner corner = CornerAt(*mPlace, panel, mScreen);
-          left = std::round(corner.right - panel.width);
-          top = std::round(corner.top);
+          left = std::round(std::max(first.x, std::min(corner.right, last.x) - panel.width));
+          top = std::round(std::max(first.y, std::min(corner.top, last.y - panel.height)));
         }
         drawn = {{left + panel.width, top}, panel, mScreen};
         return left;
