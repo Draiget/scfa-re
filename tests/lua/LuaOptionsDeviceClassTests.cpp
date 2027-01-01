@@ -487,4 +487,50 @@ namespace
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1024,768,60");
     EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
   }
+  /**
+   * Ray traced, chosen on a card that traces rays, shows and runs as High on one that doesn't, and is still the
+   * player's choice when that card is back.
+   */
+  TEST_F(
+    LuaOptionsDeviceClass,
+    AStateTheDeviceLacksWaitsForTheDeviceThatHasIt
+  )
+  {
+    Run(R"(
+      class = 'high'
+      rays = true
+      local features = GetRenderFeatures
+      function GetRenderFeatures(options)
+        local out = features(options)
+        local states = {}
+        for index, key in { '0', '1', '2', 'rays' } do
+          if key ~= 'rays' or rays then
+            table.insert(states, { text = key, key = key, value = '', level = index - 1 })
+          end
+        end
+        table.insert(out.features, { key = 'ambient_occlusion', title = 'ao', tip = '', console = '', after = '',
+          numericKeys = false, restart = false, formerKey = '', default = '0', states = states,
+          standIns = rays and {} or { rays = '2' } })
+        return out
+      end
+      function Kept() return tostring(profile.options.ambient_occlusion) end
+      GetOptionsData()
+      local options = GetCurrent()
+      options.ambient_occlusion = 'rays'
+      SetCurrent(options))");
+    EXPECT_EQ(Str("return Kept()"), "rays");
+    // Another card, in another session: the list is made for it.
+    Run("rays = false api = 'd3d11' GetOptionsData()");
+    EXPECT_EQ(Str("return tostring(GetCurrent().ambient_occlusion)"), "2");
+    Run("local options = GetCurrent() options.fps_limit = 'fps120' SetCurrent(options)");
+    EXPECT_EQ(Str("return Kept() .. ' ' .. profile.options.fps_limit"), "rays fps120");
+    Run("rays = true api = 'vulkan' GetOptionsData()");
+    EXPECT_EQ(Str("return tostring(GetCurrent().ambient_occlusion)"), "rays");
+    // What the player picks on the other card instead is the new choice.
+    Run(
+      "rays = false api = 'd3d11' GetOptionsData() "
+      "local options = GetCurrent() options.ambient_occlusion = '1' SetCurrent(options)"
+    );
+    EXPECT_EQ(Str("return Kept()"), "1");
+  }
 } // namespace
