@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "6c88172dc84f41dc6e0e653ce5f94ce15c90ea9e",
+  "commit": "f29e8059f1955d13f838aa390613ce1486f49359",
   "areas": [
     {
       "name": "Interface",
@@ -33,6 +33,20 @@
           "text": "Long words no longer stick out of the launcher's and the lobby's buttons, such as Reconnect in Russian.",
           "commits": [
             "6c88172dc"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The chat shows friends, their games and a card for each player; FAF replays can be sorted by rating.",
+          "commits": [
+            "7e952c8fa"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The game room shows players, chat, map and options at once, and can look like the original game's lobby.",
+          "commits": [
+            "f29e8059f"
           ]
         }
       ]
@@ -91,6 +105,16 @@
           "commits": [
             "b3cc76a8a"
           ]
+        }
+      ]
+    },
+    {
+      "name": "Lua API and mods",
+      "entries": [
+        {
+          "type": "new",
+          "text": "**1 new Lua function** for mods and interface scripts: `FafOnline_Roster`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "made": "lua"
         }
       ]
     }
