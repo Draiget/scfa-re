@@ -1010,8 +1010,9 @@ add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # Added in our engine implementation: a path search without the cluster edges that can't change it
-# (sim_PathSkipReached), and a queue's pass run ahead of its turn (sim_PathAheadAcrossTicks).
-add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathPassAheadTests.cpp
+# (sim_PathSkipReached), a search that can only run to its cap (sim_PathCapEarly), and a queue's pass run ahead of its
+# turn (sim_PathAheadAcrossTicks).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathCapProofTests.cpp sim/PathPassAheadTests.cpp
   sim/OccupancyRowsTests.cpp sim/PathQueuePassTests.cpp sim/PathReachedNodesTests.cpp)
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")

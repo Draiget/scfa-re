@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-116 switches, 59 of them named by a test.
+117 switches, 60 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -69,6 +69,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ParallelTargetGather` | [`TargetGathers.cpp`](../../src/moho/unit/core/TargetGathers.cpp) 1 | [`TargetGathersTests.cpp`](../../tests/sim/TargetGathersTests.cpp) |
 | `sim_PathAheadDirtyClusters` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 4 | [`PathPassAheadTests.cpp`](../../tests/sim/PathPassAheadTests.cpp) |
 | `sim_PathAheadExpected` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_PathCapEarly` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 1 | [`PathCapProofTests.cpp`](../../tests/sim/PathCapProofTests.cpp), [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PathReplay` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 16 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PathWorkLater` | [`CAiPathNavigator.cpp`](../../src/moho/ai/CAiPathNavigator.cpp) 1, [`SimSharedField.h`](../../src/moho/sim/SimSharedField.h) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PatrolCandidates` | [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 4, [`COGrid.h`](../../src/moho/sim/COGrid.h) 1, [`SimLuaFunctions.cpp`](../../src/moho/sim/SimLuaFunctions.cpp) 1, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 3, [`PatrolSearch.h`](../../src/moho/unit/tasks/PatrolSearch.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |

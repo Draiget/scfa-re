@@ -2763,6 +2763,30 @@
   },
   {
    "names": [
+    "sim_PathCapEarly"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit's path search that can only run to its cap (`PathCapacityLand` and the like, 2,000 cells for most units) ends there at once. Now and then, from cell 64 on, a search looks whether the way to its closest cell is settled, no cluster of the map waits for its rebuild, no cell closer to the goal and no goal cell can be offered to it any more, and the cells it is sure to open (counted over the edges of the clusters alone) outnumber the steps left. Then the steps are charged and the path to the closest cell is handed over, as at the cap: same paths, same tick, same budget. What this rests on is kept with the search's other reads for `sim_PathReplay` and `sim_PathAheadAcrossTicks`, so a cluster marked anywhere on the map refuses it. Does nothing while `sim_PathFastSearch` is 0"
+  },
+  {
+   "names": [
+    "sim_PathCapEarlyCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Check mode for `sim_PathCapEarly`: the search runs on, and is logged as `PATHCAP mismatch` when it ends in another way than at its cap with the same path to the same closest cell; `PATHCAP searches` lines give the counts"
+  },
+  {
+   "names": [
     "sim_PathReplay"
    ],
    "kind": "console variable",

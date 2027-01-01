@@ -29,6 +29,7 @@
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/misc/Listener.h"
 #include "moho/path/PathAhead.h"
+#include "moho/path/PathCapProof.h"
 #include "moho/path/PathTables.h"
 #include "moho/path/SNavGoal.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -51,6 +52,8 @@
 
 namespace moho
 {
+  extern bool sim_PathCapEarly;
+  extern bool sim_PathCapEarlyCheck;
   extern bool sim_PathReplay;
   extern bool sim_PathReplayCheck;
 } // namespace moho
@@ -145,10 +148,17 @@ namespace
       const moho::SOCellPos goal
     )
     {
+      GoTo(moho::SNavGoal(goal));
+    }
+
+    void GoTo(
+      const moho::SNavGoal& goal
+    )
+    {
       moho::PATH_AheadFinderWrite(*mFinder);
       mFinder->mAnchorCell = {static_cast<std::uint16_t>(mCell.x), static_cast<std::uint16_t>(mCell.z)};
       mFinder->mSearchType = moho::AIPATHSEARCH_Leader; // the units standing in the way count
-      mFinder->SetGoal(moho::SNavGoal(goal));
+      mFinder->SetGoal(goal);
       mFinder->QueueSearch();
     }
 
@@ -385,6 +395,25 @@ namespace
       *static_cast<int*>(mSim->GetSimVar(moho::FindSimConVarByName(name))->GetValueStorage()) = value;
     }
 
+    void SetPathCap(
+      const int cap
+    )
+    {
+      for (const std::unique_ptr<moho::CArmyImpl>& army : mArmies) {
+        army->PathCapacityLand = army->PathCapacitySea = army->PathCapacityBoth = cap;
+      }
+    }
+
+    /**
+     * The background work between two ticks, until no cluster waits for its rebuild or `budget` is spent.
+     */
+    void RebuildClusters(
+      int budget
+    )
+    {
+      mTables->UpdateBackground(&budget);
+    }
+
     void FavourWater()
     {
       mSim->mRules = &mWaterRules;
@@ -581,6 +610,8 @@ namespace
       moho::sim_PathWorkLaterCheck = false;
       moho::sim_PathReplay = true;
       moho::sim_PathReplayCheck = false;
+      moho::sim_PathCapEarly = true;
+      moho::sim_PathCapEarlyCheck = false;
     }
 
     /**
@@ -768,6 +799,201 @@ namespace
     std::mt19937 mRandom;
     bool mInFormations = false;
   };
+
+  /**
+   * Units that are sent to where they can't come, on open ground with a few walls: into solid blocks, and to cells
+   * others stand on. Their searches run to the cap.
+   */
+  struct Shut
+  {
+    explicit Shut(
+      World& world,
+      const std::uint32_t seed
+    )
+      : mWorld(world)
+      , mRandom(seed)
+    {
+      world.SetBudget(900);
+      world.SetPathCap(500);
+      world.Set("path_UnreachableTimeoutSearchSteps", 400);
+      for (int i = 0; i < 30; ++i) {
+        const int x = Pick(4, kMapCells - 20);
+        const int z = Pick(4, kMapCells - 20);
+        const bool along = Pick(0, 2) != 0;
+        world.Wall({x, z, x + (along ? Pick(4, 14) : 1), z + (along ? 1 : Pick(4, 14))});
+      }
+      for (int i = 0; i < 4; ++i) {
+        const moho::SOCellPos middle{static_cast<std::int16_t>(20 + i * 24), static_cast<std::int16_t>(84 - i * 16)};
+        world.Wall({middle.x - 4, middle.z - 4, middle.x + 5, middle.z + 5});
+        mGoals.push_back(middle);
+      }
+      for (int i = 0; i < kArmies * 4; ++i) {
+        world.Add(i % kArmies, {static_cast<std::int16_t>(58 + i % 4 * 3), static_cast<std::int16_t>(58 + i / 4 * 3)});
+      }
+      for (int i = 0; i < 4; ++i) { // they stand, inside a cluster, and are never sent
+        mGoals.push_back({static_cast<std::int16_t>(28 + i * 16), static_cast<std::int16_t>(36 + i % 2 * 48)});
+        mPosts.push_back(&world.Add(i % kArmies, mGoals.back()));
+      }
+    }
+
+    [[nodiscard]] int Pick(
+      const int from,
+      const int to
+    )
+    {
+      return from + static_cast<int>(mRandom() % static_cast<unsigned>(to - from));
+    }
+
+    void Orders()
+    {
+      for (std::size_t i = 0; i + mPosts.size() < mWorld.mWalkers.size(); ++i) {
+        Walker& walker = *mWorld.mWalkers[i];
+        const bool wanted = Pick(0, 6) == 0;
+        const moho::SOCellPos goal = mGoals[static_cast<std::size_t>(Pick(0, static_cast<int>(mGoals.size())))];
+        if (wanted && walker.mFinder->mIsQueuedOnPathQueue == 0u) {
+          walker.GoToAfresh(goal);
+        }
+      }
+    }
+
+    /**
+     * A step; `act` between the passes and the turns. The background work rebuilds `rebuilt` clusters' worth first.
+     */
+    void Step(
+      const std::function<void()>& act,
+      const int rebuilt = 1 << 20
+    )
+    {
+      mWorld.RebuildClusters(rebuilt);
+      mWorld.Step([&] {
+        act();
+        Orders();
+      }, {900, 900, 900});
+    }
+
+    World& mWorld;
+    std::mt19937 mRandom;
+    std::vector<moho::SOCellPos> mGoals;
+    std::vector<Walker*> mPosts;
+  };
+
+  /**
+   * Two halves with a door between them, far from a unit that is sent into a solid block: its own half is enough for no
+   * more than a part of the cap, and the search hasn't come to the door yet when it is ended.
+   */
+  struct Halves
+  {
+    static constexpr scfa::Rect2i kDoor{64, 120, 65, 122};
+    static constexpr int kTurn = 5000;
+
+    Halves(
+      World& world,
+      const int cap
+    )
+      : mWorld(world)
+    {
+      world.SetBudget(kTurn);
+      world.SetPathCap(cap);
+      world.Set("path_UnreachableTimeoutSearchSteps", cap);
+      for (int line = 32; line < kMapCells; line += 32) { // every second cell: many nodes
+        for (int at = 1; at < kMapCells; at += 2) {
+          world.Wall({at, line, at + 1, line + 1});
+          if (line != 64) {
+            world.Wall({line, at, line + 1, at + 1});
+          }
+        }
+      }
+      world.Wall({64, 0, 65, kDoor.z0});
+      world.Wall({64, kDoor.z1, 65, kMapCells});
+      world.Wall({0, 0, 32, 32});
+      world.Wall({0, 33, 32, 50}); // it comes out of a lane: few cells to step on
+      world.Wall({0, 51, 32, 64});
+      mWalker = &world.Add(0, {10, 50});
+    }
+
+    /**
+     * One search on a map without a waiting cluster; `act` between the pass and the turn.
+     */
+    void Search(
+      const std::function<void()>& act = {},
+      const moho::SOCellPos goal = {20, 20}
+    )
+    {
+      mWorld.RebuildClusters(1 << 20);
+      mWalker->GoToAfresh(goal);
+      mWorld.Step(act, {kTurn, kTurn, kTurn});
+    }
+
+    /**
+     * What a search without a cap pays for the unit's own half.
+     */
+    [[nodiscard]] static int OwnCells()
+    {
+      World world;
+      Halves halves(world, kTurn);
+      world.Wall(kDoor);
+      halves.Search();
+      for (const std::string& line : world.mLog) {
+        if (constexpr std::string_view kArmy = "army 0 has "; line.starts_with(kArmy)) {
+          return kTurn - std::stoi(line.substr(kArmy.size()));
+        }
+      }
+      return 0;
+    }
+
+    World& mWorld;
+    Walker* mWalker;
+  };
+
+  /**
+   * Plays `play` with searches running to their cap, then with those ended early, in the queues' turns and in passes
+   * (with records or without), and in check mode: always the same log. What ended early in the turns and in passes.
+   */
+  [[nodiscard]] moho::SPathCapCounts ExpectSameCapped(
+    const std::function<void(World&)>& play,
+    const bool records
+  )
+  {
+    std::vector<std::string> whole;
+    moho::SPathCapCounts fewest{~0ull, ~0ull, 0u};
+    const auto run = [&](const char* const how, const bool early, const bool check, const bool ahead) {
+      SCOPED_TRACE(how);
+      moho::sim_PathCapEarly = early;
+      moho::sim_PathCapEarlyCheck = check;
+      moho::sim_ParallelPath = ahead;
+      moho::sim_PathAheadAcrossTicks = ahead;
+      moho::sim_PathReplay = early && records;
+      const moho::SPathCapCounts before = moho::PATH_CapCounts();
+      std::vector<std::string> log;
+      {
+        World world;
+        play(world);
+        log = world.mLog;
+      }
+      const moho::SPathCapCounts after = moho::PATH_CapCounts();
+      EXPECT_EQ(after.mMismatches, before.mMismatches);
+      if (!early) {
+        EXPECT_EQ(after.mSearches, before.mSearches);
+        whole = std::move(log);
+        return;
+      }
+      fewest.mSearches = std::min(fewest.mSearches, after.mSearches - before.mSearches);
+      fewest.mExpansions = std::min(fewest.mExpansions, after.mExpansions - before.mExpansions);
+      EXPECT_EQ(log.size(), whole.size());
+      for (std::size_t i = 0; i < log.size() && i < whole.size(); ++i) {
+        if (log[i] != whole[i]) {
+          ADD_FAILURE() << "line " << i << " to the cap: " << whole[i] << "\n  ended early: " << log[i];
+          break;
+        }
+      }
+    };
+    run("to the cap", false, false, false);
+    run("on the turn", true, false, false);
+    run("in a pass", true, false, true);
+    run("check mode", true, true, false);
+    run("check mode in a pass", true, true, true);
+    return fewest;
+  }
 } // namespace
 
 // Nothing disturbs the passes: they are taken, also searches that go on over several steps.
@@ -1580,6 +1806,240 @@ TEST_P(
       EXPECT_GT(counts.mLater, 50u);
     }
   }
+}
+
+// Searches that can only run to their cap end there at once: same paths, same budget, whatever is built and whoever
+// stands in the way meanwhile, and whether the clusters were all rebuilt.
+TEST_P(
+  PathQueuePass,
+  ASearchThatCanOnlyRunToItsCapEndsThere
+)
+{
+  for (const bool quiet : {true, false}) {
+    SCOPED_TRACE(quiet ? "a quiet map" : "a busy map");
+    const moho::SPathCapCounts counts = ExpectSameCapped([&](World& world) {
+      Shut shut(world, quiet ? 3u : 4u);
+      for (int step = 0; step < 160; ++step) {
+        shut.Step([&] {
+          if (quiet) {
+            return;
+          }
+          if (shut.Pick(0, 3) == 0) {
+            ToggleAttached(*shut.mPosts[static_cast<std::size_t>(shut.Pick(0, 4))]->mUnit);
+          }
+          if (shut.Pick(0, 6) == 0) { // often far from every search
+            const int x = shut.Pick(4, kMapCells - 10);
+            const int z = shut.Pick(4, kMapCells - 10);
+            world.Wall({x, z, x + 2, z + 2}, shut.Pick(0, 2) != 0);
+          }
+        }, quiet || shut.Pick(0, 4) != 0 ? 1 << 20 : 20);
+      }
+    }, Records());
+    EXPECT_GT(counts.mSearches, quiet ? 40u : 15u);
+    EXPECT_GT(counts.mExpansions, quiet ? 8000u : 3000u);
+  }
+}
+
+/**
+ * A turn that pays for the whole search, for all but its end, or for one step more or less.
+ */
+TEST_P(
+  PathQueuePass,
+  ABudgetThatJustCoversTheCap
+)
+{
+  for (int budget = 399; budget <= 403; ++budget) {
+    SCOPED_TRACE(budget);
+    const auto play = [budget](World& world) {
+      Shut shut(world, 3u);
+      world.SetBudget(budget);
+      for (int round = 0; round < 6; ++round) {
+        world.RebuildClusters(1 << 20);
+        world.mWalkers.front()->GoToAfresh(shut.mGoals[static_cast<std::size_t>(round % 3)]);
+        for (int step = 0; step < 3; ++step) {
+          world.Step({}, {budget, budget, budget});
+        }
+      }
+    };
+    const moho::SPathCapCounts counts = ExpectSameCapped(play, Records());
+    EXPECT_EQ(counts.mSearches != 0u, budget > 401);
+  }
+}
+
+/**
+ * A search ended early rests on every cluster being rebuilt: one dirtied far away before its turn refuses the pass and
+ * the record, as the whole search might have come there and paid for it.
+ */
+TEST_P(
+  PathQueuePass,
+  AClusterFarAwayIsDirtiedBeforeTheTurn
+)
+{
+  const auto play = [](World& world) {
+    Shut shut(world, 3u);
+    Walker& walker = *world.mWalkers.front();
+    for (int round = 0; round < 12; ++round) {
+      world.RebuildClusters(1 << 20);
+      walker.GoToAfresh(shut.mGoals[static_cast<std::size_t>(round % 2)]);
+      world.Step([&] {
+        const int x = 8 + round * 9;
+        world.Wall({x, 104, x + 3, 107}); // the searches come there only near their end, if at all
+      }, {900, 900, 900});
+      world.Step({}, {900, 900, 900});
+    }
+  };
+  (void)ExpectSameCapped(play, Records());
+}
+
+/**
+ * Once the door is shut and its clusters are rebuilt, the same search runs out of cells and pays for fewer steps: a
+ * record of the one before must not answer.
+ */
+TEST_P(
+  PathQueuePass,
+  ADoorTheSearchNeverSawIsShut
+)
+{
+  const int own = Halves::OwnCells();
+  const moho::SPathCapCounts counts = ExpectSameCapped([own](World& world) {
+    Halves halves(world, own + 80);
+    for (int round = 0; round < 10; ++round) {
+      if (round == 6) {
+        world.Wall(Halves::kDoor);
+      }
+      halves.Search();
+    }
+  }, Records());
+  EXPECT_GE(counts.mSearches, 1u);
+}
+
+/**
+ * A search that runs out of cells just before its cap must not be ended as one that gets there.
+ */
+TEST_P(
+  PathQueuePass,
+  ACapAroundTheNumberOfCells
+)
+{
+  moho::SPathCapCounts all;
+  const int own = Halves::OwnCells();
+  for (int cap = own - 40; cap < own + 40; cap += 4) {
+    SCOPED_TRACE(cap);
+    const moho::SPathCapCounts counts = ExpectSameCapped([cap](World& world) {
+      Halves halves(world, cap);
+      world.Wall(Halves::kDoor);
+      halves.Search();
+      halves.Search();
+    }, Records());
+    all.mSearches += counts.mSearches;
+  }
+  EXPECT_GE(all.mSearches, 4u);
+}
+
+/**
+ * The goal is at the end of a corridor behind the wall, and units stand in all of it. They leave after the pass, and a
+ * search that had not come to the corridor yet would get there through the door.
+ */
+TEST_P(
+  PathQueuePass,
+  UnitsTheSearchNeverMetLeave
+)
+{
+  const int own = Halves::OwnCells();
+  int arrives = 0;
+  moho::SPathCapCounts all;
+  for (int cap = own + 40; cap <= own + 100; cap += 20) {
+    SCOPED_TRACE(cap);
+    const moho::SPathCapCounts counts = ExpectSameCapped([&](World& world) {
+      Halves halves(world, cap);
+      world.Wall({65, 88, 81, 100});
+      world.Wall({65, 101, 81, 112});
+      world.Wall({65, 100, 66, 101});
+      std::vector<Walker*> posts;
+      for (int x = 66; x < 72; ++x) {
+        posts.push_back(&world.Add(1, {static_cast<std::int16_t>(x), 100}));
+      }
+      const auto toggle = [&posts] {
+        for (Walker* const post : posts) {
+          ToggleAttached(*post->mUnit);
+        }
+      };
+      const moho::SOCellPos goal{66, 100};
+      halves.Search({}, goal);
+      halves.Search(toggle, goal);
+      halves.Search(toggle, goal);
+      for (const std::string& line : world.mLog) {
+        arrives += line.starts_with("unit 0 gets") ? 1 : 0;
+      }
+    }, Records());
+    all.mSearches += counts.mSearches;
+  }
+  EXPECT_GT(arrives, 0);
+  EXPECT_GE(all.mSearches, 1u);
+}
+
+/**
+ * A unit inside a ring of goal cells: between two turns the ring is built over, with some of its cells open in the
+ * search already. The search still ends at one of them, if it comes there before its cap.
+ */
+TEST_P(
+  PathQueuePass,
+  AnOpenGoalCellIsBuiltOver
+)
+{
+  int arrives = 0;
+  for (int budget = 220; budget <= 252; budget += 8) { // a goal cell is open from 228 on
+    const int nextTry = (budget / 32 + 1) * 32;
+    for (const int left : {36, 64}) {
+      SCOPED_TRACE(testing::Message() << "budget " << budget << ", left " << left);
+      (void)ExpectSameCapped([&](World& world) {
+        constexpr scfa::Rect2i kRing{50, 50, 71, 71};
+        world.SetBudget(budget);
+        world.SetPathCap(nextTry + left);
+        world.Set("path_UnreachableTimeoutSearchSteps", nextTry + left);
+        world.RebuildClusters(1 << 20);
+        moho::SNavGoal goal(moho::SOCellPos{60, 60});
+        goal.mPos1 = kRing;
+        goal.mPos2 = {kRing.x0 + 1, kRing.z0 + 1, kRing.x1 - 1, kRing.z1 - 1};
+        world.Add(0, {60, 60}).GoTo(goal);
+        world.Step({}, {budget, budget, budget});
+        const bool going = world.mWalkers.front()->mFinder->mIsQueuedOnPathQueue != 0u;
+        world.Wall({kRing.x0, kRing.z0, kRing.x1, kRing.z0 + 1});
+        world.Wall({kRing.x0, kRing.z1 - 1, kRing.x1, kRing.z1});
+        world.Wall({kRing.x0, kRing.z0 + 1, kRing.x0 + 1, kRing.z1 - 1});
+        world.Wall({kRing.x1 - 1, kRing.z0 + 1, kRing.x1, kRing.z1 - 1});
+        world.RebuildClusters(1 << 20);
+        world.SetBudget(1000);
+        world.Step({}, {1000, 1000, 1000});
+        for (const std::string& line : world.mLog) {
+          arrives += going && line.starts_with("unit 0 gets") ? 1 : 0;
+        }
+      }, Records());
+    }
+  }
+  EXPECT_GT(arrives, 0);
+}
+
+/**
+ * A cluster that is marked after the pass, in a place where the whole search would come and pay for the rebuild.
+ */
+TEST_P(
+  PathQueuePass,
+  AClusterBeyondTheSearchIsDirtiedBeforeTheTurn
+)
+{
+  const int own = Halves::OwnCells();
+  const moho::SPathCapCounts counts = ExpectSameCapped([own](World& world) {
+    Halves halves(world, own + 80);
+    for (int place = 0; place < 32; ++place) {
+      const int x = 6 + place % 8 * 16;
+      const int z = 12 + place / 8 * 32;
+      halves.Search([&] {
+        world.Wall({x, z, x + 1, z + 1});
+      });
+    }
+  }, Records());
+  EXPECT_GE(counts.mSearches, 1u);
 }
 
 /**
