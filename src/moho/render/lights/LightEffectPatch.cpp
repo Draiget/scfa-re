@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "moho/render/lights/GroundOverShader.h"
+#include "moho/render/lights/MeshOverShader.h"
 #include "moho/render/lights/WaterOverShader.h"
 
 namespace moho::lights
@@ -451,9 +452,7 @@ float3 DynFieldBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float me
     float G = GeometrySmith(n, nDotV, l, roughness);
     float3 reflected = PI * NDF * G * F / (4.0 * nDotV * nDotL + 0.0001);
     float3 refracted = (float3(1, 1, 1) - F) * (1.0 - metallic) * albedo;
-    float3 total = refracted * DynFieldDiffuse(E, DW, n) + reflected * nDotL * E * dirness;
-    float top = max(total.x, max(total.y, total.z));
-    return total / (1.0 + 0.2 * top);
+    return MeshLightsOver(albedo, refracted * DynFieldDiffuse(E, DW, n), reflected * nDotL * E * dirness);
 }
 
 float3 DynLightsBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float metallic, float roughness, float facing = 0.04)
@@ -478,8 +477,7 @@ float3 DynLightsBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float m
         }
         DynLightsBRDFQuad(DynLightGridTexel(first + (float)t), worldPos, occ, n, v, nDotV, F0, albedo, metallic, roughness, total);
     }
-    float top = max(total.x, max(total.y, total.z));
-    return total / (1.0 + 0.2 * top);   // soft limit at 5 on the brightest channel: the hue stays however strong the light is (a limit per channel drifts every strong light to white)
+    return MeshLightsOver(albedo, total, float3(0, 0, 0));
 }
 
 // tangent-space meshes (units, normal-mapped props). The result is masked for the water-mirrored pass instead of clip()ped.
@@ -1295,7 +1293,7 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return result;
     }
     {
-      string code = string(kCommonDecl) + kFieldDecl + kMeshLightCode;
+      string code = string(kCommonDecl) + kFieldDecl + kMeshOverSource + kMeshLightCode;
       if (flood != 0) {
         for (const char* const ret :
              {"    return float4(lit * (1 - saturate(mirrored)), albedoTex.a);   // alpha: the alpha test of the "

@@ -131,7 +131,7 @@ Switch: `ren_DynLightsSunShadows` (default 1; 0 off; 2 a checker and 3 "no sun a
 
 The terrain's reads therefore go through `DynFieldSunTerrain(p)`, which is `DynFieldSun(p)` while `dynFieldWater.y` is 1 (the cvar) and 1 otherwise; `ScfaSunUnder` (sun dimming under water) still wraps the shadow. Meshes (`FieldSunVisibility`) and the water's sun reflection read `DynFieldSun` directly, so units, buildings, props and the glint keep the hills' shadow, and the light rays' own terrain march and caster shadows are untouched.
 
-`lights::SunShadowActive()` still says the field carries the sun; `lights::TerrainSunShadowActive()` (that and the cvar) is what the terrain's `ShadowsEnabled` and the `ren_TerrainShadows` bake look at, so with the cvar 0 the bake (default 0 itself) is not suppressed by a march the terrain no longer applies. The effect cache tag is `.dynlights5`.
+`lights::SunShadowActive()` still says the field carries the sun; `lights::TerrainSunShadowActive()` (that and the cvar) is what the terrain's `ShadowsEnabled` and the `ren_TerrainShadows` bake look at, so with the cvar 0 the bake (default 0 itself) is not suppressed by a march the terrain no longer applies. The effect cache tag is `.dynlights7`.
 
 Shader model limit: ps_4_1 allows 16 samplers and some terrain PBR techniques already use 15, so the extra field read does not compile on D3D11; the effect builder retries without the PBR reads (`PatchTerrainEffect(..., sunReads = false)`), keeping the sun shadow in `CalculateLighting` (decals, splats). D3D12 and Vulkan keep all seven terrain reads.
 

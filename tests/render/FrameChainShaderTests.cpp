@@ -55,6 +55,7 @@
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/GroundOverShader.h"
+#include "moho/render/lights/MeshOverShader.h"
 #include "moho/render/lights/WaterOverShader.h"
 
 using Microsoft::WRL::ComPtr;
@@ -1769,6 +1770,60 @@ void WaterCS(uint3 id : SV_DispatchThreadID)
   EXPECT_GT(lit[6].b, 0.5f);  // a glint may be brighter ...
   EXPECT_LT(lit[6].b, 0.85f); // ... and stays below white
   EXPECT_LE(lit[7].b, 1.0f);
+}
+
+/**
+ * A light on a hull: a weak one is hardly changed, many strong ones together stay near the hull's own brightness, and a
+ * brighter plate beside a darker one still looks brighter under them. Without the limit both end in one flat colour.
+ */
+TEST(
+  FrameChainShaderTests,
+  LightsOnAHullKeepItsPlatesApart
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  // per point: the light's strength, the plate's own colour, the mirrored light's strength
+  const std::vector<Colour> points{
+    {0.1f, 0.3f, 0.0f, 0.0f},
+    {1.0f, 0.3f, 0.0f, 0.0f},
+    {40.0f, 0.3f, 0.0f, 0.0f},
+    {40.0f, 0.6f, 0.0f, 0.0f},
+    {40.0f, 0.6f, 40.0f, 0.0f},
+    {0.0f, 0.3f, 0.0f, 0.0f}
+  };
+  const Buffer in = TheGpu().MakeBuffer(16U, points.size(), points.data());
+  const Buffer out = TheGpu().MakeBuffer(16U, points.size());
+  const std::string source = std::string(moho::lights::kMeshOverSource) + R"hlsl(
+StructuredBuffer<float4> Points : register(t0);
+RWStructuredBuffer<float4> Lit : register(u0);
+[numthreads(6, 1, 1)]
+void HullCS(uint3 id : SV_DispatchThreadID)
+{
+    const float4 at = Points[id.x];
+    const float3 albedo = at.yyy;
+    Lit[id.x] = float4(MeshLightsOver(albedo, albedo * at.x * float3(0.1, 0.3, 1.0), at.z * float3(0.1, 0.3, 1.0)), 1.0);
+}
+)hlsl";
+  Bindings bindings;
+  bindings.constants = {0.8f, 0.3f, 0.0f, 0.0f};
+  bindings.reads[0] = in.read.Get();
+  bindings.writes[0] = out.write.Get();
+  TheGpu().Dispatch(source, "HullCS", bindings, 6, 1);
+  const std::vector<Colour> lit = TheGpu().Read<Colour>(out);
+  EXPECT_NEAR(lit[0].b, 0.03f, 0.001f);
+  EXPECT_GT(lit[1].b, 0.15f);
+  EXPECT_LE(lit[2].b, 0.2401f);
+  EXPECT_LE(lit[3].b, 0.4801f);
+  EXPECT_GT(lit[3].b, lit[2].b * 1.9f);
+  EXPECT_LE(lit[4].b, 0.85f);
+  EXPECT_NEAR(lit[2].r / lit[2].b, 0.1f, 0.001f); // the light's colour stays
+  EXPECT_FLOAT_EQ(lit[5].b, 0.0f);
+
+  bindings.constants = {0.0f, 0.0f, 0.0f, 0.0f};
+  TheGpu().Dispatch(source, "HullCS", bindings, 6, 1);
+  const std::vector<Colour> before = TheGpu().Read<Colour>(out);
+  EXPECT_GT(before[2].b, 3.0f);
+  EXPECT_LT(before[3].b, before[2].b * 1.3f);
 }
 
 /**

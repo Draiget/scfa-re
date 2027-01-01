@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
+#include "moho/console/CConCommand.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/particles/BeamRenderHelpers.h"
 #include "moho/particles/PackedParticles.h"
@@ -37,6 +38,14 @@
  */
 namespace moho::lights
 {
+  static float ren_DynLightsBeamWhite = 0.35f;
+  static TConVar<float> gTConVar_ren_DynLightsBeamWhite(
+    "ren_DynLightsBeamWhite",
+    "Dynamic Lights: how much white the light of a beam keeps, 0 (the beam's pure colour) to 1 (white light); 0.35 by "
+    "default. Build beams and lasers have a white core.",
+    &ren_DynLightsBeamWhite
+  );
+
   namespace
   {
     constexpr float kHoldTicks = 3.0f; // a tracked light fades out this long after its last refresh
@@ -802,8 +811,10 @@ namespace moho::lights
       float brightness = 0.0f;
       LightChroma(tintCopy, vertex, chroma, brightness);
       const float alpha = model::Clamp(0.5f * (beam.mStartColor.w + beam.mEndColor.w), 0.3f, 1.0f);
+      // the light's colour has its white taken out: a beam with a white core lit everything round it in plain blue
+      const float white = model::Clamp(ren_DynLightsBeamWhite, 0.0f, 1.0f);
       for (int c = 0; c < 3; ++c) {
-        e.rgb[c] = chroma[c];
+        e.rgb[c] = chroma[c] + (1.0f - chroma[c]) * white;
       }
       // a beam is a bright thing: its strength comes from the beam model and its own colour, not from the poly-trail
       // model

@@ -5819,7 +5819,7 @@
    "default": "0.8",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Dynamic Lights on the ground and on the water, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units take their light without it, as do maps on Direct3D 11 whose ground shader does not light itself",
+   "text": "Dynamic Lights on the ground and on the water, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units have a limit of their own (`ren_DynLightsUnits`); maps on Direct3D 11 whose ground shader does not light itself have none",
    "group": "Light, HDR and colour"
   },
   {
@@ -5833,6 +5833,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Hdr`, the same lights: the brightness of the lit ground (display value, 1 white) at which a light may add half of what `ren_DynLightsRelative` allows, 0.2 to 4. Sand in the sun lit at 0.6 then gets at most about 1.5 times as bright under any number of lights instead of 1.8, dark ground hardly less than before. The lamps of `ren_DynamicLights` keep to it as well, in their own pass and in the one of `ren_LightLayer`. 0 turns it off; without the HDR picture it does nothing",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsUnits"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Dynamic Lights on units and props: how much light a surface may take on, against its own colour (1: at most about twice as bright, a mirrored highlight a little more), 0.2 to 4. A hull between many build beams or explosions keeps its plates and team colour instead of turning into one flat colour. 0: only what is over five times white is held back, as before",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsBeamWhite"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.35",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Dynamic Lights: how much white the light of a beam keeps, 0 (the beam's pure colour) to 1 (white light). Build beams and lasers have a white core",
    "group": "Light, HDR and colour"
   },
   {

@@ -1582,7 +1582,7 @@ technique EditorMeshFill
           std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
         }
         std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-        lightVariant = ".dynlights6";
+        lightVariant = ".dynlights7";
       };
       assembleLit();
 

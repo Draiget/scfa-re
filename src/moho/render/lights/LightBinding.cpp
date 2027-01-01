@@ -71,6 +71,14 @@ namespace moho::lights
     "than dark ground, so many lights at once don't burn them to white; bright water the same. 0 turns it off.",
     &ren_DynLightsBright
   );
+  static float ren_DynLightsUnits = 1.0f;
+  static TConVar<float> gTConVar_ren_DynLightsUnits(
+    "ren_DynLightsUnits",
+    "Dynamic Lights on units and props: how much light a surface may take on, against its own colour (1 by default: "
+    "at most about twice as bright, a mirrored highlight a little more), 0.2 to 4. Keeps a hull between many build "
+    "beams or explosions from turning into one flat colour. 0: only what is over five times white is held back.",
+    &ren_DynLightsUnits
+  );
   static float ren_DynLightsNight = 1.0f;
   static TConVar<float> gTConVar_ren_DynLightsNight(
     "ren_DynLightsNight",
@@ -105,6 +113,7 @@ namespace moho::lights
       ShaderVar groundBright{};
       ShaderVar groundNoon{};
       ShaderVar waterOver{};
+      ShaderVar meshOver{};
 
       explicit EffectVars(
         const char* effectFile
@@ -127,6 +136,7 @@ namespace moho::lights
         RegisterShaderVar("dynGroundBright", &groundBright, effectFile);
         RegisterShaderVar("dynGroundNoon", &groundNoon, effectFile);
         RegisterShaderVar("dynWater", &waterOver, effectFile);
+        RegisterShaderVar("dynMesh", &meshOver, effectFile);
       }
     };
 
@@ -447,6 +457,9 @@ namespace moho::lights
     (void)SetVec(GetState().terrain.ground, ground);
     const float water[4] = {ground[3], BrightFalloff(hdrCurve), ground[2], 0.5f};
     (void)SetVec(GetState().water.waterOver, water);
+    const float units = ren_DynLightsUnits > 0.0f ? std::clamp(ren_DynLightsUnits, 0.2f, 4.0f) : 0.0f;
+    const float mesh[4] = {0.8f * units, 0.3f * units, 0.0f, 0.0f};
+    (void)SetVec(GetState().mesh.meshOver, mesh);
     const float night = std::clamp(ren_DynLightsNight, 0.0f, 2.0f);
     const float* const noon = Environment::Get().NightGround();
     const float bright[4] = {BrightFalloff(hdrCurve), night * noon[0], night * noon[1], night * noon[2]};
