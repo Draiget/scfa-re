@@ -31,6 +31,7 @@ namespace moho
   class CScrLuaInitForm;
   struct SWldSessionInfo;
   class CMatchStart;
+  struct SMatchRecording;
 
   /**
    * Opens and validates one saved-game file, then loads the serialized
@@ -90,6 +91,18 @@ namespace moho
    */
   [[nodiscard]] fa::auto_ptr<scfa::Stream>
   VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name, CMatchStart& matchStart);
+
+  /**
+   * Added in our engine implementation (issue #1486): its second half, from `sink`, which `recording` describes. A sink
+   * that refuses the replay's first bytes is the same as none: the match isn't recorded (null), or only in memory for
+   * its saves and for a player who comes back.
+   */
+  [[nodiscard]] std::unique_ptr<scfa::Stream> VCR_BeginReplay(
+    std::unique_ptr<scfa::Stream> sink,
+    std::shared_ptr<SMatchRecording> recording,
+    const SWldSessionInfo& sessionInfo,
+    CMatchStart& matchStart
+  );
 
   /**
    * Loads replay file payload, reconstructs `LaunchInfoNew`, and creates one replay `SWldSessionInfo` bootstrap object.

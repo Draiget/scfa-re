@@ -345,6 +345,7 @@ namespace moho
    * seat, header and every command up to the save, and the beats it holds; once. Its own replay goes on from it.
    */
   [[nodiscard]] bool REJOIN_TakeReceivedRecording(std::vector<char>& bytes, int& beats);
+  void REJOIN_KeepReceivedRecording(std::vector<char> bytes, int beats);
 
   /**
    * Added in our engine implementation (issue #275): main thread, each frame: asks `driver` for a save a

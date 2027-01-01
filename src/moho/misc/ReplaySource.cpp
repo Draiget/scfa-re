@@ -22,7 +22,8 @@
 namespace
 {
   /**
-   * The match's own sink with a word at its end. The state is its own: the writer's thread is the only one to touch it.
+   * The match's own sink with a word at its end. One that refuses a write is given up, and the match plays on without a
+   * replay: nothing is thrown at whoever records.
    */
   class CWatchedRecording final : public scfa::Stream
   {
@@ -37,13 +38,11 @@ namespace
 
     ~CWatchedRecording() override
     {
-      try {
-        mSink->VirtFlush(); // the sink's own end hides a failed write
-      } catch (const std::exception& error) {
-        Fail(error);
+      CWatchedRecording::VirtFlush(); // the sink's own end hides a failed write
+      if (mSink != nullptr) {
+        mSink.reset();
+        mRecording->End(moho::ERecordingState::Whole);
       }
-      mSink.reset();
-      mRecording->End(mFailed ? moho::ERecordingState::Failed : moho::ERecordingState::Whole);
     }
 
     void VirtWrite(
@@ -51,21 +50,25 @@ namespace
       const std::size_t size
     ) override
     {
+      if (mSink == nullptr) {
+        return;
+      }
       try {
         mSink->Write(data, size);
-      } catch (const std::exception& error) {
-        Fail(error);
-        throw;
+      } catch (const std::runtime_error& error) {
+        GiveUp(error);
       }
     }
 
     void VirtFlush() override // at every beat, by CDecoder
     {
+      if (mSink == nullptr) {
+        return;
+      }
       try {
         mSink->VirtFlush();
-      } catch (const std::exception& error) {
-        Fail(error);
-        throw;
+      } catch (const std::runtime_error& error) {
+        GiveUp(error);
       }
     }
 
@@ -73,23 +76,24 @@ namespace
       const Mode mode
     ) override
     {
-      mSink->VirtClose(mode);
+      if (mSink != nullptr) {
+        mSink->VirtClose(mode);
+      }
     }
 
   private:
-    void Fail(
-      const std::exception& error
+    void GiveUp(
+      const std::runtime_error& error
     )
     {
-      if (!mFailed) {
-        scfa::Logf("The replay \"%s\" is cut short: %s", mRecording->file.c_str(), error.what());
-      }
-      mFailed = true;
+      const char* const where = mRecording->file.empty() ? "sent to the launcher" : mRecording->file.c_str();
+      scfa::Warnf("This match is recorded no further, its replay (%s) refused a write: %s", where, error.what());
+      mSink.reset();
+      mRecording->End(moho::ERecordingState::Failed);
     }
 
-    std::unique_ptr<scfa::Stream> mSink;
+    std::unique_ptr<scfa::Stream> mSink; ///< null once it refused a write
     std::shared_ptr<moho::SMatchRecording> mRecording;
-    bool mFailed = false;
   };
 
   std::shared_ptr<moho::SMatchRecording> sMatchRecording;
@@ -170,7 +174,7 @@ std::unique_ptr<scfa::Stream> moho::REPLAY_WatchRecording(
   std::shared_ptr<SMatchRecording> recording
 )
 {
-  if (sink == nullptr || recording == nullptr || recording->file.empty()) { // no save asks after a launcher's stream
+  if (sink == nullptr || recording == nullptr) {
     return sink;
   }
   return std::make_unique<CWatchedRecording>(std::move(sink), std::move(recording));

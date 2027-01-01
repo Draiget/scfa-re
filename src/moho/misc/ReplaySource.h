@@ -59,7 +59,8 @@ namespace moho
   [[nodiscard]] std::shared_ptr<SMatchRecording> REPLAY_Recording(const std::string& target, bool program = false);
 
   /**
-   * `sink`, which says in `recording` what became of the file once it is closed and gone.
+   * `sink`, which says in `recording` what became of it once it is closed and gone, or has refused a write: then it is
+   * given up, and what is written later goes nowhere. Whoever writes never hears of it.
    */
   [[nodiscard]] std::unique_ptr<scfa::Stream>
   REPLAY_WatchRecording(std::unique_ptr<scfa::Stream> sink, std::shared_ptr<SMatchRecording> recording);

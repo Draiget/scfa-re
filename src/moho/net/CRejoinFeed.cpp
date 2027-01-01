@@ -1605,6 +1605,15 @@ void moho::REJOIN_MainFrame(
   driver.RequestSaveGame(new CRejoinKeyframeRequest(*sim, game));
 }
 
+void moho::REJOIN_KeepReceivedRecording(
+  std::vector<char> bytes,
+  const int beats
+)
+{
+  sReceivedRecording = std::move(bytes);
+  sReceivedBeats = beats;
+}
+
 bool moho::REJOIN_TakeReceivedRecording(
   std::vector<char>& bytes,
   int& beats
@@ -2975,8 +2984,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     }
     sessionInfo->mClientManager = manager;
     // The game waits at the beat the save holds, so the recording that came ends there too.
-    sReceivedRecording = bytes;
-    sReceivedBeats = skipBeats;
+    REJOIN_KeepReceivedRecording(bytes, skipBeats);
     scfa::Logf(
       "TAKEOVER: taking seat %d (command source %d) from the save of beat %d, sent by %s",
       localSeat,

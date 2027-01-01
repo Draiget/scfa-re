@@ -14,6 +14,7 @@
 #include "CoreTestSupport.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/misc/ReplaySource.h"
+#include "platform/PlatformDefines.h"
 #include "scfa/core/streams/FileStream.h"
 
 namespace
@@ -338,15 +339,54 @@ namespace
       auto recording = moho::REPLAY_Recording(target);
       auto sink = moho::REPLAY_WatchRecording(std::make_unique<CFullDisk>(whenItCloses), recording);
       moho::REPLAY_SetMatchRecording(recording);
-      if (whenItCloses) {
-        sink->Write(kPlayed.data(), kPlayed.size());
-      } else {
-        EXPECT_THROW(sink->Write(kPlayed.data(), kPlayed.size()), std::runtime_error); // the game hears of it as before
-      }
+      // The match plays on without its replay: nobody hears of it, then or at the next write (issue #1486).
+      sink->Write(kPlayed.data(), kPlayed.size());
+      EXPECT_EQ(recording->state, whenItCloses ? moho::ERecordingState::Written : moho::ERecordingState::Failed);
+      sink->VirtFlush();
+      EXPECT_EQ(recording->state, moho::ERecordingState::Failed);
+      sink->Write(kPlayed.data(), kPlayed.size());
+      sink->VirtFlush();
       sink.reset();
       EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.") << whenItCloses;
       EXPECT_TRUE(NothingKept());
     }
+  }
+
+#if SCFA_PLATFORM_LINUX // /dev/full, a file that is always full
+  TEST_F(
+    ReplaySource,
+    AFileOnAFullDiskEndsTheRecordingOnly
+  )
+  {
+    for (const std::size_t size :
+         {std::size_t{10u}, kPlayed.size()}) { // less than the file stream holds back, and more
+      auto recording = moho::REPLAY_Recording("/dev/full");
+      std::unique_ptr<scfa::Stream> file =
+        std::make_unique<scfa::FileStream>("/dev/full", scfa::Stream::ModeSend, 0u, 4096);
+      auto sink = moho::REPLAY_WatchRecording(std::move(file), recording);
+      sink->Write(kPlayed.data(), size);
+      sink->VirtFlush();
+      EXPECT_EQ(recording->state, moho::ERecordingState::Failed) << size;
+      sink->Write(kPlayed.data(), size);
+      sink.reset();
+      EXPECT_EQ(recording->state, moho::ERecordingState::Failed) << size;
+    }
+  }
+#endif
+
+  /**
+   * The link to the launcher closes in the match.
+   */
+  TEST_F(
+    ReplaySource,
+    ALauncherThatIsGoneEndsTheRecordingOnly
+  )
+  {
+    auto recording = moho::REPLAY_Recording("gpgnet://127.0.0.1:15000/28297458/One.SCFAreplay");
+    auto sink = moho::REPLAY_WatchRecording(std::make_unique<CFullDisk>(false), recording);
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink->VirtFlush();
+    EXPECT_EQ(recording->state, moho::ERecordingState::Failed);
   }
 
   TEST_F(

@@ -265,7 +265,6 @@ namespace moho
       if (replayStream != nullptr) {
         scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
         recording = REPLAY_Recording(replayPath.c_str());
-        replayStream = REPLAY_WatchRecording(std::move(replayStream), recording);
       } else {
         // Two clients sharing one profile both target LastGame; the second open
         // fails and that client simply does not record.
@@ -274,24 +273,44 @@ namespace moho
     } catch (const std::runtime_error& error) {
       scfa::Warnf("This game is not recorded: %s", error.what());
     }
-    if (replayStream == nullptr) {
-      if (!sessionInfo->mIsMultiplayer || net_RejoinAccept == 0) {
-        return fa::auto_ptr<scfa::Stream>(nullptr);
-      }
-      // Issue #275: a player who comes back gets the match from the others' recordings, so it is kept in memory.
-      scfa::Logf("REJOIN: the match is recorded in memory only, for a player who comes back");
-      replayStream = std::make_unique<CNoReplayFile>();
-    }
-
-    // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
-    // a game that can be saved or rejoined keeps a copy of its recording.
-    replayStream = SESSIONSAVE_BeginRecording(
-      std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
+    return fa::auto_ptr<scfa::Stream>(
+      VCR_BeginReplay(std::move(replayStream), std::move(recording), *sessionInfo, matchStart).release()
     );
-    if (replayStream != nullptr) {
-      matchStart.SetRecording(std::move(recording));
+  }
+
+  std::unique_ptr<scfa::Stream> VCR_BeginReplay(
+    std::unique_ptr<scfa::Stream> sink,
+    std::shared_ptr<SMatchRecording> recording,
+    const SWldSessionInfo& sessionInfo,
+    CMatchStart& matchStart
+  )
+  {
+    // A player who comes back gets the match from the others' recordings (issue #275), and a save takes its replay from
+    // there (issue #608), so such a match is kept in memory, file or not.
+    const bool canBeSaved = sessionInfo.mIsMultiplayer && net_SessionSave != 0;
+    const bool inMemory = canBeSaved || (sessionInfo.mIsMultiplayer && net_RejoinAccept != 0);
+    const bool opened = sink != nullptr;
+    if (!opened && !inMemory) {
+      return nullptr;
     }
-    return fa::auto_ptr<scfa::Stream>(replayStream.release());
+    // The header, or a restored game's saved replay so far.
+    std::unique_ptr<scfa::Stream> replay = SESSIONSAVE_BeginRecording(
+      opened ? REPLAY_WatchRecording(std::move(sink), recording) : std::make_unique<CNoReplayFile>(),
+      sessionInfo,
+      canBeSaved
+    );
+    if (replay == nullptr) {
+      return nullptr;
+    }
+    if (!opened || (recording != nullptr && recording->state == ERecordingState::Failed)) {
+      if (!inMemory) {
+        return nullptr;
+      }
+      scfa::Logf("The match is recorded in memory only, for its saves and for a player who comes back");
+      recording.reset();
+    }
+    matchStart.SetRecording(std::move(recording));
+    return replay;
   }
 
   /**
