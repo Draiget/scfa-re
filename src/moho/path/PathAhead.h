@@ -83,6 +83,12 @@ namespace moho
   extern bool sim_PathAheadExpected;
 
   /**
+   * `sim_PathAheadReadingCalls` (with `sim_PathAheadAcrossTicks`): a script's call of an engine function that only
+   * reads leaves the passes running. The checks of the passes cover it: a search they spoiled would differ.
+   */
+  extern bool sim_PathAheadReadingCalls;
+
+  /**
    * `navigator` will most likely ask for a path in `steps` steps.
    */
   void PATH_AheadWatch(CAiPathNavigator& navigator, std::int32_t steps);
@@ -157,6 +163,8 @@ namespace moho
     std::uint64_t mExpectedOther = 0;    ///< of them, those whose navigator asked for something else
     std::uint64_t mExpectedKept = 0;     ///< searches run in the armies phase before, still good in this one
     std::uint64_t mMismatches = 0;       ///< with sim_PathAheadAcrossTicksCheck: searches that differ
+    std::uint64_t mSettles = 0;          ///< barriers that ended every pass that still ran
+    std::uint64_t mReadingCalls = 0;     ///< script calls let through while a search ran (sim_PathAheadReadingCalls)
     std::uint64_t mLater = 0;            ///< turns that ended after a later army's tick (sim_PathWorkLater)
     std::uint64_t mLaterMismatches = 0;  ///< with sim_PathWorkLaterCheck: answers that changed meanwhile
     std::uint64_t mJobs = 0;             ///< searches run ahead as they were queued (sim_ParallelPath)
@@ -187,6 +195,8 @@ namespace moho
         mExpectedOther - other.mExpectedOther,
         mExpectedKept - other.mExpectedKept,
         mMismatches - other.mMismatches,
+        mSettles - other.mSettles,
+        mReadingCalls - other.mReadingCalls,
         mLater - other.mLater,
         mLaterMismatches - other.mLaterMismatches,
         mJobs - other.mJobs,

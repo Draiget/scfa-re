@@ -68,6 +68,7 @@
 #include "moho/path/SNamedFootprint.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/COGrid.h"
+#include "moho/sim/HarmlessCalls.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/SRuleFootprintsBlueprint.h"
 #include "moho/sim/STIMap.h"
@@ -3202,6 +3203,15 @@ namespace moho
     &sim_PathAheadAcrossTicksCheck
   );
 
+  bool sim_PathAheadReadingCalls = true;
+  TConVar<bool> gTConVar_sim_PathAheadReadingCalls(
+    "sim_PathAheadReadingCalls",
+    "With sim_PathAheadAcrossTicks: a script that calls an engine function which only reads (a weapon's target, a "
+    "platoon's brain, whether an object is gone) does not wait for the path searches that run beside it (same paths, "
+    "same tick).",
+    &sim_PathAheadReadingCalls
+  );
+
   std::atomic<bool> gPathAheadActive{false};
 
   bool sim_ParallelPathNoWait = true;
@@ -3432,6 +3442,10 @@ namespace moho
       if (sim_PathAheadAcrossTicks && (function == &cfunc_ForkThread || function == &cfunc_KillThread)) {
         return; // they only make or end a Lua thread and its task, which no search reads
       }
+      if (sim_PathAheadAcrossTicks && sim_PathAheadReadingCalls && SIM_IsHarmlessCall(function)) {
+        PassStats().mReadingCalls += AnySearchRuns() ? 1u : 0u;
+        return;
+      }
       if (function == nullptr || !LUA_IsLibraryCFunction(function)) {
         PATH_AheadBarrier(EPathAheadWrite::LuaCall);
       }
@@ -3646,6 +3660,7 @@ namespace moho
       std::uint64_t mNotFront = 0, mBudget = 0, mInputs = 0, mClusters = 0, mProbes = 0, mStale = 0, mRecordGone = 0;
       std::uint64_t mPutBack = 0;
       std::uint64_t mBarrierWaits = 0, mBarrierDrops = 0, mSettles = 0, mSettledHere = 0, mSettledRefused = 0;
+      std::uint64_t mReadingCalls = 0; // sim_PathAheadReadingCalls: let through while a pass ran
       std::uint64_t mBuilt = 0, mCheaper = 0, mBehind = 0;
       std::uint64_t mChecked = 0, mMismatches = 0;
       /**
@@ -3687,6 +3702,23 @@ namespace moho
         }
       }
       return nullptr;
+    }
+
+    /**
+     * Whether a pass or a search run ahead as it was queued has not ended yet.
+     */
+    [[nodiscard]] static bool AnySearchRuns()
+    {
+      const CSimJobStream& stream = CSimJobStream::Get();
+      const SPhase& phase = Phase();
+      for (std::size_t i = phase.mUsed; i > 0; --i) {
+        if (!stream.IsDone(phase.mJobs[i - 1]->mTicket)) {
+          return true;
+        }
+      }
+      return std::ranges::any_of(sPasses, [&](const std::unique_ptr<SPass>& pass) {
+        return pass->mLaunched && !stream.IsDone(pass->mTicket);
+      });
     }
 
     /**
@@ -4973,8 +5005,9 @@ namespace moho
         "sim_PathAheadAcrossTicks: %llu passes run ahead, on the turn %llu not started, %llu waited for; %llu searches "
         "taken (%llu expansions, %llu stand at a cluster), %llu left to a record; refused: finder written %llu, not "
         "the next %llu, budget %llu, inputs %llu, clusters %llu, answers %llu, record gone %llu; %llu passes put back; "
-        "barriers: %llu ended every pass (%llu run here, %llu of them not all taken), %llu waited, %llu dropped; %llu "
-        "clusters built, %llu passes with budget left; %llu queued behind; checked %llu, mismatches %llu",
+        "barriers: %llu ended every pass (%llu run here, %llu of them not all taken), %llu waited, %llu dropped, %llu "
+        "script calls that only read let through; %llu clusters built, %llu passes with budget left; %llu queued "
+        "behind; checked %llu, mismatches %llu",
         n(s.mLaunched),
         n(s.mDropped),
         n(s.mWaited),
@@ -4995,6 +5028,7 @@ namespace moho
         n(s.mSettledRefused),
         n(s.mBarrierWaits),
         n(s.mBarrierDrops),
+        n(s.mReadingCalls),
         n(s.mBuilt),
         n(s.mCheaper),
         n(s.mBehind),
@@ -5447,6 +5481,8 @@ namespace moho
       .mExpectedOther = stats.mExpectedOther,
       .mExpectedKept = stats.mExpectedKept,
       .mMismatches = stats.mMismatches,
+      .mSettles = stats.mSettles,
+      .mReadingCalls = stats.mReadingCalls,
       .mLater = stats.mLater,
       .mLaterMismatches = stats.mLaterMismatches,
       .mJobs = phase.mQueued,

@@ -30,14 +30,17 @@
 #include "moho/ai/CAiNavigatorLand.h"
 #include "moho/ai/CAiPathFinder.h"
 #include "moho/ai/CAiPathNavigator.h"
+#include "moho/entity/Entity.h"
 #include "moho/misc/Listener.h"
 #include "moho/path/PathAhead.h"
 #include "moho/path/PathCapProof.h"
 #include "moho/path/PathTables.h"
 #include "moho/path/SNavGoal.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/script/CScriptObject.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/COGrid.h"
+#include "moho/sim/CPlatoon.h"
 #include "moho/sim/CRandomStream.h"
 #include "moho/sim/CSimConVarInstanceBase.h"
 #include "moho/sim/STIMap.h"
@@ -49,6 +52,8 @@
 #include "moho/sim/SRuleFootprintsBlueprint.h"
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
+#include "moho/unit/core/UnitPrivate.h"
+#include "moho/unit/core/UnitWeapon.h"
 #include "scfa/core/algorithms/AStarSearch.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
@@ -612,6 +617,7 @@ namespace
       moho::sim_PathAheadAcrossTicksCheck = false;
       moho::sim_PathAheadExpected = false;
       moho::sim_PathAheadQueued = false;
+      moho::sim_PathAheadReadingCalls = true;
       moho::sim_PathWorkLater = false;
       moho::sim_PathWorkLaterCheck = false;
       moho::sim_PathReplay = true;
@@ -1839,6 +1845,73 @@ TEST_P(
     });
     EXPECT_GT(counts.mLater, 50u);
     EXPECT_EQ(counts.mLaterMismatches, 0u);
+  }
+}
+
+/**
+ * A script whose engine functions only read goes on beside the passes. Any other engine function, and with the switch
+ * off these as well, waits until they have ended.
+ */
+TEST_P(
+  PathQueuePass,
+  AScriptThatOnlyReadsEndsNoPass
+)
+{
+  LuaPlus::LuaState lua{LuaPlus::LuaState::LIB_BASE};
+  lua_State* const L = lua.GetCState();
+  lua_register(L, "ReadTheUnits", &ScriptReadsTheUnits);
+  lua_setgcthreshold(L, 1 << 20); // a collection ends the passes as well, and none comes below 1 GB
+  lua_register(L, "HasTarget", &moho::cfunc_UnitWeaponHasTarget);
+  lua_register(L, "GetBrain", &moho::cfunc_CPlatoonGetBrain);
+  lua_register(L, "GetFuelRatio", &moho::cfunc_UnitGetFuelRatio);
+  lua_register(L, "IsDestroyed", &moho::cfunc_IsDestroyed);
+  lua_register(L, "BeenDestroyed", &moho::cfunc_EntityBeenDestroyed);
+  struct SCall
+  {
+    const char* mFunction;
+    bool mSwitch;
+    bool mEndsPasses;
+    bool mSucceeds = true;
+  };
+  for (const SCall& call : {
+         SCall{"HasTarget", true, false, false},
+         SCall{"GetBrain", true, false, false},
+         SCall{"GetFuelRatio", true, false, false},
+         SCall{"IsDestroyed", true, false},
+         SCall{"BeenDestroyed", true, false, false},
+         SCall{"ReadTheUnits", true, true},
+         SCall{"HasTarget", false, true},
+       }) {
+    SCOPED_TRACE(std::string(call.mFunction) + (call.mSwitch ? "" : " with the switch off"));
+    moho::sim_PathAheadReadingCalls = call.mSwitch;
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      sScriptWorld = &world;
+      Yards yards(world, 41u);
+      world.SetBudget(200); // searches go on over several ticks, so there are passes
+      for (int tick = 0; tick < 600; ++tick) {
+        yards.Orders();
+        world.TickArmyByArmy([&](const int army) {
+          // Nothing is given to the functions that want an object: they say so, which the script takes.
+          const std::string script = std::string("return tostring(pcall(") + call.mFunction + ", nil))";
+          ASSERT_EQ(luaL_loadbuffer(L, script.data(), script.size(), "=test"), 0);
+          ASSERT_EQ(LuaCallProtected(L, 0, 1), 0);
+          if (army == 0) {
+            world.mLog.emplace_back(lua_tostring(L, -1));
+          }
+          lua_pop(L, 1);
+        });
+      }
+    });
+    EXPECT_GT(counts.mTaken, 50u);
+    if (call.mEndsPasses) {
+      EXPECT_EQ(counts.mReadingCalls, 0u);
+      EXPECT_GT(counts.mSettles, 20u);
+    } else {
+      EXPECT_GT(counts.mReadingCalls, 20u);
+      if (call.mSucceeds) { // the handler of an error is an engine function that isn't let through
+        EXPECT_LT(counts.mSettles, 20u);
+      }
+    }
   }
 }
 

@@ -3279,6 +3279,18 @@
   },
   {
    "names": [
+    "sim_PathAheadReadingCalls"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a script that calls one of the few engine functions that only read (whether a weapon has a target, a platoon's brain, a unit's fuel, whether an object is gone) doesn't wait for the path searches that run beside it. Every other engine function may write what a search reads, so a script that calls one waits until they have ended, as before. The list is `SIM_IsHarmlessCall` in src/moho/sim/HarmlessCalls.cpp, where each function has its reason. Same paths, same tick; `sim_PathAheadAcrossTicksCheck` compares each search that is taken, and the count of calls let through is in the line it logs every 500 armies phases"
+  },
+  {
+   "names": [
     "sim_PathBackgroundAhead"
    ],
    "kind": "console variable",
