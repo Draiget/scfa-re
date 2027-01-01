@@ -9,13 +9,11 @@
 #if SCFA_ARCH_64BIT
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <new>
-#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -33,6 +31,7 @@
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
+#include "HeldWorkers.h"
 #include "LoneUnit.h"
 
 namespace
@@ -296,8 +295,8 @@ namespace
           Dice dice{state};
           const auto meanwhile = [&](World& at) {
             navigators(at, dice);
-            if (world == mAhead.get() && step % 2 == 0) {
-              std::this_thread::sleep_for(std::chrono::microseconds(150));
+            if (world == mAhead.get() && moho::sim_Workers > 1 && step % 2 == 0) {
+              scfa::tests::WaitForTheWorkers();
             }
           };
           world->Step(world == mAhead.get(), meanwhile, [&](World& at) {

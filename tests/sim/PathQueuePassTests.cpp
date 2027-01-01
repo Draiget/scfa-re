@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <new>
+#include <optional>
 #include <random>
 #include <string>
 #include <thread>
@@ -58,6 +59,7 @@
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
 #include "../core/CommitLimit.h"
+#include "HeldWorkers.h"
 #include "LoneUnit.h"
 #include "NoRules.h"
 
@@ -87,6 +89,26 @@ namespace
     std::atomic_ref(unit.mUnitVarDat.mUnitStates)
       .fetch_xor(1ull << moho::UNITSTATE_Attached, std::memory_order_relaxed);
   }
+
+  /**
+   * When the passes of a step end at the latest.
+   */
+  enum class EPasses
+  {
+    EndFirst,          // before `act`, and those the turns leave before the phase ends
+    EndBeforeTheTurns, // after `act`, which meets them running
+    RunOn,             // whenever a worker is through
+  };
+
+  /**
+   * How far the workers may come in a step that is played army by army.
+   */
+  enum class EWorkers
+  {
+    Free,
+    EndAfterTheFirstCall, // none begins before the first army's `act` is over, and all have ended before its turn
+    BeginAfterTheFirstTurn,
+  };
 
   struct PathDelete
   {
@@ -471,11 +493,12 @@ namespace
     }
 
     /**
-     * One tick of the units with navigators: they think as the armies tick, then walk.
+     * One tick of the units with navigators: they think as the armies tick, then walk. What they queue as they think
+     * is searched before `act` too when the passes end first.
      */
     void Tick(
       const std::function<void()>& act = {},
-      const bool passesEndFirst = true
+      const EPasses passes = EPasses::EndFirst
     )
     {
       ++mSim->mCurTick;
@@ -483,10 +506,13 @@ namespace
         for (const std::unique_ptr<Strider>& strider : mStriders) {
           strider->Think();
         }
+        if (passes == EPasses::EndFirst) {
+          moho::CSimJobStream::Get().FinishAll();
+        }
         if (act) {
           act();
         }
-      }, {mBudget, mBudget, mBudget}, passesEndFirst);
+      }, {mBudget, mBudget, mBudget}, passes);
       for (const std::unique_ptr<Strider>& strider : mStriders) {
         strider->Move(*mGrid);
       }
@@ -497,10 +523,15 @@ namespace
      * `act` runs before each army's turn. The log ends with the checksum, which holds every path in its order.
      */
     void TickArmyByArmy(
-      const std::function<void(int)>& act = {}
+      const std::function<void(int)>& act = {},
+      const EWorkers workers = EWorkers::Free
     )
     {
       ++mSim->mCurTick;
+      std::optional<scfa::tests::HeldWorkers> held;
+      if (workers != EWorkers::Free) {
+        held.emplace();
+      }
       moho::PATH_BeginArmiesPhase(*mSim);
       for (int i = 0; i < kArmies; ++i) {
         moho::PATH_BeforeArmyTick(static_cast<std::size_t>(i));
@@ -511,7 +542,12 @@ namespace
         if (act) {
           act(i);
         }
+        if (workers == EWorkers::EndAfterTheFirstCall) {
+          held.reset();
+          moho::CSimJobStream::Get().FinishAll();
+        }
         moho::PATH_ArmyWork(*mSim, *mArmies[static_cast<std::size_t>(i)]->PathFinder, mBudget);
+        held.reset();
       }
       moho::PATH_EndArmiesPhase();
       mLog.push_back("checksum " + std::string(mSim->mContext.Digest().ToString().c_str()));
@@ -538,15 +574,18 @@ namespace
     void Step(
       const std::function<void()>& act = {},
       const std::vector<int>& budgets = {kBudget, kBudget, kBudget},
-      const bool passesEndFirst = true
+      const EPasses passes = EPasses::EndFirst
     )
     {
       moho::PATH_BeginArmiesPhase(*mSim);
-      if (passesEndFirst) {
+      if (passes == EPasses::EndFirst) {
         moho::CSimJobStream::Get().FinishAll();
       }
       if (act) {
         act();
+      }
+      if (passes == EPasses::EndBeforeTheTurns) {
+        moho::CSimJobStream::Get().FinishAll();
       }
       for (int i = 0; i < kArmies; ++i) {
         moho::PATH_BeforeArmyTick(static_cast<std::size_t>(i));
@@ -556,7 +595,7 @@ namespace
           mLog.push_back("army " + std::to_string(i) + " has " + std::to_string(budget) + " left");
         }
       }
-      if (passesEndFirst) {
+      if (passes != EPasses::RunOn) {
         moho::CSimJobStream::Get().FinishAll(); // what the turns left to the rest of the phase
       }
       moho::PATH_EndArmiesPhase();
@@ -1114,7 +1153,7 @@ TEST_P(
             world.Wall({x, z, x + 3, z + 3}, crowd.Pick(0, 2) != 0);
           }
           crowd.Orders();
-        }, {kBudget, kBudget, kBudget}, passesEndFirst);
+        }, {kBudget, kBudget, kBudget}, passesEndFirst ? EPasses::EndFirst : EPasses::RunOn);
       }
     });
     if (passesEndFirst) {
@@ -1157,7 +1196,7 @@ TEST_P(
             same.GoTo({static_cast<std::int16_t>(to.minX), static_cast<std::int16_t>(to.minZ)});
           }
           crowd.Orders();
-        }, {kBudget, kBudget, kBudget}, passesEndFirst);
+        }, {kBudget, kBudget, kBudget}, passesEndFirst ? EPasses::EndFirst : EPasses::RunOn);
       }
     });
     if (passesEndFirst) {
@@ -1448,8 +1487,8 @@ TEST_P(
       for (int step = 0; step < 300; ++step) {
         world.Step([&] {
           crowd.Orders();
-        }, {kBudget, kBudget, kBudget}, step % 2 == 0); // every other step the turns meet running passes
-        for (int i = 0; i < 2; ++i) {                   // between the steps: the passes begin on ground to rebuild
+        }, {kBudget, kBudget, kBudget}, step % 2 == 0 ? EPasses::EndFirst : EPasses::RunOn);
+        for (int i = 0; i < 2; ++i) { // between the steps: the passes begin on ground to rebuild
           const int x = crowd.Pick(4, kMapCells - 10);
           const int z = crowd.Pick(4, kMapCells - 10);
           world.Wall({x, z, x + 2, z + 2}, crowd.Pick(0, 2) != 0);
@@ -1527,7 +1566,13 @@ TEST_P(
             gone.GoTo(yards.Cell());
           }
         };
-        world.Tick(disturb, passesEndFirst);
+        // While they run: in every other tick the turns meet running searches too.
+        world.Tick(
+          disturb,
+          passesEndFirst    ? EPasses::EndFirst
+            : tick % 2 == 0 ? EPasses::EndBeforeTheTurns
+                            : EPasses::RunOn
+        );
         if (tick % 2 == 0) {
           disturb();
         }
@@ -1557,7 +1602,7 @@ TEST_P(
       Yards yards(world, 29u);
       for (int tick = 0; tick < 400; ++tick) {
         yards.Orders();
-        world.TickArmyByArmy();
+        world.TickArmyByArmy({}, tick % 4 == 0 ? EWorkers::BeginAfterTheFirstTurn : EWorkers::Free);
       }
     });
     EXPECT_GT(counts.mLater, compared ? 50u : 0u); // as in a game, a queue waits only for a search that still runs
@@ -1609,7 +1654,7 @@ TEST_P(
           default:
             break;
           }
-        });
+        }, tick % 4 == 0 ? EWorkers::BeginAfterTheFirstTurn : EWorkers::Free);
       }
     });
     EXPECT_GT(counts.mLater, compared ? 50u : 0u);
@@ -1850,7 +1895,8 @@ TEST_P(
 
 /**
  * A script whose engine functions only read goes on beside the passes. Any other engine function, and with the switch
- * off these as well, waits until they have ended.
+ * off these as well, waits until they have ended. In every other tick the first army's script meets passes that no
+ * worker has begun yet, and they end before its turn.
  */
 TEST_P(
   PathQueuePass,
@@ -1899,7 +1945,7 @@ TEST_P(
             world.mLog.emplace_back(lua_tostring(L, -1));
           }
           lua_pop(L, 1);
-        });
+        }, tick % 2 == 0 ? EWorkers::EndAfterTheFirstCall : EWorkers::Free);
       }
     });
     EXPECT_GT(counts.mTaken, 50u);

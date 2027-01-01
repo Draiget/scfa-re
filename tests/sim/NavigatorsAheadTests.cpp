@@ -9,15 +9,12 @@
 #if SCFA_ARCH_64BIT
 
 #include <algorithm>
-#include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <new>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -43,7 +40,6 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimJobStream.h"
 #include "moho/sim/SimSharedField.h"
-#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/SRuleFootprintsBlueprint.h"
 #include "moho/task/CLuaTask.h"
 #include "moho/unit/CUnitMotion.h"
@@ -51,6 +47,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitPrivate.h"
 #include "moho/unit/core/UnitWeapon.h"
+#include "HeldWorkers.h"
 #include "LoneUnit.h"
 
 namespace moho
@@ -399,8 +396,8 @@ namespace
     using Act = std::function<void(World&, Dice&, int)>;
 
     /**
-     * Steps a crowd with the switch on, then one with it off, with the same dice: the same happens to both. Every
-     * second step gives the workers time to get ahead of the turns.
+     * Steps a crowd with the switch on, then one with it off, with the same dice: the same happens to both. In every
+     * second step the workers are through before the first turn; in the others they go on beside the turns.
      */
     [[nodiscard]] static bool Same(
       const int steps,
@@ -416,8 +413,8 @@ namespace
           Dice dice{seed + static_cast<std::uint32_t>(step) * 7919u};
           world.Orders(dice);
           world.Step([&](const int turn) {
-            if (on && step % 2 == 0 && turn % 24 == 0) {
-              std::this_thread::sleep_for(std::chrono::microseconds(150));
+            if (on && moho::sim_Workers > 1 && step % 2 == 0 && turn == 0) {
+              scfa::tests::WaitForTheWorkers();
             }
             if (act) {
               act(world, dice, turn);
@@ -623,49 +620,25 @@ TEST_F(
 )
 {
   const std::unique_ptr<World> world = Walking();
-  struct SBusy
-  {
-    std::atomic<int> mAtWork{0};
-    std::atomic<bool> mFree{false};
-  } busy;
-  moho::CSimJobStream& stream = moho::CSimJobStream::Get();
-  const int workers = static_cast<int>(moho::CSimWorkerPool::Get().WantedWorkerCount());
-  moho::PATH_BeginArmiesPhase(world->Sim()); // opens the stream
-  std::vector<std::int32_t> tickets;
-  for (int i = 0; i < workers; ++i) {
-    tickets.push_back(stream.Enqueue([](void* const context) {
-      auto& state = *static_cast<SBusy*>(context);
-      ++state.mAtWork;
-      while (!state.mFree) {
-        std::this_thread::yield();
-      }
-    }, &busy));
-  }
-  stream.Publish();
-  while (busy.mAtWork != workers) {
-    std::this_thread::yield();
-  }
+  moho::PATH_BeginArmiesPhase(world->Sim());
+  auto held = std::make_unique<scfa::tests::HeldWorkers>();
   {
     const moho::NavigatorsAheadPhase ahead(world->Sim());
     ASSERT_TRUE(gHold);
     Strider& changed = *world->mStriders[40];
     moho::NAV_AheadBeforeChange(*changed.mNavigator);
-    busy.mFree = true;
+    held.reset();
+    scfa::tests::WaitForTheWorkers();
     const moho::SNavigatorsAheadCounts before = moho::NAV_AheadCounts();
-    for (std::size_t i = world->mStriders.size(); i-- > 0u && Since(before).mForeseen == 0u;) {
-      if (i != 40u) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
-        world->mStriders[i]->Think();
+    changed.Think();
+    EXPECT_EQ(Since(before).mTurns, 1u);
+    EXPECT_EQ(Since(before).mForeseen, 0u);
+    for (const std::unique_ptr<Strider>& strider : world->mStriders) {
+      if (strider.get() != &changed) {
+        strider->Think();
       }
     }
-    EXPECT_GT(Since(before).mForeseen, 0u);
-    const moho::SNavigatorsAheadCounts others = moho::NAV_AheadCounts();
-    changed.Think();
-    EXPECT_EQ(Since(others).mTurns, 1u);
-    EXPECT_EQ(Since(others).mForeseen, 0u);
-  }
-  for (const std::int32_t ticket : tickets) {
-    stream.Finish(ticket);
+    EXPECT_GT(Since(before).mForeseen, 0u) << "others are foreseen";
   }
   moho::PATH_EndArmiesPhase();
 }
@@ -782,7 +755,7 @@ TEST_F(
     {
       const moho::NavigatorsAheadPhase ahead(world->Sim());
       ASSERT_TRUE(gHold);
-      std::this_thread::sleep_for(std::chrono::microseconds(200));
+      scfa::tests::WaitForTheWorkers(); // there are answers to end
       change.mChange();
       EXPECT_FALSE(gHold);
       for (const std::unique_ptr<Strider>& strider : world->mStriders) {
