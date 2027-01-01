@@ -3347,7 +3347,7 @@ end
 
 function Launcher:EnsureMenuMovie()
     if self.movie or self.hosted or self.battle or (Battle.BuildingOverLoad and Battle.BuildingOverLoad()) or
-        not self.root or not rawget(_G, 'Movie') or not rawget(_G, 'DiskGetFileInfo') or IsDestroyed(self.root) or
+        not self.root or not Movie or not rawget(_G, 'DiskGetFileInfo') or IsDestroyed(self.root) or
         HasCommandLineArg('/nomovie') or not Prefs.GetOption('mainmenu_bgmovie') or
         not DiskGetFileInfo('/movies/main_menu.sfd') then
         return
@@ -5231,6 +5231,7 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
             Say(T('Game files are downloading already; try again once they are done.'), true)
             return
         end
+        self:EnsureMenuMovie()
         local state = FafGameFiles_State()
         while state.state == 'working' do
             local total = state.total or 0

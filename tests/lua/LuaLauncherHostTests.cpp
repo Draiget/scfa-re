@@ -1768,4 +1768,89 @@ namespace
     EXPECT_TRUE(Bool("return ok == true and launched ~= nil")) << Str("return tostring(why)");
     EXPECT_EQ(Str("return table.concat(names, ',')"), "Player1,Seraphim");
   }
+
+  /**
+   * EnsureMenuMovie uses the module-local Movie class (not a global _G.Movie), starts /movies/main_menu.sfd once when
+   * enabled and no battle is running, and skips it when disabled, /nomovie is passed, or a battle is active.
+   */
+  TEST_F(
+    LuaLauncherHost,
+    EnsureMenuMovieUsesModuleLocalMovieClass
+  )
+  {
+    std::ifstream launcher(SCFA_LAUNCHER_LUA_DIR "/launcher.lua", std::ios::binary);
+    ASSERT_TRUE(launcher.good());
+    const std::string source{std::istreambuf_iterator<char>(launcher), std::istreambuf_iterator<char>()};
+    Run(R"(
+      createdMovies = {}
+      rawset(_G, 'Movie', nil)
+      function IsDestroyed() return false end
+      function HasCommandLineArg(arg) return arg == '/nomovie' and noMovieArg == true end
+      function DiskGetFileInfo(path) return path == '/movies/main_menu.sfd' end
+      function PlaySound() return { playing = true } end
+      function Sound(def) return def end
+      options = { mainmenu_bgmovie = true, scfa_menu_music = false }
+      local prevImport = import
+      function import(path)
+        if path == '/lua/maui/movie.lua' then
+          return {
+            Movie = function(parent)
+              local m = {
+                parent = parent,
+                Width = setmetatable({ Set = function(self, fn) self.fn = fn end }, { __call = function() return 1824 end }),
+                Height = setmetatable({ Set = function(self, fn) self.fn = fn end }, { __call = function() return 1024 end }),
+                Depth = setmetatable({ Set = function(self, fn) self.fn = fn end }, { __call = function() return 5 end }),
+                Set = function(self, file) self.file = file end,
+                Loop = function(self, v) self.loop = v end,
+                Play = function(self) self.playing = true end,
+                DisableHitTest = noop,
+              }
+              table.insert(createdMovies, m)
+              return m
+            end,
+          }
+        elseif path == '/lua/maui/layouthelpers.lua' then
+          local helpers = prevImport(path)
+          helpers.AtCenterIn = noop
+          return helpers
+        elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+          local t = prevImport(path)
+          t.Fill = function(parent, color)
+            return {
+              parent = parent,
+              color = color,
+              Depth = setmetatable({ Set = function(self, fn) self.fn = fn end }, { __call = function() return 6 end }),
+            }
+          end
+          return t
+        end
+        return prevImport(path)
+      end
+    )");
+    Run(source + R"(
+      movieLauncher = setmetatable({ root = {} }, Launcher)
+      movieLauncher:EnsureMenuMovie()
+      movieLauncher:EnsureMenuMovie()
+
+      disabledLauncher = setmetatable({ root = {} }, Launcher)
+      options.mainmenu_bgmovie = false
+      disabledLauncher:EnsureMenuMovie()
+
+      options.mainmenu_bgmovie = true
+      noMovieArg = true
+      noMovieLauncher = setmetatable({ root = {} }, Launcher)
+      noMovieLauncher:EnsureMenuMovie()
+
+      noMovieArg = false
+      battleLauncher = setmetatable({ root = {}, battle = true }, Launcher)
+      battleLauncher:EnsureMenuMovie()
+    )");
+    EXPECT_EQ(Num("return table.getn(createdMovies)"), 1.0);
+    EXPECT_EQ(Str("return createdMovies[1].file"), "/movies/main_menu.sfd");
+    EXPECT_TRUE(Bool("return createdMovies[1].loop == true and createdMovies[1].playing == true"));
+    EXPECT_TRUE(Bool("return movieLauncher.movie == createdMovies[1] and movieLauncher.movieDim.color == 'b8060b10'"));
+    EXPECT_TRUE(
+      Bool("return disabledLauncher.movie == nil and noMovieLauncher.movie == nil and battleLauncher.movie == nil")
+    );
+  }
 } // namespace
