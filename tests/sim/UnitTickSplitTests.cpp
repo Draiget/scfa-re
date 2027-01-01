@@ -718,6 +718,33 @@ TEST_F(
 
 TEST_F(
   UnitTickSplit,
+  AUnitThatIsCarriedFallsOrCrashedIsNotComputed
+)
+{
+  moho::SUnitTickInput input;
+  moho::SUnitTickReads reads;
+  for (const bool ship : {false, true}) {
+    if (ship) {
+      SetUpShipBlueprint(mBlueprint, moho::RULEUMT_Water);
+    } else {
+      SetUpHoverBlueprint(mBlueprint);
+    }
+    World world(mBlueprint, kApart);
+    if (ship) {
+      Float(world);
+    }
+    world.sim->mCurTick = 20u; // a hovering unit would draw its wobble
+    ASSERT_EQ(moho::UNIT_CaptureTick(*world.first->unit, true, input, reads), EUnitTickSerial::None);
+    for (const int state : {1, 2, 3}) { // in the order of the name
+      SCOPED_TRACE(state);
+      world.first->motion.mMotionState = static_cast<moho::EUnitMotionState>(state);
+      EXPECT_EQ(moho::UNIT_CaptureTick(*world.first->unit, true, input, reads), EUnitTickSerial::MotionState);
+    }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
   AWrongBitInTheRecordOfAShipIsFound
 )
 {

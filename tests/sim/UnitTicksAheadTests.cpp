@@ -1519,6 +1519,12 @@ TEST_F(
     g.motion.mBodyTiltOffset.x += 0.01f; // a weapon's recoil
   },
     [](GroundUnit& g) {
+    g.motion.mWobbleOffset.x += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mWobbleVelocity.z += 0.01f;
+  },
+    [](GroundUnit& g) {
     g.motion.mWobbleTarget.z += 0.01f;
   },
     [](GroundUnit& g) {
@@ -1541,6 +1547,104 @@ TEST_F(
     EXPECT_EQ(ahead, !change);
     EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
     EXPECT_EQ(counts.mStale, stale);
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  ThePoseOfAHoveringUnitThatDrawsItsWobbleIsAtItsFinalPlace
+)
+{
+  moho::sim_UnitTicksAheadCheck = false; // with the check on the ordinary tick runs as well and poses the unit
+  SetUpHoverBlueprint(mBlueprint);
+  enum
+  {
+    Stands,
+    Drives,
+    HeldUntilItDraws // its pose sleeps by then, at the place it has before it sways on
+  };
+  for (const int does : {Stands, Drives, HeldUntilItDraws}) {
+    SCOPED_TRACE(does);
+    World whole(mBlueprint, kApart);
+    World ahead(mBlueprint, kApart);
+    for (World* const world : {&whole, &ahead}) {
+      Sway(*world->first);
+      if (does == Drives) {
+        world->first->Drive(0.35f);
+      } else if (does == HeldUntilItDraws) { // so that its height does not depend on how it stands
+        moho::CHeightField& field = *world->map.mHeightField;
+        std::fill_n(field.data, field.width * field.height, std::uint16_t{1280});
+      }
+    }
+    std::uint64_t drawn = 0u;
+    for (int tick = 0; tick < 21; ++tick) {
+      SCOPED_TRACE(tick);
+      if (does == HeldUntilItDraws) {
+        const bool held = tick >= 2 && whole.sim->mCurTick + 1u < 20u;
+        EXPECT_EQ(ahead.first->actor.mPoseAsleep, tick >= 4 && tick <= 8);
+        for (World* const world : {&whole, &ahead}) {
+          world->first->unit->mUnitVarDat.mUnitStates =
+            held ? std::uint64_t{1} << moho::UNITSTATE_Immobile : std::uint64_t{0};
+        }
+      }
+      ++whole.sim->mCurTick;
+      (void)whole.first->unit->TaskTick();
+      (void)whole.second->unit->TaskTick(); // it draws, too
+      moho::POSE_FinishStage();
+      const bool computed = Stage(ahead);
+      drawn += computed && ahead.sim->mCurTick % 5u == 0u ? 1u : 0u;
+      if (does == HeldUntilItDraws && ahead.sim->mCurTick == 20u) {
+        EXPECT_TRUE(computed) << "the first tick it is let go in";
+      }
+      const moho::VTransform& place = ahead.first->actor.mPose->mLocalTransform;
+      EXPECT_EQ(BytesOf(whole.first->actor.mPose->mLocalTransform), BytesOf(place));
+      EXPECT_EQ(BytesOf(place), BytesOf(ahead.first->unit->mPendingTransform));
+      for (World* const world : {&whole, &ahead}) { // as the sim does after all turns
+        moho::SSTIEntityVariableData& data = world->first->unit->mVarDat;
+        data.mLastTransform = data.mCurTransform;
+        data.mCurTransform = world->first->unit->mPendingTransform;
+      }
+    }
+    EXPECT_GE(drawn, does == Drives ? 1u : 3u) << "too few of the ticks that draw were written back to mean anything";
+  }
+}
+
+/**
+ * The height under a hovering unit and under a ship changes after their ticks were computed.
+ */
+TEST_F(
+  UnitTicksAhead,
+  ChangedGroundDropsTheTicksOfAHoveringUnitAndOfAShip
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const bool ship : {false, true}) {
+    for (const int run : {0, 1, 2}) {
+      SCOPED_TRACE(::testing::Message() << (ship ? "ship" : "hovering unit") << ", run " << run);
+      if (ship) {
+        SetUpShipBlueprint(mBlueprint, moho::RULEUMT_Water);
+      } else {
+        SetUpHoverBlueprint(mBlueprint);
+      }
+      World world(mBlueprint, kApart);
+      if (ship) {
+        Float(world);
+      } else {
+        Sway(*world.first);
+      }
+      (void)Stage(world);
+      const std::uint64_t dropped = counts.mOutOfDate;
+      const std::uint64_t stale = counts.mStale;
+      const bool ahead = Stage(world, [&] {
+        if (run != 0) {
+          const float height = ship ? 15.5f : 12.0f; // over the water, or higher than it was
+          world.map.mHeightField->SetElevationRect(scfa::Rect2i{12, 14, 17, 18}, &height);
+        }
+      }, run == 2);
+      EXPECT_EQ(ahead, run == 0);
+      EXPECT_EQ(counts.mOutOfDate > dropped, run != 0) << "the tick was computed ahead at all";
+      EXPECT_EQ(counts.mStale, stale + (run == 2 ? 1u : 0u)) << "only a change without its note is a fault";
+    }
   }
 }
 
@@ -1573,11 +1677,23 @@ TEST_F(
       const std::uint64_t stale = counts.mStale;
       for (int tick = 0; tick < 8; ++tick) {
         SCOPED_TRACE(tick);
+        const bool dove = type == moho::RULEUMT_SurfacingSub && tick == 4;
+        for (World* const world : {&whole, &ahead}) {
+          if (dove) { // deeper than the ground lets it, and still with the speed of its dive
+            world->first->motion.mSubElevation = -9.0f;
+            world->first->motion.mDivingSpeed = 0.1f;
+          }
+        }
         ++whole.sim->mCurTick;
         (void)whole.first->unit->TaskTick();
         (void)whole.second->unit->TaskTick();
         moho::POSE_FinishStage();
-        (void)Stage(ahead);
+        const bool computed = Stage(ahead);
+        if (dove) {
+          EXPECT_EQ(computed, naval);
+          EXPECT_GT(whole.first->motion.mSubElevation, -5.0f) << "the ground keeps it up";
+          EXPECT_EQ(whole.first->motion.mDivingSpeed, 0.0f);
+        }
         const moho::CUnitMotion& a = whole.first->motion;
         const moho::CUnitMotion& b = ahead.first->motion;
         EXPECT_EQ(BytesOf(a.mBodyTiltOffset), BytesOf(b.mBodyTiltOffset));
