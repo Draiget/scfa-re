@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`a316fc2`](https://github.com/Draiget/scfa-re/commit/a316fc23fe76354e7eccc8f6b7d2c6f8a8b323b0) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`9032f0a`](https://github.com/Draiget/scfa-re/commit/9032f0a239ba98ca6b9ab7202962570fcc7e4a7b) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 13
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 15
 
 ## Speed
 
@@ -32,6 +32,8 @@ On master, in no release yet. Last change 2027-01-01 · up to [`a316fc2`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Replays that are saved at the same moment no longer overwrite each other. <a href="https://github.com/Draiget/scfa-re/commit/18746aa65" title="Commit 18746aa"><img src="badges/commit.svg" alt="commit 18746aa" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay opened while the computer's speed test runs plays with its own game version. <a href="https://github.com/Draiget/scfa-re/commit/83f1a9659" title="Commit 83f1a96"><img src="badges/commit.svg" alt="commit 83f1a96" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A replay or save interrupted while it gets its name no longer leaves an empty file in the list. <a href="https://github.com/Draiget/scfa-re/commit/051b21d68" title="Commit 051b21d"><img src="badges/commit.svg" alt="commit 051b21d" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A saved multiplayer game loads correctly after a replay whose map was missing. <a href="https://github.com/Draiget/scfa-re/commit/04d269eb7" title="Commit 04d269e"><img src="badges/commit.svg" alt="commit 04d269e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A full disk no longer stops a match; the match goes on without its replay. <a href="https://github.com/Draiget/scfa-re/commit/9032f0a23" title="Commit 9032f0a"><img src="badges/commit.svg" alt="commit 9032f0a" height="14" align="absmiddle"></a>
 
 ## Graphics
 

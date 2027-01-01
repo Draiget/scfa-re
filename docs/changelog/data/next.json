@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "a316fc23fe76354e7eccc8f6b7d2c6f8a8b323b0",
+  "commit": "9032f0a239ba98ca6b9ab7202962570fcc7e4a7b",
   "areas": [
     {
       "name": "Speed",
@@ -131,6 +131,20 @@
           "text": "A replay or save interrupted while it gets its name no longer leaves an empty file in the list.",
           "commits": [
             "051b21d68"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A saved multiplayer game loads correctly after a replay whose map was missing.",
+          "commits": [
+            "04d269eb7"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A full disk no longer stops a match; the match goes on without its replay.",
+          "commits": [
+            "9032f0a23"
           ]
         }
       ]
