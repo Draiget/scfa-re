@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "c9af777e96a8cbbd74a5f7d75d1274f7fc70ee37",
+  "commit": "9944475791e362ffd99fd6ab5ee96d3f528e270f",
   "areas": [
     {
       "name": "Speed",
@@ -263,6 +263,13 @@
           "commits": [
             "4e480955e"
           ]
+        },
+        {
+          "type": "new",
+          "text": "With temporal anti-aliasing, AMD's FSR 3.1 can sharpen a smaller 3D resolution: console, ren_Upscaler 1.",
+          "commits": [
+            "994447579"
+          ]
         }
       ]
     },
@@ -359,6 +366,9 @@
     "bb8487fdd",
     "42db60206",
     "7865b6cab",
-    "c3fc57f4b"
+    "c3fc57f4b",
+    "8d73eb794",
+    "f103fa999",
+    "85e39cc93"
   ]
 }

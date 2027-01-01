@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`c9af777`](https://github.com/Draiget/scfa-re/commit/c9af777e96a8cbbd74a5f7d75d1274f7fc70ee37) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`9944475`](https://github.com/Draiget/scfa-re/commit/9944475791e362ffd99fd6ab5ee96d3f528e270f) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
 
 ## Speed
 
@@ -52,6 +52,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`c9af777`](https:
 
 ## Graphics
 
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> With temporal anti-aliasing, AMD's FSR 3.1 can sharpen a smaller 3D resolution: console, ren_Upscaler 1. <a href="https://github.com/Draiget/scfa-re/commit/994447579" title="Commit 9944475"><img src="badges/commit.svg" alt="commit 9944475" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With two monitors on Vulkan, the second picture no longer freezes after changes of the resolution. <a href="https://github.com/Draiget/scfa-re/commit/4e480955e" title="Commit 4e48095"><img src="badges/commit.svg" alt="commit 4e48095" height="14" align="absmiddle"></a>
 
 ## Network
