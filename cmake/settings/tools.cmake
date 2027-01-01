@@ -882,12 +882,12 @@ scfa_image(linux-check-fedora RELEASE fedora:latest@sha256:a7d72ba2745b100a33510
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there")
-scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
+scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there: the base of SteamOS too")
-scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a1a56a2023327a8bcaabf65a689b2d9d2062c4749d8be837889d26ce29619
+scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
