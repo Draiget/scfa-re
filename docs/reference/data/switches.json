@@ -9444,7 +9444,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A unit's strategic icon sits on the middle of its body (its collision box), so it stays on the body across the view; its life bar and labels, a Griff group's icon and a formation's ghosts go with it. 0 puts them all where the original game has them, the icon at the unit's feet, where it slides off a tall body toward the view's edges"
+   "text": "A unit's strategic icon sits on the middle of its body (its collision box), so it stays on the body across the view; its life bar and labels, a Griff group's icon and a formation's ghosts go with it. A building's icon is always at its feet, so a mass extractor stays in line with the storages round it. 0 puts them all where the original game has them, the icon at the unit's feet, where it slides off a tall body toward the view's edges"
   },
   {
    "names": [

@@ -119,8 +119,8 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (issue #480): whether the lasso goes around this unit, by the middle of its
-   * body, where its strategic icon is.
+   * Added in our engine implementation (issue #480): whether the lasso goes around this unit, by the place of its
+   * strategic icon: the middle of its body, or a building's feet.
    */
   [[nodiscard]] bool LassoTakes(
     const moho::griff::lasso::Line& line,
