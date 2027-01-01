@@ -82,9 +82,15 @@ namespace
     const Watched& watched
   )
   {
-    std::string text = std::format("{:.0f} s\n\n== frames\n", watched.seconds);
+    std::string text = std::format("{:.0f} s\n", watched.seconds);
+    if (!watched.hasSymbols) {
+      text += "The program's symbols (.pdb) were not found: its functions have no names here, and its main and sim "
+              "threads are "
+              "not known. Put the .pdb of the same build beside the program.\n";
+    }
+    text += "\n== frames\n";
     if (!watched.countsFrames) {
-      text += "(this program does not count its frames)\n";
+      text += watched.hasSymbols ? "(this program does not count its frames)\n" : "(not known)\n";
     } else {
       text += "minute  frames    fps  ms a frame  main thread's ms a frame\n";
       for (std::size_t index = 0; index < watched.minutes.size(); ++index) {

@@ -32,6 +32,7 @@ namespace scfa::sampler
 
     Profile profile;
     double seconds = 0;
+    bool hasSymbols = false; // its .pdb was found, so its functions have names
     bool countsFrames = false;
     std::vector<Minute> minutes;
     std::vector<Thread> threads;

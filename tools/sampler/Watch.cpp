@@ -211,6 +211,7 @@ namespace scfa::sampler
         if (mModules.empty()) {
           return std::unexpected("Windows does not list the program's modules: it has ended");
         }
+        mWatched.hasSymbols = HasSymbols(mModules.front().from);
         const std::optional<DWORD64> frameCounter = AddressOf("moho::MeshInstance::sFrameCounter");
         mWatched.countsFrames = frameCounter.has_value();
 
@@ -282,6 +283,22 @@ namespace scfa::sampler
         LARGE_INTEGER due{};
         due.QuadPart = -std::uniform_int_distribution<long long>(20'000, 60'000)(mRandom); // in 100 ns, from now
         (void)::SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
+      }
+
+      /**
+       * Whether the symbols of the program at `base` were found. They are read only when a name in it is asked for.
+       */
+      [[nodiscard]] bool HasSymbols(
+        const DWORD64 base
+      ) const
+      {
+        SYMBOL_INFO_PACKAGE symbol{};
+        symbol.si.SizeOfStruct = sizeof(symbol.si);
+        symbol.si.MaxNameLen = MAX_SYM_NAME;
+        (void)::SymFromAddr(mProcess, base, nullptr, &symbol.si);
+        IMAGEHLP_MODULEW64 module{};
+        module.SizeOfStruct = sizeof(module);
+        return ::SymGetModuleInfoW64(mProcess, base, &module) != FALSE && module.SymType == SymPdb;
       }
 
       [[nodiscard]] std::optional<DWORD64> AddressOf(
