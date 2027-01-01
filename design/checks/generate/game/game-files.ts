@@ -11,8 +11,9 @@ const GAME_FILE = `${GAME_FOLDER}/design.lua`;
 
 const gameFiles = (source: CheckedSource): readonly GeneratedFile[] => {
   const design = gameData(source);
-  const whole = { checksum: checksumOf(design), design, source: source.digest };
-  return [{ name: GAME_FILE, text: `-- ${headOf(source.digest)}\nreturn ${inLua(whole)}\n` }];
+  const checksum = checksumOf(design);
+  const whole = { checksum, design };
+  return [{ name: GAME_FILE, text: `-- ${headOf(checksum)}\nreturn ${inLua(whole)}\n` }];
 };
 
 export { GAME_FOLDER, GAME_FILE, gameFiles };

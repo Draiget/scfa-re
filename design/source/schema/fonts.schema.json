@@ -3,12 +3,11 @@
   "title": "FontsFile",
   "$description": "The typeface files, where each came from and what it is for",
   "type": "object",
-  "required": ["$schema", "$description", "family", "version", "origin", "licence", "files"],
+  "required": ["$schema", "$description", "family", "origin", "licence", "files"],
   "properties": {
     "$schema": { "description": "../../schema/fonts.schema.json", "const": "../../schema/fonts.schema.json" },
     "$description": { "$ref": "common.schema.json#/$defs/prose" },
     "family": { "type": "string", "minLength": 1 },
-    "version": { "type": "string", "minLength": 1 },
     "origin": { "type": "string", "minLength": 1 },
     "licence": { "type": "string", "minLength": 1 },
     "files": {

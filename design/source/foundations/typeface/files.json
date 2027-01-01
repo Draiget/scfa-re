@@ -2,8 +2,7 @@
   "$schema": "../../schema/fonts.schema.json",
   "$description": "The typeface files, where each came from and what it is for",
   "family": "Exo 2",
-  "version": "2.0-182060cd38adf3cde0d22add3f8009d30bd48cde",
-  "origin": "exo2-182060cd.tar.gz in the dependency cache, sha256 d0204b85ea9d93f2cc382b79c9074dfe2d45091e74d893b3d8053a23dd2f63a5",
+  "origin": "The library exo2 in cmake/settings/tools.cmake, which names its release and its digest",
   "licence": "SIL Open Font License 1.1, in OFL.txt beside the files",
   "files": [
     {

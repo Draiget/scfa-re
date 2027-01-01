@@ -203,7 +203,7 @@ TEST_F(
 {
   const auto [read, borne] = Checksums(DesignText());
   // The checksum the generator works out from the source itself, of the file in the repository.
-  const std::string expected = "ba3c23238c21ea5d";
+  const std::string expected = "56e9264983a4b91d";
   EXPECT_EQ(read, expected);
   EXPECT_EQ(borne, expected);
 }
