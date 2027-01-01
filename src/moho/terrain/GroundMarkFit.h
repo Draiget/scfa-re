@@ -7,6 +7,7 @@
 #include <bitset>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <span>
 #include <string>
@@ -94,6 +95,16 @@ namespace moho::groundmarks
     return std::min(200.f, 85.f + 60.f * reach);
   }
 
+  inline float WidthLimit(
+    Kind kind,
+    bool fractured
+  )
+  {
+    if (kind == Kind::Foot)
+      return fractured ? 3.2f : 2.4f;
+    return kind == Kind::Wheel ? 2.f : 1.75f;
+  }
+
   /** Keep a few pixels of contrast at gameplay zoom without changing
    * the measured footprint, spacing or the lifetime in the history. */
   inline float DisplayScale(
@@ -106,12 +117,39 @@ namespace moho::groundmarks
     if (!(width > 0 && pixel > 0 && pixel < 1.f))
       return 1.f;
     const bool foot = kind == Kind::Foot;
-    // Cracks share a tile with the sole, which occupies only its centre.
-    if (foot && fractured)
-      return std::clamp(20.f * pixel / width, 1.f, 3.2f);
-    const float pixels = foot ? 10.f : 8.f;
-    const float limit = foot ? 2.4f : kind == Kind::Wheel ? 2.f : 1.75f;
-    return std::clamp(pixels * pixel / width, 1.f, limit);
+    // A small core and the surrounding cracks share one tile.
+    const float pixels = foot ? (fractured ? 20.f : 10.f) : 8.f;
+    return std::clamp(pixels * pixel / width, 1.f, WidthLimit(kind, fractured));
+  }
+
+  // Repeat one pattern in the atlas so a straight run can cover several
+  // pitches without a new quad or any change to the tread's density.
+  constexpr int kLaneRepeats = 4;
+
+  inline float LaneRun(
+    float pitch
+  )
+  {
+    return std::min(2.5f, pitch * kLaneRepeats);
+  }
+
+  inline float LaneV(
+    float distance,
+    float pitch
+  )
+  {
+    return std::clamp(distance / (pitch * kLaneRepeats), 0.f, 1.f);
+  }
+
+  inline bool FollowsGround(
+    float start,
+    float joint,
+    float end,
+    float fraction
+  )
+  {
+    // A longer projected edge must not bridge a ridge or cut a hollow.
+    return std::abs((start + (end - start) * fraction) - joint) <= .018f;
   }
 
   // Grow a straight strip in place. Never defer the last, partly covered
@@ -182,97 +220,179 @@ namespace moho::groundmarks
       return 0;
     if (pad.area > .003f * span * span || std::max(pad.width, pad.length) > .10f * span)
       return 0;
-    return .24f * span;
+    return .26f * span;
   }
 
-  struct FootTile
+  // Resolve one family per contact when the visible model changes. The
+  // template supplies the pattern only. Pose, bounds and mass proxy stay
+  // with the measured pad, including on a model shared by several units.
+  enum class Pattern
   {
-    static constexpr int side = 64;
-    std::array<std::bitset<side>, side> sole{};
-    std::array<std::array<std::uint8_t, side>, side> cracks{};
+    ThinTrack,
+    Track,
+    WideTrack,
+    ThinTyre,
+    Tyre,
+    WideTyre,
+    Block,
+    Bevel,
+    Oval,
+    NarrowFront,
+    NarrowBack,
+    Spike,
+    Fitted
   };
 
-  /** A single cached tile. Retain the footprint as its own layer so that a
-   * fissure never fills the space between toes or picks up the sole's rim. */
-  inline FootTile FracturedSole(
-    const Contact& pad,
-    float diameter
+  inline const auto& SoleTemplates()
+  {
+    static const auto shapes = [] {
+      std::array<Sole, 5> result{};
+      for (int z = 0; z < kResolution; ++z) {
+        for (int x = 0; x < kResolution; ++x) {
+          const int u = std::abs(2 * x + 1 - kResolution);
+          const int v = std::abs(2 * z + 1 - kResolution);
+          result[0][z].set(x);
+          result[1][z].set(x, u + v <= 48);
+          result[2][z].set(x, u * u + v * v <= kResolution * kResolution);
+          result[3][z].set(x, 2 * u + z < 64);
+          result[4][z].set(x, 2 * u + (31 - z) < 64);
+        }
+      }
+      return result;
+    }();
+    return shapes;
+  }
+
+  inline const Sole& TemplateSole(
+    Pattern pattern
   )
   {
-    constexpr int n = FootTile::side;
-    FootTile tile{};
-    if (!(diameter > 0 && pad.width > 0 && pad.length > 0))
-      return tile;
-    const float scale = std::clamp(
-      .32f * diameter / std::min(pad.width, pad.length),
-      1.f,
-      std::max(1.f, .50f * diameter / std::max(pad.width, pad.length))
-    );
-    const auto texel = [&](int i, float length) {
-      return std::clamp(
-        static_cast<int>(n * .5f + (i + .5f - kResolution * .5f) * (n * length * scale / (diameter * kResolution))),
-        1,
-        n - 2
-      );
-    };
-    for (int z = 0; z < kResolution; ++z)
-      for (int x = 0; x < kResolution; ++x)
-        if (pad.sole[z][x])
-          tile.sole[texel(z, pad.length)].set(texel(x, pad.width));
+    return SoleTemplates()[static_cast<unsigned>(pattern) - static_cast<unsigned>(Pattern::Block)];
+  }
 
-    // A small number of uneven, tapering faults. Choose a different
-    // silhouette point for each, then walk outwards from that edge.
-    unsigned seed = 17u + 31u * static_cast<unsigned>(pad.bone);
-    auto next = [&]() {
-      seed = seed * 1664525u + 1013904223u;
-      return (seed >> 16) * (1.f / 65536.f);
-    };
-    float angle = next() * 6.2831853f;
-    for (int i = 0; i < 3; ++i) {
-      angle += 1.92f + .68f * (next() - .5f);
-      const float dx = std::cos(angle), dz = std::sin(angle);
-      float x = 0, z = 0, edge = -1e6f;
-      for (int v = 0; v < n; ++v)
-        for (int u = 0; u < n; ++u) {
-          if (!tile.sole[v][u])
-            continue;
-          const float distance = dx * u + dz * v;
-          if (distance > edge) {
-            edge = distance;
-            x = static_cast<float>(u);
-            z = static_cast<float>(v);
-          }
-        }
-      if (edge == -1e6f)
-        return tile;
-      const float run = (i == 0 ? 14.f : 8.f) + next() * 6.f;
-      const float bend = next() < .5f ? 1.f : -1.f;
-      float along = 0;
-      for (int j = 0; j < 5; ++j) {
-        const float step = j == 4 ? run - along : run * (.14f + next() * .09f);
-        const float turn = bend * (j % 2 ? -1.f : 1.f) * (.22f + .65f * next());
-        const float a = dx - dz * turn, b = dz + dx * turn;
-        const int samples = static_cast<int>(std::ceil(step * 2.f));
-        for (int k = 1; k <= samples; ++k) {
-          const float t = k * step / samples;
-          const float u = x + a * t, v = z + b * t;
-          const float remaining = 1.f - (along + t) / run;
-          const float radius = .83f + .94f * remaining;
-          for (int yy = static_cast<int>(v) - 1; yy <= static_cast<int>(v) + 2; ++yy)
-            for (int xx = static_cast<int>(u) - 1; xx <= static_cast<int>(u) + 2; ++xx) {
-              if (xx < 2 || yy < 2 || xx >= n - 2 || yy >= n - 2 || tile.sole[yy][xx] || dx * xx + dz * yy <= edge)
-                continue;
-              const float distance = std::sqrt((xx - u) * (xx - u) + (yy - v) * (yy - v));
-              const float cover = std::clamp(radius - distance, 0.f, 1.f);
-              auto& depth = tile.cracks[yy][xx];
-              depth = std::max(depth, static_cast<std::uint8_t>(cover * (126.f + remaining * 119.f)));
-            }
-        }
-        x += a * step;
-        z += b * step;
-        along += step;
+  inline Pattern Classify(
+    const Contact& pad,
+    float span
+  )
+  {
+    if (pad.kind != Kind::Foot) {
+      const bool tyre = pad.kind == Kind::Wheel;
+      if (pad.width < span * .08f)
+        return tyre ? Pattern::ThinTyre : Pattern::ThinTrack;
+      if (pad.width > span * .18f)
+        return tyre ? Pattern::WideTyre : Pattern::WideTrack;
+      return tyre ? Pattern::Tyre : Pattern::Track;
+    }
+    if (FractureDiameter(pad, span) > 0)
+      return Pattern::Spike;
+
+    // Even one missing pixel between two toes matters. Reject interior
+    // gaps along either axis before looking at aggregate silhouette error.
+    std::bitset<kResolution> seen, ended;
+    for (const auto& row : pad.sole) {
+      const auto bits = row.to_ulong();
+      // Adding the lowest set bit clears the first contiguous run.
+      const auto next = bits + (bits & (0UL - bits));
+      if ((bits & next) || (ended & row).any())
+        return Pattern::Fitted;
+      seen |= row;
+      ended |= seen & ~row;
+    }
+    // Accept a common shape only at >= 94% intersection over union.
+    Pattern best = Pattern::Fitted;
+    unsigned least = kResolution * kResolution;
+    for (auto p : {Pattern::Block, Pattern::Bevel, Pattern::Oval, Pattern::NarrowFront, Pattern::NarrowBack}) {
+      const auto& shape = TemplateSole(p);
+      unsigned difference = 0, total = 0;
+      for (int z = 0; z < kResolution; ++z) {
+        difference += static_cast<unsigned>((pad.sole[z] ^ shape[z]).count());
+        total += static_cast<unsigned>((pad.sole[z] | shape[z]).count());
+      }
+      if (difference < least && 100 * difference <= 6 * total) {
+        best = p;
+        least = difference;
       }
     }
+    return best;
+  }
+
+  struct Fracture
+  {
+    static constexpr int side = 128;
+    std::array<std::array<std::uint8_t, side>, side> depth{};
+
+    // The atlas has no per-tile mip chain. Average each 4x4 square once,
+    // keeping a little of its peak so a fine tip survives BC3 quantization.
+    int Reduced(
+      int u,
+      int v
+    ) const
+    {
+      static_assert(side == 4 * kResolution);
+      if (u == 0 || v == 0 || u == kResolution - 1 || v == kResolution - 1)
+        return 0;
+      int sum = 0, peak = 0;
+      for (int y = 4 * v; y < 4 * v + 4; ++y)
+        for (int x = 4 * u; x < 4 * u + 4; ++x) {
+          const int sample = depth[y][x];
+          sum += sample;
+          peak = std::max(peak, sample);
+        }
+      return std::min(peak, sum / 16 + peak / 5);
+    }
+  };
+
+  // One piece of artwork shared by all piercing contacts. The coordinates
+  // are in a 64-unit square. Bake the broken edges at twice that resolution
+  // so long fine cracks stay sharp under a large experimental unit.
+  inline Fracture Puncture()
+  {
+    Fracture tile{};
+    struct Point
+    {
+      float x, y;
+    };
+    const auto stroke = [&](std::initializer_list<Point> line, float weight = 1.f) {
+      auto p = line.begin();
+      for (auto q = p + 1; q != line.end(); ++p, ++q) {
+        const float dx = q->x - p->x, dy = q->y - p->y;
+        const int count = std::max(1, static_cast<int>(std::ceil(4.f * std::sqrt(dx * dx + dy * dy))));
+        for (int j = 0; j <= count; ++j) {
+          const float t = static_cast<float>(j) / count;
+          const float u = 2.f * (p->x + t * dx) - .5f;
+          const float v = 2.f * (p->y + t * dy) - .5f;
+          const float remaining = 1.f - (static_cast<float>(p - line.begin()) + t) / (line.size() - 1);
+          const float radius = .69f + weight * (.33f + 1.16f * remaining);
+          for (int y = static_cast<int>(v) - 3; y <= static_cast<int>(v) + 3; ++y)
+            for (int x = static_cast<int>(u) - 3; x <= static_cast<int>(u) + 3; ++x) {
+              if (x < 2 || y < 2 || x >= Fracture::side - 2 || y >= Fracture::side - 2)
+                continue;
+              const float distance = std::sqrt((x - u) * (x - u) + (y - v) * (y - v));
+              const float cover = std::clamp(radius - distance, 0.f, 1.f);
+              auto& depth = tile.depth[y][x];
+              depth = std::max(depth, static_cast<std::uint8_t>(cover * (135.f + 90.f * remaining)));
+            }
+        }
+      }
+    };
+    // Crushed core, nine main faults, then the thinner forks. Each fork
+    // shares a vertex with its parent. No simulated foot shape or ring.
+    stroke({{32, 32}, {31.5f, 32}, {32, 31.5f}, {32.5f, 32.5f}}, 1.86f);
+    stroke({{32, 32}, {29, 27}, {30, 25}, {27, 19}, {27, 15}, {23, 11}, {22, 4}});
+    stroke({{32, 32}, {34, 29}, {34, 23}, {39, 19}, {38, 17}, {42, 11}, {42, 7}}, .85f);
+    stroke({{32, 32}, {38, 30}, {40, 27}, {46, 26}, {48, 22}, {53, 21}, {59, 16}});
+    stroke({{32, 32}, {37, 35}, {43, 34}, {46, 37}, {51, 36}, {55, 39}, {61, 40}}, .78f);
+    stroke({{32, 32}, {34, 38}, {38, 40}, {38, 44}, {43, 48}, {42, 51}, {47, 57}});
+    stroke({{32, 32}, {30, 36}, {31, 41}, {28, 47}, {29, 51}, {25, 56}, {25, 61}}, .86f);
+    stroke({{32, 32}, {26, 35}, {24, 39}, {19, 40}, {17, 44}, {13, 45}, {8, 51}});
+    stroke({{32, 32}, {27, 31}, {21, 33}, {16, 30}, {13, 31}, {9, 29}, {3, 30}}, .75f);
+    stroke({{32, 32}, {28, 29}, {25, 24}, {21, 23}, {19, 19}, {14, 18}, {9, 12}}, .82f);
+    stroke({{27, 19}, {31, 14}, {30, 12}, {32, 8}}, .47f);
+    stroke({{39, 19}, {44, 18}, {47, 13}, {52, 11}}, .56f);
+    stroke({{46, 26}, {51, 28}, {57, 26}}, .42f);
+    stroke({{38, 44}, {35, 49}, {36, 53}, {33, 57}}, .5f);
+    stroke({{24, 39}, {23, 44}, {20, 47}, {19, 52}}, .53f);
+    stroke({{21, 33}, {16, 36}, {11, 36}, {7, 39}}, .42f);
     return tile;
   }
 

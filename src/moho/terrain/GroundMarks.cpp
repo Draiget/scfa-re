@@ -46,11 +46,10 @@ namespace moho::groundmarks
     // Keep the FA tread pattern or print grain in the alpha plane. A dark
     // impression and a thin lighter lip stay legible on snow and basalt.
     // Build both into the same BC3 tile once, never read the screen back.
-    template <int Height, int Width = kResolution, typename Mask>
+    template <int Height, int Width = kResolution, bool Reduced = false, typename Mask>
     Texture Relief(
       Mask sample,
-      bool wheel = false,
-      const FootTile* fracture = nullptr
+      bool wheel = false
     )
     {
       constexpr int w = Width;
@@ -69,18 +68,15 @@ namespace moho::groundmarks
           for (int i = 0; i < 16; ++i) {
             const int u = x + i % 4, v = z + i / 4;
             int depth = sample(u, v);
-            constexpr int offset = Width == FootTile::side ? 3 : Height == Width ? 2 : 1;
+            constexpr int offset = Height == Width && !Reduced ? 2 : 1;
             int lip = u >= offset && v >= offset ? std::max(0, sample(u - offset, v - offset) - depth) : 0;
-            if constexpr (Width == FootTile::side) {
-              // A thin fault is darker than the broken soil on one side of it.
-              // A second full-strength sole rim here would read as a white star.
-              const int cut = fracture->cracks[v][u];
-              if (cut > 0)
-                lip = 0;
-              else if (!depth && u >= 2 && v >= 2 && u < Width - 1 && v < Height - 1)
-                lip = std::max(lip, fracture->cracks[v - 2][u - 2] / 2);
-              depth = std::max(depth, cut);
+            if constexpr (Width == Fracture::side) {
+              // Thin chipped stone along one side, with no halo at the tip.
+              lip = depth > 0 || u >= Width - 1 || v >= Height - 1 ? 0 : lip / 2;
             }
+            if constexpr (Reduced)
+              if (u == Width - 1 || v == Height - 1)
+                lip = 0;
             if constexpr (Height != Width) {
               // A narrow raised edge remains readable when the tread pattern
               // is smaller than a screen pixel on dark ground.
@@ -105,33 +101,26 @@ namespace moho::groundmarks
 
     Texture Footprint(
       const Texture& source,
-      const Contact& pad,
-      float diameter
+      const Sole& sole
     )
     {
       if (!source || source->mWidth != 64 || source->mHeight != 64)
         return {};
-      if (diameter > 0) {
-        // Keep the fine cracks separate from CommanderPrint's sole grain.
-        const auto tile = FracturedSole(pad, diameter);
-        return Relief<FootTile::side, FootTile::side>([&](int u, int v) -> int {
-          if (tile.sole[v][u])
-            return 168 + source->GetAlphaAt(u, v) / 3;
-          return 0;
-        }, false, &tile);
-      }
       return Relief<32>([&](int u, int v) -> int {
-        if (!pad.sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
+        if (!sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
           return 0;
         return 84 + source->GetAlphaAt(u + 16, v + 16) * 2 / 3;
       });
     }
 
     Texture Lane(
-      Kind kind
+      Kind kind,
+      Pattern pattern
     )
     {
       const bool wheel = kind == Kind::Wheel;
+      const bool narrow = pattern == Pattern::ThinTyre || pattern == Pattern::ThinTrack;
+      const bool wide = pattern == Pattern::WideTyre || pattern == Pattern::WideTrack;
       const auto source = CD3DBatchTexture::FromFile(
         wheel ? "/env/common/splats/tank_treads_albedo.dds" : "/env/common/splats/tank_treads002_albedo.dds", 0
       );
@@ -148,10 +137,17 @@ namespace moho::groundmarks
             for (int i = 0; i < 2; ++i)
               sum += source->GetAlphaAt((u + i) * source->mWidth / 256, (4 * z + j) * source->mHeight / 256);
           const int floor = (x >= 3 && x <= 26) ? (wheel ? 95 : 72) : 0;
-          lane[z * 32 + x] = static_cast<std::uint8_t>(std::clamp(sum / (wheel ? 4 : 7), floor, 255));
+          // Keep narrow strips legible. Split the broader tread blocks or
+          // leave a pair of recessed channels in a broad tyre.
+          int depth = std::clamp(sum / (wheel ? 4 : 7), floor, 255);
+          if (narrow && floor)
+            depth = std::min(255, depth + 28);
+          if (wide && (wheel ? (x == 10 || x == 11 || x == 20 || x == 21) : (x >= 14 && x <= 16)))
+            depth /= 3;
+          lane[z * 32 + x] = static_cast<std::uint8_t>(depth);
         }
-      return Relief<64>([&](int u, int v) -> int {
-        return lane[v * 32 + u];
+      return Relief<64 * kLaneRepeats>([&](int u, int v) -> int {
+        return lane[(v % 64) * 32 + u];
       }, wheel);
     }
 
@@ -162,6 +158,19 @@ namespace moho::groundmarks
       bool fractured = false;
       const scfa::Rect2f* rect = nullptr;
       unsigned view = 0;
+    };
+
+    struct SoleHash
+    {
+      std::size_t operator()(
+        const Sole& sole
+      ) const noexcept
+      {
+        std::size_t hash = 0;
+        for (const auto& row : sole)
+          hash = hash * 16777619u ^ row.to_ulong();
+        return hash;
+      }
     };
 
     // A batch belongs to one tick. The GPU transforms its world positions
@@ -224,6 +233,7 @@ namespace moho::groundmarks
       Point last{};
       Step step;
       bool onGround = false;
+      std::uint8_t extensions = 0;
       std::uint16_t slot = 0;
       std::uint32_t epoch = 0;
     };
@@ -234,6 +244,7 @@ namespace moho::groundmarks
       Point centre{};
       float scale = 0;
       int seen = -1;
+      int life = 0;
       std::array<Sample, kContacts> samples{};
     };
 
@@ -245,6 +256,34 @@ namespace moho::groundmarks
       float reach;
       float width;
       float filled = 1.f;
+      float radius = 0;
+
+      Point Centre() const
+      {
+        return (corners[0] + corners[2]) * .5f;
+      }
+
+      // The width floor expands a lane only across its width. A sphere
+      // several times the full length submits too many off-screen strips.
+      void Bound()
+      {
+        const Point centre = Centre();
+        const int opposite = brush->kind == Kind::Foot ? 2 : 1;
+        const float scale = (WidthLimit(brush->kind, brush->fractured) - 1.f) * .5f;
+        float squared = 0;
+        for (int j = 0; j < 4; ++j) {
+          const Point p = corners[j] - centre;
+          const Point expanded = p + (corners[j] - corners[j ^ opposite]) * scale;
+          squared = std::max(
+            squared,
+            std::max(
+              p.x * p.x + p.y * p.y + p.z * p.z,
+              expanded.x * expanded.x + expanded.y * expanded.y + expanded.z * expanded.z
+            )
+          );
+        }
+        radius = std::sqrt(squared) + .001f;
+      }
     };
 
     float Distance(
@@ -384,10 +423,11 @@ namespace moho::groundmarks
     std::uint64_t revision = 0;
     std::vector<const GeomCamera3*> cameras;
     scfa::fastvector<UserEntity*> visible;
-    std::vector<std::unique_ptr<Brush>> brushes;
+    // Stamps hold pointers into these non-moving entries for their lifetime.
+    std::array<Brush, static_cast<unsigned>(Pattern::Block)> lanes{};
+    Brush spike{}, smallSpike{};
+    std::unordered_map<Sole, Brush, SoleHash> soles;
     Texture print;
-    Brush tracks{Lane(Kind::Track), Kind::Track};
-    Brush tyres{Lane(Kind::Wheel), Kind::Wheel};
     Names authored;
     std::unordered_multimap<const RScmResource*, Rig> rigs;
     std::unordered_map<std::uint32_t, Trail> trails;
@@ -397,6 +437,41 @@ namespace moho::groundmarks
     // invalidates all of them. The next segment still starts at sample.last.
     std::uint32_t epoch = 1;
     int lastPrune = -1;
+
+    Brush* SelectBrush(
+      const Contact& pad,
+      Pattern pattern
+    )
+    {
+      if (pad.kind != Kind::Foot) {
+        auto& lane = lanes[static_cast<unsigned>(pattern)];
+        if (!lane.texture)
+          lane = {Lane(pad.kind, pattern), pad.kind};
+        return &lane;
+      }
+      if (pattern == Pattern::Spike) {
+        if (!spike.texture) {
+          const auto stone = Puncture();
+          const auto full = [&](int u, int v) -> int {
+            return stone.depth[v][u];
+          };
+          const auto small = [&](int u, int v) {
+            return stone.Reduced(u, v);
+          };
+          spike = {Relief<Fracture::side, Fracture::side>(full), Kind::Foot, true};
+          smallSpike = {Relief<kResolution, kResolution, true>(small), Kind::Foot, true};
+        }
+        return &spike;
+      }
+      const auto& shape = pattern == Pattern::Fitted ? pad.sole : TemplateSole(pattern);
+      auto [it, inserted] = soles.try_emplace(shape);
+      if (inserted) {
+        if (!print)
+          print = CD3DBatchTexture::FromFile("/env/common/splats/CommanderPrint_albedo.dds", 0);
+        it->second = {Footprint(print, shape), Kind::Foot};
+      }
+      return &it->second;
+    }
 
     Rig* Resolve(
       UserUnit& unit,
@@ -459,8 +534,6 @@ namespace moho::groundmarks
       rig.span = layout.span;
       for (const auto& contact : layout.contacts) {
         Point centre(contact.x, contact.y, contact.z), forward(0, 0, 1);
-        auto* brush = contact.kind == Kind::Wheel ? &tyres : &tracks;
-        const float diameter = FractureDiameter(contact, rig.span);
         if (contact.kind == Kind::Foot) {
           const auto* bone = skeleton->GetBone(contact.bone);
           if (!bone)
@@ -487,14 +560,10 @@ namespace moho::groundmarks
           (void)bone->mBoneTransform.Apply(centre, &local);
           centre = local;
           forward = bone->mBoneTransform.orient_.Rotate(forward);
-          if (!print)
-            print = CD3DBatchTexture::FromFile("/env/common/splats/CommanderPrint_albedo.dds", 0);
-          auto shape = Footprint(print, contact, diameter);
-          if (!shape)
-            continue;
-          brush =
-            brushes.emplace_back(std::make_unique<Brush>(Brush{std::move(shape), Kind::Foot, diameter > 0})).get();
         }
+        const auto pattern = Classify(contact, rig.span);
+        auto* brush = SelectBrush(contact, pattern);
+        const float diameter = pattern == Pattern::Spike ? FractureDiameter(contact, rig.span) : 0;
         if (!brush->texture)
           continue;
         rig.pads.push_back(
@@ -554,6 +623,7 @@ namespace moho::groundmarks
       for (auto& p : mark.corners)
         if (!Dry(p, p.y))
           return false;
+      mark.Bound();
       Include(mark);
       return true;
     }
@@ -600,6 +670,7 @@ namespace moho::groundmarks
         static_assert(kHistory <= 65536);
         lane->slot = static_cast<std::uint16_t>(marks.size());
         lane->epoch = epoch;
+        lane->extensions = 0;
       }
       marks.push_back(mark);
     }
@@ -608,29 +679,39 @@ namespace moho::groundmarks
       Sample& sample,
       const Point& p,
       float width,
-      float limit
+      float pitch
     )
     {
-      if (sample.epoch != epoch || sample.slot >= marks.size())
+      // Bound the time by which extending the tail can refresh its start.
+      if (sample.epoch != epoch || sample.slot >= marks.size() || sample.extensions >= 6)
         return false;
       auto& mark = marks[sample.slot];
       if (mark.tick != tick - 1 || mark.life <= 0)
         return false;
       auto& c = mark.corners;
       const float x = (c[0].x + c[1].x) * .5f, z = (c[0].z + c[1].z) * .5f;
-      if (!CanExtend(sample.last.x - x, sample.last.z - z, p.x - sample.last.x, p.z - sample.last.z, width, limit))
+      if (!CanExtend(
+            sample.last.x - x, sample.last.z - z, p.x - sample.last.x, p.z - sample.last.z, width, LaneRun(pitch)
+          ))
         return false;
       const float dx = p.x - x, dz = p.z - z;
       const float run = std::sqrt(dx * dx + dz * dz);
+      if (run > LaneRun(pitch))
+        return false;
       const float s = width * .5f / run;
       Point right(p.x + dz * s, 0, p.z - dx * s), left(p.x - dz * s, 0, p.z + dx * s);
       if (!Dry(right, right.y) || !Dry(left, left.y))
         return false;
+      const float fraction = ((sample.last.x - x) * dx + (sample.last.z - z) * dz) / (dx * dx + dz * dz);
+      if (!FollowsGround(c[1].y, c[2].y, right.y, fraction) || !FollowsGround(c[0].y, c[3].y, left.y, fraction))
+        return false;
       c[2] = right;
       c[3] = left;
-      mark.reach = std::max(width, run);
-      mark.filled = std::min(1.f, run / limit);
+      mark.reach = std::max(width, std::min(run, 1.5f * pitch));
+      mark.filled = LaneV(run, pitch);
       mark.tick = tick;
+      ++sample.extensions;
+      mark.Bound();
       Include(mark);
       return true;
     }
@@ -654,15 +735,17 @@ namespace moho::groundmarks
         return;
       const float travel = Distance(centre, trail.centre);
       const bool reset = trail.rig != &rig || scale != trail.scale || !Continuous(tick - trail.seen, travel, speed);
-      if (reset)
+      if (reset) {
         trail.samples = {};
+        trail.life = Lifetime(size, rig.area * scale * scale);
+      }
       trail.rig = &rig;
       trail.centre = centre;
       trail.scale = scale;
       trail.seen = tick;
       if (!reset && travel < .0001f && !unit.IsUnitState(UNITSTATE_Moving))
         return;
-      const int life = Lifetime(size, rig.area * scale * scale);
+      const int life = trail.life;
       for (std::size_t i = 0; i < rig.pads.size() && remaining > 0; ++i) {
         const auto& pad = rig.pads[i];
         auto& sample = trail.samples[i];
@@ -695,7 +778,7 @@ namespace moho::groundmarks
           const float norm = std::sqrt(forward.x * forward.x + forward.z * forward.z);
           const float contact = StrikeTolerance(size);
           if (sample.step.Touch(p.y - ground, contact) && norm > .3f && p.y - ground > -.12f * size - .06f) {
-            const float magnification = SoleScale(width, length, size);
+            const float magnification = pad.brush->fractured ? 1.f : SoleScale(width, length, size);
             Place(
               p, forward.x / norm, forward.z / norm, width * magnification, length * magnification, pad.brush, life
             );
@@ -737,7 +820,7 @@ namespace moho::groundmarks
             pad.brush,
             life,
             &sample,
-            std::min(1.f, run / count / spacing)
+            LaneV(run / count, spacing)
           );
         }
       }
@@ -913,8 +996,8 @@ namespace moho::groundmarks
       if (distance >= (farDistance + border) * (farDistance + border))
         continue;
       moho::math::Sphere3f sphere{};
-      sphere.Center = p;
-      sphere.Radius = mark.reach * (mark.brush->fractured ? 3.f : 2.5f) + border;
+      sphere.Center = mark.Centre();
+      sphere.Radius = mark.radius + border;
       if (!camera.solid2.Intersects(sphere))
         continue;
       // Fade starts at sqrt(2/3) of the radius. Leave room for the
@@ -927,7 +1010,14 @@ namespace moho::groundmarks
         capture = false;
         break;
       }
-      auto& brush = *mark.brush;
+      const float pixel = p.x * row.x + p.y * row.y + p.z * row.z + row.w;
+      batch.smallestPixel = std::min(batch.smallestPixel, pixel);
+      // One quad at both resolutions. A pan can change the apparent width
+      // by up to 0.5%, so never reuse a batch near the transition.
+      const bool piercing = mark.brush->fractured && h.smallSpike.texture;
+      if (piercing && std::abs(mark.width - 48.f * pixel) <= .5f * pixel)
+        batch.smallestPixel = 0;
+      auto& brush = piercing && mark.width < 48.f * pixel ? h.smallSpike : *mark.brush;
       if (brush.view != h.view) {
         brush.rect = atlas->AddTexture(brush.texture);
         brush.view = h.view;
@@ -941,8 +1031,6 @@ namespace moho::groundmarks
       const auto& r = *brush.rect;
       const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
       const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .97f : .90f);
-      const float pixel = p.x * row.x + p.y * row.y + p.z * row.z + row.w;
-      batch.smallestPixel = std::min(batch.smallestPixel, pixel);
       const float extra = (DisplayScale(brush.kind, mark.width, pixel, brush.fractured) - 1.f) * .5f;
       const int opposite = brush.kind == Kind::Foot ? 2 : 1;
       const float endV = r.z0 + (r.z1 - r.z0) * mark.filled;

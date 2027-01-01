@@ -421,8 +421,8 @@ namespace moho::groundmarks
     )
     {
       Contact pad{Kind::Foot, 3, 0, 0, 0, .015f, .025f, .0003f};
-      EXPECT_NEAR(FractureDiameter(pad, 1.f), .24f, .0001f);
-      EXPECT_NEAR(FractureDiameter(pad, 5.f), 1.2f, .0001f);
+      EXPECT_NEAR(FractureDiameter(pad, 1.f), .26f, .0001f);
+      EXPECT_NEAR(FractureDiameter(pad, 5.f), 1.3f, .0001f);
       EXPECT_FLOAT_EQ(FractureDiameter(pad, .2f), 0);
       pad.kind = Kind::Wheel;
       EXPECT_FLOAT_EQ(FractureDiameter(pad, 1.f), 0);
@@ -442,7 +442,7 @@ namespace moho::groundmarks
     {
       for (float s : {.25f, 1.f, 8.f, 48.f}) {
         Contact f{Kind::Foot, 7, 0, 0, 0, .03f * s, .05f * s, .0015f * s * s};
-        EXPECT_FLOAT_EQ(.24f * s, FractureDiameter(f, s));
+        EXPECT_FLOAT_EQ(.26f * s, FractureDiameter(f, s));
         f.length = .11f * s;
         EXPECT_FLOAT_EQ(0, FractureDiameter(f, s));
         f.length = .08f * s;
@@ -461,7 +461,7 @@ namespace moho::groundmarks
     )
     {
       Contact f{Kind::Foot, 4, 0, 0, 0, .04f, .10f, .003f};
-      EXPECT_FLOAT_EQ(.24f, FractureDiameter(f, 1.f));
+      EXPECT_FLOAT_EQ(.26f, FractureDiameter(f, 1.f));
       f.area = .00301f;
       EXPECT_EQ(0, FractureDiameter(f, 1.f));
       f.area = .002f;
@@ -471,48 +471,109 @@ namespace moho::groundmarks
 
     TEST(
       GroundMarks,
-      CracksStayOutsideTheSoleAndItsToeGap
+      LanesKeepTheirKindAndChooseAWidthFamilyAtAnyScale
     )
     {
-      Contact pad{Kind::Foot, 7, 0, 0, 0, .04f, .04f, .0012f};
-      const float diameter = FractureDiameter(pad, 1.f);
-      const auto empty = FracturedSole(pad, diameter);
-      for (const auto& row : empty.cracks)
-        EXPECT_EQ(std::ranges::max(row), 0);
-      for (auto& row : pad.sole)
-        for (int i = 0; i < kResolution; ++i)
-          if (i < 11 || i >= 21)
-            row.set(i);
-      const auto tile = FracturedSole(pad, diameter);
-      const int n = FootTile::side;
-      int contact = 0, cuts = 0, edge = 0, light = 0;
+      for (float s : {.25f, 1.f, 8.f, 40.f}) {
+        Contact p{Kind::Wheel, -1, 0, 0, 0, .05f * s, .05f * s, .001f * s * s};
+        EXPECT_EQ(Pattern::ThinTyre, Classify(p, s));
+        p.width = .13f * s;
+        EXPECT_EQ(Pattern::Tyre, Classify(p, s));
+        p.width = .22f * s;
+        EXPECT_EQ(Pattern::WideTyre, Classify(p, s));
+        p.kind = Kind::Track;
+        EXPECT_EQ(Pattern::WideTrack, Classify(p, s));
+        p.width = .13f * s;
+        EXPECT_EQ(Pattern::Track, Classify(p, s));
+        p.width = .04f * s;
+        EXPECT_EQ(Pattern::ThinTrack, Classify(p, s));
+      }
+    }
+
+    TEST(
+      GroundMarks,
+      CommonSolesShareMasksButKeepHolesAndSeparatedToes
+    )
+    {
+      Contact p{Kind::Foot, 3, 0, 0, 0, .2f, .2f, .03f};
+      for (auto pattern : {Pattern::Block, Pattern::Bevel, Pattern::Oval, Pattern::NarrowFront, Pattern::NarrowBack}) {
+        p.sole = TemplateSole(pattern);
+        ASSERT_EQ(pattern, Classify(p, 1.f));
+        p.sole[16].reset(16);
+        EXPECT_EQ(Pattern::Fitted, Classify(p, 1.f));
+      }
+      p.sole = TemplateSole(Pattern::Block);
+      p.sole[31].reset(31);
+      EXPECT_EQ(Pattern::Block, Classify(p, 1.f));
+      p.sole[31].reset(11);
+      EXPECT_EQ(Pattern::Fitted, Classify(p, 1.f));
+      p.sole = TemplateSole(Pattern::Block);
+      p.sole[13].reset(0);
+      EXPECT_EQ(Pattern::Fitted, Classify(p, 1.f));
+      for (auto& row : p.sole)
+        row >>= 8;
+      EXPECT_EQ(Pattern::Fitted, Classify(p, 1.f));
+      EXPECT_EQ(Pattern::Spike, Classify(p, 6.f));
+    }
+
+    TEST(
+      GroundMarks,
+      PuncturesHaveASmallCoreAndLongBranchingFaults
+    )
+    {
+      constexpr int n = Fracture::side;
+      const auto tile = Puncture();
+      EXPECT_EQ(tile.depth, Puncture().depth);
+      EXPECT_GT(tile.depth[64][64], 155);
+      int core = 0, outside = 0, tips = 0;
+      std::bitset<8> sectors;
       for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) {
-          if (tile.sole[z][x])
-            ++contact;
-          const int depth = tile.cracks[z][x];
+          const int depth = tile.depth[z][x];
           if (!depth)
             continue;
-          ++cuts;
-          if (depth < 80)
-            ++light;
-          ASSERT_TRUE(x > 0 && x < n - 1 && z > 0 && z < n - 1);
-          EXPECT_FALSE(tile.sole[z][x]);
-          EXPECT_FALSE(x >= 22 && x <= 41 && z >= 22 && z <= 41);
-          if (tile.sole[z][x - 1] || tile.sole[z][x + 1] || tile.sole[z - 1][x] || tile.sole[z + 1][x])
-            ++edge;
+          ASSERT_TRUE(x >= 2 && x < n - 2 && z >= 2 && z < n - 2);
+          const float u = (x - 63.5f) * .5f, v = (z - 63.5f) * .5f;
+          const float r2 = u * u + v * v;
+          if (r2 <= 36 && depth > 155)
+            ++core;
+          if (r2 > 100 && depth >= 35)
+            ++outside;
+          if (r2 > 324 && depth >= 35) {
+            ++tips;
+            sectors.set(static_cast<unsigned>((std::atan2(v, u) + 3.141593f) * 1.2732395f) % 8);
+          }
         }
-      EXPECT_FALSE(tile.sole[32][32]);
-      EXPECT_GT(contact, 170);
-      EXPECT_GT(edge, 1);
-      EXPECT_GT(cuts, 20);
-      EXPECT_LT(cuts, contact);
-      EXPECT_GT(light, 5);
-      EXPECT_EQ(tile.cracks, FracturedSole(pad, diameter).cracks);
-      ++pad.bone;
-      const auto other = FracturedSole(pad, diameter);
-      EXPECT_EQ(tile.sole, other.sole);
-      EXPECT_NE(tile.cracks, other.cracks);
+      EXPECT_LT(core, 225);
+      EXPECT_GT(outside, core * 2);
+      EXPECT_GT(tips, 125);
+      EXPECT_GE(sectors.count(), 6u);
+    }
+
+    TEST(
+      GroundMarks,
+      ReducedPunctureKeepsTheSameFineLinesWithAClearBorder
+    )
+    {
+      const auto tile = Puncture();
+      int visible = 0;
+      for (int v = 0; v < kResolution; ++v)
+        for (int u = 0; u < kResolution; ++u) {
+          const int depth = tile.Reduced(u, v);
+          if (!depth)
+            continue;
+          ASSERT_TRUE(u > 0 && v > 0 && u < kResolution - 1 && v < kResolution - 1);
+          int peak = 0;
+          for (int y = 4 * v; y < 4 * v + 4; ++y)
+            for (int x = 4 * u; x < 4 * u + 4; ++x)
+              peak = std::max<int>(peak, tile.depth[y][x]);
+          EXPECT_LE(depth, peak);
+          if (depth >= 36)
+            ++visible;
+        }
+      EXPECT_GT(visible, 100);
+      EXPECT_LT(visible, 260);
+      EXPECT_GT(tile.Reduced(16, 16), 155);
     }
 
     TEST(
@@ -551,6 +612,32 @@ namespace moho::groundmarks
       EXPECT_FALSE(base.Covers(pan, .01f));
       pan.pixel[0] = .00001f;
       EXPECT_FALSE(base.Covers(pan, .025f));
+    }
+
+    TEST(
+      GroundMarks,
+      LongRunsRepeatThePatternWithoutStretchingThePartialTail
+    )
+    {
+      const float pitch = StripLength(.12f, .16f);
+      EXPECT_FLOAT_EQ(LaneRun(pitch), 2.2f);
+      EXPECT_FLOAT_EQ(LaneRun(2.f), 2.5f);
+      EXPECT_FLOAT_EQ(LaneV(pitch * .5f, pitch) * kLaneRepeats, .5f);
+      EXPECT_FLOAT_EQ(LaneV(pitch * 3.f, pitch) * kLaneRepeats, 3.f);
+      EXPECT_FLOAT_EQ(LaneV(pitch * 4.f, pitch), 1.f);
+      EXPECT_TRUE(CanExtend(.62f, 0, .31f, 0, .12f, LaneRun(pitch)));
+      EXPECT_FALSE(CanExtend(.62f, 0, -.1f, 0, .12f, LaneRun(pitch)));
+    }
+
+    TEST(
+      GroundMarks,
+      ALongStripMustStillFollowBothTerrainEdges
+    )
+    {
+      EXPECT_TRUE(FollowsGround(10.f, 10.3f, 10.4f, .75f));
+      EXPECT_TRUE(FollowsGround(10.f, 10.01f, 10.f, .5f));
+      EXPECT_FALSE(FollowsGround(10.f, 10.1f, 10.f, .5f));
+      EXPECT_FALSE(FollowsGround(10.f, 9.95f, 10.f, .5f));
     }
 
     TEST(
