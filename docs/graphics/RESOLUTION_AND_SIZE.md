@@ -122,11 +122,11 @@ The last two columns count a [public collection of EDIDs](https://github.com/lin
 | The system runs on a television | - | - | - | `SDL_IsTV` | not counted | not counted |
 | Built in | [output technology](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ne-wingdi-displayconfig_video_output_technology) | connector `eDP`, `LVDS`, `DSI` | `CGDisplayIsBuiltin` | [`DeviceProductInfo`](https://developer.android.com/reference/android/hardware/display/DeviceProductInfo) | not counted | not counted |
 | The name contains "TV" | `SDL_GetDisplayName` | the same | the same | `DeviceProductInfo` | 195 (53 %) | 0 |
-| DisplayPort up to the display | output technology | connector `DP` and its `subconnector` | an undocumented entry in the system's registry | not told | not in the collection | not in the collection |
-| Short side of 500 mm or more | [`PhysicalSizeInInches`](https://learn.microsoft.com/en-us/uwp/api/windows.devices.display.displaymonitor) | `wl_output`, RandR | [`CGDisplayScreenSize`](https://developer.apple.com/documentation/coregraphics/cgdisplayscreensize(_:)) | `xdpi`, `ydpi` | 175 (48 %) | 2 |
+| DisplayPort up to the display | output technology | connector `DP` | an undocumented entry in the system's registry | not told | not in the collection | not in the collection |
+| Short side of 500 mm or more | the EDID that Windows keeps in its registry | the EDID in `/sys/class/drm` | [`CGDisplayScreenSize`](https://developer.apple.com/documentation/coregraphics/cgdisplayscreensize(_:)) | `xdpi`, `ydpi` | 175 (48 %) | 2 |
 | No true size: 0 x 0, or a bare ratio such as 160 x 90 | the same | the same | the same | the same | 60 (16 %) | 0 |
 
-- **HDMI is no sign.** 335 of the televisions (92 %) describe an HDMI input, and so do 191 of the monitors (51 %). A 55 inch monitor that was looked at describes one while it runs on DisplayPort. So the game asks the system for the connection, and does not read the EDID itself.
+- **HDMI is no sign.** 335 of the televisions (92 %) describe an HDMI input, and so do 191 of the monitors (51 %). A 55 inch monitor that was looked at describes one while it runs on DisplayPort. So the game asks the system for the connection, and takes only the size and the name from an EDID.
 - **DisplayPort speaks against a television:** of 209 displays with "TV" in the name, 5 describe such an input.
 - **The diagonal is not used.** Of the 2,919 displays of 40 inches and more in the collection, 301 (10 %) have a short side under 500 mm: wide monitors.
 - **The display's own word for its kind (DisplayID) is not used.** None of the same 209 calls itself a television there.
@@ -156,7 +156,7 @@ The kind only chooses a start. A size that the player has set for that kind alwa
 
 ### Real cases
 
-They are the test's table. Two of them no sign can tell right.
+They are the table of [`DisplayKindTests`](../../tests/view/DisplayKindTests.cpp). Two of them no sign can tell right.
 
 | Display | Told by | Kind | Starts at |
 |---|---|---|---|
@@ -191,7 +191,7 @@ They are the test's table. Two of them no sign can tell right.
 | The window moves to the television | it covers that display; the display record is read again; what stands on Auto follows |
 | The lid is closed | the built-in screen leaves the list, the system moves the window: the same event |
 | The cable is pulled | the window is back on the built-in screen, with that screen's sizes; what the player set for televisions stays saved |
-| Both show the same picture | the farther viewer counts: television, if one of the two is one |
+| Both show the same picture | the farther viewer counts: television, if one of the two is one. Windows and macOS tell both |
 | 120 Hz on the laptop, 60 Hz on the television | "the display's rate" is a rule and not a number, so the limit follows |
 | macOS runs a 4K television at "1920x1080", which is 200 % | Interface size takes the larger value: 300 % |
 
@@ -233,7 +233,8 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Interface size at Auto | the system's scale of the display the window is on, also when it changes, less what the picture is enlarged by: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
 | Frame rate limit | the display's rate and its parts, fixed numbers, Unlimited; any other number with `/maxfps`. A profile without one starts at the display's rate: [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) | - |
 | Phones and tablets | the whole screen; [`SC_PrimaryAdapter`](../../src/moho/app/ResolutionCommands.cpp) ignores the size; the match at two thirds of the system's scale; no safe area; the activity is [not resizable](../../android/app/src/main/AndroidManifest.xml) | - |
-| Kind of display, `ResolveScreen`, the spaces 3D, interface units and interface pixels, Interface resolution | nothing | - |
+| The display the game is on, and its kind | [`APP_MainDisplay`](../../src/moho/app/MainDisplay.h): what Windows, Linux, macOS and Android tell of it goes through the port [`Display.h`](../../src/platform/Display.h) into a [`DisplayRecord`](../../src/scfa/view/DisplayRecord.h), and [`JudgeDisplay`](../../src/scfa/view/DisplayKind.h) gives the kind. The log names both ("display: the game is on ..."). No size depends on the kind yet | - |
+| `ResolveScreen`, the spaces 3D, interface units and interface pixels, Interface resolution | nothing | - |
 
 ## States and events
 
@@ -284,7 +285,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | No sign tells where the player sits | a television on a desk starts too large, a small one across the room too small | one change, kept for that kind |
 | macOS has no documented call for the connection | a large DisplayPort monitor is taken for a television | the entry in the registry was seen on one Mac with an Apple chip: read if there, never required |
 | A USB-C to HDMI adapter may look like DisplayPort on Windows; not tried | a television without "TV" in its name starts as today | one change |
-| Mirroring cannot be told on Wayland and Android; wireless displays were not examined | a start as at a desk | one change |
+| Mirroring cannot be told on Linux and Android; wireless displays were not examined | a start as at a desk | one change |
 | Android on a television: the app has no entry for a television's start screen; not tried there | not known | the rule's first line covers the size |
 | Android may letterbox or rescale the game after folding and offer a restart, which ends the match | a lost match; read in Android's documents, not tried | nothing, until part 8 |
 | Our own code and mods that mix pixels and units | panels in wrong places | the trial before part 6 |
@@ -300,7 +301,7 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 | 1. Full screen covers its display again after another program changed the mode | on `master` | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 2. macOS keeps its mode; Adaptive with a target; the display's real rates | on `master`, except that a computer does not start on Adaptive yet | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
 | 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter, until part 4 | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
-| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
+| 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: the display record and its kind, `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | not begun | 4, and its trial | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
 | 7. The interface after the fit, on every system at once | not begun | 5, 6, and its trial | - |

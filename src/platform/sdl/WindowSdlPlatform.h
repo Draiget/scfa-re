@@ -11,6 +11,11 @@
 // src/platform/posix/WindowSdlPosix.cpp implement it; the shared file holds nothing that only one
 // system needs.
 
+namespace scfa::view
+{
+  struct DisplayRecord;
+}
+
 union SDL_Event;
 struct SDL_KeyboardEvent;
 struct SDL_Rect;
@@ -38,6 +43,13 @@ namespace platform::window::sdl
    * @return Seconds, 0 where the system says no more than SDL does.
    */
   [[nodiscard]] double ShortestRefreshInterval(const SDL_Rect& bounds);
+  /**
+   * @brief Adds what the system knows of a display and SDL does not: its connection, its size in millimetres, and
+   * whether the system runs on a television.
+   * @param bounds The display's place on the desktop, from SDL_GetDisplayBounds.
+   * @param display Its record, with the name from SDL.
+   */
+  void AddToDisplayRecord(const SDL_Rect& bounds, scfa::view::DisplayRecord& display);
   /**
    * Reports that the player asks the program to end, as EventType::QuitRequested.
    *
@@ -168,6 +180,10 @@ namespace platform::window::sdl
    * 0 elsewhere.
    */
   [[nodiscard]] std::uint16_t HeldModifiers();
+  /**
+   * Counts up platform::window::WindowDisplaysVersion: a system says that other displays may show the windows now.
+   */
+  void NoteOtherDisplays();
   /**
    * The handler platform::window::SetCursorRequestHandler set, or null.
    */

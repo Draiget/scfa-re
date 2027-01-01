@@ -419,7 +419,8 @@ namespace platform::window
    */
   [[nodiscard]] unsigned DisplaysVersion();
   /**
-   * Counts the moves of any window of the program from one display to another.
+   * Counts the moves of any window of the program from one display to another, and the times when Windows put other
+   * displays behind the same picture, as with "Duplicate".
    */
   [[nodiscard]] unsigned WindowDisplaysVersion();
   /**

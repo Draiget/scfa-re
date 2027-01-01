@@ -20,6 +20,7 @@
 #include "moho/app/CScApp.h"
 #include "moho/app/FrameFollow.h"
 #include "moho/app/FrameSpaces.h"
+#include "moho/app/MainDisplay.h"
 #include "moho/app/ModeRequest.h"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/console/CConCommand.h"
@@ -925,24 +926,7 @@ namespace moho
     if (const double rate = platform::window::FullscreenModeRate(window); rate > 0.0) {
       return rate;
     }
-    static unsigned sDisplaysSeen = 0u;
-    static unsigned sWindowsSeen = 0u;
-    static const void* sWindowSeen = nullptr;
-    static double sRate = 0.0;
-    const unsigned displays = platform::window::DisplaysVersion();
-    const unsigned windows = platform::window::WindowDisplaysVersion();
-    if (sWindowSeen == sMainWindow && displays == sDisplaysSeen && windows == sWindowsSeen) {
-      return sRate;
-    }
-    sWindowSeen = sMainWindow;
-    sDisplaysSeen = displays;
-    sWindowsSeen = windows;
-    const std::vector<platform::window::DisplayInfo> all = platform::window::ListDisplays();
-    const int display = platform::window::DisplayOfWindow(window);
-    sRate = display >= 1 && display <= static_cast<int>(all.size())
-      ? all[static_cast<std::size_t>(display - 1)].refreshHz
-      : 0.0;
-    return sRate;
+    return APP_MainDisplay().record.rate;
   }
 
   void APP_WaitForFullscreenStart(

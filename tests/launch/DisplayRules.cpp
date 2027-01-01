@@ -22,6 +22,7 @@ namespace
   const std::set<std::string> kReaders{
     kOwner,
     "src/platform/macos/RefreshRate.cpp",
+    "src/platform/windows/DisplayWindows.cpp", // asks QueryDisplayConfig for the connection, not for the rate
     "src/scfa/gal/backends/d3d12/FramePacingLogD3D12.cpp"
   };
 

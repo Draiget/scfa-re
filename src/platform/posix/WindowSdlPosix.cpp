@@ -23,11 +23,13 @@
 
 #include "platform/Process.h"
 #include "platform/Window.h"
-#if SCFA_PLATFORM_LINUX && !SCFA_PLATFORM_ANDROID // the desktop's entry of the game, and its picture
+#if SCFA_PLATFORM_LINUX && !SCFA_PLATFORM_ANDROID // the desktop's entry of the game, its picture, and /sys/class/drm
 #include "platform/ProgramFolder.h"
+#include "platform/linux/DrmConnectors.h"
 #include "platform/posix/Freedesktop.h"
 #endif
 #if SCFA_PLATFORM_MACOS // Cocoa's terminate: and its screens
+#include "platform/macos/DisplayFacts.h"
 #include "platform/macos/Quit.h"
 #include "platform/macos/RefreshRate.h"
 #endif
@@ -38,6 +40,7 @@
 #include "platform/posix/SystemPosix.h"
 #endif
 #include "scfa/core/utils/Logging.h"
+#include "scfa/view/DisplayRecord.h"
 #if SCFA_PLATFORM_ANDROID // the activity's numbers for the touch layer's millimetre, the player's leaving the app
 #include "platform/Background.h"
 #include "platform/sdl/TouchSdl.h"
@@ -519,6 +522,21 @@ namespace platform::window::sdl
 #else
     (void)bounds;
     return 0.0;
+#endif
+  }
+
+  void AddToDisplayRecord(
+    [[maybe_unused]] const SDL_Rect& bounds,
+    scfa::view::DisplayRecord& display
+  )
+  {
+#if SCFA_PLATFORM_MACOS // CoreGraphics
+    mac::AddDisplayFacts({bounds.x, bounds.y, bounds.w, bounds.h}, display);
+#elif SCFA_PLATFORM_ANDROID // SDL_IsTV; the system names no display that is not the device's own
+    display.systemRunsOnTelevision = SDL_IsTV();
+    display.connection = scfa::view::Connection::BuiltIn;
+#elif SCFA_PLATFORM_LINUX   // /sys/class/drm
+    AddFromConnectors("/sys/class/drm", display);
 #endif
   }
 

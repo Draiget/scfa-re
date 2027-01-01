@@ -159,6 +159,7 @@ elseif(SCFA_PLATFORM_ANDROID)
 else()
   set(_scfa_speed_files "${PROJECT_SOURCE_DIR}/src/platform/linux/SpeedLinux.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/linux/SystemBus.cpp")
+  list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/linux/DrmConnectors.cpp")
 endif()
 list(APPEND _scfa_client_files ${_scfa_speed_files})
 # The XACT engine on FAudio's FACT (issue #258).
@@ -625,8 +626,9 @@ add_subdirectory(src/platform/sdl/scripted-input/device)
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
 if(SCFA_PLATFORM_MACOS)
   # Cmd+Q or a logout (issue #881). On its own, as Apple's BOOL is another type than that of the POSIX <Windows.h>.
-  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/macos/RefreshRate.cpp")
+  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/DisplayFacts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/macos/RefreshRate.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/DisplayKind.cpp")
   target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
   scfa_options_for(_scfa_options compile ours)
@@ -659,10 +661,14 @@ if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/b
   target_link_libraries(scfa_client_objs PUBLIC android)
 endif()
 
-# The sizes of a frame (src/scfa/view) and which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows
-# runs it (tests/view, tests/app): no window and no graphics card.
-add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/view/ScreenSpacesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
+# The sizes of a frame and the kind of a display (src/scfa/view), what a display says of itself (src/platform/Edid.h) and
+# which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows runs it (tests/view, tests/platform,
+# tests/app): no window and no graphics card.
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/view/DisplayKindTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/view/ScreenSpacesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/platform/DisplayFactsTests.cpp" "${PROJECT_SOURCE_DIR}/src/platform/Edid.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/linux/DrmConnectors.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/DisplayKind.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
 target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
 set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
@@ -828,6 +834,7 @@ if(SCFA_PLATFORM_MACOS)
   scfa_ours(scfa_mac_quit_application)
   set_target_properties(scfa_mac_quit_application PROPERTIES FOLDER "Tests/Shell")
   add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/shell/MacDisplayFactsTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/shell/MacRefreshRateTests.cpp")
   target_include_directories(scfa_mac_quit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit scfa_mac_quit_application gtest_main)

@@ -147,6 +147,13 @@ namespace
         return 0;
       }
       break;
+    case WM_DISPLAYCHANGE:
+    case WM_DEVICECHANGE:
+      // SDL keeps quiet when another display shows the same picture: one that duplicates it, or took its cable.
+      if (!IsChildHwnd(window)) {
+        platform::window::sdl::NoteOtherDisplays();
+      }
+      break;
     case WM_NCDESTROY:
       (void)::RemoveWindowSubclass(window, &SubclassProc, kSubclassId);
       break;

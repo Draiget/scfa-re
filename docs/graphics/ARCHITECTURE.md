@@ -24,12 +24,12 @@ flowchart LR
   core["Core: src/scfa/view, begun"] --> passes
   gpu(["Port: Device"]) --- cards["d3d9, d3d10, d3d11, d3d12, vulkan; planned: metal"]
   up(["Port: Upscaler, planned"]) --- scalers["own, FSR, DLSS, XeSS, MetalFX"]
-  show(["Port: Display, planned"]) --- systems["SDL, Windows, macOS, Android"]
+  show(["Port: Display"]) --- systems["SDL, Windows, macOS, Android"]
   show --> core
 ```
 
 1. **The core decides, with numbers alone.** Choices, display and card go in, a plan of the frame comes out: which stages, at which sizes, by which upscaler. No call into a card or a system, so each case is a test without a window.
-2. **A port is what the game needs, in the game's words.** `Device` (today) is the graphics card. `Upscaler` will make a large picture from a small one, and `Display` will tell what displays there are.
+2. **A port is what the game needs, in the game's words.** `Device` (today) is the graphics card. `Upscaler` will make a large picture from a small one, and `Display` tells what there is to know of the display that a window is on.
 3. **An adapter speaks one maker's language.** Only it includes that maker's headers. It may be as clever inside as it likes.
 4. **One place puts them together,** when the game starts: `src/moho/app`.
 
@@ -38,8 +38,8 @@ flowchart LR
 ```text
 src/scfa/
   view/                     CORE. Knows no card, no system, no class of the original game
-    DisplayRecord.h           pixels, millimetres, scale, rate of one display
-    DisplayKind.{h,cpp}       monitor, television or hand
+    DisplayRecord.h           today: name, pixels, millimetres, scale, rate and connection of one display
+    DisplayKind.{h,cpp}       today: monitor, television or hand
     ResolveScreen.{h,cpp}     choices + display + card -> plan
     ScreenSpaces.{h,cpp}      the sizes of one frame, and the only conversions; today: window, area and picture
     FramePlan.{h,cpp}         the stages of one frame, as data
@@ -59,7 +59,7 @@ src/scfa/
       metal/ metal/upscale/                        planned
 src/platform/
   Window.h                  PORT, today: window and events
-  Display.h                 PORT: the displays, as DisplayRecord
+  Display.h                 PORT, today: a window's display, as DisplayRecord
   sdl/ windows/ posix/ touch/                      ADAPTERS, today
 src/moho/render/            the world's passes: users of the ports, stay where they are
 src/moho/app/               puts everything together at the start

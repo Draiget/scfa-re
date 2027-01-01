@@ -46,6 +46,7 @@
 #include "IWinApp.h"
 #include "legacy/containers/Vector.h"
 #include "AppRuntimeTypes.h"
+#include "moho/app/MainDisplay.h"
 #include "moho/app/PictureFirst.h"
 #include "moho/app/WEmitterEditor.h"
 #include "moho/misc/EventPump.h"
@@ -844,6 +845,7 @@ void moho::WIN_AppExecute(
       WIN_GetBeforeEventsStage().UserFrame();
       // Added in our engine implementation (issue #879): a frame starts here, with the mouse's messages.
       APP_MakeScreenSpaces();
+      (void)APP_MainDisplay(); // another display is logged when the game comes to it
       acceptNewEvent = false;
     }
 

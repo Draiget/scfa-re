@@ -28,6 +28,7 @@
 #include <Windows.h>
 
 #include "scfa/core/utils/Logging.h"
+#include "platform/Display.h"
 #include "platform/DisplayModes.h"
 #include "platform/PrivateClipboard.h"
 #include "platform/RefreshRate.h"
@@ -745,6 +746,11 @@ namespace platform::window::sdl
       windowX + static_cast<int>(std::lround(static_cast<float>(x) / scale)),
       windowY + static_cast<int>(std::lround(static_cast<float>(y) / scale))
     );
+  }
+
+  void NoteOtherDisplays()
+  {
+    ++gWindowDisplaysVersion;
   }
 
   bool CallCursorRequestHandler(
@@ -2156,6 +2162,27 @@ namespace platform::window
     const float scale = window != nullptr ? SDL_GetWindowDisplayScale(static_cast<SDL_Window*>(window))
                                           : SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     return scale > 0.0f ? scale : 1.0f;
+  }
+
+  scfa::view::DisplayRecord DescribeDisplay(
+    Handle const window
+  )
+  {
+    scfa::view::DisplayRecord record;
+    const int onDisplay = DisplayOfWindow(window);
+    const int number = onDisplay != 0 ? onDisplay : ResolveDisplay(0);
+    const std::vector<DisplayInfo> displays = ListDisplays();
+    if (number < 1 || number > static_cast<int>(displays.size())) {
+      return record;
+    }
+    const DisplayInfo& display = displays[static_cast<std::size_t>(number - 1)];
+    record.name = display.name;
+    record.pixels = {display.pixelWidth, display.pixelHeight};
+    record.scale = DisplayScale(window);
+    record.rate = display.refreshHz;
+    record.gameTakesFingers = touch::TakesFingers();
+    sdl::AddToDisplayRecord({display.x, display.y, display.width, display.height}, record);
+    return record;
   }
 
   bool ShowSplash(
