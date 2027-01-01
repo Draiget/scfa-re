@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`ee244be`](https://github.com/Draiget/scfa-re/commit/ee244bef95980975b48bc4d74fdd74e9d0c6738f) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`08129b9`](https://github.com/Draiget/scfa-re/commit/08129b97db3d94c9fe3b0ce81c35caf0be45d05e) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 7
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 7
 
 ## Speed
 
@@ -13,6 +13,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`ee244be`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Giving a patrol order to a large group of units no longer causes a long pause. <a href="https://github.com/Draiget/scfa-re/commit/26a6f1764" title="Commit 26a6f17"><img src="badges/commit.svg" alt="commit 26a6f17" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On a Linux server or PC with every core busy, the short pause a few times a minute that came with cleaning up script memory is smaller. <a href="https://github.com/Draiget/scfa-re/commit/72d3c7c1c" title="Commit 72d3c7c"><img src="badges/commit.svg" alt="commit 72d3c7c" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fights with much smoke and fire run a little faster where the graphics card is the limit. <a href="https://github.com/Draiget/scfa-re/commit/3cfb61a13" title="Commit 3cfb61a"><img src="badges/commit.svg" alt="commit 3cfb61a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Giving an order to a very large group of units causes a shorter pause. <a href="https://github.com/Draiget/scfa-re/commit/ec56a7780" title="Commit ec56a77"><img src="badges/commit.svg" alt="commit ec56a77" height="14" align="absmiddle"></a>
 
 ## Interface
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "ee244bef95980975b48bc4d74fdd74e9d0c6738f",
+  "commit": "08129b97db3d94c9fe3b0ce81c35caf0be45d05e",
   "areas": [
     {
       "name": "Speed",
@@ -40,6 +40,13 @@
           "text": "Fights with much smoke and fire run a little faster where the graphics card is the limit.",
           "commits": [
             "3cfb61a13"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Giving an order to a very large group of units causes a shorter pause.",
+          "commits": [
+            "ec56a7780"
           ]
         }
       ]
