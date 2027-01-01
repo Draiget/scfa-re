@@ -2,27 +2,35 @@
 import type { JSX } from 'preact';
 import { h } from 'preact';
 import { CardPicture } from '#catalogue/menu/card-picture.tsx';
+import { texts } from '#parts/foundations/tokens/tokens.ts';
 import type { KeptPreset } from '#parts/widgets/dialogs/presets/presets.tsx';
-import { MAPS } from './demo-maps.ts';
-import type { DemoMap } from './demo-maps.ts';
+import { mapOf } from './over/shown-maps.ts';
 
-const pictureOf = ({ smallPicture }: DemoMap): JSX.Element => h(CardPicture, { address: smallPicture });
+/** A kept preset, and the map that the room gets by it. */
+interface DemoPreset extends KeptPreset {
+  readonly mapId: string;
+}
 
-const maps = [...MAPS.values()].toSorted((one, other) => one.name.localeCompare(other.name));
-const mapAt = (index: number): DemoMap => {
-  const map = maps[index] ?? maps[0];
-  if (map === undefined) {
-    throw new TypeError('there is no map');
-  }
-  return map;
+/** What the map says of a preset. */
+type OfMap = Pick<DemoPreset, 'map' | 'mapId' | 'picture' | 'places'>;
+
+const pictureOf = (address: string): JSX.Element => h(CardPicture, { address });
+
+const ofMap = (mapId: string): OfMap => {
+  const { name, places, smallPicture } = mapOf(mapId);
+  return { map: name, mapId, picture: pictureOf(smallPicture), places: places.length };
 };
 
 /** The presets of the room that the preview opens with: one kept by itself, and three saved by players. */
-const PRESETS_DEMO: readonly KeptPreset[] = [
-  { map: mapAt(0).name, mods: 'M28AI', name: 'Last game', own: true, picture: pictureOf(mapAt(0)), places: 8 },
-  { map: mapAt(1).name, mods: 'M28AI, BrewLAN', name: '4v4 against M28', picture: pictureOf(mapAt(1)), places: 8 },
-  { map: mapAt(2).name, mods: 'no mods', name: 'Quick duel', picture: pictureOf(mapAt(2)), places: 2 },
-  { map: mapAt(1).name, mods: 'M28AI', name: 'Islands, no nukes', picture: pictureOf(mapAt(1)), places: 8 },
+const PRESETS_DEMO: readonly DemoPreset[] = [
+  { ...ofMap('alpha-7-quarantine'), mods: 'M28AI', name: 'Last game', own: true },
+  { ...ofMap('setons-clutch'), mods: 'M28AI, BrewLAN', name: '4v4 against M28' },
+  { ...ofMap('azalea-gardens'), mods: 'no mods', name: 'Quick duel' },
+  { ...ofMap('alpha-7-quarantine'), mods: 'M28AI', name: 'Islands, no nukes' },
 ];
 
-export { PRESETS_DEMO };
+/** The presets as the room opens with them: one in use, as it was kept. */
+const FIRST_PRESETS = { changed: false, inUse: texts['presets/sample'], kept: PRESETS_DEMO } as const;
+
+export { FIRST_PRESETS, PRESETS_DEMO, ofMap };
+export type { DemoPreset };

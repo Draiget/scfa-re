@@ -37,6 +37,16 @@
     "primitives/surfaces/panel"
   ],
   "properties": {
+    "form": {
+      "says": "The form of the screen, by which the page is laid out",
+      "type": "choice",
+      "one-of": {
+        "wide": "A screen as wide and as high as a laptop's, or larger",
+        "flat": "A phone held sideways: the name of the page shares its line with the tools, and the list and the detail share the width",
+        "tall": "A phone held upright: the detail stands under the list"
+      },
+      "default": "wide"
+    },
     "leaving": { "says": "It is closing now, and goes back to what opened it", "type": "flag", "default": false },
     "still": {
       "says": "The room is another player's, so switching every mod off at once is the host's, and one by one stays",

@@ -2,8 +2,7 @@
 import type { JSX } from 'preact';
 import { openSkirmish } from '#catalogue/go-to.ts';
 import { MAPS } from '#catalogue/rooms/demo-maps.ts';
-import { Pressable } from '#parts/primitives/interaction/pressable/pressable.tsx';
-import { CardPicture } from '#catalogue/menu/card-picture.tsx';
+import { SavedGame } from './saved-game.tsx';
 import styles from './saved-games.module.css';
 
 const SAVED = [
@@ -16,19 +15,9 @@ const ALL_MAPS = [...MAPS.values()];
 
 const SavedGames = (): JSX.Element => (
   <div class={styles['saved']}>
-    {SAVED.map(({ name, played, players, when }, index) => {
-      const map = ALL_MAPS[index];
-      return (
-        <Pressable class={styles['save']} key={name} label={`${name}, ${when}`} onActivate={openSkirmish}>
-          <span class={styles['picture']}>{map && <CardPicture address={map.smallPicture} />}</span>
-          <span class={styles['words']}>
-            <b>{name}</b>
-            <span class={styles['note']}>{`${map?.name ?? ''}, ${players}`}</span>
-            <span class={styles['note']}>{`${when}, played ${played}`}</span>
-          </span>
-        </Pressable>
-      );
-    })}
+    {SAVED.map((saved, index) => (
+      <SavedGame key={saved.name} map={ALL_MAPS[index]} onGoOn={openSkirmish} saved={saved} />
+    ))}
   </div>
 );
 

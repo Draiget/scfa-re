@@ -23,6 +23,7 @@
   "made-of": [
     "components/actions/button",
     "components/overlays/window",
+    "components/selection/map-grid",
     "components/selection/segments",
     "components/selection/tick"
   ],

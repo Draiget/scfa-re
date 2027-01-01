@@ -29,6 +29,11 @@ interface MapFilter {
   readonly size: number;
 }
 
+/** How many places a map can be narrowed to, 0 for any number. */
+const PLACES: readonly string[] = ['0', '2', '4', '6', '8', '10', '12', '16'];
+/** The sizes in kilometres that a map can be narrowed to, 0 for any size. */
+const SIZES: readonly string[] = ['0', '5', '10', '20', '40', '80'];
+
 const NO_FILTER: MapFilter = { ai: false, kind: 'all', older: false, places: 0, size: 0 };
 
 const activeIn = (filter: MapFilter): number =>
@@ -45,5 +50,5 @@ const narrowed = (maps: readonly ShownMap[], filter: MapFilter, search: string):
   return maps.filter((map) => fits(filter, map) && map.name.toLowerCase().includes(words));
 };
 
-export { NO_FILTER, activeIn, narrowed };
+export { NO_FILTER, PLACES, SIZES, activeIn, narrowed };
 export type { MapFilter, ShownMap };

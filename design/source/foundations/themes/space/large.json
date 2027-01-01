@@ -52,6 +52,11 @@
     "$value": { "value": 42, "unit": "px" },
     "$description": "Least height of a line in a list. It is higher where the list has room"
   },
+  "control-two-lines": {
+    "$type": "dimension",
+    "$value": { "value": 50, "unit": "px" },
+    "$description": "Height of a button with a second line of words: both lines keep their space to its edges"
+  },
   "control-tick": { "$type": "dimension", "$value": { "value": 26, "unit": "px" }, "$description": "Side of a tick" },
   "control-cell": {
     "$type": "dimension",

@@ -21,6 +21,11 @@
       "optional": true,
       "samples": ["rules/host-sets"]
     },
+    "low": {
+      "says": "The screen is low: the title shares one row with the tools, or with the foot where there are none, and the note gives way to them",
+      "type": "flag",
+      "default": false
+    },
     "leaving": { "says": "It is closing now, and goes back to what opened it", "type": "flag", "default": false }
   },
   "spoken-name": "title",

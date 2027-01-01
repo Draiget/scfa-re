@@ -69,13 +69,14 @@ const Hosting = ({ onClose, room }: Around): JSX.Element => {
     onClose();
     hostRoom();
   }, [onClose]);
+  const { onMap } = heard;
   const isOurs = OURS.has(asked.whereValue);
   return h(HostWindow, {
     ...asked,
     ...heard,
     faf: !isOurs,
     gameValues: GAMES,
-    map: <MapPicture onChoose={heard.onMap} onRetry={nothing} onWhole={heard.onMap} picture={map.smallPicture} />,
+    map: <MapPicture onChoose={onMap} onRetry={nothing} onWhole={onMap} picture={map.smallPicture} />,
     mapKm: map.size,
     mapName: map.name,
     mapPlaces: map.places.length,

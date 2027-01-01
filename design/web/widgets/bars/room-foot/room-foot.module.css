@@ -59,6 +59,20 @@
     inline-size: var(--room-foot-launch-width);
   }
 
+  /* When nothing stands against starting, Launch breathes until it is pressed. Only its light moves: no size, no place. */
+  .launch button:enabled {
+    animation-name: launch-breath;
+    animation-duration: var(--beat-breath);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  /* As high with its words as without them, so that nothing moves when they go. */
+  .frame[data-room="narrow"] :is(.ready, .launch) button {
+    block-size: var(--control-two-lines);
+  }
+
   /* So its words stand only for a guest, who has no Launch that could say it. */
   .frame[data-room="narrow"] {
     justify-content: flex-end;
@@ -70,15 +84,6 @@
 
   .frame[data-role="guest"] .launch {
     display: none;
-  }
-
-  /* When nothing stands against starting, Launch breathes until it is pressed. Only its light moves: no size, no place. */
-  .launch button:enabled {
-    animation-name: launch-breath;
-    animation-duration: var(--beat-breath);
-    animation-timing-function: var(--curve-breath);
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
   }
 }
 

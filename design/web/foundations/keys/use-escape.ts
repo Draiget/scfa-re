@@ -1,9 +1,7 @@
-// Escape closes what lies on top, a window or a page over the room, and only that: the last one that is not closing yet. Each of
-// Them bears the mark data-closes.
+// Escape closes what lies on top, a window or a page over the room, and only that.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { RefObject } from 'preact';
-
-const OPEN = '[data-closes]:not([data-leaving])';
+import { isOnTop } from './is-on-top.ts';
 
 const useEscape = (onClose: () => void): RefObject<HTMLElement | null> => {
   const frame = useRef<HTMLElement>(null);
@@ -14,7 +12,7 @@ const useEscape = (onClose: () => void): RefObject<HTMLElement | null> => {
       'keydown',
       (event) => {
         const isMeant = event.key === 'Escape' && !event.defaultPrevented && !event.isComposing;
-        if (isMeant && [...document.querySelectorAll(OPEN)].at(-1) === frame.current) {
+        if (isMeant && isOnTop(frame.current)) {
           event.preventDefault();
           onClose();
         }

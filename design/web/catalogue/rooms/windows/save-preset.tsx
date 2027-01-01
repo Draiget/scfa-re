@@ -1,31 +1,39 @@
-// The present setup of this room under a new name; a name that a kept preset already has takes its place.
+// The name for the present setup of this room, or another name for the preset in use.
+// A name that a kept preset already has takes its place by saving, and is refused by renaming.
 import type { JSX } from 'preact';
 import { useCallback, useState } from 'preact/hooks';
-import { PRESETS_DEMO } from '#catalogue/rooms/demo-presets.ts';
-import { texts } from '#parts/foundations/tokens/tokens.ts';
 import { SavePreset } from '#parts/widgets/dialogs/save-preset/save-preset.tsx';
+import type { PresetsOfRoom } from '#catalogue/rooms/use-presets.ts';
 
 interface Around {
   readonly onClose: () => void;
-  readonly onSubmit: (name: string) => void;
+  readonly presets: PresetsOfRoom;
+  /** The name that the preset has now, while it is being renamed. */
+  readonly was?: string | undefined;
 }
 
-const SavePresetInRoom = (given: Around): JSX.Element => {
-  const { onClose, onSubmit } = given;
-  const [name, setName] = useState('New preset');
+const SavePresetInRoom = ({ onClose, presets, was }: Around): JSX.Element => {
+  const { kept, onRename, onSaveAs, setup } = presets;
+  const [name, setName] = useState(was ?? 'New preset');
+  const written = name.trim();
   const submit = useCallback((): void => {
-    onSubmit(name.trim());
-  }, [name, onSubmit]);
-  const taken = PRESETS_DEMO.some((preset) => preset.name === name.trim());
+    if (was === undefined) {
+      onSaveAs(written);
+    } else {
+      onRename(written);
+    }
+    onClose();
+  }, [onClose, onRename, onSaveAs, was, written]);
   return (
     <SavePreset
-      map={texts['samples/map']}
+      map={setup.map}
       name={name}
       onClose={onClose}
       onName={setName}
       onSubmit={submit}
-      players={8}
-      taken={taken}
+      players={setup.players}
+      taken={written !== was && kept.some((preset) => preset.name === written)}
+      was={was}
     />
   );
 };

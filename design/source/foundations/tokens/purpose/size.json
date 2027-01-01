@@ -32,15 +32,20 @@
     "$value": 7,
     "$description": "The edge of the sign of a place on such a map, in thousandths of the map"
   },
+  "about-map-detail-least": {
+    "$type": "dimension",
+    "$value": { "value": 260, "unit": "px" },
+    "$description": "The least width of what is known of a map, beside its large picture"
+  },
   "map-tile-least": {
     "$type": "dimension",
     "$value": { "value": 160, "unit": "px" },
     "$description": "The least width of the tile of a map on one side of the screen"
   },
-  "map-tile-least-large": {
+  "map-tile-least-low": {
     "$type": "dimension",
-    "$value": { "value": 260, "unit": "px" },
-    "$description": "The least width of the tile of a map on a page of its own"
+    "$value": { "value": 150, "unit": "px" },
+    "$description": "The least width of the tile of a map on a low page"
   },
   "size-slider-rail": {
     "$type": "dimension",

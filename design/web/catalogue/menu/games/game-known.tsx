@@ -4,7 +4,7 @@ import type { JSX } from 'preact';
 import { GameDetail } from '#parts/widgets/details/game-detail/game-detail.tsx';
 import { filled } from '#parts/foundations/words/words.ts';
 import { texts } from '#parts/foundations/tokens/tokens.ts';
-import { CardPicture } from '../card-picture.tsx';
+import { CardPicture } from '#catalogue/menu/card-picture.tsx';
 import { askedOf, evenOf, isFit, isFull, mapOfGame } from './known-of-game.ts';
 import type { OpenGame } from './open-games.ts';
 import { TeamsOfGame } from './teams-of-game.tsx';

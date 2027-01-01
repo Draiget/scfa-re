@@ -38,6 +38,7 @@
   },
   "time-page-open": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
   "time-page-leave": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "beat-call": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
   "beat-breath": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
   "round-wander": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
   "round-beam": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },

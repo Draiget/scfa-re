@@ -7,7 +7,7 @@
   "anatomy": {
     "frame": "The whole button. It can be pressed everywhere on it",
     "face": "The box of the tick and the word, as they look while nothing shines",
-    "lamp": "The same face lit in green. Until the player is ready it slowly comes and goes over the first one, then it stays"
+    "lamp": "The same face lit: yellow while the room waits for the player, green once he is ready. It comes and goes over the first one"
   },
   "properties": {
     "label": {
@@ -16,7 +16,7 @@
       "samples": ["players/ready"]
     },
     "ready": {
-      "says": "The player has said that the game can begin: the button is lit in green, and the box has its hook",
+      "says": "The player has said that the game can begin: the button is lit in green and winks softly, and the box has its hook",
       "type": "flag",
       "default": false
     },
@@ -43,7 +43,7 @@
     },
     "calls-until-pressed": {
       "when": "The player is not ready",
-      "holds": "The whole button slowly goes from a lit green to a dark one and back, without an end. Ready, it stays lit and nothing of it runs"
+      "holds": "The whole button goes fast from a lit yellow to a dark one and back, without an end. Ready, it is lit in green, which slowly grows a little weaker and comes back"
     },
     "stands-still": {
       "when": "The player asks the system for less motion",

@@ -9,15 +9,20 @@ import { filled } from '#parts/foundations/words/words.ts';
 import { FactWords } from './fact-words.tsx';
 import styles from './map-info.module.css';
 
-type Around = Pick<MapInfoProperties, 'hydrocarbon' | 'mass' | 'name' | 'onAbout' | 'places' | 'size'>;
+type Around = Pick<MapInfoProperties, 'hydrocarbon' | 'mass' | 'name' | 'onAbout' | 'places' | 'room' | 'size'>;
 
-const MapFacts = ({ hydrocarbon, mass, name, onAbout, places, size }: Around): JSX.Element => {
+const MapFacts = ({ hydrocarbon, mass, name, onAbout, places, room, size }: Around): JSX.Element => {
   const ground = filled(texts['maps/size'], { places, size });
   const said = `${name}, ${ground}`;
   return (
     <Pressable class={styles['about']} label={said} onActivate={onAbout} tip={`${said}. ${texts['maps/about']}`}>
       <Drawing class={styles['sign']} drawn={icons.action.about} />
-      <FactWords ground={ground} hydrocarbon={hydrocarbon} mass={mass} name={name} />
+      <FactWords
+        ground={room === 'bare' ? filled(texts['maps/side'], { size }) : ground}
+        hydrocarbon={hydrocarbon}
+        mass={mass}
+        name={name}
+      />
     </Pressable>
   );
 };

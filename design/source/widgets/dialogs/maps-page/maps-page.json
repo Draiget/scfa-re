@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapsPage: the maps to choose from, each by its picture, over the whole room",
+  "where": "Over the room, from Change map, on a screen whose map has no room for the choice in its own place",
+  "anatomy": {
+    "frame": "The page over the whole room",
+    "tools": "The search, everything the maps are narrowed by, a map drawn by lot and the chosen maps",
+    "maps": "The maps that are left, or that none fits"
+  },
+  "words": [
+    "maps/title",
+    "maps/last-played-first",
+    "maps/search",
+    "samples/search-map",
+    "maps/places",
+    "menu-games/kind-all",
+    "maps/with-places",
+    "maps/size-caption",
+    "maps/every-size",
+    "maps/side",
+    "maps/kind",
+    "maps/official",
+    "maps/custom",
+    "maps/for-ai",
+    "maps/older-versions",
+    "maps/random-map",
+    "maps/chosen"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/input/field",
+    "components/overlays/full-page",
+    "components/selection/choice-button",
+    "components/selection/map-grid",
+    "components/selection/segments"
+  ],
+  "properties": {
+    "form": {
+      "says": "The form of the screen, by which the page is laid out",
+      "type": "choice",
+      "one-of": {
+        "flat": "A phone sideways, or a window as low: the title and the tools share one row",
+        "tall": "A narrow window, higher than wide: the tools stand in rows, with the maps under them"
+      },
+      "default": "tall"
+    },
+    "total": { "says": "How many maps there are", "type": "number", "samples": [12] },
+    "places": {
+      "says": "How many places the maps must have. Nothing stands for every count",
+      "type": "number",
+      "samples": [0]
+    },
+    "size": {
+      "says": "How long a side of the maps must be, in kilometres. Nothing stands for every size",
+      "type": "number",
+      "samples": [0]
+    },
+    "ai": { "says": "Only maps with marks for AI are left", "type": "flag", "default": false },
+    "older": { "says": "Older versions of the maps are left too", "type": "flag", "default": false },
+    "leaving": { "says": "It is closing now", "type": "flag", "default": false }
+  },
+  "events": {
+    "choose": "The player wants one of the maps. Whoever placed the page hears which one it is",
+    "close": "The player wants the room back, with the map as it was",
+    "places": "The player wants the maps narrowed by this many places",
+    "size": "The player wants the maps narrowed by this size",
+    "kind": "The player wants the maps narrowed by this kind",
+    "ai": "The player wants maps with marks for AI alone, or taken back",
+    "older": "The player wants older versions too, or taken back",
+    "random": "The player wants one of the maps shown, drawn by lot",
+    "chosen": "The player wants the chosen maps of the players, in the browser",
+    "show-all": "No map fits, and the player wants the search and the filters cleared"
+  },
+  "rules": {
+    "one-press": {
+      "when": "A map is pressed",
+      "holds": "It is the map of the room from then on, without a second question"
+    }
+  }
+}

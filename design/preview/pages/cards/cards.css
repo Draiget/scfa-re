@@ -78,9 +78,11 @@
     }
   }
 
+  /* A page or a window in a card stands in its card alone. */
   .preview-picture {
     display: grid;
     grid-area: 1 / 1;
+    contain: layout paint;
     border-block-end: var(--stroke-line) solid var(--line-soft);
 
     & > .preview-ground {

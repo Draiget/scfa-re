@@ -2,8 +2,8 @@
 // Is the one transform of the layer; nothing is laid out anew.
 import type { RefObject } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { fitView, panView, transformOf, zoomView } from './map-view.ts';
-import type { BoardView, ViewPoint } from './map-view.ts';
+import { fitView, panView, startView, transformOf, zoomView } from './map-view.ts';
+import type { BoardView, Tree, ViewPoint } from './map-view.ts';
 import { ZOOM_STEP, watchKeys, watchPointers, watchWheel } from './map-hands.ts';
 
 interface Board {
@@ -13,7 +13,7 @@ interface Board {
   readonly showAll: () => void;
 }
 
-const useBoard = (isInteractive: boolean, width: number, height: number): Board => {
+const useBoard = (isInteractive: boolean, { height, start, width }: Tree): Board => {
   const boardRef = useRef<HTMLElement>(null);
   const layerRef = useRef<SVGGElement>(null);
   const viewRef = useRef<BoardView>({ scale: 1, x: 0, y: 0 });
@@ -51,16 +51,24 @@ const useBoard = (isInteractive: boolean, width: number, height: number): Board 
     if (board === null) {
       return;
     }
-    interactedRef.current = false;
+    interactedRef.current = true;
     apply(fitView({ height: board.clientHeight, width: board.clientWidth }, width, height));
   }, [apply, height, width]);
+  const begin = useCallback((): void => {
+    const board = boardRef.current;
+    if (board === null) {
+      return;
+    }
+    const size = { height: board.clientHeight, width: board.clientWidth };
+    apply(isInteractive ? startView(size, { height, start, width }) : fitView(size, width, height));
+  }, [apply, height, isInteractive, start, width]);
   useLayoutEffect(() => {
     const board = boardRef.current;
     const layer = board?.querySelector('g');
     if (layer instanceof SVGGElement) {
       layerRef.current = layer;
     }
-    showAll();
+    begin();
     const over = new AbortController();
     if (board === null || typeof ResizeObserver === 'undefined') {
       return (): void => {
@@ -69,7 +77,7 @@ const useBoard = (isInteractive: boolean, width: number, height: number): Board 
     }
     const observer = new ResizeObserver(() => {
       if (!interactedRef.current) {
-        showAll();
+        begin();
       }
     });
     observer.observe(board);
@@ -77,7 +85,7 @@ const useBoard = (isInteractive: boolean, width: number, height: number): Board 
       over.abort();
       observer.disconnect();
     };
-  }, [showAll]);
+  }, [begin]);
   useEffect(() => {
     const board = boardRef.current;
     const over = new AbortController();

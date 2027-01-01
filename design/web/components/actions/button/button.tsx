@@ -18,6 +18,10 @@ const ARMOURED: ReadonlySet<ButtonProperties['size']> = new Set(['small-wide', '
 const formOf = ({ count, sign, words }: Pick<ButtonProperties, 'count' | 'sign' | 'words'>): Words =>
   sign === undefined || (words === 'spoken' && count !== undefined) ? first.words : (words ?? first.words);
 
+/** A note is a second line of words, and the button is higher for it. */
+const frameOf = (note: string | undefined): string | undefined =>
+  note === undefined ? styles['frame'] : `${styles['frame'] ?? ''} ${styles['high'] ?? ''}`;
+
 const Button = ({
   asked = first.asked,
   count,
@@ -40,7 +44,6 @@ const Button = ({
     () => ({
       'data-asked': asked || undefined,
       'data-kind': kind,
-
       'data-size': size,
       'data-words': shown,
     }),
@@ -48,7 +51,7 @@ const Button = ({
   );
   return (
     <Pressable
-      class={styles['frame']}
+      class={frameOf(note)}
       disabled={disabled}
       label={said}
       lit={lit}

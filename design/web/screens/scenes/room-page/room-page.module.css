@@ -1,11 +1,12 @@
-/* RoomPage: only says where the blocks stand. The map stands at the edge of the screen over its whole height, and all
+/* RoomPage: only says where the blocks stand. On a very wide screen they stay together in its middle, and only the ground goes on. The map stands at the edge of the screen over its whole height, and all
    that is set stands beside it. */
 @layer parts {
   .frame {
     position: relative;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, var(--room-page-set-most));
     grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
     box-sizing: border-box;
     inline-size: 100%;
     block-size: 100%;

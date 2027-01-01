@@ -19,7 +19,7 @@ const meanOf = ({ seated }: Pick<OpenGame, 'seated'>): number =>
 const isFull = (game: Pick<OpenGame, 'map' | 'seated'>): boolean => game.seated.length >= mapOfGame(game).places.length;
 
 const isFit = ({ range }: Pick<OpenGame, 'range'>): boolean =>
-  range === undefined || (MY_RATING >= range[0] && MY_RATING <= range[1]);
+  range === undefined || (MY_RATING >= range.from && MY_RATING <= range.to);
 
 const teamOf = ({ seated }: Pick<OpenGame, 'seated'>, which: Seated['team']): readonly Seated[] =>
   seated.filter(({ team }) => team === which);
@@ -38,6 +38,6 @@ const written = (rating: number): string =>
 
 /** What is asked of a player, in words. */
 const askedOf = ({ range }: Pick<OpenGame, 'range'>, any: string): string =>
-  range === undefined ? any : `${written(range[0])} – ${written(range[1])}`;
+  range === undefined ? any : `${written(range.from)} – ${written(range.to)}`;
 
 export { askedOf, evenOf, isFit, isFull, mapOfGame, meanOf, teamOf, written };

@@ -68,6 +68,11 @@
     text-align: center;
   }
 
+  /* Two lines of words need more height to keep their space to its edges. */
+  .high {
+    block-size: var(--button-noted-height);
+  }
+
   /* Sizes */
   .frame[data-size="small"] {
     block-size: var(--button-small-height);
@@ -168,6 +173,7 @@
 
   /* A value below the words: both begin at the start, so that no value moves them. */
   .frame[data-kind="quiet"] .noted {
+    inline-size: 100%;
     justify-content: start;
   }
 

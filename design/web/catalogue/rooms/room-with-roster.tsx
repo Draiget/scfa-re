@@ -11,8 +11,7 @@ import type { Own } from './demo-players.ts';
 import { useRoomPanels } from './room-panels.tsx';
 import { RoomNotice } from './room-notice.tsx';
 import { useRoomPages } from './over/use-room-pages.ts';
-import type { RulesOfRoom } from './over/use-rules.ts';
-import { saidOfOptions, spawnOf } from './said.ts';
+import { useSetup } from './use-setup.ts';
 import { useRoster } from './use-roster.ts';
 
 type Part = NonNullable<ComponentProps<typeof RoomPage>['part']>;
@@ -21,13 +20,20 @@ interface Given extends Look, Opening {
   readonly onPart: (part: Part) => void;
   readonly onSay: (text: string) => void;
   readonly part: Part;
-  readonly rules: RulesOfRoom;
   readonly written: readonly string[];
 }
 
-const RoomWithRoster = ({ onPart, onSay, onOpened, opened, part, rules, written, ...look }: Given): JSX.Element => {
+const RoomWithRoster = ({ onPart, onSay, onOpened, opened, part, written, ...look }: Given): JSX.Element => {
   const { places, situation, viewer } = look;
   const { act, mapOfRoom, me, roster } = useRoster({ places, situation, viewer });
+  const { presets, rules, said } = useSetup({
+    act,
+    map: mapOfRoom.chosen,
+    roster,
+    said: look.said,
+    situation,
+    viewer,
+  });
   const opening = { onOpened, opened };
   const own = roster.seats.find(({ holder }) => holder === 'own');
   const {
@@ -50,15 +56,17 @@ const RoomWithRoster = ({ onPart, onSay, onOpened, opened, part, rules, written,
       auto: roster.auto,
       fillTeams: roster.fillTeams,
       me,
+      notice: roster.notice,
       observers: roster.observers,
       onOpen,
       options: rules.options,
+      presets,
+      said,
       seats: roster.seats,
       watching: roster.watching,
     },
     opening,
   );
-  const { notice } = roster;
   const onReady = useCallback((): void => {
     act({ kind: 'ready' });
   }, [act]);
@@ -81,9 +89,8 @@ const RoomWithRoster = ({ onPart, onSay, onOpened, opened, part, rules, written,
     seats: roster.seats,
     watching: roster.watching,
   };
-  const said = { options: saidOfOptions(rules.options.options), spawn: spawnOf(rules.options.options), ...look.said };
   const room = h(RoomPage, {
-    ...blocksOf({ ...look, ...ownRoom, counts: rules.counts, onSay, said, written }),
+    ...blocksOf({ ...look, ...ownRoom, counts: rules.counts, onSave: presets.onSave, onSay, said, written }),
     beside,
     onPart,
     over: page,
@@ -92,7 +99,7 @@ const RoomWithRoster = ({ onPart, onSay, onOpened, opened, part, rules, written,
   return (
     <>
       {room}
-      {notice !== undefined && <RoomNotice act={act} notice={notice} />}
+      {over === undefined && roster.notice && <RoomNotice act={act} notice={roster.notice} />}
       {over}
     </>
   );

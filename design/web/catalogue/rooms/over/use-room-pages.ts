@@ -38,20 +38,25 @@ const useRoomPages = ({ act, look, mapOfRoom, opening, rules, saves }: Given): R
   const { faction = choices.faction[0], form, rooms, viewer } = look;
   const { open, page, way } = useOverRoom(opening);
   const { chosen, toMap } = mapOfRoom;
+  const hasRoom = form !== 'flat' && form !== 'tall';
+  const maps = page === 'maps' ? h(MapsOverRoom, { ...way, ...opening, act, chosen, form, onMap: toMap }) : undefined;
   return {
-    beside: page === 'maps' ? h(MapsOverRoom, { ...way, ...opening, act, chosen, onMap: toMap }) : undefined,
+    beside: hasRoom ? maps : undefined,
     map: mapOf(chosen),
     onOpen: open,
-    over: pageOverRoom(page, {
-      act,
-      faction,
-      form,
-      rules,
-      saves,
-      still: ofOthers(viewer),
-      unitsForm: rooms?.page ?? ROOMS[form].page,
-      way,
-    }),
+    over:
+      (hasRoom ? undefined : maps) ??
+      pageOverRoom(page, {
+        ...opening,
+        act,
+        faction,
+        form: rooms?.page ?? ROOMS[form].page,
+        map: mapOf(chosen),
+        rules,
+        saves,
+        still: ofOthers(viewer),
+        way,
+      }),
   };
 };
 

@@ -11,6 +11,14 @@ const rowOf = (name: string): HTMLElement | undefined =>
 
 const panel = (): HTMLElement | null => document.querySelector('dialog section');
 
+/** Where something stands. What is not there has no place, and the test ends. */
+const boxOf = (element: Element | null | undefined): DOMRect => {
+  if (!element) {
+    throw new Error('It is not on the page');
+  }
+  return element.getBoundingClientRect();
+};
+
 describe('a panel of the room', () => {
   it('opens right below its row, over the whole screen, and closes beside it and by Escape', async () => {
     expect.hasAssertions();
@@ -23,12 +31,12 @@ describe('a panel of the room', () => {
 
     await expect.poll(() => panel()?.textContent).toContain('Rating');
 
-    const beside = panel()?.getBoundingClientRect();
-    const pressed = rowOf('M3RT1N99')?.getBoundingClientRect();
+    const beside = boxOf(panel());
+    const pressed = boxOf(rowOf('M3RT1N99'));
 
-    expect(Math.abs((beside?.left ?? 0) - (pressed?.left ?? SCREEN.wide))).toBeLessThan(2);
+    expect(Math.abs(beside.left - pressed.left)).toBeLessThan(2);
 
-    expect(beside?.top).toBeGreaterThanOrEqual(pressed?.bottom ?? SCREEN.high);
+    expect(beside.top).toBeGreaterThanOrEqual(pressed.bottom);
 
     const dialog = document.querySelector('dialog');
 

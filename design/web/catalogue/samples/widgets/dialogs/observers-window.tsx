@@ -10,7 +10,6 @@ const given = {
   onClose: nothing,
   onMessage: nothing,
   onRemove: nothing,
-  own: true,
 } as const;
 
 const sample: Sample = {
@@ -25,7 +24,7 @@ const sample: Sample = {
         ],
       },
     },
-    'In a room of another player': { given: { own: false } },
+    "In the player's own room": { given: { own: true } },
     'Nobody observes': { given: { observers: [] } },
   },
 };

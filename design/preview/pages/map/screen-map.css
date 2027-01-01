@@ -72,6 +72,8 @@
     block-size: 100%;
   }
 
+  /* Safari leaves out the place and the scale of an svg for all HTML in it that is positioned or softened by itself: the
+     screens parted from their lines. So nothing in a screen is, and what opens stands under it in the plain flow. */
   .preview-map-box {
     overflow: visible;
   }
@@ -107,7 +109,9 @@
   }
 
   .preview-map-node {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 100% auto;
     box-sizing: border-box;
     inline-size: 100%;
     block-size: 100%;
@@ -138,7 +142,6 @@
     }
 
     &.is-open {
-      z-index: 1;
       border-color: var(--lit-line);
       background: var(--surface-raised);
     }
@@ -153,7 +156,7 @@
     block-size: 100%;
     padding-block: var(--space-tight);
     padding-inline-start: var(--space-medium);
-    padding-inline-end: calc(var(--control-small-height) + var(--space-small));
+    padding-inline-end: var(--space-small);
     border: 0;
     background: none;
     color: inherit;
@@ -192,19 +195,14 @@
   }
 
   .preview-main .preview-map-eye {
-    position: absolute;
-    inset-block: 1px;
-    inset-inline-end: 1px;
     display: grid;
     place-items: center;
     inline-size: var(--control-small-height);
     border-inline-start: var(--stroke-line) solid var(--line-soft);
-    color: inherit;
-    opacity: 0.65;
+    color: color-mix(in srgb, currentcolor 65%, transparent);
 
     &:is(:hover, :focus-visible) {
       color: var(--lit-edge);
-      opacity: 1;
     }
   }
 
@@ -217,81 +215,6 @@
       fill: none;
       stroke: currentColor;
       stroke-width: 1.4;
-    }
-  }
-
-  /* What opens over a screen, unfolded downwards from the closed node, over the screens below it. */
-  .preview-map-more {
-    position: absolute;
-    z-index: 1;
-    inset-inline: -1px;
-    inset-block-start: calc(100% - 1px);
-    display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    border: var(--stroke-line) solid transparent;
-    border-radius: 0 0 var(--corner-row) var(--corner-row);
-    background: var(--surface-raised);
-    transition:
-      grid-template-rows 0.22s cubic-bezier(0.3, 0.1, 0.15, 1),
-      border-color 0.15s,
-      visibility 0s 0.22s;
-  }
-
-  .preview-map-node.is-open > .preview-map-more {
-    grid-template-rows: 1fr;
-    visibility: visible;
-    border-color: var(--lit-line);
-    box-shadow: 0 var(--space-large) var(--space-huge) var(--base-black);
-    transition-delay: 0s;
-  }
-
-  .preview-map-more-inner {
-    display: grid;
-    align-content: start;
-    gap: var(--space-small);
-    min-block-size: 0;
-    overflow: hidden;
-    padding: var(--space-medium);
-
-    & > p {
-      font-size: var(--font-size-small);
-    }
-
-    & > h4 {
-      margin: 0;
-      color: var(--lit-line);
-      font-size: var(--font-size-small);
-    }
-  }
-
-  .preview-map-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-tight);
-  }
-
-  .preview-main .preview-map-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-small);
-    min-block-size: calc(var(--control-small-height) - var(--space-small));
-    padding-inline: var(--space-medium);
-    border: var(--stroke-line) solid var(--line-strong);
-    border-radius: calc(var(--control-small-height) / 2);
-    color: var(--text-main);
-    font-size: var(--font-size-small);
-    white-space: nowrap;
-
-    &:is(:hover, :focus-visible) {
-      border-color: var(--lit-line);
-      text-decoration: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .preview-map-more {
-      transition: none;
     }
   }
 }

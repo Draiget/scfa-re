@@ -12,6 +12,7 @@
   "control-height": { "$type": "dimension", "$value": { "value": 34, "unit": "px" } },
   "control-small-height": { "$type": "dimension", "$value": { "value": 28, "unit": "px" } },
   "control-row": { "$type": "dimension", "$value": { "value": 38, "unit": "px" } },
+  "control-two-lines": { "$type": "dimension", "$value": { "value": 44, "unit": "px" } },
   "control-tick": { "$type": "dimension", "$value": { "value": 24, "unit": "px" } },
   "control-cell": { "$type": "dimension", "$value": { "value": 36, "unit": "px" } },
   "control-picture": { "$type": "dimension", "$value": { "value": 46, "unit": "px" } },

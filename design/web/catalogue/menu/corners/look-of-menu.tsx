@@ -13,12 +13,13 @@ interface Around {
 }
 
 const LookOfMenu = ({ corners, faction }: Around): JSX.Element => {
+  const { onClose } = corners;
   const [isOwn, setOwn] = useState(true);
   const own = useCallback((): void => {
     setOwn((before) => !before);
   }, []);
   return (
-    <Window onClose={corners.onClose} title={texts['menu/look-of-menu']}>
+    <Window onClose={onClose} title={texts['menu/look-of-menu']}>
       <DressPicker dress={faction} kind="grid" onDress={dressMenu} onOwn={own} own={isOwn} />
     </Window>
   );

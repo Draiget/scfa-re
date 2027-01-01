@@ -22,10 +22,11 @@ interface RulesOfRoom {
   readonly options: Options;
 }
 
-const useRules = (): RulesOfRoom => {
-  const bans = useBans();
-  const mods = useMods();
-  const options = useOptions();
+/** `onTouch`: called after the host has set something here. */
+const useRules = (onTouch: () => void): RulesOfRoom => {
+  const bans = useBans(onTouch);
+  const mods = useMods(onTouch);
+  const options = useOptions(onTouch);
   const counts = useMemo(
     () => ({ bans: bansOf(CATALOGUE_DEMO, bans.chosen).count, mods: mods.mods.filter((mod) => mod.on).length }),
     [bans.chosen, mods.mods],

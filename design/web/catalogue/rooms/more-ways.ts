@@ -5,21 +5,17 @@ import type { Look } from './demo-blocks.tsx';
 import { ofOthers } from './demo-players.ts';
 import type { Own } from './demo-players.ts';
 import type { Panel } from './opened-panel.ts';
-import type { Options } from './over/use-options.ts';
-import { USUAL, spawnOf } from './said.ts';
 
 interface Way {
   readonly label: string;
   /** What is chosen now. */
-  readonly note?: string;
+  readonly note?: string | undefined;
   /** What is done at once. Without it, the way opens a panel. */
   readonly onPress?: () => void;
   readonly opens?: Panel;
 }
 
-interface Given extends Pick<Own, 'act' | 'onOpen'>, Pick<Look, 'form' | 'rooms' | 'said' | 'viewer'> {
-  readonly options: Options;
-}
+interface Given extends Pick<Own, 'act' | 'onOpen'>, Pick<Look, 'form' | 'rooms' | 'said' | 'viewer'> {}
 
 /** What is over the list of the players, where the screen has room for its head. */
 const ofPlayers = ({ act, viewer }: Given): readonly Way[] => [
@@ -41,7 +37,7 @@ const ofPlayers = ({ act, viewer }: Given): readonly Way[] => [
 
 /** What the host alone sets, and what of it has no button on this screen. */
 const ofHost = (given: Given, isInParts: boolean): readonly Way[] => {
-  const { onOpen, options, rooms, said } = given;
+  const { onOpen, rooms, said } = given;
   const load = {
     label: texts['actions/load-game'],
     onPress: (): void => {
@@ -53,14 +49,12 @@ const ofHost = (given: Given, isInParts: boolean): readonly Way[] => {
       ? [
           {
             label: texts['maps/spawn'],
-            note: said?.spawn ?? spawnOf(options.options),
+            note: said?.spawn,
             opens: { kind: 'spawn' },
           } as const,
         ]
       : []),
-    ...(isInParts
-      ? [{ label: texts['presets/in-use'], note: said?.preset ?? USUAL.preset, opens: { kind: 'presets' } } as const]
-      : []),
+    ...(isInParts ? [{ label: texts['presets/in-use'], note: said?.preset, opens: { kind: 'presets' } } as const] : []),
     ...(isInParts || rooms?.head === 'narrow' ? [load] : []),
   ];
 };

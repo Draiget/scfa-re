@@ -10,6 +10,7 @@ Design Preview: shows a design in the browser. It knows none, and is given one.
 - `shell.tsx`: The shell of the viewer
 - `show-design.tsx`: The one call that a design makes
 - `side.tsx`: The left side
+- `told.tsx`: What every place in the viewer may ask for besides the list
 - `top-bar.tsx`: The bar at the top, the same on every page and never covered
 - `use-key.ts`: What a key of the whole page does, wherever the keyboard is
 - `use-list.ts`: When the list at the left is in view
@@ -42,6 +43,7 @@ Design Preview: shows a design in the browser. It knows none, and is given one.
 
 - `addresses.ts`: The address of every page that a design has, for whoever builds a file for each
 - `blocks.ts`: The list at the left as it is seen
+- `close-list.tsx`: The button that closes the list of the pages
 - `entries.ts`: The list of all pages, made from the facts of the design
 - `keys.ts`: The list by keyboard
 - `list-block.tsx`: Pages of the list that have something in common, under the heading that says it

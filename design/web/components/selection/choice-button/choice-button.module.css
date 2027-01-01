@@ -12,18 +12,20 @@
     align-items: center;
     justify-content: flex-start;
     box-sizing: border-box;
-    inline-size: var(--choice-list-button-width);
+    min-inline-size: var(--choice-list-button-width);
+    max-inline-size: 100%;
     block-size: var(--control-height);
+    min-block-size: var(--least-control);
     padding-inline: var(--space-page-line);
     border: var(--stroke-line) solid var(--line-soft);
     border-radius: var(--corner-button) var(--corner-button-cross);
     corner-shape: superellipse(var(--corner-form));
-    background-color: var(--surface-raised);
+    background-color: var(--ground-none);
     box-shadow: var(--button-shadow);
     color: var(--text-main);
     font-family: var(--font-face);
     font-size: var(--font-size-body);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-medium);
     line-height: var(--line-height-single);
     text-align: start;
   }

@@ -1,4 +1,4 @@
-/* MenuPage: only says where the blocks stand. */
+/* MenuPage: only says where the blocks stand. On a very wide screen they stay together in its middle, over the whole battle. */
 @layer parts {
   .frame {
     position: relative;
@@ -72,8 +72,12 @@
   /* The console is one narrow plate, and the battle is seen beside it. */
   .body {
     display: grid;
-    grid-template-columns: minmax(var(--home-console-least), var(--home-console-most)) minmax(0, 1fr);
+    grid-template-columns: minmax(var(--home-console-least), var(--home-console-most)) minmax(
+        0,
+        var(--home-console-beside-most)
+      );
     grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
     min-block-size: 0;
     padding-block: var(--space-huge);
     padding-inline-start: var(--space-huge);
@@ -81,12 +85,12 @@
 
   /* What is opened stands in one frame, which is drawn around the whole body. */
   .frame:is([data-shows="panel"], [data-shows="list"]) .body {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--screen-widest));
     padding-inline-end: var(--space-huge);
   }
 
   .frame[data-shows="list"] .body {
-    grid-template-columns: minmax(0, 1fr) var(--game-detail-picture-width);
+    grid-template-columns: minmax(0, var(--home-console-list-most)) var(--game-detail-picture-width);
   }
 
   /* A phone, or a window as small: closer together. */

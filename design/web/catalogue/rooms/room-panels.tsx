@@ -17,7 +17,9 @@ import type { Panel, Shown } from './opened-panel.ts';
 import { peopleWindow } from './windows/people-windows.tsx';
 import { setupWindow } from './windows/setup-windows.tsx';
 import type { Options } from './over/use-options.ts';
-import type { RosterAction, Seat } from './roster-seats.ts';
+import type { PresetsOfRoom } from './use-presets.ts';
+import { RoomNotice } from './room-notice.tsx';
+import type { Roster, RosterAction, Seat } from './roster-seats.ts';
 
 /** Opens a panel over the room, in place of the one that is open. */
 type Show = (panel: Panel) => void;
@@ -34,10 +36,9 @@ interface Given {
   readonly observers: readonly Observer[];
   readonly onClose: () => void;
   readonly onLeave: () => void;
-  /** Opens the question of saving the preset under a name, from the presets panel. */
-  readonly onSavePreset: () => void;
   readonly onShow: Show;
   readonly options: Options;
+  readonly presets: PresetsOfRoom;
   readonly place?: number | undefined;
   readonly seats: readonly Seat[];
   readonly still: boolean;
@@ -50,7 +51,7 @@ type From = 'across' | 'middle' | 'pressed' | 'sheet';
 
 /** Where the panel opens: beside what was pressed, as a sheet on a flat screen, the questions in the middle. */
 const fromOf = (kind: Shown, form: Form): From => {
-  if (kind === 'kick' || kind === 'leave' || kind === 'look' || kind === 'save-preset') {
+  if (kind === 'kick' || kind === 'leave' || kind === 'look' || kind === 'rename-preset' || kind === 'save-preset') {
     return 'middle';
   }
   if (form === 'flat') {
@@ -59,7 +60,11 @@ const fromOf = (kind: Shown, form: Form): From => {
   return form === 'tall' ? 'across' : 'pressed';
 };
 
-type Placed = Pick<Given, 'act' | 'auto' | 'fillTeams' | 'me' | 'observers' | 'options' | 'seats' | 'watching'>;
+type Placed = Pick<
+  Given,
+  'act' | 'auto' | 'fillTeams' | 'me' | 'observers' | 'options' | 'presets' | 'seats' | 'watching'
+> &
+  Pick<Roster, 'notice'>;
 
 /** The panel that is open over the room, and how another is opened. A second press on what opened it closes it. */
 const useRoomPanels = (
@@ -82,25 +87,23 @@ const useRoomPanels = (
     onClose();
     goToMenu();
   }, [onClose]);
-  const onSavePreset = useCallback((): void => {
-    onShow({ kind: 'save-preset' });
-  }, [onShow]);
   const given: Given = {
     ...placed,
     ai: shown?.ai,
     at: shown?.at,
     onClose,
     onLeave,
-    onSavePreset,
     onShow,
     place: shown?.place,
     still: ofOthers(placed.viewer),
     ways: moreWays(placed),
   };
+  const { act, notice } = placed;
+  const said = useMemo(() => notice && <RoomNotice act={act} notice={notice} />, [act, notice]);
   const built = shown && (peopleWindow(shown.kind, given) ?? setupWindow(shown.kind, given));
   return [
     shown && built && (
-      <OverScreen from={fromOf(shown.kind, placed.form)} onClose={onClose}>
+      <OverScreen from={fromOf(shown.kind, placed.form)} notice={said} onClose={onClose}>
         {built}
       </OverScreen>
     ),

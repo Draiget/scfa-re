@@ -13,7 +13,7 @@
       "says": "How large it stands",
       "type": "choice",
       "one-of": {
-        "tile": "In the tile of a map. The signs are as small as they can still be told apart",
+        "tile": "In the tile of a map, and on the page of a phone. The signs are as small as they can still be told apart",
         "large": "On a page of its own"
       },
       "default": "tile"

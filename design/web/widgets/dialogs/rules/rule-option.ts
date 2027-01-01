@@ -18,26 +18,32 @@ interface RuleOption {
   readonly values: readonly string[];
 }
 
-const CHANGED = 'changed';
+const ONLY_CHANGED = 'changed';
 
 /** What the list can be narrowed to: a group, or what was changed in all of them. */
 const NARROWED = [
   { label: texts['rules/group-game'], value: 'game' },
   { label: texts['rules/group-teams'], value: 'teams' },
   { label: texts['rules/group-ai'], value: 'ai' },
-  { label: texts['rules/only-changed'], value: CHANGED },
+  { label: texts['rules/only-changed'], value: ONLY_CHANGED },
 ] as const;
 
 const isChanged = ({ standard, value }: RuleOption): boolean => value !== standard;
 
-/** A search goes through every group: who looks for an option does not know where it stands. */
-const shownOf = (options: readonly RuleOption[], group: string, search: string): readonly RuleOption[] => {
+/** What the list is narrowed down to. */
+interface Narrowed {
+  readonly group: string;
+  readonly only: boolean;
+  readonly search: string;
+}
+
+/** A search and the changed ones go through every group: who looks for an option does not know where it stands. */
+const shownOf = (options: readonly RuleOption[], { group, only, search }: Narrowed): readonly RuleOption[] => {
   const find = search.trim().toLowerCase();
-  if (find !== '') {
-    return options.filter(({ help, name }) => `${name} ${help}`.toLowerCase().includes(find));
-  }
-  return options.filter((option) => (group === CHANGED ? isChanged(option) : option.group === group));
+  const isMeant = ({ group: own, help, name }: RuleOption): boolean =>
+    find === '' ? only || own === group : `${name} ${help}`.toLowerCase().includes(find);
+  return options.filter((option) => isMeant(option) && (!only || isChanged(option)));
 };
 
-export { NARROWED, isChanged, shownOf };
+export { NARROWED, ONLY_CHANGED, isChanged, shownOf };
 export type { RuleOption };

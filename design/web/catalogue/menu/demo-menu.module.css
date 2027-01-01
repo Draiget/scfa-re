@@ -1,11 +1,40 @@
 /* What the preview gives the menu: the battle behind it. */
 @layer page {
+  .field {
+    display: flex;
+    justify-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .middle {
+    position: relative;
+    flex: none;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* The whole film in the middle, and beside it the same one mirrored, so that the ground goes on where they meet. */
+  .field[data-sides="mirrored"] .middle {
+    inline-size: auto;
+  }
+
+  .side {
+    display: block;
+    flex: none;
+    block-size: 100%;
+  }
+
   .battle,
   .film {
     display: block;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+  }
+
+  .field[data-sides="mirrored"] .battle {
+    inline-size: auto;
   }
 
   /* Over the still, and seen from its first picture on, so that nothing is empty before it. */

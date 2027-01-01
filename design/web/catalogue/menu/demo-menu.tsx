@@ -14,6 +14,7 @@ import { useMenu } from './use-menu.ts';
 
 interface Look extends Opening {
   readonly bar: 'broad' | 'folded' | 'least' | 'middle' | 'narrow' | 'wide';
+  readonly battle: 'alone' | 'mirrored';
   readonly faction: 'aeon' | 'cybran' | 'seraphim' | 'uef';
   readonly form: 'flat' | 'narrow' | 'wide';
   /** A room stands open behind the menu. */
@@ -22,7 +23,7 @@ interface Look extends Opening {
   readonly room: 'narrow' | 'wide';
 }
 
-const DemoMenu = ({ bar, faction, form, inRoom = false, room, ...opening }: Look): JSX.Element => {
+const DemoMenu = ({ bar, battle, faction, form, inRoom = false, room, ...opening }: Look): JSX.Element => {
   const { corners, games, opened, windows } = useMenu(opening);
   const { close } = windows;
   const { choose, goHome, isWatching, open, openSection, watch } = opened;
@@ -39,7 +40,7 @@ const DemoMenu = ({ bar, faction, form, inRoom = false, room, ...opening }: Look
         width={bar}
       />
     ),
-    behind: <DemoBattle />,
+    behind: <DemoBattle sides={battle} />,
     foot: <DemoFoot corners={corners} faction={faction} onWatch={watch} watching={open === undefined} />,
     form,
     onReturn: goHome,

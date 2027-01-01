@@ -1,7 +1,9 @@
 // Every panel that opens over the room, and a room with one place of each kind for them: what the tests of the panels go through.
 import { nothing } from '#catalogue/sample.ts';
 import { ME, OTHER } from '#catalogue/who.ts';
+import { texts } from '#parts/foundations/tokens/tokens.ts';
 import type { Screen } from '#testing/listed-screens.ts';
+import { FIRST_PRESETS } from './demo-presets.ts';
 import { formOfScreen, roomsOfScreen } from './form-of-screen.ts';
 import { moreWays } from './more-ways.ts';
 import type { Shown } from './opened-panel.ts';
@@ -53,10 +55,32 @@ const OF_PLACES: readonly Opened[] = [
   ),
 ];
 const OF_THE_ROOM: readonly Opened[] = (
-  ['fill', 'teams', 'observers', 'invite', 'presets', 'save-preset', 'leave', 'look', 'more', 'spawn'] as const
+  [
+    'fill',
+    'teams',
+    'observers',
+    'invite',
+    'presets',
+    'rename-preset',
+    'save-preset',
+    'leave',
+    'look',
+    'more',
+    'spawn',
+  ] as const
 ).map((kind) => ({ kind }));
 
 const RULES = { onDefaults: nothing, onOption: nothing, options: OPTIONS };
+const PRESETS = {
+  ...FIRST_PRESETS,
+  onChoose: nothing,
+  onDuplicate: nothing,
+  onRemove: nothing,
+  onRename: nothing,
+  onSave: nothing,
+  onSaveAs: nothing,
+  setup: { map: texts['samples/map'], players: 8 },
+};
 
 const given = ({ high, wide }: Screen, still: boolean, opened: Opened): Given => ({
   act: nothing,
@@ -66,9 +90,9 @@ const given = ({ high, wide }: Screen, still: boolean, opened: Opened): Given =>
   observers: [{ name: 'WinoGarcia', rating: 980 }],
   onClose: nothing,
   onLeave: nothing,
-  onSavePreset: nothing,
   onShow: nothing,
   options: RULES,
+  presets: PRESETS,
   seats: SEATS,
   still,
   watching: false,
@@ -76,7 +100,6 @@ const given = ({ high, wide }: Screen, still: boolean, opened: Opened): Given =>
     act: nothing,
     form: formOfScreen(wide, high),
     onOpen: nothing,
-    options: RULES,
     rooms: roomsOfScreen(wide, high),
     said: { spawn: 'Optimal balance mirrored (Revealed)' },
     viewer: still ? 'guest' : 'host',

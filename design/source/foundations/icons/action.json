@@ -69,6 +69,11 @@
     "box": 24,
     "lines": ["M3 7h10M19 7h2M3 17h2M11 17h10M16 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6ZM8 14a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z"]
   },
+  "sun": {
+    "says": "The weather and the time of day",
+    "box": 24,
+    "lines": ["M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM12 3v2m0 14v2M3 12h2m14 0h2M6 6l1 1m10 10 1 1M18 6l-1 1M7 17l-1 1"]
+  },
   "box": {
     "says": "A mod, put into the game",
     "box": 24,

@@ -83,7 +83,7 @@
     }
   }
 
-  .preview-map-node.is-dimmed {
+  .preview-map-box:has(> .is-dimmed) {
     opacity: 0.3;
   }
 }

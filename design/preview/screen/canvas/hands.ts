@@ -90,24 +90,32 @@ const pairIn = ({ touches: { 0: one, 1: other } }: Touched): Pair | undefined =>
 /** Two events of the same name are told apart by what they carry. */
 const isPinched = (event: object): event is Pinched => 'scale' in event;
 
+interface Scrolled {
+  readonly at: number;
+  readonly by: number;
+  readonly how: string;
+  readonly more: number;
+}
+
+const goes = ({ at, by, how, more }: Scrolled): boolean =>
+  by !== 0 && /auto|scroll/u.test(how) && (by > 0 ? at < more - 1 : at > 0);
+
 const isScrolled = (element: Element, { deltaX, deltaY }: Turned): boolean => {
   const { overflowX, overflowY } = getComputedStyle(element);
-  const goes = (by: number, how: string, more: number, at: number): boolean =>
-    by !== 0 && /auto|scroll/u.test(how) && (by > 0 ? at < more - 1 : at > 0);
   return (
-    goes(deltaY, overflowY, element.scrollHeight - element.clientHeight, element.scrollTop) ||
-    goes(deltaX, overflowX, element.scrollWidth - element.clientWidth, element.scrollLeft)
+    goes({ at: element.scrollTop, by: deltaY, how: overflowY, more: element.scrollHeight - element.clientHeight }) ||
+    goes({ at: element.scrollLeft, by: deltaX, how: overflowX, more: element.scrollWidth - element.clientWidth })
   );
 };
 
 /** A list under the hand is scrolled before the picture is moved. */
 const isForList = (event: Turned, place: HTMLElement): boolean => {
-  let under = event.target instanceof Element ? event.target : null;
-  while (under !== null && under !== place) {
+  let under = event.target instanceof Element ? event.target : undefined;
+  while (under !== undefined && under !== place) {
     if (isScrolled(under, event)) {
       return true;
     }
-    under = under.parentElement;
+    under = under.parentElement ?? undefined;
   }
   return false;
 };

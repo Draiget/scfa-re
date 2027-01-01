@@ -9,6 +9,8 @@ import { OverScreen } from '#catalogue/over/over-screen.tsx';
 import type { RosterAction } from '#catalogue/rooms/roster-seats.ts';
 import { ChangeMap } from '#parts/widgets/dialogs/change-map/change-map.tsx';
 import { MapFilters } from '#parts/widgets/dialogs/map-filters/map-filters.tsx';
+import { MapsPage } from '#parts/widgets/dialogs/maps-page/maps-page.tsx';
+import type { Form } from '#catalogue/rooms/form-of-screen.ts';
 import { SHOWN_MAPS, mapOf } from './shown-maps.ts';
 import { useMapFilter } from './use-map-filter.ts';
 
@@ -16,6 +18,7 @@ interface Given extends Opening {
   readonly act: (action: RosterAction) => void;
   /** The map in use. */
   readonly chosen: string;
+  readonly form: Form;
   readonly leaving: boolean;
   readonly onClose: () => void;
   readonly onLeft: () => void;
@@ -26,7 +29,7 @@ const MAPS = 'maps';
 /** The panel of the filters lies over the page of the maps. */
 const FILTERS = nameOfAll([MAPS, 'filters']);
 
-const MapsOverRoom = ({ act, chosen, leaving, onClose, onLeft, onMap, onOpened, opened }: Given): JSX.Element => {
+const MapsOverRoom = ({ act, chosen, form, leaving, onClose, onLeft, onMap, onOpened, opened }: Given): JSX.Element => {
   const { active, filters, maps, onSearch, onShowAll, search } = useMapFilter();
   const onFilters = useCallback((): void => {
     onOpened(FILTERS);
@@ -55,6 +58,24 @@ const MapsOverRoom = ({ act, chosen, leaving, onClose, onLeft, onMap, onOpened, 
   const showChosen = useCallback((): void => {
     act({ kind: 'say', text: 'The page of the chosen maps opens in the browser' });
   }, [act]);
+  if (form === 'flat' || form === 'tall') {
+    return h(MapsPage, {
+      ...filters,
+      chosen,
+      form,
+      leaving,
+      maps,
+      onChoose: choose,
+      onChosen: showChosen,
+      onClose,
+      onLeft,
+      onRandom: random,
+      onSearch,
+      onShowAll,
+      search,
+      total: SHOWN_MAPS.length,
+    });
+  }
   const panel: JSX.Element = h(MapFilters, { ...filters, onChosen: showChosen, onClose: endFilters });
   return (
     <>

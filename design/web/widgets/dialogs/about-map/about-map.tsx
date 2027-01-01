@@ -1,65 +1,46 @@
 // AboutMap: the map in use, large, with all that is known of it and its deposits shown or hidden.
-import type { JSX, VNode } from 'preact';
+import { h } from 'preact';
+import type { ComponentProps, JSX } from 'preact';
 import { first } from '#generated/widgets/dialogs/about-map.ts';
 import type { AboutMapProperties } from '#generated/widgets/dialogs/about-map.ts';
 import { texts } from '#generated/foundations/values.ts';
-import { Window } from '#parts/components/overlays/window/window.tsx';
+import { FullPage } from '#parts/components/overlays/full-page/full-page.tsx';
 import { filled } from '#parts/foundations/words/words.ts';
-import { Detail } from './detail.tsx';
+import { KnownPanel } from './known-panel.tsx';
+import { Picture } from './picture.tsx';
 import styles from './about-map.module.css';
 
-interface Around extends AboutMapProperties {
-  /** The large picture of the map. Without it its place stands empty. */
-  readonly picture?: VNode;
+type Sketch = ComponentProps<typeof Picture>;
+
+interface Around extends AboutMapProperties, Pick<Sketch, 'picture' | 'starts'> {
+  /** The deposits of the map. */
+  readonly deposits: Sketch['finds'];
+  /** The page has gone back to the room: whoever placed it takes it away. */
+  readonly onLeft: () => void;
 }
 
+const NONE: Sketch['finds'] = [];
+
 const AboutMap = (given: Around): JSX.Element => {
-  const {
-    about,
-    finds = first.finds,
-    hydrocarbon,
-    kind,
-    mass,
-    missingAt,
-    name,
-    onChange,
-    onClose,
-    onFinds,
-    onWeather,
-    picture,
-    places,
-    size,
-    still = first.still,
-    timeOfDay,
-    weather,
-  } = given;
+  const { deposits, finds = first.finds, form = first.form, leaving = first.leaving, low = first.low } = given;
+  const { name, onClose, onLeft, picture, size, starts } = given;
+  // On a small picture the signs of the deposits would cover it.
+  const signs = low || form === 'tall' ? 'tile' : 'large';
+  const known: JSX.Element = h(KnownPanel, { ...given, finds });
   return (
-    <Window
-      cancel={texts['menu-games/cancel']}
-      kind="window"
+    <FullPage
+      leaving={leaving}
+      low={low}
+      note={filled(texts['maps/side'], { size })}
       onClose={onClose}
-      sentence={filled(texts['maps/size'], { places, size })}
+      onLeft={onLeft}
       title={name}
     >
-      <div class={styles['body']}>
-        <span class={styles['picture']}>{picture}</span>
-        <Detail
-          about={about}
-          finds={finds}
-          hydrocarbon={hydrocarbon}
-          kind={kind}
-          mass={mass}
-          missingAt={missingAt}
-          onChange={onChange}
-          onFinds={onFinds}
-          onWeather={onWeather}
-          places={places}
-          still={still}
-          timeOfDay={timeOfDay}
-          weather={weather}
-        />
+      <div class={styles['body']} data-form={form}>
+        <Picture finds={finds ? deposits : NONE} name={name} picture={picture} size={signs} starts={starts} />
+        {known}
       </div>
-    </Window>
+    </FullPage>
   );
 };
 

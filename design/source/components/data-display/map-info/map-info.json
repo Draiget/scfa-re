@@ -9,7 +9,7 @@
     "facts": "Under the name: the size of the map, its places and its deposits",
     "tools": "Spawn with its value, and Change map"
   },
-  "words": ["maps/size", "maps/about", "maps/spawn", "maps/change"],
+  "words": ["maps/size", "maps/side", "maps/about", "maps/spawn", "maps/change"],
   "made-of": ["components/actions/button", "components/status/count", "primitives/interaction/pressable"],
   "properties": {
     "name": {
@@ -60,7 +60,7 @@
         "wide": "All facts of the map, and the words of each button",
         "middle": "A smaller name, its size and places, and the words of each button",
         "narrow": "A still smaller name, and Change map has no sign beside its words",
-        "bare": "As narrow, and without Spawn, which whoever places the line offers elsewhere"
+        "bare": "As narrow, with the size of the map alone under its name, and without Spawn, which whoever places the line offers elsewhere"
       },
       "default": "wide"
     },

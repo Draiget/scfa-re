@@ -19,6 +19,7 @@
     "leaving": { "says": "It is closing now", "type": "flag", "default": false }
   },
   "events": {
+    "choose": "The player wants one of the maps. Whoever placed the page hears which one it is",
     "close": "The player wants the map of the room back as it was",
     "filters": "The player wants the filters of the maps",
     "random": "The player wants one of the maps shown, drawn by lot",

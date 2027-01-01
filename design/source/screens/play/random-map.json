@@ -6,6 +6,6 @@
   "designed": true,
   "from": "room-maps",
   "opened-by": "Random",
-  "parts": ["widgets/dialogs/change-map"],
+  "parts": ["widgets/dialogs/change-map", "widgets/dialogs/maps-page"],
   "leads-to": { "room": "By itself, with the map that was drawn" }
 }

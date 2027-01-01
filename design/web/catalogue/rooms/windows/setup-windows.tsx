@@ -8,11 +8,11 @@ import { SavePresetInRoom } from './save-preset.tsx';
 import { SpawnListDemo } from './spawn-list.tsx';
 import type { Given as Panels } from '#catalogue/rooms/room-panels.tsx';
 
-/** What a panel about the setup gets: how it is closed, how the room is left, how the preset is saved, the options, and what More opens. */
-type Given = Pick<Panels, 'onClose' | 'onLeave' | 'onSavePreset' | 'onShow' | 'options' | 'ways'>;
+/** What a panel about the setup gets: how it is closed, how the room is left, the options, the presets, and what More opens. */
+type Given = Pick<Panels, 'onClose' | 'onLeave' | 'onShow' | 'options' | 'presets' | 'ways'>;
 
 const setupWindow = (kind: string, given: Given): JSX.Element | undefined => {
-  const { onClose, onLeave, onSavePreset, onShow, options, ways } = given;
+  const { onClose, onLeave, onShow, options, presets, ways } = given;
   switch (kind) {
     case 'leave': {
       return <LeaveInRoom onClose={onClose} onLeave={onLeave} />;
@@ -24,10 +24,13 @@ const setupWindow = (kind: string, given: Given): JSX.Element | undefined => {
       return <MoreInRoom onClose={onClose} onShow={onShow} ways={ways} />;
     }
     case 'presets': {
-      return <PresetsInRoom onClose={onClose} onSaveAs={onSavePreset} />;
+      return <PresetsInRoom onClose={onClose} onShow={onShow} presets={presets} />;
+    }
+    case 'rename-preset': {
+      return <SavePresetInRoom onClose={onClose} presets={presets} was={presets.inUse} />;
     }
     case 'save-preset': {
-      return <SavePresetInRoom onClose={onClose} onSubmit={onClose} />;
+      return <SavePresetInRoom onClose={onClose} presets={presets} />;
     }
     case 'spawn': {
       return <SpawnListDemo onClose={onClose} options={options} />;

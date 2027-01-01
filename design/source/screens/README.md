@@ -41,7 +41,7 @@ Belongs to a neighbour instead: A section inside: Widgets. A shared frame: Layou
 - `main-menu/server.json`: Which server the account uses
 - `main-menu/settings.json`: Picture, sound, keys and the game itself
 - `main-menu/units.json`: Every unit with its numbers, and two of them beside each other
-- `play/about-map.json`: Size, places and author of the map
+- `play/about-map.json`: The map large, what is known of it, and the ways to another one and to the weather
 - `play/campaign.json`: The missions of the story, alone or together
 - `play/colour.json`: The colours that are still free
 - `play/faction.json`: Which faction plays on a place, or one by lot

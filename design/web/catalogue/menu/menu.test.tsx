@@ -14,6 +14,8 @@ const SHARE = 0.33;
 const SPREAD = 0.06;
 /** The width of the plate on a screen so small that a third is less than its words need. */
 const PLATE = 470;
+/** What the console, the gap beside it and what it opens take at most together. They stand in the middle of a wider screen. */
+const MOST = 1776;
 const WIDE = SCREENS.filter(({ high, wide }) => formOfMenu(wide, high).form === 'wide');
 
 const labelled = (place: HTMLElement): readonly HTMLElement[] =>
@@ -52,13 +54,13 @@ describe('the main menu', () => {
     const console = rectOf(place, 'section');
     const bar = rectOf(place, 'header');
     const foot = rectOf(place, 'footer');
-    const gap = console.left;
+    const gap = console.top - bar.bottom;
     const last = Math.max(
       ...[...place.querySelectorAll('section button')].map((way) => way.getBoundingClientRect().bottom),
     );
 
     expect(console.width).toBeLessThanOrEqual(Math.max(screen.wide * (SHARE + SPREAD), PLATE));
-    expect(Math.abs(console.top - bar.bottom - gap)).toBeLessThanOrEqual(PIXEL);
+    expect(Math.abs(console.left - Math.max(gap, (screen.wide - MOST) / 2))).toBeLessThanOrEqual(PIXEL);
     expect(console.bottom).toBeLessThanOrEqual(foot.top - gap + PIXEL);
     expect(console.bottom - last).toBeLessThanOrEqual(gap + PIXEL);
   });

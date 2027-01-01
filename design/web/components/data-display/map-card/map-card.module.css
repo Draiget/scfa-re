@@ -45,6 +45,11 @@
     font-weight: var(--weight-bold);
   }
 
+  .frame[data-whole] .name {
+    line-height: var(--line-height-single);
+    white-space: normal;
+  }
+
   .facts {
     color: var(--text-subtle);
     font-size: var(--font-size-note);

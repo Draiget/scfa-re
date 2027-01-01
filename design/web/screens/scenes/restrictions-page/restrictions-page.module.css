@@ -76,6 +76,23 @@
     white-space: nowrap;
   }
 
+  .answers[data-form="flat"] {
+    column-gap: var(--space-small);
+  }
+
+  /* Held upright: what the choices ban stands in a line of its own over the buttons. */
+  .answers[data-form="tall"] {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    justify-items: start;
+    row-gap: var(--space-small);
+  }
+
+  .answers[data-form="tall"] .says {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
   .notice {
     position: absolute;
     z-index: var(--layer-toast);

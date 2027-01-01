@@ -3,7 +3,10 @@
 import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import stage from '#catalogue/stage.module.css';
 import { DemoBattle } from './demo-battle.tsx';
+import { formOfMenu } from './form-of-menu.ts';
 import { FILMS } from './films.ts';
 import type { Film } from './films.ts';
 
@@ -51,7 +54,11 @@ const timeOf = (film: Pick<HTMLVideoElement, 'currentTime'> | null): number => f
 const opacityOf = (place: HTMLElement): readonly string[] =>
   [...place.querySelectorAll('video')].map((film) => getComputedStyle(film).opacity);
 
-const drawn = async (motion: 'full' | 'reduced', films?: readonly Film[]): Promise<HTMLElement> => {
+const drawn = async (
+  motion: 'full' | 'reduced',
+  films?: readonly Film[],
+  sides?: 'alone' | 'mirrored',
+): Promise<HTMLElement> => {
   document.documentElement.dataset['motion'] = motion;
   const place = document.createElement('div');
   document.body.append(place);
@@ -60,12 +67,58 @@ const drawn = async (motion: 'full' | 'reduced', films?: readonly Film[]): Promi
     place.remove();
   });
   await act(() => {
-    render(h(DemoBattle, films === undefined ? {} : { films }), place);
+    render(h(DemoBattle, { ...(films && { films }), ...(sides && { sides }) }), place);
   });
   return place;
 };
 
+/** Each screen with how many pictures of the battle stand beside each other on it. */
+const SCREENS = [
+  { high: 900, pictures: 1, wide: 1600 },
+  { high: 1000, pictures: 1, wide: 1600 },
+  { high: 900, pictures: 1, wide: 1800 },
+  { high: 900, pictures: 3, wide: 2150 },
+  { high: 900, pictures: 3, wide: 3200 },
+] as const;
+
+interface Battle extends Readonly<Record<'left' | 'right', number>> {
+  readonly pictures: readonly Readonly<DOMRect>[];
+  readonly sides: readonly HTMLCanvasElement[];
+}
+
+const HALF = 0.5;
+const COVERED = 255;
+
+/** How well a canvas covers what is behind it in its middle: nothing was drawn there where it is 0. */
+const coverOf = (canvas: Pick<HTMLCanvasElement, 'getContext' | 'height' | 'width'>): number | undefined =>
+  canvas
+    .getContext('2d')
+    ?.getImageData(canvas.width * HALF, canvas.height * HALF, 1, 1)
+    .data.at(-1);
+
+const battleOn = async ({ high, wide }: Readonly<Record<'high' | 'wide', number>>): Promise<Battle> => {
+  await page.viewport(wide, high);
+  const place = await drawn('reduced', undefined, formOfMenu(wide, high).battle);
+  place.className = stage['screen'] ?? '';
+  const { left, right } = place.getBoundingClientRect();
+  const pictures = [...place.querySelectorAll('canvas, img')].map((one) => one.getBoundingClientRect());
+  return { left, pictures, right, sides: [...place.querySelectorAll('canvas')] };
+};
+
 describe('the battle behind the menu', () => {
+  it.for(SCREENS)('has $pictures of its pictures on $wide x $high, and never a seam in the middle', async (screen) => {
+    expect.hasAssertions();
+
+    const { left, pictures, right, sides } = await battleOn(screen);
+
+    expect(pictures).toHaveLength(screen.pictures);
+    expect(pictures.filter((one) => Math.abs(one.left + one.right - left - right) <= 1)).toHaveLength(1);
+    expect(Math.min(...pictures.map((one) => one.left))).toBeLessThanOrEqual(left);
+    expect(Math.max(...pictures.map((one) => one.right))).toBeGreaterThanOrEqual(right);
+
+    await expect.poll(() => sides.map((side) => coverOf(side))).toStrictEqual(sides.map(() => COVERED));
+  });
+
   it('starts by itself without a sound, and goes on without an end', async () => {
     expect.hasAssertions();
 

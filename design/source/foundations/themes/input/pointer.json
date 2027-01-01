@@ -18,7 +18,7 @@
   },
   "space-close": {
     "$type": "dimension",
-    "$value": { "value": 8, "unit": "px" },
+    "$value": { "value": 6, "unit": "px" },
     "$description": "Between the blocks of a page that has no height to give away"
   },
   "space-closest": {

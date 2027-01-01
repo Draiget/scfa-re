@@ -1,5 +1,5 @@
 /* ReadyButton: two faces of one size lie in one cell, so that nothing moves when one goes over into the other. What runs
-   again and again is only how much of the upper one is seen, and only while the room waits. */
+   again and again is only how much of the upper one is seen: fast while the room waits, a soft breath once he is ready. */
 @layer parts {
   .frame {
     display: inline-grid;
@@ -49,7 +49,7 @@
     white-space: nowrap;
   }
 
-  /* Green whether he is ready or not: what says it is the hook, and that the light stays. */
+  /* Ready: green. */
   .lamp {
     border-color: var(--state-good);
     background-color: var(--state-good);
@@ -60,20 +60,42 @@
     box-shadow: var(--ready-button-ready-shadow);
   }
 
+  /* The room waits: yellow. */
+  .frame:not([data-ready]) .lamp {
+    border-color: var(--state-call);
+    background-color: var(--state-call);
+    color: var(--state-call-ink);
+  }
+
   /* Under the finger it goes in at once, and nothing blinks. */
   .frame:enabled:is(:active, [data-pressed]) .face {
     box-shadow: var(--ready-button-pressed-shadow);
   }
 
-  /* The room waits */
-  .frame:enabled:not([data-ready]) .face:not(.lamp) {
+  /* What lies under the lamp has its colour. Ready, its word is that of the lamp, so that only the light breathes. */
+  .frame:enabled .face:not(.lamp) {
     border-color: var(--state-good);
     background-color: var(--ready-button-dark-ground);
-    color: var(--state-good);
+    color: var(--surface-field);
+  }
+
+  .frame:enabled:not([data-ready]) .face:not(.lamp) {
+    border-color: var(--state-call);
+    background-color: var(--ready-button-call-ground);
+    color: var(--state-call);
   }
 
   .frame:enabled:not([data-ready]) .lamp {
+    box-shadow: var(--ready-button-call-shadow);
     animation-name: call;
+    animation-duration: var(--beat-call);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  .frame:enabled[data-ready] .lamp {
+    animation-name: wink;
     animation-duration: var(--beat-breath);
     animation-timing-function: var(--curve-breath);
     animation-iteration-count: infinite;
@@ -83,6 +105,12 @@
   @keyframes call {
     to {
       opacity: 0;
+    }
+  }
+
+  @keyframes wink {
+    to {
+      opacity: var(--ready-button-wink);
     }
   }
 

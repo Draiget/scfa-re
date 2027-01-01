@@ -21,6 +21,8 @@ const cutOf = (element: HTMLElement): readonly string[] => {
 
 /** The cut words on every button in this place. */
 const cutIn = (place: HTMLElement): readonly string[] =>
-  [...place.querySelectorAll<HTMLElement>('button, button *')].flatMap((element) => cutOf(element));
+  [place, ...place.querySelectorAll<HTMLElement>('*')]
+    .filter((element) => element.closest('button') !== null)
+    .flatMap((element) => cutOf(element));
 
 export { cutIn };

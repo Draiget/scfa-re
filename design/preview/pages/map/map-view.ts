@@ -11,6 +11,11 @@ interface ViewSize {
   readonly width: number;
 }
 
+/** What the map knows of its tree: its size, and how far down its first screen stands. */
+interface Tree extends ViewSize {
+  readonly start: number;
+}
+
 interface BoardView {
   readonly scale: number;
   readonly x: number;
@@ -35,6 +40,19 @@ const fitView = (board: ViewSize, width: number, height: number): BoardView => {
   return { scale, x: (board.width - width * scale) / 2, y: (board.height - height * scale) / 2 };
 };
 
+/** Below this scale the names of the screens cannot be read. */
+const READ_SCALE = 0.5;
+/** The scale that a display begins with on which the whole tree would be too small to read. */
+const START_SCALE = 0.8;
+
+/** What is seen first: the whole tree, or on a small display its first screen, large enough to read. */
+const startView = (board: ViewSize, tree: Tree): BoardView => {
+  const whole = fitView(board, tree.width, tree.height);
+  return whole.scale >= READ_SCALE
+    ? whole
+    : { scale: START_SCALE, x: FIT_GAP / 2, y: board.height / 2 - tree.start * START_SCALE };
+};
+
 /** The board moved by screen pixels, at the same scale. */
 const panView = (view: BoardView, byX: number, byY: number): BoardView => ({
   scale: view.scale,
@@ -52,5 +70,5 @@ const zoomView = (view: BoardView, at: ViewPoint, by: number): BoardView => {
 /** The one translation and scale of the whole tree, as the transform of its layer. */
 const transformOf = (view: BoardView): string => `translate(${view.x} ${view.y}) scale(${view.scale})`;
 
-export { fitView, panView, transformOf, zoomView };
-export type { BoardView, ViewPoint, ViewSize };
+export { fitView, panView, startView, transformOf, zoomView };
+export type { Tree, BoardView, ViewPoint, ViewSize };

@@ -1,8 +1,8 @@
 {
   "$schema": "../../schema/page.schema.json",
-  "$description": "Size, places and author of the map",
+  "$description": "The map large, what is known of it, and the ways to another one and to the weather",
   "name": "About the map",
-  "kind": "window",
+  "kind": "screen",
   "designed": true,
   "from": "room",
   "opened-by": "The name of the map",

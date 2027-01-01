@@ -5,7 +5,7 @@ import { render } from 'preact';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { act } from 'preact/test-utils';
 import { factsOf } from './part-facts.ts';
-import { listenTo } from './parts-test-model.ts';
+import { listenTo } from './buttons-asked.ts';
 import { sampleOf, showPart } from './shown-part.ts';
 
 const WINDOW = 'components/overlays/window';

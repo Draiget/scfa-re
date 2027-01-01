@@ -14,6 +14,7 @@ const KINDS = [
   'observers',
   'player',
   'presets',
+  'rename-preset',
   'save-preset',
   'seat',
   'speed',

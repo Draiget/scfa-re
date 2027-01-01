@@ -1,15 +1,14 @@
 // The page of loading a game over the room of the preview: the kept games, newest first. Loading one closes the page.
-import type { JSX } from 'preact';
+import type { ComponentProps, JSX } from 'preact';
 import { useCallback, useState } from 'preact/hooks';
 import { LoadGame } from '#parts/widgets/dialogs/load-game/load-game.tsx';
 import type { KeptGame } from '#parts/widgets/dialogs/load-game/load-game.tsx';
-import type { Form } from '#catalogue/rooms/form-of-screen.ts';
 import type { RosterAction } from '#catalogue/rooms/roster-seats.ts';
 import type { Way } from './use-over-room.ts';
 
 interface Given extends Way {
   readonly act: (action: RosterAction) => void;
-  readonly form: Form;
+  readonly form: NonNullable<ComponentProps<typeof LoadGame>['form']>;
   readonly saves: readonly KeptGame[];
 }
 
@@ -30,7 +29,7 @@ const LoadOverRoom = ({ act, form, leaving, onClose, onLeft, saves }: Given): JS
   return (
     <LoadGame
       chosen={chosen}
-      form={form === 'flat' || form === 'tall' ? form : 'wide'}
+      form={form}
       leaving={leaving}
       onChoose={setChosen}
       onClose={onClose}

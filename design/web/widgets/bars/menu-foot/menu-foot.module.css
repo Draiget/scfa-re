@@ -1,9 +1,10 @@
 /* MenuFoot: one height on every page. The end of the line stands still, shown or not. */
 @layer parts {
   .frame {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, var(--screen-widest));
     align-items: center;
-    gap: var(--menu-foot-gap);
+    justify-content: center;
     box-sizing: border-box;
     min-inline-size: 0;
     block-size: var(--menu-foot-height);
@@ -14,6 +15,14 @@
     font-family: var(--font-face);
     font-size: var(--font-size-note);
     line-height: var(--line-height-single);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: var(--menu-foot-gap);
+    min-inline-size: 0;
+    block-size: calc(var(--menu-foot-height) - var(--stroke-line));
   }
 
   .link {
@@ -140,7 +149,7 @@
 
   /* The line is lower than a button is on a large screen or under a finger, which reaches it from further away than it is
      drawn. */
-  .frame > .watch-slot > * {
+  .line > .watch-slot > * {
     min-block-size: 0;
     max-block-size: 100%;
   }

@@ -32,5 +32,10 @@
     "$type": "dimension",
     "$value": { "value": 14, "unit": "px" },
     "$description": "Between the edge of the screen and the line under that head"
+  },
+  "screen-widest": {
+    "$type": "dimension",
+    "$value": { "value": 1800, "unit": "px" },
+    "$description": "As wide as what stands on a screen may be: twice the height of a PC. On a wider one it stays in the middle, and only the ground goes on to both edges"
   }
 }

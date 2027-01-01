@@ -26,7 +26,7 @@ const MapGrid = ({ cards = first.cards, chosen, maps, onChoose, onShowAll }: Aro
   ) : (
     <div class={styles['frame']} data-cards={cards}>
       {maps.map((map) => (
-        <MapTile chosen={map.id === chosen} key={map.id} map={map} onChoose={onChoose} />
+        <MapTile chosen={map.id === chosen} key={map.id} map={map} onChoose={onChoose} whole={cards === 'low'} />
       ))}
     </div>
   );

@@ -28,6 +28,7 @@ type Blocks = Omit<ComponentProps<typeof RoomPage>, 'beside' | 'onPart' | 'over'
 
 interface Asked extends Look, Own {
   readonly counts: Counts;
+  readonly onSave: () => void;
   readonly onSay: (text: string) => void;
   /** What the player has written in the chat. */
   readonly written: readonly string[];
@@ -36,7 +37,7 @@ interface Asked extends Look, Own {
 /** What a form does not say, where nobody measured the screen. */
 const USUAL_ROOMS = { head: 'middle', talk: 'low' } as const;
 
-const blocksOf = ({ counts, faction, form, onSay, rooms, said: given, written, ...seats }: Asked): Blocks => {
+const blocksOf = ({ counts, faction, form, onSave, onSay, rooms, said: given, written, ...seats }: Asked): Blocks => {
   const said = { ...USUAL, ...given };
   const { viewer } = seats;
   const usual = ROOMS[form];
@@ -47,7 +48,7 @@ const blocksOf = ({ counts, faction, form, onSay, rooms, said: given, written, .
     faction,
     foot: foot(seats, usual.foot),
     form,
-    head: head({ ...said, onOpen: seats.onOpen, onShow: seats.onShow, room: headRoom, viewer }),
+    head: head({ ...said, onOpen: seats.onOpen, onSave, onShow: seats.onShow, room: headRoom, viewer }),
     map: mapInfo({
       ...said,
       onOpen: seats.onOpen,

@@ -21,6 +21,7 @@ const PANELS = [
   'observers',
   'player.4',
   'presets',
+  'rename-preset',
   'save-preset',
   'seat.1.ai',
   'seat.1.map',

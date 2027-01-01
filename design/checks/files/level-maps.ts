@@ -67,11 +67,9 @@ const membersOf = (inside: readonly SourceFile[], root: string): string => {
   for (const file of inside) {
     const [group = '', part = '', ...rest] = file.name.slice(root.length).split('/');
     const isPart = rest.length > 0;
+    const isMain = [`${part}.json`, `${part}.tsx`].includes(rest[0] ?? '');
     const member = isPart ? `${group}/${part}/` : file.name.slice(root.length);
-    if (
-      !lines.has(member) ||
-      (isPart && /^[^.]+\.(json|tsx)$/u.test(rest[0] ?? '') && rest[0]?.startsWith(`${part}.`))
-    ) {
+    if (!lines.has(member) || isMain) {
       lines.set(member, topicOf(file));
     }
   }

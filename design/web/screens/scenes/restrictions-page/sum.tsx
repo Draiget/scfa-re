@@ -12,10 +12,10 @@ interface Given
   extends Omit<ComponentProps<typeof BanDetail>, 'pointed'>,
     Pick<ComponentProps<typeof BanTally>, 'onBan' | 'onUnit'> {
   /** The page on which units and kinds are pointed at. */
-  readonly within: RefObject<HTMLElement | null>;
+  readonly within: Readonly<RefObject<HTMLElement | null>>;
 }
 
-const Sum = ({ onBan, onUnit, within, ...detail }: Given): JSX.Element => {
+const Sum = ({ onBan, onUnit, within, ...detail }: Readonly<Given>): JSX.Element => {
   const { bans, catalogue, choices } = detail;
   const pointed = usePointed(within);
   return (

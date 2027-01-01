@@ -23,12 +23,13 @@ const opensPanel =
 
 interface HeadOf extends Pick<Said, 'changed' | 'preset' | 'title'> {
   readonly onOpen: (page: Page) => void;
+  readonly onSave: () => void;
   readonly onShow: Show;
   readonly room: NonNullable<ComponentProps<typeof RoomHead>['room']>;
   readonly viewer: Viewer;
 }
 
-const head = ({ changed, onOpen, onShow, preset, room, title, viewer }: HeadOf): JSX.Element =>
+const head = ({ changed, onOpen, onSave, onShow, preset, room, title, viewer }: HeadOf): JSX.Element =>
   h(RoomHead, {
     changed,
     kind: viewer === 'alone' ? 'skirmish' : 'room',
@@ -38,7 +39,7 @@ const head = ({ changed, onOpen, onShow, preset, room, title, viewer }: HeadOf):
       onOpen('load');
     },
     onPresets: opensPanel(onShow, { kind: 'presets' }),
-    onSave: nothing,
+    onSave,
     preset,
     room,
     still: ofOthers(viewer),

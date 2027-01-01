@@ -88,6 +88,7 @@ Belongs to a neighbour instead: A fact: Data display.
 - `dialogs/leave/`: Leave
 - `dialogs/load-game/`: LoadGame
 - `dialogs/map-filters/`: MapFilters
+- `dialogs/maps-page/`: MapsPage
 - `dialogs/mods/`: Mods
 - `dialogs/observers-window/`: ObserversWindow
 - `dialogs/password-window/`: PasswordWindow

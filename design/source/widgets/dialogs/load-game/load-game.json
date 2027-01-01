@@ -39,8 +39,8 @@
       "type": "choice",
       "one-of": {
         "wide": "A screen with room beside the detail for the whole list",
-        "flat": "A phone sideways, or a window as low: the list and the detail share the width, and the detail stands without its picture",
-        "tall": "A narrow window, higher than wide: the list and the detail share the width, and the detail stands without its picture"
+        "flat": "A phone held sideways: the name of the page shares its line with the tools, the list and the detail share the width, and the detail stands without its picture",
+        "tall": "A phone held upright: the detail stands under the list, without its picture"
       },
       "default": "wide"
     }

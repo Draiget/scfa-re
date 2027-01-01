@@ -17,7 +17,8 @@ interface Said {
   readonly options: Pick<ComponentProps<typeof RuleRow>, 'changed' | 'more' | 'value'>;
   /** What is other than usual for every player. */
   readonly player: Partial<Row>;
-  readonly preset: string;
+  /** Without it no preset is in use. */
+  readonly preset: string | undefined;
   readonly spawn: string;
   readonly title: string;
 }

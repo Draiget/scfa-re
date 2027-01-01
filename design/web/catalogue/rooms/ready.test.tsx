@@ -180,24 +180,44 @@ const seenAt = (shown: Shown, share: number): number => {
   return Number(lightOf(shown).opacity);
 };
 
+/** How much of the green light stays at the far end of its breath. */
+const DIMMED = 0.7;
+
+/** What colour the light has: most green is green, red and green without blue is yellow. */
+const hueOf = (shown: Shown): string => {
+  const [red = 0, green = 0, blue = 0] = partsOf(lightOf(shown).backgroundColor);
+  if (green > Math.max(red, blue)) {
+    return 'green';
+  }
+  return Math.min(red, green) > blue ? 'yellow' : 'another';
+};
+
+/** How long the light goes one way. */
+const halfOf = (shown: Shown): number => Number(pulsesOf(shown)[0]?.effect?.getTiming().duration);
+
 describe('the light of Ready', () => {
   it.each(['host', 'guest'] as const)(
-    'comes and goes in green until he is ready, and then stays: %s',
+    'blinks yellow and fast until he is ready, and then breathes softly in green: %s',
     async (viewer) => {
       expect.hasAssertions();
 
       const shown = await show(deskOf(), viewer);
-      const [red = 0, green = 0, blue = 0] = partsOf(lightOf(shown).backgroundColor);
+      const calls = halfOf(shown);
 
-      expect(green).toBeGreaterThan(Math.max(red, blue));
+      expect(hueOf(shown)).toBe('yellow');
       expect(pulsesOf(shown).map(({ playState }) => playState)).toStrictEqual(['running']);
+
       expect([seenAt(shown, 0), seenAt(shown, 1 - Number.EPSILON)]).toStrictEqual([1, expect.closeTo(0)]);
 
       shown.button.click();
 
-      await expect.poll(() => pulsesOf(shown)).toStrictEqual([]);
+      await expect.poll(() => halfOf(shown)).toBeGreaterThan(calls * 2);
 
-      expect(Number(lightOf(shown).opacity)).toBe(1);
+      expect([hueOf(shown), seenAt(shown, 0), seenAt(shown, 1 - Number.EPSILON)]).toStrictEqual([
+        'green',
+        1,
+        expect.closeTo(DIMMED),
+      ]);
     },
   );
 

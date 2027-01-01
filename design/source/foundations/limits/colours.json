@@ -81,7 +81,7 @@
         "on": ["profile-chip-face-ground"],
         "behind": ["surface-page"]
       },
-      { "text": ["state-good"], "on": ["ready-button-dark-ground"], "brightness": ["ready-button-brightness-hover"] },
+      { "text": ["state-call"], "on": ["ready-button-call-ground"], "brightness": ["ready-button-brightness-hover"] },
       { "text": ["state-call-ink"], "on": ["state-call"], "brightness": ["ready-button-brightness-hover"] },
       {
         "text": ["surface-field"],

@@ -64,6 +64,12 @@ const edgesOf = (nodes: readonly LaidNode[]): readonly LaidEdge[] => {
   return edges;
 };
 
+interface Lowered {
+  readonly begin: number;
+  readonly depth: number;
+  readonly down: number;
+}
+
 /** Screens without screens below them stand beside what hangs below their neighbours, so the tree stays low. In each column
  *  a screen stands under the one before it, and what hangs below one screen ends before that of the next begins: so no line
     meets another. A screen stands midway between the first and the last screen below it. */
@@ -74,6 +80,20 @@ const layoutTree = (places: readonly Place[]): TreeLayout => {
   /** Where the lines out of each column end. */
   const lined: number[] = [];
   const row = NODE_HEIGHT + ROW_GAP;
+  /** Moves the nodes from one on, and what is taken of the columns beyond one, further down. */
+  const lower = ({ begin, depth, down }: Lowered): void => {
+    for (const [index, node] of nodes.entries()) {
+      if (index >= begin) {
+        nodes[index] = { ...node, y: node.y + down };
+      }
+    }
+    for (const column of free.keys()) {
+      if (column > depth) {
+        free[column] = (free[column] ?? 0) + down;
+        lined[column] = (lined[column] ?? 0) + down;
+      }
+    }
+  };
   const placeOf = (place: Place, depth: number, parentId?: string): number => {
     const x = depth * (NODE_WIDTH + COLUMN_GAP);
     const least = free[depth] ?? 0;
@@ -87,17 +107,7 @@ const layoutTree = (places: readonly Place[]): TreeLayout => {
     const tops = place.leads.map((lead) => placeOf(lead, depth + 1, place.screen.id));
     const middle = ((tops[0] ?? 0) + (tops.at(-1) ?? 0)) / 2;
     const down = Math.max(0, least - middle);
-    for (const [index, node] of nodes.entries()) {
-      if (index >= begin) {
-        nodes[index] = { ...node, y: node.y + down };
-      }
-    }
-    for (const column of free.keys()) {
-      if (column > depth) {
-        free[column] = (free[column] ?? 0) + down;
-        lined[column] = (lined[column] ?? 0) + down;
-      }
-    }
+    lower({ begin, depth, down });
     const y = middle + down;
     free[depth] = y + row;
     lined[depth] = (tops.at(-1) ?? 0) + down + row;

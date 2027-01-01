@@ -30,6 +30,7 @@ The room of a game as the preview plays it.
 - `room-with-roster.tsx`: The whole room with its roster
 - `roster-map.ts`: What another map does to the roster
 - `roster-places.ts`: What a press on one place does to the roster
+- `roster-presets.ts`: The preset in use in the demo room
 - `roster-saves.ts`: What a press on the page of loading a game does to the kept games
 - `roster-seats.ts`: The places of the roster as data
 - `roster-teams.ts`: What a press on the whole room does to the roster
@@ -38,7 +39,9 @@ The room of a game as the preview plays it.
 - `shown-map.ts`: The room with its map, shown on a screen, and the pieces of the map that tests take hold of
 - `shown-panels.ts`: Every panel that opens over the room, of every kind of place and for the host and a guest, drawn for the tests that measure them
 - `shown-room.ts`: The whole room drawn on a screen, for the tests that measure it or act in it
+- `use-presets.ts`: The presets of the room of the preview
 - `use-roster.ts`: Who sits where in the room of the preview
+- `use-setup.ts`: How the room of the preview is set up by its host
 
 ## bans
 
@@ -63,8 +66,10 @@ The room of a game as the preview plays it.
 
 ## over
 
+- `about-map-over-room.tsx`: The map in use, large, over the room of the preview
 - `load-over-room.tsx`: The page of loading a game over the room of the preview
 - `maps-over-room.tsx`: The choice of maps over the map of the room, and the panel of its filters beside their button
+- `options-over-room.tsx`: The page of the game options over the room of the preview
 - `page-over-room.ts`: The page that covers the whole room of the preview
 - `pressed-in-room.ts`: Presses a button of the room by the words that it begins with, for the tests that act in the room
 - `shown-maps.ts`: The maps of the preview as the choice of maps shows them
@@ -109,12 +114,12 @@ The room of a game as the preview plays it.
 - `place-list.ts`: What a list of one place gets
 - `player-facts.ts`: What the room knows of each player it shows
 - `player.tsx`: The window about the player who was pressed in the list, as whoever looks sees him
-- `presets.tsx`: The presets of this room
+- `presets.tsx`: The presets of this room, and what is done with the one in use
 - `rules-ai.ts`: The AI options of the preview, as the game and FAF set them
 - `rules-data.ts`: Every option of the game the preview sets, in its groups and order
 - `rules-game.ts`: The game options of the preview, as the game and FAF set them, with the values the room stands at now
 - `rules-teams.ts`: The team options of the preview, as the game and FAF set them
-- `save-preset.tsx`: The present setup of this room under a new name; a name that a kept preset already has takes its place
+- `save-preset.tsx`: The name for the present setup of this room, or another name for the preset in use
 - `seat.tsx`: The panel of one place over the demo room, from the map or from the list
 - `setup-windows.tsx`: The panels over the room that are about its setup, kept here
 - `sim-speed.tsx`: The sim speed panel of this player over the demo room

@@ -183,19 +183,22 @@
     flex: 1;
   }
 
-  /* On a flat or tall screen the detail gives its width to the list, and stands without its picture. */
-  .split[data-form="flat"],
-  .split[data-form="tall"] {
+  /* On a phone the detail gives its room to the list, and stands without its picture. */
+  .split[data-form="flat"] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .split[data-form="flat"] .detailPicture,
-  .split[data-form="tall"] .detailPicture {
+  .split[data-form="tall"] {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-page-line);
+  }
+
+  .split:is([data-form="flat"], [data-form="tall"]) .detailPicture {
     display: none;
   }
 
-  .split[data-form="flat"] .row .note,
-  .split[data-form="tall"] .row .note {
+  .split:is([data-form="flat"], [data-form="tall"]) .row .note {
     white-space: normal;
   }
 }

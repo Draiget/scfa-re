@@ -14,9 +14,10 @@
       "type": "choice",
       "one-of": {
         "small": "On one side of the screen",
-        "large": "On a page of its own"
+        "large": "On a page of an upright screen, two beside each other",
+        "low": "On a page of a low screen. A long name breaks into lines there"
       },
-      "default": "large"
+      "default": "small"
     }
   },
   "events": {

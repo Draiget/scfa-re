@@ -21,6 +21,17 @@ const FAR = 10_000;
 /** The least room between two words of a line. */
 const APART = 4;
 
+/** The pieces that a part draws under one of its own names. */
+const named = (styles: Readonly<Record<string, string>>, name: string): string => `.${styles[name] ?? ''}`;
+
+const boxOf = (place: HTMLElement, found: string): DOMRect => {
+  const box = place.querySelector(found)?.getBoundingClientRect();
+  if (box === undefined) {
+    throw new Error(`${found} is not shown`);
+  }
+  return box;
+};
+
 const press = async (name: string): Promise<void> => {
   await userEvent.click(page.getByRole('button', { name }));
 };
@@ -34,7 +45,7 @@ const cut = (place: HTMLElement, found: string): readonly string[] =>
 /** Where the words of a cell stand, also those that lie outside it. An arrow beside them is no word. */
 const wordsIn = (cell: Element): DOMRect => {
   const range = document.createRange();
-  range.selectNodeContents(cell.querySelector(`.${captions['word'] ?? ''}`) ?? cell);
+  range.selectNodeContents(cell.querySelector(named(captions, 'word')) ?? cell);
   return range.getBoundingClientRect();
 };
 
@@ -42,7 +53,7 @@ const wordsIn = (cell: Element): DOMRect => {
  * of the line and is the only one that may be shortened, so it is not asked. */
 const touching = (line: Element): readonly string[] => {
   const cells = [...line.children].filter(
-    (cell) => !cell.matches(`.${captions['name'] ?? ''}, .${captions['picture'] ?? ''}`) && wordsIn(cell).width > 0,
+    (cell) => !cell.matches(`${named(captions, 'name')}, ${named(captions, 'picture')}`) && wordsIn(cell).width > 0,
   );
   return cells
     .filter((cell, index) => index > 0 && wordsIn(cell).left - wordsIn(cells[index - 1] ?? cell).right < APART)
@@ -58,7 +69,7 @@ const chosen = async (place: HTMLElement, title: string): Promise<void> => {
   // The name stands a second time beside the list, over what is known of the game.
   await userEvent.click(page.getByRole('button', { name: new RegExp(`^${title}, `, 'u') }));
 
-  await expect.poll(() => place.querySelector(`.${detail['title'] ?? ''}`)?.textContent).toBe(title);
+  await expect.poll(() => place.querySelector(named(detail, 'title'))?.textContent).toBe(title);
 };
 
 describe('the windows over the open games', () => {
@@ -82,12 +93,9 @@ describe('the windows over the open games', () => {
     const place = await shown(screen, 'games');
     await press(texts['menu/host-game']);
     const pieces = [...place.querySelectorAll('dialog :is(input, button:not([tabindex="-1"]), aside)')];
-    const [form, map] = ['form', 'map'].map((name) =>
-      place.querySelector(`.${host[name] ?? ''}`)?.getBoundingClientRect(),
-    );
 
     expect(outside(pieces, sidesOf(place))).toStrictEqual([]);
-    expect(map?.top).toBeGreaterThanOrEqual(form?.bottom ?? Infinity);
+    expect(boxOf(place, named(host, 'map')).top).toBeGreaterThanOrEqual(boxOf(place, named(host, 'form')).bottom);
   });
 
   it.each(PHONES)('keep the clearing of the filters inside on $name', async (screen) => {
@@ -107,14 +115,14 @@ describe('the words of the open games', () => {
     const place = await shown(screen, 'games');
     await chosen(place, 'Our own circle');
 
-    expect(cut(place, `.${detail['join'] ?? ''} *`)).toStrictEqual([]);
+    expect(cut(place, `${named(detail, 'join')} *`)).toStrictEqual([]);
   });
 
   it.each(SCREENS)('stand apart from the words beside them on $name', async (screen) => {
     expect.hasAssertions();
 
     const place = await shown(screen, 'games');
-    const lines = [...place.querySelectorAll(`.${captions['frame'] ?? ''}`)];
+    const lines = [...place.querySelectorAll(named(captions, 'frame'))];
 
     expect(lines.length).toBeGreaterThan(1);
     expect(lines.flatMap((line) => touching(line))).toStrictEqual([]);

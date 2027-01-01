@@ -14,8 +14,8 @@
 
   .sign {
     flex: none;
-    inline-size: var(--icon-medium);
-    block-size: var(--icon-medium);
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
     border-radius: 100%;
     background-color: var(--count-sign-ground);
     color: var(--count-mass-sign);

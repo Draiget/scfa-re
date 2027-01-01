@@ -10,9 +10,10 @@ const FACTIONS = ['uef', 'aeon', 'cybran', 'seraphim'] as const;
 const sample: ScreenSample = {
   choices: ({ across, down }) => ({ space: formOfMenu(across, down).space }),
   draw: ({ across, down, onOpened, opened, options }) => {
-    const { bar, form, room } = formOfMenu(across, down);
+    const { bar, battle: sides, form, room } = formOfMenu(across, down);
     return h(DemoMenu, {
       bar,
+      battle: sides,
       faction: FACTIONS.find((one) => one === options['faction']) ?? 'uef',
       form,
       inRoom: options['behind'] === 'room',

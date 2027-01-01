@@ -11,7 +11,7 @@ import type { ShownMap } from '#parts/components/selection/map-grid/map-grid.tsx
 import { filled } from '#parts/foundations/words/words.ts';
 import { Tools } from './tools.tsx';
 
-interface Around extends ChangeMapProperties {
+interface Around extends Omit<ChangeMapProperties, 'onChoose'> {
   /** The map in use, by its own name for it. */
   readonly chosen: string;
   /** How many filters stand against the maps. */

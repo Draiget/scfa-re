@@ -49,7 +49,9 @@ const mapInfo = ({ map: named, onOpen, onShow, played, room, spawn, still }: Inf
     hydrocarbon: played.hydrocarbon.length,
     mass: played.mass.length,
     name: named ?? played.name,
-    onAbout: nothing,
+    onAbout: (): void => {
+      onOpen('map');
+    },
     onChange: (): void => {
       onOpen('maps');
     },

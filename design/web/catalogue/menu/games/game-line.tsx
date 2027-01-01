@@ -5,7 +5,7 @@ import { useCallback } from 'preact/hooks';
 import { GameCard } from '#parts/components/data-display/game-card/game-card.tsx';
 import { GameRow } from '#parts/components/data-display/game-row/game-row.tsx';
 import { texts } from '#parts/foundations/tokens/tokens.ts';
-import { CardPicture } from '../card-picture.tsx';
+import { CardPicture } from '#catalogue/menu/card-picture.tsx';
 import { askedOf, isFit, isFull, mapOfGame, meanOf, written } from './known-of-game.ts';
 import type { OpenGame } from './open-games.ts';
 import type { View } from './use-games.ts';

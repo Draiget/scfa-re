@@ -8,8 +8,8 @@ const last: { pressed: HTMLElement | undefined } = { pressed: undefined };
 document.addEventListener(
   'click',
   ({ target }) => {
-    const button = target instanceof Element ? target.closest<HTMLElement>('button') : null;
-    if (button?.closest('dialog') === null) {
+    const button = target instanceof Element ? target.closest<HTMLElement>('button') : undefined;
+    if (button && !button.closest('dialog')) {
       last.pressed = button;
     }
   },
@@ -19,7 +19,9 @@ document.addEventListener(
 /** Marks the button that was pressed last, until what is returned is called. */
 const markPressed = (): (() => void) => {
   const { pressed } = last;
-  pressed?.setAttribute('data-pressed', '');
+  if (pressed !== undefined) {
+    pressed.dataset['pressed'] = '';
+  }
   return (): void => {
     delete pressed?.dataset['pressed'];
   };

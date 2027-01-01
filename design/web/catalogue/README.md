@@ -5,6 +5,7 @@
 Joins the kit and Design Preview, and nothing else does.
 
 - `addresses.ts`: The address of every page of the catalogue, read by the build, which has no browser
+- `buttons-asked.ts`: What the buttons of a part ask for
 - `design.ts`: The kit in the form that the viewer takes
 - `drawn-states.ts`: The states that only a mouse, a finger or a key brings about, drawn without any of them
 - `go-to.ts`: Where the buttons of a shown screen lead
@@ -25,6 +26,7 @@ Joins the kit and Design Preview, and nothing else does.
 - `stage.html`: A part
 - `stage.module.css`: The ground on which the catalogue shows a part, made of the design's own values
 - `stage.tsx`: The page in the frame of a device
+- `states-reached.ts`: The states that the parts test brings a part into, and which parts have one of them
 - `toolbar.module.css`: What the design gives to the viewer's toolbar
 - `typeface.module.css`: The lines of the typeface; each has its weight from the token that it bears
 - `typeface.tsx`: The typeface shown in itself

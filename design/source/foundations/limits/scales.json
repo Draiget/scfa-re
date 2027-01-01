@@ -15,7 +15,7 @@
     ["line-height-single", "line-height-text"],
     ["space-tight", "space-small", "space-medium", "space-large", "space-huge", "space-vast"],
     ["stroke-line", "stroke-strong"],
-    ["control-small-height", "control-height", "control-row"],
+    ["control-small-height", "control-height", "control-row", "control-two-lines"],
     ["icon-small", "icon-medium", "icon-large"],
     ["mark-diamond", "mark-cell"],
     ["button-main-brightness-hover", "button-main-brightness-pressed"],

@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef } from 'preact/hooks';
 import type { Listed } from './list/blocks.ts';
+import { CloseList } from './list/close-list.tsx';
 import { PageList } from './list/page-list.tsx';
 import { useKey } from './use-key.ts';
 import type { OnKey } from './use-key.ts';
@@ -41,18 +42,7 @@ const Side = ({ area, id, isAsked, isOpen, listed: { blocks, marked }, onClose }
     <aside class="preview-side" hidden={!isOpen} id={id} ref={side}>
       <header class="preview-side-head">
         <strong>{area}</strong>
-        <button
-          aria-label="Close the list"
-          class="preview-quiet"
-          data-sign
-          onClick={onClose}
-          title="Close the list"
-          type="button"
-        >
-          <svg aria-hidden="true" class="preview-sign" viewBox="0 0 16 16">
-            <path class="preview-sign-line" d="M3 3l10 10M13 3L3 13" />
-          </svg>
-        </button>
+        <CloseList onClose={onClose} />
       </header>
       <PageList blocks={blocks} marked={marked} />
     </aside>

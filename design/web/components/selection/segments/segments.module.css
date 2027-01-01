@@ -13,6 +13,7 @@
 
   .option {
     block-size: var(--segments-height);
+    min-block-size: var(--least-small);
     padding-inline: var(--segments-space);
     /* A border at rest too, so that the border of the chosen one does not move the row. */
     border: var(--stroke-line) solid var(--ground-none);

@@ -7,7 +7,7 @@
     column-gap: var(--space-small);
     inline-size: 100%;
     max-inline-size: var(--preset-button-most-width);
-    block-size: var(--control-height);
+    block-size: var(--control-two-lines);
     padding-block: 0;
     padding-inline: var(--space-medium);
     border: var(--stroke-line) solid var(--line-soft);

@@ -38,7 +38,7 @@
     column-gap: var(--space-small);
     box-sizing: border-box;
     min-inline-size: 0;
-    block-size: var(--control-height);
+    block-size: var(--control-two-lines);
     min-block-size: var(--least-control);
     padding-inline: var(--space-small);
     border: var(--stroke-line) solid var(--button-quiet-line);

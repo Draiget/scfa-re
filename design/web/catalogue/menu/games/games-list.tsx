@@ -22,7 +22,11 @@ interface Around {
 }
 
 /** What the list hears from its parts, which know a choice only as a word. */
-const heardBy = ({ set, sortBy, toggle }: Games) => ({
+const heardBy = ({
+  set,
+  sortBy,
+  toggle,
+}: Games): Readonly<Record<'kind' | 'search' | 'sort' | 'unfilter', (value: string) => void>> => ({
   kind: (value: string): void => {
     if (isKind(value)) {
       set({ kind: value });
@@ -47,8 +51,11 @@ const sortName = (by: Column): string => SORTS.find(({ value }) => value === by)
 
 const GamesList = ({ games, onFilters, onHost, onJoin, onSort, room }: Around): JSX.Element => {
   const { asked, choose, chosen, clear, setView, shown, view } = games;
-  const heard = useMemo(() => heardBy(games), [games]);
-  const chips = [...asked.filters].map((value) => ({ label: filterWords[value], value }));
+  const { kind, search, sort, unfilter } = useMemo(() => heardBy(games), [games]);
+  const chips = useMemo(
+    () => [...asked.filters].map((value) => ({ label: filterWords[value], value })),
+    [asked.filters],
+  );
   return (
     <div class={styles['frame']}>
       <GamesTools
@@ -58,10 +65,10 @@ const GamesList = ({ games, onFilters, onHost, onJoin, onSort, room }: Around): 
         onClear={clear}
         onFilters={onFilters}
         onHost={onHost}
-        onKind={heard.kind}
-        onSearch={heard.search}
+        onKind={kind}
+        onSearch={search}
         onSort={onSort}
-        onUnfilter={heard.unfilter}
+        onUnfilter={unfilter}
         onView={setView}
         search={asked.search}
         shown={shown.length}
@@ -69,7 +76,7 @@ const GamesList = ({ games, onFilters, onHost, onJoin, onSort, room }: Around): 
         total={OPEN_GAMES.length}
         view={view}
       />
-      {view === 'list' && <GameCaptions by={asked.by} down={asked.down} onSort={heard.sort} room={room} />}
+      {view === 'list' && <GameCaptions by={asked.by} down={asked.down} onSort={sort} room={room} />}
       <div class={styles['games']} data-view={view}>
         {shown.length === 0 && <GamesEmpty onAll={clear} />}
         {shown.map((game) => (

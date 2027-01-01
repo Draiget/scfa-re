@@ -35,6 +35,7 @@ const RestrictionsPage = (given: Around): JSX.Element => {
       <Answers
         banned={bans.count}
         choices={choices}
+        form={form}
         hasList={!ROOMS[form].sums}
         listed={listed}
         onAllow={onAllow}
@@ -48,6 +49,7 @@ const RestrictionsPage = (given: Around): JSX.Element => {
     <FullPage
       foot={foot}
       leaving={leaving}
+      low={form === 'flat'}
       note={noteOf(bans.count, catalogue.units.length)}
       onClose={onClose}
       onLeft={onLeft}

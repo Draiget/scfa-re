@@ -11,7 +11,7 @@ import { isSchema } from './source-files.ts';
 const SOURCE = FILES.filter((file) => !isSchema(file));
 
 /** What stands in these files judges the others, and goes into no generated file. */
-const INTO_THE_GAME = SOURCE.filter(({ name }) => !/^(?:limits\/|texts\/|planned\.json$)/u.test(name));
+const INTO_THE_GAME = SOURCE.filter(({ name }) => !/^(?:foundations\/limits\/|planned\.json$)/u.test(name));
 
 const ROW = { count: 300, start: 1429 };
 

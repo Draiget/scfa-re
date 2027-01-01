@@ -29,7 +29,7 @@
   "title": { "english": "Maps", "where": "Over the window of the maps", "most-letters": 8 },
   "places": { "english": "Places", "where": "Over how many places a map has", "most-letters": 12 },
   "version": { "english": "Version", "where": "Over which version of a map is used", "most-letters": 12 },
-  "newest": { "english": "The newest", "where": "Which version of a map is used, the newest", "most-letters": 16 },
+  "newest": { "english": "the newest", "where": "Which version of a map is used, the newest", "most-letters": 16 },
   "kind": { "english": "Kind", "where": "Over whether a map is official or made by players", "most-letters": 8 },
   "official": {
     "english": "Official",
@@ -57,8 +57,14 @@
     "where": "Over who has not got this map on their computer",
     "most-letters": 16
   },
+  "mass": { "english": "Mass", "where": "Over how many mass deposits a map has", "most-letters": 12 },
+  "hydrocarbon": {
+    "english": "Hydrocarbon",
+    "where": "Over how many hydrocarbon deposits a map has",
+    "most-letters": 16
+  },
   "nobody": {
-    "english": "Nobody",
+    "english": "nobody",
     "where": "Where nobody is missing the map",
     "most-letters": 12
   },
@@ -86,6 +92,38 @@
       "total": { "says": "How many maps there are", "most-letters": 3 }
     }
   },
+  "last-played-first": {
+    "english": "{shown} of {total}, the last played ones first",
+    "where": "Beside the title of the page of the maps: how many the search and the filters leave, and their order",
+    "most-letters": 54,
+    "placeholders": {
+      "shown": { "says": "How many maps are shown", "most-letters": 4 },
+      "total": { "says": "How many maps there are", "most-letters": 4 }
+    }
+  },
+  "search": {
+    "english": "Search",
+    "where": "In the field that searches the maps, on a low screen",
+    "most-letters": 10
+  },
+  "with-places": {
+    "english": "{places} places",
+    "where": "Narrows the maps to those with so many places",
+    "most-letters": 16,
+    "placeholders": { "places": { "says": "How many places the maps have", "most-letters": 2 } }
+  },
+  "every-size": { "english": "Every size", "where": "The maps are not narrowed by their size", "most-letters": 16 },
+  "for-ai": { "english": "For AI", "where": "Leaves only maps with the marks that an AI goes by", "most-letters": 12 },
+  "older-versions": {
+    "english": "Older versions",
+    "where": "Shows versions of maps that a newer one has replaced",
+    "most-letters": 20
+  },
+  "random-map": {
+    "english": "Random map",
+    "where": "Draws one of the maps that are shown by lot",
+    "most-letters": 16
+  },
   "no-map-fits": {
     "english": "No map fits this search",
     "where": "Where no map fits the search and the filters",
@@ -106,6 +144,14 @@
     "english": "Filters of the maps",
     "where": "Over the window of the filters of the maps",
     "most-letters": 24
+  },
+  "side": {
+    "english": "{size} x {size} km",
+    "where": "Under the name of a map, where the places have no room beside it",
+    "most-letters": 24,
+    "placeholders": {
+      "size": { "says": "The side of the map in kilometres", "most-letters": 3 }
+    }
   },
   "size-caption": { "english": "Size, km", "where": "Over the size of the maps in the filters", "most-letters": 12 },
   "only-ai": {

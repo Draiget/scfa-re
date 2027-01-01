@@ -274,7 +274,7 @@
     }
   },
   "rating-value": {
-    "english": "{rating} ± {deviation}",
+    "english": "{rating} +/- {deviation}",
     "where": "The rating of a player with how far it may be off",
     "most-letters": 24,
     "placeholders": {

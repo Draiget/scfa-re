@@ -14,16 +14,21 @@ interface ModsOfRoom {
   readonly onToggle: (name: string) => void;
 }
 
-const useMods = (): ModsOfRoom => {
+const useMods = (onTouch: () => void): ModsOfRoom => {
   const [mods, setMods] = useState<readonly ModLine[]>(MODS_DEMO);
   const [kind, onKind] = useState('all');
   const [chosen, onChoose] = useState(MODS_DEMO[0]?.name ?? '');
-  const onToggle = useCallback((name: string): void => {
-    setMods((before) => before.map((mod) => (mod.name === name ? { ...mod, on: !mod.on } : mod)));
-  }, []);
+  const onToggle = useCallback(
+    (name: string): void => {
+      setMods((before) => before.map((mod) => (mod.name === name ? { ...mod, on: !mod.on } : mod)));
+      onTouch();
+    },
+    [onTouch],
+  );
   const onAllOff = useCallback((): void => {
     setMods((before) => before.map((mod) => (mod.on ? { ...mod, on: false } : mod)));
-  }, []);
+    onTouch();
+  }, [onTouch]);
   return { chosen, kind, mods, onAllOff, onChoose, onKind, onToggle };
 };
 

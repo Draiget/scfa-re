@@ -50,8 +50,8 @@ describe('a screen that fills the window', () => {
 
       await expect.poll(unitsOf).toStrictEqual(units);
 
-      expect(edgesOf(boxOf('.preview-page')).map(Math.round)).toStrictEqual(
-        [bottom, across, down + Math.ceil(bottom), 0].map(Math.round),
+      expect(edgesOf(boxOf('.preview-page')).map((edge) => Math.round(edge))).toStrictEqual(
+        [bottom, across, down + Math.ceil(bottom), 0].map((edge) => Math.round(edge)),
       );
 
       const { width } = boxOf('.preview-page');

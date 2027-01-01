@@ -38,6 +38,7 @@ const LoadGame = (given: Around): JSX.Element => {
   return (
     <FullPage
       leaving={leaving}
+      low={form === 'flat'}
       note={filled(texts['load-game/saved-count'], { count: saves.length })}
       onClose={onClose}
       onLeft={onLeft}

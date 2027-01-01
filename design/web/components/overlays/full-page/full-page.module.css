@@ -1,12 +1,15 @@
-/* FullPage: as large as the screen, whatever stands in it. It grows from the lower corner on the side of what opened it, and
+/* FullPage: as large as the screen, whatever stands in it. On a very wide
+   screen only its ground goes to both edges. It grows from the lower corner on the side of what opened it, and
    goes back there. */
 @layer parts {
   .frame {
     position: absolute;
     inset: 0;
     z-index: var(--layer-float);
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, var(--screen-widest));
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
     box-sizing: border-box;
     min-inline-size: 0;
     overflow: hidden;
@@ -23,6 +26,13 @@
     animation-duration: var(--time-page-open);
     animation-timing-function: var(--curve-out);
     animation-fill-mode: both;
+  }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
   }
 
   .starting {
@@ -112,6 +122,49 @@
     padding-block: calc(var(--space-small) + var(--stroke-strong));
     padding-inline: var(--space-large);
     border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+
+  /* On a low screen the title shares one row with the tools, or with the foot where there are none. The content has the rest. */
+  .sheet[data-low] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .sheet[data-low] .head {
+    grid-area: 1 / 1;
+    min-block-size: calc(var(--control-height) + var(--space-medium));
+    margin-inline: 0;
+    padding-inline-start: var(--space-tight);
+  }
+
+  .sheet[data-low] .title {
+    margin-inline: 0;
+    max-inline-size: none;
+    padding: 0;
+    font-size: var(--font-size-lead);
+  }
+
+  /* What has no room in the row is reached by a finger that moves it. */
+  .sheet[data-low] .tools {
+    flex-wrap: nowrap;
+    column-gap: var(--space-close);
+    overflow-x: auto;
+    padding-block: var(--space-tight);
+    padding-inline: var(--space-page-line) var(--space-small);
+  }
+
+  .sheet[data-low] .body,
+  .sheet[data-low] .tools + .body + .foot {
+    grid-column: 1 / -1;
+  }
+
+  .sheet[data-low] .head + .body + .foot {
+    flex-wrap: nowrap;
+    grid-row: 1;
+    padding-block: var(--space-tight);
+    padding-inline-start: var(--space-page-line);
+    border-block-start: none;
   }
 }
 

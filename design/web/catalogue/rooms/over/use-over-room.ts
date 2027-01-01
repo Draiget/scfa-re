@@ -5,7 +5,7 @@ import { NOTHING } from '@scfa-design/preview/hear-shown';
 import { partsOf } from '#catalogue/opened.ts';
 import type { Opening } from '#catalogue/opened.ts';
 
-const PAGES = ['load', 'maps', 'mods', 'options', 'units'] as const;
+const PAGES = ['load', 'map', 'maps', 'mods', 'options', 'units'] as const;
 
 type Page = (typeof PAGES)[number];
 

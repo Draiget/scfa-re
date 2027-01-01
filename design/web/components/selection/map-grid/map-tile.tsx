@@ -9,15 +9,27 @@ interface Around {
   readonly chosen: boolean;
   readonly map: ShownMap;
   readonly onChoose: (id: string) => void;
+  /** A long name breaks into lines instead of being cut. */
+  readonly whole: boolean;
 }
 
-const MapTile = ({ chosen, map, onChoose }: Around): JSX.Element => {
+const MapTile = ({ chosen, map, onChoose, whole }: Around): JSX.Element => {
   const { finds, id, name, picture, size, starts } = map;
   const sketch = useMemo(() => <MapSketch finds={finds} picture={picture} starts={starts} />, [finds, picture, starts]);
   const choose = useCallback((): void => {
     onChoose(id);
   }, [id, onChoose]);
-  return <MapCard chosen={chosen} name={name} onChoose={choose} picture={sketch} places={starts.length} size={size} />;
+  return (
+    <MapCard
+      chosen={chosen}
+      name={name}
+      onChoose={choose}
+      picture={sketch}
+      places={starts.length}
+      size={size}
+      whole={whole}
+    />
+  );
 };
 
 export { MapTile };

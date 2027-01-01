@@ -1,12 +1,9 @@
 // What the parts test takes from beside the source: the control a case means, and the given a flag is compared in.
-// The parts that do nothing are named there, and each button is asked with drafts and supplied controls apart.
-import { texts } from '#parts/foundations/tokens/tokens.ts';
+// The parts that do nothing are named there.
 import { middleOf } from '#parts/testing/middle.ts';
-import { act } from 'preact/test-utils';
 import { expect, vi } from 'vitest';
 import { allFacts } from './part-facts.ts';
-import type { PartFacts } from './part-facts.ts';
-import type { Changes, NamedControl, SuppliedControl } from './sample.ts';
+import type { Changes, NamedControl } from './sample.ts';
 
 const roleOf = (element: Element): string =>
   element.getAttribute('role') ?? (element.tagName === 'BUTTON' ? 'button' : '');
@@ -65,11 +62,16 @@ const assertHittableWhenPointed = async (control: HTMLElement, by: string): Prom
 };
 
 /** What a flag is compared in, where its place is one form of the part: `own` stands only in the grid, and
- * `signed` speaks only without a rating, and `listed` only where no column says it already, as the parts themselves say. */
+ * `signed` speaks only without a rating, and `listed` only where no column says it already, and `rated` stands only in the facts
+ * that a guest reads, as the parts themselves say. */
 const FLAG_GIVEN: Readonly<Record<string, Readonly<Record<string, Changes>>>> = {
+  'components/data-display/map-card': {
+    whole: { name: 'A long name of a map that breaks into more than one line in its tile' },
+  },
   'components/selection/dress-picker': { own: { kind: 'grid' } },
   'screens/scenes/restrictions-page': { listed: { form: 'small' } },
   'widgets/bars/menu-bar': { signed: { rating: undefined } },
+  'widgets/dialogs/about-room': { rated: { guest: true } },
   'widgets/dialogs/player-window': { measuring: { mine: true } },
 };
 
@@ -83,6 +85,7 @@ const withFlagGiven = (path: string, id: string, changes: Changes): Changes => (
 const DOING_NOTHING = [
   'components/data-display/chat-line',
   'components/data-display/fact-row',
+  'components/data-display/map-sketch',
   'components/data-display/place-diamond',
   'components/input/field',
   'components/input/form-row',
@@ -96,7 +99,10 @@ const DOING_NOTHING = [
   'primitives/graphics/flag',
   'primitives/graphics/icon',
   'primitives/grids/player-columns',
+  'primitives/surfaces/head-line',
   'primitives/surfaces/panel',
+  'primitives/surfaces/plating',
+  'widgets/details/ban-detail',
 ] as const;
 
 /** The parts that answer neither a mouse, a finger nor a key, made from what the source says of each part. */
@@ -107,67 +113,10 @@ const partsThatDoNothing = (): readonly string[] =>
     )
     .map(([part]) => part);
 
-/** A word in each field of what is shown, as an empty line is rightly never sent. */
-const writeDrafts = async (): Promise<void> => {
-  await act(() => {
-    for (const field of document.body.querySelectorAll('input')) {
-      field.value = texts['samples/chat-line'];
-      field.dispatchEvent(new InputEvent('input', { bubbles: true }));
-    }
-  });
-};
-
-/** Each event of the part writes its name down. */
-const listenTo = ({ events }: PartFacts): { readonly asked: readonly string[]; readonly listening: Changes } => {
-  const asked: string[] = [];
-  const pairs = events.map((event): readonly [string, () => void] => [
-    event,
-    (): void => {
-      asked.push(event);
-    },
-  ]);
-  return { asked, listening: Object.fromEntries(pairs) };
-};
-
-/** Each button asks for one thing: a part event, or the press of the supplied control that stands under its name.
- * What the drafts ask for is written down first and counted apart from the buttons. */
-interface ButtonsAsked {
-  readonly asked: readonly string[];
-  readonly buttons: readonly HTMLButtonElement[];
-  readonly events: readonly string[];
-  readonly supplied: readonly SuppliedControl[];
-}
-
-const expectEachButtonAsksForOneThing = async ({ asked, buttons, events, supplied }: ButtonsAsked): Promise<void> => {
-  for (const named of supplied) {
-    expect(buttons.find((button) => matchesNamedControl(button, named))).toBeDefined();
-  }
-  await writeDrafts();
-  const fromDrafts = [...asked];
-
-  expect(fromDrafts.find((event) => !events.includes(event))).toBeUndefined();
-
-  for (const button of buttons.filter(({ disabled }) => !disabled)) {
-    const askedBefore = asked.length;
-    const heardBefore = supplied.map(({ heard }) => heard.length);
-    button.click();
-    const fired = supplied.filter(({ heard }, index) => heard.length > (heardBefore[index] ?? 0));
-    const namedForButton = supplied.filter((named) => matchesNamedControl(button, named));
-
-    expect(asked.length - askedBefore + fired.length).toBe(1);
-
-    if (fired.length === 1) {
-      expect(namedForButton).toStrictEqual(fired);
-      expect(asked).toHaveLength(askedBefore);
-    }
-  }
-};
-
 export {
   assertHittableWhenPointed,
   DOING_NOTHING,
-  expectEachButtonAsksForOneThing,
-  listenTo,
+  matchesNamedControl,
   meantControlOf,
   partsThatDoNothing,
   spokenNameOf,

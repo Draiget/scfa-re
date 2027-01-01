@@ -121,6 +121,7 @@ The states in which each part is shown.
 - `leave.tsx`: Leave the room, asked once
 - `load-game.tsx`: The kept games with the newest shown; an older version's game, which cannot be loaded; and none kept
 - `map-filters.tsx`: The filters of the maps
+- `maps-page.tsx`: Every map, the one in use marked; the maps narrowed by what stands above them; and nothing left of them
 - `mods.tsx`: Every mod with four switched on; only the switched-on ones shown; and a kind with none of it
 - `observers-window.tsx`: Who only looks on
 - `password-window.tsx`: A game with a password
@@ -129,7 +130,7 @@ The states in which each part is shown.
 - `presets.tsx`: The kept presets with one in use and the room changed since; and with nothing in use
 - `quit-window.tsx`: Exit the game, asked once
 - `room-look.tsx`: The look of the room for this player alone
-- `rules.tsx`: Every option of the game for its host, for a guest who reads only, and searched
+- `rules.tsx`: Every option of the game for its host, for a guest who reads only, searched, and with the help of one told on a low screen
 - `save-preset.tsx`: The present setup under a new name; the name of the preset in use being renamed; and a name already taken
 - `seat-panel.tsx`: The panel of a place
 - `sim-speed-window.tsx`: How fast a computer computes

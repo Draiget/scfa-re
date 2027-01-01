@@ -67,7 +67,7 @@ describe('the list at the left', () => {
   it('marks the page that the open window lies over', async () => {
     expect.hasAssertions();
 
-    await openPreview('screens/room-maps', windows.wide);
+    await openPreview('screens/presets', windows.wide);
 
     expect(document.querySelector('.preview-pages [aria-current]')?.textContent).toBe('Room');
   });

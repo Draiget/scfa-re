@@ -1,5 +1,7 @@
-// What a player sees of a part: the style, the size, the words and the drawings of it and of everything in it.
+// What a player sees of a part: the style, the size, the words and the drawings of it and of everything in it, and when each
+// Of them begins to move.
 const SHOWN = [
+  'animation-delay',
   'background-color',
   'background-image',
   'border-top-color',

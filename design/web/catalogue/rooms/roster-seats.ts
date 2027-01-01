@@ -5,6 +5,7 @@ import type { KeptGame } from '#parts/widgets/dialogs/load-game/load-game.tsx';
 import type { Row } from '#parts/widgets/lists/player-list/player-list.tsx';
 import { choices } from '#parts/foundations/tokens/tokens.ts';
 import { ME } from '#catalogue/who.ts';
+import type { DemoPreset } from './demo-presets.ts';
 
 type ColourName = NonNullable<Row['colour']>;
 type FactionName = NonNullable<Row['faction']>;
@@ -22,14 +23,27 @@ interface Notice {
   readonly undo: boolean;
 }
 
+interface PresetsInUse {
+  readonly changed: boolean;
+  /** Without it no preset is in use. */
+  readonly inUse?: string | undefined;
+  readonly kept: readonly DemoPreset[];
+}
+
 interface Roster {
   readonly auto: string;
   readonly before?: readonly Seat[] | undefined;
   readonly fillTeams: number;
   readonly left?: Seat | undefined;
   readonly lines: readonly string[];
+  /** The map before the last preset was put in use, so that undoing brings it back. */
+  readonly mapBefore?: string | undefined;
   readonly notice?: Notice | undefined;
   readonly observers: readonly Observer[];
+  /** The kept presets, the name of the one in use, and whether the room was changed since. */
+  readonly presets: PresetsInUse;
+  /** The presets before the press that the notice can take back. */
+  readonly presetsBefore?: PresetsInUse | undefined;
   /** The games that were kept, newest first, that the page of loading shows. */
   readonly saves: readonly KeptGame[];
   /** The kept games before the last one was thrown away, so the notice can give it back. */
@@ -64,6 +78,21 @@ type RosterAction =
   | { readonly kind: 'say'; readonly text: string }
   | { readonly kind: 'load-save'; readonly name: string }
   | { readonly kind: 'delete-save'; readonly name: string }
+  | {
+      readonly kind: 'preset';
+      /** The map until now. */
+      readonly map: string;
+      readonly name: string;
+      readonly seats: readonly Seat[];
+      /** The map of the preset. */
+      readonly to: string;
+    }
+  | { readonly kind: 'delete-preset' }
+  | { readonly kind: 'duplicate-preset' }
+  | { readonly kind: 'rename-preset'; readonly name: string }
+  | { readonly kind: 'save-preset'; readonly setup: Omit<DemoPreset, 'name'> }
+  | { readonly kind: 'save-preset-as'; readonly preset: DemoPreset }
+  | { readonly kind: 'touch' }
   | { readonly kind: 'undo' }
   | { readonly kind: 'dismiss-notice' };
 
@@ -72,12 +101,15 @@ const DEMO_OBSERVERS: readonly Observer[] = [
   { cpu: 188, name: 'oldtimer_44', ping: 118, rating: 720 },
 ];
 
+const NO_PRESETS: PresetsInUse = { changed: false, kept: [] };
+
 /** The room the preview shows, before anything is pressed in it. */
 const initialRoster = (rows: readonly Row[], watching: boolean, saves: readonly KeptGame[] = []): Roster => ({
   auto: 'off',
   fillTeams: 2,
   lines: [],
   observers: DEMO_OBSERVERS,
+  presets: NO_PRESETS,
   saves,
   seats: rows.map((row) => ({ ...row })),
   watching,

@@ -23,7 +23,7 @@ interface OpenGame {
   readonly observers: number;
   readonly password?: string;
   /** The least and the most rating that is asked. */
-  readonly range?: readonly [number, number];
+  readonly range?: { readonly from: number; readonly to: number };
   readonly seated: readonly Seated[];
   readonly title: string;
 }
@@ -36,7 +36,7 @@ const winoGarcia = { name: 'WinoGarcia', rating: 980 } as const;
 const m3rt1n99 = { name: 'M3RT1N99', rating: 1125 } as const;
 const sergiusDu = { name: 'SergiusDu', rating: 1240 } as const;
 
-const ais = (count: number, team?: 1 | 2): readonly Seated[] =>
+const ais = ({ count, team }: { readonly count: number; readonly team?: 1 | 2 }): readonly Seated[] =>
   Array.from({ length: count }, () => ({ name: AI, rating: AI_RATING, ...(team !== undefined && { team }) }));
 
 const OPEN_GAMES: readonly OpenGame[] = [
@@ -63,8 +63,13 @@ const OPEN_GAMES: readonly OpenGame[] = [
     map: 'dualgap-adaptive',
     mods: ['Advanced Strategic Icons'],
     observers: 0,
-    range: [1000, 2500],
-    seated: [{ ...draiget, team: 1 }, { ...m3rt1n99, team: 2 }, ...ais(2, 1), ...ais(1, 2)],
+    range: { from: 1000, to: 2500 },
+    seated: [
+      { ...draiget, team: 1 },
+      { ...m3rt1n99, team: 2 },
+      ...ais({ count: 2, team: 1 }),
+      ...ais({ count: 1, team: 2 }),
+    ],
     title: 'Teams of six, 1000+',
   },
   {
@@ -85,7 +90,7 @@ const OPEN_GAMES: readonly OpenGame[] = [
     map: 'debris',
     mods: ['M28AI'],
     observers: 1,
-    seated: [{ ...m3rt1n99, team: 1 }, ...ais(2, 2)],
+    seated: [{ ...m3rt1n99, team: 1 }, ...ais({ count: 2, team: 2 })],
     title: 'With M28 against AI',
   },
   {
@@ -97,7 +102,7 @@ const OPEN_GAMES: readonly OpenGame[] = [
     mod: 'FAF Develop',
     mods: [],
     observers: 0,
-    range: [800, 1300],
+    range: { from: 800, to: 1300 },
     seated: [{ ...draiget, team: 1 }],
     title: '1v1, only for practice',
   },
@@ -123,7 +128,7 @@ const OPEN_GAMES: readonly OpenGame[] = [
     map: 'adaptive-hilly-plateau',
     mods: [],
     observers: 4,
-    seated: [m3rt1n99, draiget, ...ais(8)],
+    seated: [m3rt1n99, draiget, ...ais({ count: 8 })],
     title: 'Sixteen, free for all',
   },
   {
@@ -133,8 +138,8 @@ const OPEN_GAMES: readonly OpenGame[] = [
     map: 'the-dark-heart',
     mods: ['Phantom-X', 'M28AI'],
     observers: 3,
-    range: [1500, 3000],
-    seated: [sergiusDu, winoGarcia, ...ais(4)],
+    range: { from: 1500, to: 3000 },
+    seated: [sergiusDu, winoGarcia, ...ais({ count: 4 })],
     title: 'Phantom-X',
   },
 ];

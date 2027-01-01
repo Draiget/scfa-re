@@ -13,8 +13,19 @@ interface Around extends MapCardProperties {
   readonly picture?: VNode | undefined;
 }
 
-const MapCard = ({ chosen = first.chosen, name, onChoose, picture, places, size }: Around): JSX.Element => {
-  const marks = useMemo(() => ({ 'aria-pressed': String(chosen), 'data-chosen': chosen || undefined }), [chosen]);
+const MapCard = ({
+  chosen = first.chosen,
+  name,
+  onChoose,
+  picture,
+  places,
+  size,
+  whole = first.whole,
+}: Around): JSX.Element => {
+  const marks = useMemo(
+    () => ({ 'aria-pressed': String(chosen), 'data-chosen': chosen || undefined, 'data-whole': whole || undefined }),
+    [chosen, whole],
+  );
   const facts = filled(texts['maps/size'], { places, size });
   return (
     <Pressable class={styles['frame']} label={`${name}, ${facts}`} marks={marks} onActivate={onChoose}>

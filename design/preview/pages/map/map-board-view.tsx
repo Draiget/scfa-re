@@ -9,11 +9,13 @@ interface MapBoardViewProperties {
   readonly children?: VNode | undefined;
   readonly height: number;
   readonly interactive: boolean;
+  /** How far down the first screen stands, which a small display begins with. */
+  readonly start: number;
   readonly width: number;
 }
 
-const MapBoardView = ({ children, height, interactive, width }: MapBoardViewProperties): JSX.Element => {
-  const board = useBoard(interactive, width, height);
+const MapBoardView = ({ children, height, interactive, start, width }: MapBoardViewProperties): JSX.Element => {
+  const board = useBoard(interactive, { height, start, width });
   return (
     <section
       aria-label={BOARD_LABEL}

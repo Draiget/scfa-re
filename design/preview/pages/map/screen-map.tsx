@@ -2,13 +2,14 @@
 // And is moved and magnified as one layer, with no scrolling. A press unfolds a screen downwards in its place and
 // Shows its windows; the eye in a closed screen opens it; hovering a screen lights the way from the first screen.
 import './screen-map.css';
+import './screen-map-more.css';
 import './screen-map-state.css';
 import type { JSX } from 'preact';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import type { Design } from '#preview/design.ts';
 import { SECTION } from '#preview/list/entries.ts';
 import { MapBoardView } from './map-board-view.tsx';
-import { layoutTree } from './map-layout.ts';
+import { NODE_HEIGHT, layoutTree } from './map-layout.ts';
 import type { TreeLayout } from './map-layout.ts';
 import { MapLegend } from './map-legend.tsx';
 import { MapTree } from './map-tree.tsx';
@@ -67,6 +68,10 @@ const pathOf = (parentById: ReadonlyMap<string, string | undefined>, id: string 
   return path;
 };
 
+/** How far down the middle of the first screen stands. */
+const startOf = ({ nodes }: ReturnType<typeof layoutTree>): number =>
+  (nodes.find(({ parentId }) => parentId === undefined)?.y ?? 0) + NODE_HEIGHT / 2;
+
 const ScreenMap = ({ design, interactive = true, withFilter = false }: ScreenMapProperties): JSX.Element => {
   const places = useMemo(() => mapOf(design.screens), [design.screens]);
   const partIds = useMemo(() => new Set(design.parts.map(({ id }) => id)), [design.parts]);
@@ -101,7 +106,7 @@ const ScreenMap = ({ design, interactive = true, withFilter = false }: ScreenMap
     <section class="preview-map" data-filter={filter}>
       {withFilter ? <MapLegend filter={filter} onPick={pick} totals={totals} /> : undefined}
       {withFilter ? <p class="preview-map-hint">{HINT}</p> : undefined}
-      <MapBoardView height={layout.height} interactive={interactive} width={layout.width}>
+      <MapBoardView height={layout.height} interactive={interactive} start={startOf(layout)} width={layout.width}>
         <MapTree
           edges={layout.edges}
           filter={filter}

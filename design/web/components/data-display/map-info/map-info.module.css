@@ -34,7 +34,8 @@
     align-items: center;
     column-gap: var(--space-small);
     min-inline-size: 0;
-    min-block-size: var(--button-height);
+    box-sizing: border-box;
+    block-size: var(--control-two-lines);
     padding-inline: var(--space-small);
     border: var(--stroke-line) solid var(--button-quiet-line);
     border-radius: var(--corner-button);
@@ -50,7 +51,6 @@
   .facts {
     display: grid;
     flex: 1;
-    row-gap: var(--space-tight);
     min-inline-size: 0;
   }
 
@@ -58,7 +58,7 @@
     min-inline-size: 0;
     overflow: hidden;
     color: var(--text-main);
-    font-size: var(--font-size-head);
+    font-size: var(--font-size-strong);
     font-weight: var(--weight-bold);
     line-height: var(--line-height-single);
     text-overflow: ellipsis;
@@ -68,7 +68,7 @@
   .line {
     display: flex;
     align-items: center;
-    column-gap: var(--space-large);
+    column-gap: var(--space-medium);
     min-inline-size: 0;
     font-size: var(--font-size-note);
     font-variant-numeric: tabular-nums;
@@ -85,10 +85,15 @@
   .deposits {
     display: flex;
     flex: none;
-    column-gap: var(--space-large);
+    column-gap: var(--space-medium);
   }
 
   .frame:is([data-room="middle"], [data-room="narrow"], [data-room="bare"]) .deposits {
+    display: none;
+  }
+
+  /* The name and the facts need its width to be whole. */
+  .frame:is([data-room="narrow"], [data-room="bare"]) .sign {
     display: none;
   }
 
@@ -98,9 +103,5 @@
 
   .frame:is([data-room="narrow"], [data-room="bare"]) .name {
     font-size: var(--font-size-body);
-  }
-
-  .frame:is([data-room="narrow"], [data-room="bare"]) .facts {
-    row-gap: 0;
   }
 }

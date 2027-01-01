@@ -41,10 +41,9 @@ describe('a screen over all the room', () => {
 
       await expect.poll(() => document.querySelector('.preview-filled-units > .preview-glass')).not.toBeNull();
 
-      expect(
-        getComputedStyle(document.querySelector('.preview-filled-units > .preview-glass') ?? document.body, '::after')
-          .content,
-      ).toBe('none');
+      const [glass = document.body] = document.querySelectorAll('.preview-filled-units > .preview-glass');
+
+      expect(getComputedStyle(glass, '::after').content).toBe('none');
     },
   );
 });

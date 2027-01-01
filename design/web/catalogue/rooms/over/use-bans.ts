@@ -1,5 +1,5 @@
 // The units that the host of the preview's room has banned, and the sets of bans that he has kept.
-import { useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import type { ChoiceSet } from '#parts/foundations/bans/bans.ts';
 import type { Choices } from '#parts/foundations/bans/choices.ts';
 import { KEPT_DEMO } from '#catalogue/rooms/demo-bans.ts';
@@ -12,9 +12,16 @@ interface BansOfRoom {
   readonly sets: readonly ChoiceSet[];
 }
 
-const useBans = (): BansOfRoom => {
-  const [chosen, onApply] = useState<Choices>([]);
+const useBans = (onTouch: () => void): BansOfRoom => {
+  const [chosen, setChosen] = useState<Choices>([]);
   const [sets, onSets] = useState(KEPT_DEMO);
+  const onApply = useCallback(
+    (choices: Choices): void => {
+      setChosen(choices);
+      onTouch();
+    },
+    [onTouch],
+  );
   return { chosen, onApply, onSets, sets };
 };
 

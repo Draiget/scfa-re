@@ -31,7 +31,7 @@ const matches = (mod: ModLine, kind: string): boolean => kind === 'all' || (kind
 
 const Mods = (given: Around): JSX.Element => {
   const { chosen, kind, mods, onAllOff, onChoose, onClose, onKind, onLeft, onToggle, still } = given;
-  const { leaving = first.leaving } = given;
+  const { form = first.form, leaving = first.leaving } = given;
   const shown = useMemo(() => mods.filter((mod) => matches(mod, kind)), [kind, mods]);
   const detailed = mods.find((mod) => mod.name === chosen) ?? shown[0];
   const tools = useMemo(
@@ -41,13 +41,14 @@ const Mods = (given: Around): JSX.Element => {
   return (
     <FullPage
       leaving={leaving}
+      low={form === 'flat'}
       note={filled(texts['mods/mods-switched-on'], { count: mods.filter((mod) => mod.on).length })}
       onClose={onClose}
       onLeft={onLeft}
       title={texts['rules/mods']}
       tools={tools}
     >
-      <ModBody detailed={detailed} onChoose={onChoose} onToggle={onToggle} shown={shown} />
+      <ModBody form={form} detailed={detailed} onChoose={onChoose} onToggle={onToggle} shown={shown} />
     </FullPage>
   );
 };

@@ -1,10 +1,12 @@
 // Who sits where in the room of the preview. Another viewer, number of places or situation starts it again from the places that it
 // Then shows, on the map that was chosen; the room around it stays as it is.
-import { useMemo, useReducer } from 'preact/hooks';
+import { useCallback, useMemo, useReducer } from 'preact/hooks';
 import { SAVES_DEMO, placesFor, rowOf } from './demo-players.ts';
 import type { Seats } from './demo-players.ts';
+import { FIRST_PRESETS } from './demo-presets.ts';
 import { useMapOfRoom } from './over/use-map-of-room.ts';
 import type { MapOfRoom } from './over/use-map-of-room.ts';
+import { onMap as withMap } from './roster-map.ts';
 import { initialRoster, rosterReducer, watcherOf } from './roster.ts';
 import type { Roster, RosterAction } from './roster.ts';
 
@@ -27,18 +29,21 @@ interface Held {
   readonly roster: Roster;
 }
 
-const begun = (of: Started): Held => {
+/** The presets stay as they are when another player looks at the room. */
+const begun = (of: Started, presets: Roster['presets'] = FIRST_PRESETS): Held => {
   const { onMap, places, situation, viewer } = of;
-  const roster = initialRoster(
-    placesFor({ places, situation, viewer }).map((row) => rowOf(row)),
-    viewer === 'observer',
-    SAVES_DEMO,
-  );
+  const roster = {
+    ...initialRoster(
+      placesFor({ places, situation, viewer }).map((row) => rowOf(row)),
+      viewer === 'observer',
+      SAVES_DEMO,
+    ),
+    presets,
+  };
   // That some had no place on it was said when it was chosen.
   return {
     of,
-    roster:
-      onMap === undefined ? roster : { ...rosterReducer(roster, { kind: 'map', places: onMap }), notice: undefined },
+    roster: onMap === undefined ? roster : { ...withMap(roster, onMap), notice: undefined },
   };
 };
 
@@ -53,12 +58,25 @@ const next = (held: Held, action: Held | RosterAction): Held =>
 const useRoster = (seats: Seats): RosterOnMap => {
   const mapOfRoom = useMapOfRoom(seats.places);
   const asked = { ...seats, onMap: mapOfRoom.onMap };
-  const [held, act] = useReducer(next, asked, begun);
+  const [held, change] = useReducer(next, asked, (of) => begun(of));
   // The places of before are never drawn on the map of now, which may have fewer.
-  const { of, roster } = isOther(held.of, asked) ? begun(asked) : held;
+  const { of, roster } = isOther(held.of, asked) ? begun(asked, held.roster.presets) : held;
   if (of !== held.of) {
-    act({ of, roster });
+    change({ of, roster });
   }
+  const { mapBefore } = roster;
+  const { toMap } = mapOfRoom;
+  const act = useCallback(
+    (action: RosterAction): void => {
+      if (action.kind === 'preset') {
+        toMap(action.to);
+      } else if (action.kind === 'undo' && mapBefore !== undefined) {
+        toMap(mapBefore);
+      }
+      change(action);
+    },
+    [mapBefore, toMap],
+  );
   const me = useMemo(() => watcherOf(roster), [roster]);
   return { act, mapOfRoom, me, roster };
 };

@@ -62,6 +62,15 @@
       "most": 120,
       "step": 1
     },
+    "screen-widest": {
+      "says": "The greatest width of what stands on a screen, and of a part of it",
+      "for": ["screen-widest", "room-page-set-most", "home-console-beside-most", "home-console-list-most"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 900,
+      "most": 2200,
+      "step": 10
+    },
     "blocks-width": {
       "says": "The width of the blocks beside the map",
       "for": ["room-page-set-least"],

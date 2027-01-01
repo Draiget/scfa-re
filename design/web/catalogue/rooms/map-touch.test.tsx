@@ -197,8 +197,12 @@ describe.each([TWELVE, SIXTEEN])('a room of %i places', (places) => {
 
     expect(square().getAttribute('aria-label')).toBe(map.name);
 
-    expect(document.querySelector('main')?.textContent).toContain(
-      `${String(map.size)} x ${String(map.size)} km, ${String(places)} places`,
+    // The low bar of a phone shows the size alone: the places are seen on the map, and the button says them.
+    const side = `${String(map.size)} x ${String(map.size)} km`;
+
+    expect(document.querySelector('main')?.textContent).toContain(side);
+    expect(document.querySelector(`main button[aria-label^="${map.name}, "]`)?.ariaLabel).toBe(
+      `${map.name}, ${side}, ${String(places)} places`,
     );
 
     expect([...square().querySelectorAll('svg button')]).toHaveLength(places);

@@ -9,14 +9,19 @@ interface Options {
   readonly options: readonly RuleOption[];
 }
 
-const useOptions = (): Options => {
+const useOptions = (onTouch: () => void): Options => {
   const [options, setOptions] = useState(OPTIONS);
-  const onOption = useCallback((key: string, value: number): void => {
-    setOptions((before) => before.map((option) => (option.key === key ? { ...option, value } : option)));
-  }, []);
+  const onOption = useCallback(
+    (key: string, value: number): void => {
+      setOptions((before) => before.map((option) => (option.key === key ? { ...option, value } : option)));
+      onTouch();
+    },
+    [onTouch],
+  );
   const onDefaults = useCallback((): void => {
     setOptions((before) => before.map((option) => ({ ...option, value: option.standard })));
-  }, []);
+    onTouch();
+  }, [onTouch]);
   return { onDefaults, onOption, options };
 };
 

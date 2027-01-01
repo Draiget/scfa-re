@@ -6,27 +6,12 @@ import type { MapFiltersProperties } from '#generated/widgets/dialogs/map-filter
 import { texts } from '#generated/foundations/values.ts';
 import { Button } from '#parts/components/actions/button/button.tsx';
 import { Window } from '#parts/components/overlays/window/window.tsx';
+import { PLACES, SIZES } from '#parts/components/selection/map-grid/map-choice.ts';
 import { Groups } from './groups.tsx';
 import styles from './map-filters.module.css';
 
-const ZERO = 0;
-const TWO = 2;
-const FIVE = 5;
-const SIX = 6;
-const EIGHT = 8;
-const SIXTEEN = 16;
-
-/** The numbers of places a map can be narrowed by, nothing first. */
-const PLACES: readonly number[] = Array.from({ length: EIGHT }, (_none, index) =>
-  index === EIGHT - 1 ? SIXTEEN : index * TWO,
-);
-/** The sizes, in kilometres, a map can be narrowed by, nothing first. */
-const SIZES: readonly number[] = Array.from({ length: SIX }, (_none, index) =>
-  index === ZERO ? ZERO : FIVE * TWO ** (index - 1),
-);
-
 /** The word of a number, with nothing standing for every number. */
-const wordOf = (number: number): string => (number === ZERO ? texts['menu-games/kind-all'] : String(number));
+const wordOf = (number: string): string => (number === '0' ? texts['menu-games/kind-all'] : number);
 
 interface Segment {
   readonly label: string;
@@ -61,11 +46,11 @@ const MapFilters = (given: Around): JSX.Element => {
     size,
   } = given;
   const placesValues = useMemo(
-    (): readonly Segment[] => PLACES.map((number) => ({ label: wordOf(number), value: String(number) })),
+    (): readonly Segment[] => PLACES.map((number) => ({ label: wordOf(number), value: number })),
     [],
   );
   const sizesValues = useMemo(
-    (): readonly Segment[] => SIZES.map((number) => ({ label: wordOf(number), value: String(number) })),
+    (): readonly Segment[] => SIZES.map((number) => ({ label: wordOf(number), value: number })),
     [],
   );
   const kindValues = useMemo(

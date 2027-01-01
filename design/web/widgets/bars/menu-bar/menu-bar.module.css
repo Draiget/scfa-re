@@ -1,8 +1,10 @@
 /* MenuBar: one height on every page, and places that never grow or shrink. */
 @layer parts {
   .frame {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, var(--screen-widest));
     align-items: center;
+    justify-content: center;
     box-sizing: border-box;
     min-inline-size: 0;
     block-size: var(--menu-bar-height);
@@ -11,6 +13,12 @@
     background-color: var(--menu-bar-ground);
     color: var(--text-main);
     font-family: var(--font-face);
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
   }
 
   .home {
@@ -267,14 +275,13 @@
 
   /* A window narrower than all of it together has it in two rows, the sections in the first. */
   .frame[data-width="least"] {
-    flex-wrap: wrap;
-    justify-content: flex-end;
     block-size: auto;
     min-block-size: var(--menu-bar-height);
   }
 
-  .frame[data-width="least"] .tab {
-    min-block-size: var(--control-height);
+  .frame[data-width="least"] .line {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .frame:is([data-width="narrow"], [data-width="folded"], [data-width="least"]) .home {
@@ -286,6 +293,7 @@
   }
 
   .frame[data-width="least"] .tab {
+    min-block-size: var(--control-height);
     padding-inline: var(--space-tight);
     font-size: var(--font-size-small);
   }

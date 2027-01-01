@@ -51,6 +51,11 @@
     "$value": { "value": 260, "unit": "ms" },
     "$description": "That page goes back to what was pressed"
   },
+  "beat-call": {
+    "$type": "duration",
+    "$value": { "value": 300, "unit": "ms" },
+    "$description": "Half of a fast way there and back, for what the player shall not overlook: under two lights in a second"
+  },
   "beat-breath": {
     "$type": "duration",
     "$value": { "value": 1600, "unit": "ms" },

@@ -2,43 +2,55 @@
 import { h } from 'preact';
 import type { ComponentProps, JSX } from 'preact';
 import { Mods } from '#parts/widgets/dialogs/mods/mods.tsx';
-import { Rules } from '#parts/widgets/dialogs/rules/rules.tsx';
+import { texts } from '#parts/foundations/tokens/tokens.ts';
+import type { Opening } from '#catalogue/opened.ts';
+import type { DemoMap } from '#catalogue/rooms/demo-maps.ts';
+import { AboutMapOverRoom } from './about-map-over-room.tsx';
 import { LoadOverRoom } from './load-over-room.tsx';
+import { OptionsOverRoom } from './options-over-room.tsx';
 import { UnitsOverRoom } from './units-over-room.tsx';
 import type { Page, Way } from './use-over-room.ts';
 import type { RulesOfRoom } from './use-rules.ts';
 
-type Load = Omit<ComponentProps<typeof LoadOverRoom>, keyof Way>;
+type Load = Omit<ComponentProps<typeof LoadOverRoom>, keyof Way | 'form'>;
+type PageForm = NonNullable<ComponentProps<typeof UnitsOverRoom>['form']>;
 type Units = Pick<ComponentProps<typeof UnitsOverRoom>, 'faction'>;
 
-interface Given extends Load, Units {
+interface Given extends Load, Units, Opening {
+  /** How much room a page over the room has. */
+  readonly form: PageForm;
+  /** The map in use. */
+  readonly map: DemoMap;
   readonly rules: RulesOfRoom;
   /** The player is a guest, who reads only what the host has set. */
   readonly still: boolean;
-  /** How much room the page of the unit restrictions has. */
-  readonly unitsForm: ComponentProps<typeof UnitsOverRoom>['form'];
   readonly way: Way;
 }
 
-const pageOverRoom = (page: Page | undefined, given: Given): JSX.Element | undefined => {
-  const { act, faction, form, rules, saves, still, unitsForm, way } = given;
-  switch (page) {
-    case 'load': {
-      return h(LoadOverRoom, { ...way, act, form, saves });
-    }
-    case 'mods': {
-      return h(Mods, { ...way, ...rules.mods, still });
-    }
-    case 'options': {
-      return h(Rules, { ...way, ...rules.options, still });
-    }
-    case 'units': {
-      return h(UnitsOverRoom, { ...way, ...rules.bans, faction, form: unitsForm });
-    }
-    default: {
-      return undefined;
-    }
-  }
+/** The address of the options that are searched for the weather. */
+const WEATHER = 'options.weather';
+
+/** The unit restrictions alone are laid out otherwise on a laptop than on a PC. */
+const onPhone = (form: PageForm): 'flat' | 'tall' | 'wide' => (form === 'flat' || form === 'tall' ? form : 'wide');
+
+/** How each of them stands over the room. */
+const OVER: Readonly<Record<Exclude<Page, 'maps'>, (given: Given) => JSX.Element>> = {
+  load: ({ act, form, saves, way }) => h(LoadOverRoom, { ...way, act, form: onPhone(form), saves }),
+  map: ({ form, map, onOpened, rules, still, way }) =>
+    h(AboutMapOverRoom, { ...way, form: onPhone(form), map, onOpened, options: rules.options.options, still }),
+  mods: ({ form, rules, still, way }) => h(Mods, { ...way, form: onPhone(form), ...rules.mods, still }),
+  options: ({ form, opened, rules, still, way }) =>
+    h(OptionsOverRoom, {
+      ...way,
+      ...rules.options,
+      find: opened === WEATHER ? texts['maps/weather'] : '',
+      form: onPhone(form),
+      still,
+    }),
+  units: ({ faction, form, rules, way }) => h(UnitsOverRoom, { ...way, ...rules.bans, faction, form }),
 };
+
+const pageOverRoom = (page: Page | undefined, given: Given): JSX.Element | undefined =>
+  page === undefined || page === 'maps' ? undefined : OVER[page](given);
 
 export { pageOverRoom };

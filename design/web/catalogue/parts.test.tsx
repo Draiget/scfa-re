@@ -9,26 +9,17 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   DOING_NOTHING,
   assertHittableWhenPointed,
-  expectEachButtonAsksForOneThing,
-  listenTo,
   meantControlOf,
   partsThatDoNothing,
   spokenNameOf,
   withFlagGiven,
 } from './parts-test-model.ts';
+import { expectEachButtonAsksForOneThing, listenTo } from './buttons-asked.ts';
 import { allFacts } from './part-facts.ts';
 import type { PartFacts } from './part-facts.ts';
 import type { Changes, NamedControl, SuppliedControl } from './sample.ts';
 import { sampleOf, samplePaths, showPart } from './shown-part.ts';
-
-/** The states that somebody brings about, beside the ones that whoever placed the part sets. A state is made only
- * for a part that declares it: `pressed by Enter` reaches the state `pressed` by the keys. */
-const REACHED = {
-  focus: { by: 'keyboard', does: ['focus'], state: 'focus' },
-  hover: { by: 'mouse', does: ['move-to'], state: 'hover' },
-  pressed: { by: 'mouse', does: ['press'], state: 'pressed' },
-  'pressed by Enter': { by: 'keyboard', does: ['focus', 'press-enter'], state: 'pressed' },
-} as const;
+import { REACHED, isOnlySaid, isReached } from './states-reached.ts';
 
 const placed = (shown: VNode): HTMLElement => {
   const place = document.createElement('div');
@@ -148,7 +139,27 @@ describe.each(allFacts)('%s', (path, facts) => {
   });
 });
 
-describe.each(allFacts.filter(([, { states }]) => states.length > 0))('the states of %s', (path, facts) => {
+describe.each(allFacts.filter(([, facts]) => isOnlySaid(facts)))('what is in force in %s', (path, facts) => {
+  const sample = sampleOfPart(path);
+
+  it('stands out in the part as it is given, or in one of its cases', async () => {
+    expect.hasAssertions();
+
+    await letGoOfAll();
+    const all = placed(h('div', {}, everythingOf(sample, {}, facts)));
+    const lit = [...all.querySelectorAll<HTMLElement>('[data-lit]')];
+    const plain = lit.map((one) => {
+      const before = lookOf(one);
+      delete one.dataset['lit'];
+      return lookOf(one) === before;
+    });
+
+    expect(lit.length).toBeGreaterThan(0);
+    expect(plain).not.toContain(true);
+  });
+});
+
+describe.each(allFacts.filter(([, facts]) => isReached(facts)))('the states of %s', (path, facts) => {
   const sample = sampleOfPart(path);
 
   describe.each(formsOf(facts))('%s', (_form, form) => {

@@ -55,6 +55,11 @@
     "where": "In the field that searches the game options",
     "most-letters": 24
   },
+  "search": {
+    "english": "Search",
+    "where": "In the field that searches the game options, on a low screen",
+    "most-letters": 10
+  },
   "host-sets": {
     "english": "The host sets these",
     "where": "Under the title of the options of another player's room",

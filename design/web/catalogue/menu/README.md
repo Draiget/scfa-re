@@ -4,6 +4,7 @@
 
 The menu of the game as the preview plays it.
 
+- `battle-film.tsx`: The film of the battle over its still
 - `card-picture.tsx`: The small picture of a map, as a line or the details of a game show it
 - `demo-bar.tsx`: The bar of the menu in the preview
 - `demo-battle.tsx`: The battle behind the menu of the preview
@@ -17,6 +18,7 @@ The menu of the game as the preview plays it.
 - `heard-from.ts`: What the menu tells the viewer, in whose place the page of the tests stands
 - `held-menu.tsx`: The menu with no viewer around it, for the tests
 - `less-motion.ts`: Whether the player asked for less motion
+- `mirrors.ts`: What stands on both sides of the battle on a very wide screen
 - `shown-menu.ts`: The whole main menu drawn on a screen, for the tests that measure it
 - `use-menu.ts`: All that the menu of the preview holds while it is shown
 - `use-opened.ts`: What is open in the menu of the preview
@@ -41,24 +43,35 @@ The menu of the game as the preview plays it.
 - `choices-of-host.ts`: What can be chosen where a room is opened
 - `game-known.tsx`: What is known of the chosen game
 - `game-line.tsx`: One open game of the preview
+- `games-filters.tsx`: The filters of the list of games, over it
 - `games-list.module.css`: The list of games scrolls under its tools, which stay where they are
 - `games-list.tsx`: The custom games
+- `games-sorts.tsx`: The columns that the list of games can be sorted by, over it
 - `games-windows.tsx`: What lies over the list of games
 - `hosting.tsx`: Opening a room of one's own
-- `joining.tsx`: The steps between Join and the room
 - `known-of-game.ts`: What follows from a game
 - `open-games.ts`: The games that stand open in the preview
 - `shown-games.ts`: Which games are shown, and in what order
+- `team-column.tsx`: The players of one team, one under the other, with the name of the team over them where there are teams
 - `teams-of-game.module.css`: The players of the chosen game
 - `teams-of-game.tsx`: Who is in the chosen game
 - `use-games.ts`: What the player has asked of the list of games, and the game that he has chosen in it
 - `use-windows.ts`: Which window lies over the list of games
 - `words-of-games.ts`: The words of the kinds, the columns and the filters of the list of games, and how a word is known to be one of them
 
+## games/joining
+
+- `files-step.tsx`: The step of a game for which this computer lacks a map or mods
+- `joining.tsx`: The steps between Join and the room
+- `linking-step.tsx`: The last step
+- `password-step.tsx`: The step of a closed game
+- `step-of-joining.ts`: What each step between Join and the room is given, and what this computer lacks for a game
+
 ## pages
 
 - `page-strip.tsx`: A page of the menu under the strip of the pages that share its section
 - `pages.module.css`: The pages that the menu opens
+- `saved-game.tsx`: One saved skirmish
 - `saved-games.module.css`: A saved game
 - `saved-games.tsx`: The saved skirmishes
 - `undrawn-page.tsx`: A page that is described and not drawn yet

@@ -6,12 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { readyButtonFacts } from '#generated/components/actions/ready-button.facts.ts';
 import { ReadyButton } from './ready-button.tsx';
 
-/** Half of the way there and back: slow, as he shall see it and not be driven by it. */
+/** Half of the way there and back: fast while the room waits for him, slow once he is ready. */
+const FAST = 300;
 const SLOW = 1600;
 const LIT = 1;
 const DARK = 0;
+const DIMMED = 0.7;
 /** Twice there and back. */
-const HALVES = [LIT, DARK, LIT, DARK, LIT];
+const CALL = [LIT, DARK, LIT, DARK, LIT];
+const WINK = [LIT, DIMMED, LIT, DIMMED, LIT];
 const nothing = (): void => {
   // The test looks at the button, not at what it asks for.
 };
@@ -58,8 +61,8 @@ const reliefOf = (button: HTMLButtonElement): string => {
   return getComputedStyle(lamp).boxShadow.replaceAll(/[a-z-]+\([^)]*\)/gu, 'colour');
 };
 
-/** How much is seen of the piece that changes, at each end of its way. */
-const seenOver = (button: HTMLButtonElement): readonly number[] => {
+/** How much is seen of the piece that changes, at each end of its way, when half of it takes so long. */
+const seenOver = (button: HTMLButtonElement, half: number): readonly number[] => {
   const [change] = repeating(button);
   const { effect } = change ?? {};
   if (change === undefined || !(effect instanceof KeyframeEffect) || effect.target === null) {
@@ -67,19 +70,26 @@ const seenOver = (button: HTMLButtonElement): readonly number[] => {
   }
   const { target } = effect;
   change.pause();
-  return HALVES.map((_seen, index) => {
-    change.currentTime = index * SLOW;
-    return Math.round(Number(getComputedStyle(target).opacity));
+  return CALL.map((_seen, index) => {
+    change.currentTime = index * half;
+    return Number(getComputedStyle(target).opacity);
   });
 };
+
+/** The colour of the light. */
+const colourOf = (button: HTMLButtonElement): string =>
+  button.lastElementChild === null ? '' : getComputedStyle(button.lastElementChild).backgroundColor;
 
 const rules: Readonly<Record<keyof typeof readyButtonFacts.rules, () => void>> = {
   'calls-until-pressed': () => {
     const calling = show({});
 
-    expect(seenOver(calling)).toStrictEqual(HALVES);
+    expect(seenOver(calling, FAST)).toStrictEqual(CALL);
+    expect(colourOf(calling)).not.toBe(colourOf(show({ ready: true })));
 
-    expect(repeating(show({ ready: true }))).toHaveLength(0);
+    const ready = show({ ready: true });
+
+    expect(seenOver(ready, SLOW)).toStrictEqual(WINK);
     expect(repeating(show({ disabled: true }))).toHaveLength(0);
   },
   'keeps-its-box': () => {
@@ -113,10 +123,9 @@ const rules: Readonly<Record<keyof typeof readyButtonFacts.rules, () => void>> =
 
     expect(calling).toContain('inset');
     expect(reliefOf(ready)).toBe(calling);
-    expect(ready.getAnimations({ subtree: true })).toStrictEqual([]);
 
     ready.dataset['pressed'] = '';
-    for (const change of ready.getAnimations({ subtree: true })) {
+    for (const change of ready.getAnimations({ subtree: true }).filter((one) => !repeating(ready).includes(one))) {
       change.finish();
     }
 

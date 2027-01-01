@@ -36,16 +36,8 @@ const openedOf = (page: string, { form, games, onPage, open, room }: Around): Op
     };
   }
   const { chosen } = games;
-  const list = (
-    <GamesList
-      games={games}
-      onFilters={open.filters}
-      onHost={open.host}
-      onJoin={open.join}
-      onSort={open.sort}
-      room={room}
-    />
-  );
+  const { filters, host, join, observe, sort } = open;
+  const list = <GamesList games={games} onFilters={filters} onHost={host} onJoin={join} onSort={sort} room={room} />;
   return {
     main: (
       <PageStrip form={form} onPage={onPage} page={page}>
@@ -54,14 +46,7 @@ const openedOf = (page: string, { form, games, onPage, open, room }: Around): Op
     ),
     shows: 'list',
     ...(chosen && {
-      aside: (
-        <GameKnown
-          game={chosen}
-          onJoin={open.join}
-          onObserve={open.observe}
-          room={form === 'wide' ? 'whole' : 'small'}
-        />
-      ),
+      aside: <GameKnown game={chosen} onJoin={join} onObserve={observe} room={form === 'wide' ? 'whole' : 'small'} />,
     }),
   };
 };

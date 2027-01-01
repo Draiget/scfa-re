@@ -10,10 +10,12 @@ interface Around {
   readonly children: VNode;
   /** Where it opens: in the middle, as a panel beside what was pressed, across a narrow screen below it, or as a sheet at the end of a flat screen. */
   readonly from?: 'across' | 'middle' | 'pressed' | 'sheet';
+  /** A notice over the window. Under it nobody could press the button that takes back what the window did. */
+  readonly notice?: VNode | undefined;
   readonly onClose: () => void;
 }
 
-const OverScreen = ({ children, from = 'middle', onClose }: Around): JSX.Element => {
+const OverScreen = ({ children, from = 'middle', notice, onClose }: Around): JSX.Element => {
   const { layer, place } = useKeysInside();
   const cancel = useCallback(
     (event: Readonly<Event>): void => {
@@ -34,6 +36,7 @@ const OverScreen = ({ children, from = 'middle', onClose }: Around): JSX.Element
       <div class={styles['window']} ref={place}>
         {children}
       </div>
+      {notice}
     </dialog>
   );
 };

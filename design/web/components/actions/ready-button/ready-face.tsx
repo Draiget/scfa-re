@@ -20,7 +20,7 @@ const ReadyFace = ({ label, look, ready }: Face): JSX.Element => (
     class={look === 'lit' ? `${styles['face'] ?? ''} ${styles['lamp'] ?? ''}` : styles['face']}
     data-light={look === 'lit' || undefined}
   >
-    <Tick label={label} look={look} on={ready} onToggle={unanswered} still />
+    <Tick label={label} look={ready ? 'lit' : look} on={ready} onToggle={unanswered} still />
     <span class={styles['word']}>{label}</span>
   </span>
 );

@@ -144,4 +144,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  .body[data-form="flat"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .body[data-form="tall"] {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-page-line);
+  }
 }

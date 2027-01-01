@@ -1,6 +1,7 @@
 // ModBody: the list of the mods that are shown and the detail of the one that is shown.
 import type { JSX } from 'preact';
 import { h } from 'preact';
+import type { ModsProperties } from '#generated/widgets/dialogs/mods.ts';
 import { texts } from '#generated/foundations/values.ts';
 import { Button } from '#parts/components/actions/button/button.tsx';
 import { Panel } from '#parts/primitives/surfaces/panel/panel.tsx';
@@ -80,6 +81,7 @@ const List = (given: {
   );
 
 interface Around {
+  readonly form: NonNullable<ModsProperties['form']>;
   readonly detailed: ModLine | undefined;
   readonly onChoose: (name: string) => void;
   readonly onToggle: (name: string) => void;
@@ -87,9 +89,9 @@ interface Around {
 }
 
 const ModBody = (given: Around): JSX.Element => {
-  const { detailed, onChoose, onToggle, shown } = given;
+  const { detailed, form, onChoose, onToggle, shown } = given;
   return (
-    <div class={styles['body']}>
+    <div class={styles['body']} data-form={form}>
       <Panel label={texts['rules/mods']}>
         <List detailed={detailed?.name} onChoose={onChoose} onToggle={onToggle} shown={shown} />
       </Panel>

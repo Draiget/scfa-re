@@ -90,8 +90,9 @@
       "for": [
         "games-tools-search-width",
         "page-search-width",
+        "about-map-detail-least",
         "map-tile-least",
-        "map-tile-least-large",
+        "map-tile-least-low",
         "games-tools-search-least",
         "news-aside-width",
         "game-card-width",

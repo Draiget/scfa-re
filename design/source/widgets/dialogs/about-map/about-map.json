@@ -1,10 +1,10 @@
 {
   "$schema": "../../../schema/part/part.schema.json",
   "$description": "AboutMap: the map in use, large, with all that is known of it",
-  "where": "Over the room, from the name of the map, until it is closed",
+  "where": "Over the whole room, from the name of the map, until the player goes back",
   "anatomy": {
-    "frame": "The window. Its width is the window width of the kit, whatever stands in it",
-    "picture": "The large picture of the map, given by whoever places the window",
+    "frame": "The page over the whole room",
+    "picture": "The whole map in a square, as high as the page has room for",
     "detail": "What is known of the map, beside the picture",
     "about": "One sentence of what the map is, where the map has one",
     "facts": "The places, deposits, version, kind, weather and missing players, one in each row",
@@ -25,18 +25,18 @@
     "maps/nobody",
     "maps/show-finds",
     "maps/weather-and-time",
-    "maps/size",
+    "maps/side",
     "maps/change",
     "maps/about-setons-clutch",
-    "players/mass-deposits",
-    "players/hydrocarbon-deposits",
-    "menu-games/cancel"
+    "maps/mass",
+    "maps/hydrocarbon"
   ],
   "made-of": [
     "components/actions/button",
-    "components/data-display/fact-row",
-    "components/overlays/window",
-    "components/selection/tick"
+    "components/data-display/map-sketch",
+    "components/overlays/full-page",
+    "components/selection/tick",
+    "primitives/surfaces/panel"
   ],
   "properties": {
     "name": {
@@ -101,23 +101,42 @@
       "says": "The player is a guest and cannot change the map. Change map and weather and time are not shown",
       "type": "flag",
       "default": false
+    },
+    "form": {
+      "says": "How the picture and the facts stand to each other",
+      "type": "choice",
+      "one-of": {
+        "wide": "The facts stand beside the picture",
+        "tall": "A narrow window, higher than wide: the facts stand under the picture"
+      },
+      "default": "wide"
+    },
+    "low": {
+      "says": "The screen is low: the head of the page is only as high as a button",
+      "type": "flag",
+      "default": false
+    },
+    "leaving": {
+      "says": "The page goes back to what opened it",
+      "type": "flag",
+      "default": false
     }
   },
   "spoken-name": "name",
   "events": {
-    "close": "The player wants the window closed, and nothing taken from it",
+    "close": "The player goes back to the room",
     "finds": "The player wants the deposits on the picture shown, or not shown",
     "change": "The player wants another map in the room",
     "weather": "The player wants the weather and the time of day of the game"
   },
   "rules": {
-    "one-window": {
+    "one-place": {
       "when": "The deposits are shown or hidden, or the sentence of the map is left out",
-      "holds": "The window keeps its size and its place. The picture keeps its place beside the facts"
+      "holds": "The picture keeps its size and its place"
     },
     "long-words": {
       "when": "The name of the map or a value of the facts is longer than its place",
-      "holds": "It stays on one line, ends with three dots, and its whole text is its title"
+      "holds": "The name ends with three dots, a value goes on in the next line"
     }
   }
 }

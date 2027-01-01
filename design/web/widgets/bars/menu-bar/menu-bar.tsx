@@ -65,40 +65,42 @@ const MenuBar = (given: Around): JSX.Element => {
   const isFolded = width === 'folded' || width === 'least';
   const ratingWords = rating === undefined ? undefined : filled(texts['menu/rating'], { rating });
   const note = ratingWords ?? (signed ? '' : texts['menu/not-signed-in']);
+  const tabs = sections.map((entry) => (
+    <SectionTab
+      chosen={entry.value === section}
+      key={entry.value}
+      label={entry.label}
+      onChoose={onSection}
+      sign={entry.sign}
+      value={entry.value}
+    />
+  ));
+  const back = room && <Button kind="quiet" label={texts['menu/back-to-room']} lit onActivate={onBack} sign="back" />;
   return (
     <header class={styles['frame']} data-width={width}>
-      <MenuHome faction={faction} game={game} onHome={onHome} versionLine={versionLine} />
-      <nav aria-label={texts['menu/main-menu']} class={styles['tabs']}>
-        {sections.map((entry) => (
-          <SectionTab
-            chosen={entry.value === section}
-            key={entry.value}
-            label={entry.label}
-            onChoose={onSection}
-            sign={entry.sign}
-            value={entry.value}
-          />
-        ))}
-      </nav>
-      <span class={styles['grow']} />
-      <span class={styles['back-slot']}>
-        {room && <Button kind="quiet" label={texts['menu/back-to-room']} lit onActivate={onBack} sign="back" />}
-      </span>
-      <MenuAsides
-        aside={aside}
-        asides={asides}
-        hasAsides={!isFolded}
-        hasBell={width !== 'least'}
-        notices={notices}
-        onAside={onAside}
-        onBell={onBell}
-      />
-      <MenuProfile name={name} note={note} onAccount={onAccount} />
-      {isFolded ? (
-        <MoreButton notices={width === 'least' ? notices : 0} onMore={onMore} />
-      ) : (
-        <Button kind="quiet" label={texts['menu/exit-game']} onActivate={onQuit} />
-      )}
+      <div class={styles['line']}>
+        <MenuHome faction={faction} game={game} onHome={onHome} versionLine={versionLine} />
+        <nav aria-label={texts['menu/main-menu']} class={styles['tabs']}>
+          {tabs}
+        </nav>
+        <span class={styles['grow']} />
+        <span class={styles['back-slot']}>{back}</span>
+        <MenuAsides
+          aside={aside}
+          asides={asides}
+          hasAsides={!isFolded}
+          hasBell={width !== 'least'}
+          notices={notices}
+          onAside={onAside}
+          onBell={onBell}
+        />
+        <MenuProfile name={name} note={note} onAccount={onAccount} />
+        {isFolded ? (
+          <MoreButton notices={width === 'least' ? notices : 0} onMore={onMore} />
+        ) : (
+          <Button kind="quiet" label={texts['menu/exit-game']} onActivate={onQuit} />
+        )}
+      </div>
     </header>
   );
 };

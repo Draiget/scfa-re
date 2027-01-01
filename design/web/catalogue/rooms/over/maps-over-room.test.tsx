@@ -11,7 +11,9 @@ const MAPS = texts['maps/title'];
 const SEARCH = texts['samples/search-map'];
 
 const mapsIn = (room: Element): Element | null => room.querySelector(`section[aria-label="${MAPS}"]`);
-const tilesIn = (room: Element): readonly Element[] => [...(mapsIn(room)?.querySelectorAll('[aria-pressed]') ?? [])];
+const tilesIn = (room: Element): readonly Element[] => [
+  ...(mapsIn(room)?.querySelectorAll('[data-cards] [aria-pressed]') ?? []),
+];
 
 const oneIn = (room: Element, selector: string): Element => {
   const found = room.querySelector(selector);
@@ -21,11 +23,22 @@ const oneIn = (room: Element, selector: string): Element => {
   return found;
 };
 
-const open = async (): Promise<HTMLElement> => {
-  const show = await roomOn(PC);
+const PHONE: Screen = { high: 844, input: 'touch', name: 'phone', wide: 390 };
+
+const open = async (screen = PC): Promise<HTMLElement> => {
+  const show = await roomOn(screen);
   const room = show();
   await press(room, texts['maps/change']);
   return room;
+};
+
+const FROM_PAGE = {
+  Back: async (room: Element): Promise<void> => {
+    await press(room, texts['actions/back']);
+  },
+  Escape: async (): Promise<void> => {
+    await userEvent.keyboard('{Escape}');
+  },
 };
 
 const WAYS = {
@@ -113,5 +126,40 @@ describe('the choice of maps', () => {
 
     expect(room.querySelector('dialog')).toBeNull();
     expect(mapsIn(room)).not.toBeNull();
+  });
+});
+
+describe('the choice of maps on a phone', () => {
+  it.each(Object.entries(FROM_PAGE))('is as large as the screen, and goes by %s', async (_name, goBack) => {
+    expect.hasAssertions();
+
+    const room = await open(PHONE);
+
+    expect(JSON.stringify(mapsIn(room)?.getBoundingClientRect())).toBe(
+      JSON.stringify(new DOMRect(0, 0, innerWidth, innerHeight)),
+    );
+
+    await goBack(room);
+
+    await vi.waitFor(() => {
+      expect(mapsIn(room)).toBeNull();
+      expect(document.activeElement).toBe(buttonOf(room, texts['maps/change']));
+    });
+  });
+
+  it('is narrowed on the page itself, and gives the room the map that is pressed', async () => {
+    expect.hasAssertions();
+
+    const room = await open(PHONE);
+    await userEvent.click(oneIn(room, `[aria-label="${texts['maps/places']}"] :nth-child(3)`));
+
+    expect(tilesIn(room).filter((tile) => tile.textContent.includes('8 places'))).toHaveLength(0);
+
+    await press(room, 'Arctic Refuge');
+    await vi.waitFor(() => {
+      expect(mapsIn(room)).toBeNull();
+    });
+
+    expect(buttonOf(room, 'Arctic Refuge')).toBeInstanceOf(HTMLElement);
   });
 });

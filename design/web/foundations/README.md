@@ -70,6 +70,9 @@ Belongs to a neighbour instead: The value itself: Tokens or Themes.
 - `bans/choices.ts`: What a press makes of the choices
 - `bans/names.ts`: How what can be banned is named and shown
 - `icons/drawing/`: A drawing of the source, in the colour of what stands around it and as large as its class says
+- `keys/is-on-top.ts`: Whether a window or a page is the one on top
+- `keys/nearest-on-side.ts`: The nearest box on one side of another, as a person looking in that direction takes it
+- `keys/use-arrow-keys.ts`: The arrow keys, and the cross of a gamepad that stands for them, go to the nearest control on their side, inside the page that Lies on top
 - `keys/use-escape.ts`: Escape closes what lies on top, a window or a page over the room, and only that
 - `keys/use-page-keys.ts`: The keys belong to the page while it is open, and go back to what opened it when it is gone
 - `scrolling/scroll-keys.ts`: The arrow keys and the page keys scroll a box, whatever of the part around it has the focus

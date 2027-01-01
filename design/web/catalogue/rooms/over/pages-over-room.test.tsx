@@ -6,6 +6,7 @@ import { roomOn } from '#catalogue/rooms/shown-room.ts';
 import { texts } from '#parts/foundations/tokens/tokens.ts';
 import type { Screen } from '#testing/listed-screens.ts';
 import { buttonOf, press } from './pressed-in-room.ts';
+import { needed } from '#catalogue/rooms/shown-map.ts';
 
 const PC: Screen = { high: 1080, input: 'pointer', name: 'PC', wide: 1920 };
 const OPTIONS = texts['rules/game-options'];
@@ -84,6 +85,31 @@ describe('the game options', () => {
     await press(room, texts['rules/defaults']);
 
     expect(row.textContent).not.toContain('changed');
+  });
+
+  it('are searched in every group at once, and a chosen group empties the search', async () => {
+    expect.hasAssertions();
+
+    const show = await roomOn(PC);
+    const room = show();
+    await press(room, OPTIONS);
+    const search = needed(pageOf(room)?.querySelector('input'), 'field of the search');
+    const groups = (): readonly string[] =>
+      [...room.querySelectorAll(`fieldset[aria-label="${OPTIONS}"] [aria-pressed="true"]`)].map(
+        (one) => one.textContent,
+      );
+    const [first] = groups();
+    await userEvent.fill(search, 'zzz');
+
+    expect(pageOf(room)?.textContent).toContain(texts['rules/nothing-here']);
+    expect(groups()).not.toContain(first);
+
+    await userEvent.click(
+      needed(room.querySelector(`fieldset[aria-label="${OPTIONS}"] button`), 'first of the groups'),
+    );
+
+    expect(search.value).toBe('');
+    expect(groups()).toContain(first);
   });
 
   it('closes a list by Escape and keeps the page', async () => {

@@ -66,6 +66,7 @@ What each page of Design Preview shows. Around them lie the bar at the top and t
 - `map-tree.tsx`: The tree itself
 - `map-view.ts`: The view of the board
 - `map-words.tsx`: The words of a screen on the map
+- `screen-map-more.css`: What opens over a screen on the map
 - `screen-map-state.css`: How far each screen on the map has come
 - `screen-map.css`: The map of the screens on a whiteboard
 - `screen-map.tsx`: The map of the screens as a whiteboard in the bar of the preview
