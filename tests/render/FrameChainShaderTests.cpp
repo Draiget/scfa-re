@@ -55,6 +55,7 @@
 #include "moho/render/WeatherShader.h"
 #include "moho/render/WeatherSnow.h"
 #include "moho/render/lights/GroundOverShader.h"
+#include "moho/render/lights/WaterOverShader.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -1716,6 +1717,58 @@ TEST(
       last = dusk[0].r;
     }
   }
+}
+
+/**
+ * A light on the water: twenty build beams at one spot light it, and it still falls off from the middle, keeps some of
+ * the water's own colour and never ends in a disc of one clipped colour.
+ */
+TEST(
+  FrameChainShaderTests,
+  LightsOnTheWaterFallOffFromTheirMiddle
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  // per point: the scattered light's strength, the glint's strength, how bright the water is
+  const std::vector<Colour> points{
+    {0.0f, 0.0f, 0.2f, 0.0f},
+    {0.02f, 0.0f, 0.2f, 0.0f},
+    {0.1f, 0.0f, 0.2f, 0.0f},
+    {0.4f, 0.0f, 0.2f, 0.0f},
+    {1.6f, 0.0f, 0.2f, 0.0f},
+    {50.0f, 0.0f, 0.2f, 0.0f},
+    {50.0f, 50.0f, 0.2f, 0.0f},
+    {50.0f, 50.0f, 0.95f, 0.0f}
+  };
+  const Buffer in = TheGpu().MakeBuffer(16U, points.size(), points.data());
+  const Buffer out = TheGpu().MakeBuffer(16U, points.size());
+  const std::string source = std::string(moho::lights::kWaterOverSource) + R"hlsl(
+StructuredBuffer<float4> Points : register(t0);
+RWStructuredBuffer<float4> Lit : register(u0);
+[numthreads(8, 1, 1)]
+void WaterCS(uint3 id : SV_DispatchThreadID)
+{
+    const float3 at = Points[id.x].xyz;
+    const float3 water = at.z * float3(0.2, 0.6, 1.0);
+    Lit[id.x] = float4(water + WaterLightsOver(water, at.x * float3(0.0, 0.1, 1.0), at.y * float3(0.5, 0.6, 1.0)), 1.0);
+}
+)hlsl";
+  Bindings bindings;
+  bindings.constants = {0.8f, 0.0f, 1.0f, 0.5f};
+  bindings.reads[0] = in.read.Get();
+  bindings.writes[0] = out.write.Get();
+  TheGpu().Dispatch(source, "WaterCS", bindings, 8, 1);
+  const std::vector<Colour> lit = TheGpu().Read<Colour>(out);
+  EXPECT_FLOAT_EQ(lit[0].b, 0.2f); // no light: the water as it is
+  EXPECT_FLOAT_EQ(lit[0].r, 0.04f);
+  for (std::size_t i = 1; i <= 5; ++i) {
+    EXPECT_GT(lit[i].b, lit[i - 1].b + 0.005f) << i; // each stronger light still shows as one
+    EXPECT_LE(lit[i].b, 0.361f) << i;                // 0.8 of the water's brightness on top of it
+    EXPECT_FLOAT_EQ(lit[i].r, 0.04f);
+  }
+  EXPECT_GT(lit[6].b, 0.5f);  // a glint may be brighter ...
+  EXPECT_LT(lit[6].b, 0.85f); // ... and stays below white
+  EXPECT_LE(lit[7].b, 1.0f);
 }
 
 /**

@@ -5819,7 +5819,7 @@
    "default": "0.8",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Dynamic Lights on the ground, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units and the water take their light without it, as do maps on Direct3D 11 whose ground shader does not light itself",
+   "text": "Dynamic Lights on the ground and on the water, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units take their light without it, as do maps on Direct3D 11 whose ground shader does not light itself",
    "group": "Light, HDR and colour"
   },
   {

@@ -59,8 +59,8 @@ namespace moho::lights
   static TConVar<float> gTConVar_ren_DynLightsRelative(
     "ren_DynLightsRelative",
     "Dynamic Lights on the ground: how much brighter than its lit colour a light may make the ground, 0.8 by default "
-    "(up to 1.8 times as bright; dark ground in shadow counts as dim grey), 0.1 to 4. Keeps a light in step with the "
-    "scene's brightness and the exposure instead of glowing toward white.",
+    "(up to 1.8 times as bright; dark ground in shadow counts as dim grey), 0.1 to 4; the water the same. Keeps a "
+    "light in step with the scene's brightness and the exposure instead of glowing toward white.",
     &ren_DynLightsRelative
   );
   static float ren_DynLightsBright = 0.7f;
@@ -68,7 +68,7 @@ namespace moho::lights
     "ren_DynLightsBright",
     "Dynamic Lights with ren_Hdr: the brightness of the lit ground (display value, 1 white) at which a light may add "
     "half of what ren_DynLightsRelative allows, 0.2 to 4 (0.7 by default). Sand and snow in the sun take less light "
-    "than dark ground, so many lights at once don't burn them to white. 0 turns it off.",
+    "than dark ground, so many lights at once don't burn them to white; bright water the same. 0 turns it off.",
     &ren_DynLightsBright
   );
   static float ren_DynLightsNight = 1.0f;
@@ -104,6 +104,7 @@ namespace moho::lights
       ShaderVar ground{};
       ShaderVar groundBright{};
       ShaderVar groundNoon{};
+      ShaderVar waterOver{};
 
       explicit EffectVars(
         const char* effectFile
@@ -125,6 +126,7 @@ namespace moho::lights
         RegisterShaderVar("dynGround", &ground, effectFile);
         RegisterShaderVar("dynGroundBright", &groundBright, effectFile);
         RegisterShaderVar("dynGroundNoon", &groundNoon, effectFile);
+        RegisterShaderVar("dynWater", &waterOver, effectFile);
       }
     };
 
@@ -443,6 +445,8 @@ namespace moho::lights
       RelativeLimit(),
     };
     (void)SetVec(GetState().terrain.ground, ground);
+    const float water[4] = {ground[3], BrightFalloff(hdrCurve), ground[2], 0.5f};
+    (void)SetVec(GetState().water.waterOver, water);
     const float night = std::clamp(ren_DynLightsNight, 0.0f, 2.0f);
     const float* const noon = Environment::Get().NightGround();
     const float bright[4] = {BrightFalloff(hdrCurve), night * noon[0], night * noon[1], night * noon[2]};

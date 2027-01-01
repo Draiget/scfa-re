@@ -26,6 +26,7 @@
 #include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/LightTexture.h"
 #include "moho/render/lights/LightTextureCache.h"
+#include "moho/render/lights/SharedBeams.h"
 #include "moho/resource/CParticleTexture.h"
 
 /**
@@ -277,6 +278,7 @@ namespace moho::lights
       // light is like
       SWorldBeam beam;
       Emission light;
+      float share = 0.0f; // of its light, among the beams that end near it (SharesOfBeams); 0 before the first step
       /**
        * trails only: where the head has been, newest last, so the light can cover the trail behind the head and not
        * just its last segment
@@ -383,6 +385,32 @@ namespace moho::lights
         ),
         list.end()
       );
+    }
+
+    /**
+     * Beams of this step that end near each other share their light (SharedBeams.h).
+     */
+    void ShareBeamLight(
+      std::vector<Followed>& list,
+      const int beat
+    )
+    {
+      static thread_local std::vector<BeamEnd> ends;
+      static thread_local std::vector<float> shares;
+      ends.clear();
+      for (const Followed& f : list) {
+        if (f.seen == beat) {
+          ends.push_back({{f.b[0], f.b[1], f.b[2]}, f.light.radius, f.light.intensity});
+        }
+      }
+      SharesOfBeams(ends, shares);
+      std::size_t next = 0;
+      for (Followed& f : list) {
+        if (f.seen == beat) {
+          const float share = shares[next++];
+          f.share = f.share > 0.0f ? f.share + (share - f.share) * kShareStep : share;
+        }
+      }
     }
   } // namespace
 
@@ -791,6 +819,7 @@ namespace moho::lights
       }
     }
     ForgetOld(gFollowedBeams, beatTick);
+    ShareBeamLight(gFollowedBeams, beatTick);
 
     // ---- Lua lights: tracked by their handle
     for (const SWorldLight& light : batch.mLights) {
@@ -835,6 +864,7 @@ namespace moho::lights
         continue;
       }
       Emission e = f.light;
+      e.gain = f.share;
       e.pos[0] = corners[0].worldPosition.x;
       e.pos[1] = corners[0].worldPosition.y;
       e.pos[2] = corners[0].worldPosition.z;
