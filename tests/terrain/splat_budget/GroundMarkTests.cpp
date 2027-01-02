@@ -688,6 +688,21 @@ namespace moho::groundmarks
 
     TEST(
       GroundMarks,
+      ClippedBatchNeedsTheSameRemainingOutput
+    )
+    {
+      constexpr std::size_t cached = 49500;
+      EXPECT_TRUE(BatchFits(500 + cached, 50000, 50000, true));
+      EXPECT_FALSE(BatchFits(499 + cached, 50000, 50000, true));
+      EXPECT_FALSE(BatchFits(501 + cached, 50000, 50000, true));
+      EXPECT_FALSE(BatchFits(500 + cached, 25000, 50000, true));
+      EXPECT_FALSE(BatchFits(2499, 2500, 10000, true));
+      EXPECT_TRUE(BatchFits(2499, 2499, 2499, true));
+      EXPECT_TRUE(BatchFits(499 + cached, 50000, 50000, false));
+    }
+
+    TEST(
+      GroundMarks,
       OnlyTheLargestViewBudgetNeedsMoreHistory
     )
     {

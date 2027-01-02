@@ -34,6 +34,18 @@ namespace moho::groundmarks
   constexpr std::size_t kContacts = 16;
   using Sole = std::array<std::bitset<kResolution>, kResolution>;
 
+  // When we stopped at the output limit, the cache only contains the
+  // newest prefix. A smaller native pass may leave room for older marks.
+  constexpr bool BatchFits(
+    std::size_t total,
+    std::size_t available,
+    std::size_t limit,
+    bool clipped
+  )
+  {
+    return total <= available && (!clipped || total == limit);
+  }
+
   // Only a view with a larger output budget can use a longer history.
   // Leave room for out-of-view and fading marks without widening lane slots.
   constexpr std::size_t kBaseHistory = 32768;

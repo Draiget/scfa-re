@@ -185,6 +185,7 @@ namespace moho::groundmarks
       std::vector<std::pair<Brush*, scfa::Rect2f>> textures;
       MarkView view;
       float smallestPixel = 0;
+      bool clipped = false;
 
       static MarkView Describe(
         const GeomCamera3& camera
@@ -985,7 +986,8 @@ namespace moho::groundmarks
     if (capture) {
       const auto view = Batch::Describe(camera);
       if (
-        !batch.vertices.empty() && (start + batch.vertices.size()) / 4 <= budget.available &&
+        !batch.vertices.empty() &&
+        BatchFits((start + batch.vertices.size()) / 4, budget.available, budget.limit, batch.clipped) &&
         batch.view.Covers(view, batch.smallestPixel) && batch.SameAtlas(*atlas)
       ) {
         output.InsertAt(output.end(), batch.vertices.data(), batch.vertices.data() + batch.vertices.size());
@@ -997,6 +999,7 @@ namespace moho::groundmarks
     const bool pan = capture && start / 4 + h.marks.size() <= budget.limit;
     const float border = pan ? MarkView::border : 0.f;
     batch.smallestPixel = pan ? 1.f : 0.f;
+    batch.clipped = false;
     batch.vertices.clear();
     batch.textures.clear();
     ++h.view;
@@ -1025,7 +1028,11 @@ namespace moho::groundmarks
       if (distance >= farDistance * farDistance)
         continue;
       if (output.Size() / 4 >= budget.available && !TryGrowSplatOutput(output, budget)) {
-        capture = false;
+        // At a hard limit the exact same view can reuse the newest
+        // records. Never cache an allocation failure or a partial atlas.
+        batch.clipped = true;
+        batch.smallestPixel = 0;
+        capture = capture && budget.available == budget.limit;
         break;
       }
       const float pixel = p.x * row.x + p.y * row.y + p.z * row.z + row.w;
