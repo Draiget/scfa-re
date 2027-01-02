@@ -54,6 +54,7 @@ namespace moho
      * calls Run again takes the serial path instead of deadlocking on its own dispatch.
      */
     thread_local bool tIsDispatchingSimJob = false;
+    thread_local const std::atomic<bool>* tPoolStopping = nullptr; // set in a worker: whether its pool ends
 
     /**
      * `/simworkers N` on the command line, otherwise the exe's default, leaving two CPUs for the main and sim threads.
@@ -144,6 +145,22 @@ namespace moho
     "parallel phases; results are identical with any value.",
     &sim_WorkerJobDelayUs
   );
+
+  void WaitWorkerDelay(
+    const std::int64_t ticks
+  )
+  {
+    LARGE_INTEGER start{};
+    LARGE_INTEGER now{};
+    ::QueryPerformanceCounter(&start);
+    do {
+      platform::SpinPause();
+      if (sim_WorkerJobDelayUs <= 0 || (tPoolStopping != nullptr && *tPoolStopping)) {
+        return;
+      }
+      ::QueryPerformanceCounter(&now);
+    } while (now.QuadPart - start.QuadPart < ticks);
+  }
 
   scfa::TSharedSetting<int> sim_WorkerStartLimit{-1};
 
@@ -242,7 +259,7 @@ namespace moho
     std::condition_variable wake;
     std::condition_variable done;
     std::uint64_t generation = 0;
-    bool stopping = false;
+    std::atomic<bool> stopping{false}; // a worker in its delay reads it without `mutex`
 
     struct SJob
     {
@@ -369,13 +386,7 @@ namespace moho
       const bool delayed = job.workerDelayTicks > 0 && IsSimWorkerThread();
       for (;;) {
         if (delayed) {
-          LARGE_INTEGER start{};
-          LARGE_INTEGER now{};
-          ::QueryPerformanceCounter(&start);
-          do {
-            platform::SpinPause();
-            ::QueryPerformanceCounter(&now);
-          } while (now.QuadPart - start.QuadPart < job.workerDelayTicks);
+          WaitWorkerDelay(job.workerDelayTicks);
         }
         const std::optional<std::size_t> chunk = chunks.Claim(job.number, job.chunkCount);
         if (!chunk) {
@@ -408,6 +419,7 @@ namespace moho
     )
     {
       tIsSimWorkerThread = true;
+      tPoolStopping = &stopping;
       char name[32];
       std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);

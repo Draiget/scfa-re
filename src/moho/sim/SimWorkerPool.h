@@ -125,6 +125,12 @@ namespace moho
   extern scfa::TSharedSetting<int> sim_WorkerJobDelayUs;
 
   /**
+   * Waits that delay, `ticks` of the system's counter. Ends at once when the setting goes back to 0 or the worker's
+   * own pool stops.
+   */
+  void WaitWorkerDelay(std::int64_t ticks);
+
+  /**
    * Added in our engine implementation, debug only: every worker pool acts as if the system refused each thread past
    * this many (-1, the default: no such limit). Results must not change with any value.
    */

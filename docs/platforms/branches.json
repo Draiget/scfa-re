@@ -182,7 +182,7 @@
    "src/moho/sim/Sim.cpp": 1,
    "src/moho/sim/SimDriver.cpp": 3,
    "src/moho/sim/SimDriver.h": 1,
-   "src/moho/sim/SimJobStream.cpp": 4,
+   "src/moho/sim/SimJobStream.cpp": 2,
    "src/moho/sim/SimLuaGetters.cpp": 2,
    "src/moho/sim/SimTick.cpp": 1,
    "src/moho/sim/SimWorkerPool.cpp": 2,

@@ -117,19 +117,6 @@ namespace moho
       void* context = nullptr;
       std::atomic<std::uint64_t> state{kDone}; // StateIn
     };
-
-    void SpinFor(
-      const std::int64_t ticks
-    )
-    {
-      LARGE_INTEGER start{};
-      LARGE_INTEGER now{};
-      ::QueryPerformanceCounter(&start);
-      do {
-        platform::SpinPause();
-        ::QueryPerformanceCounter(&now);
-      } while (now.QuadPart - start.QuadPart < ticks);
-    }
   } // namespace
 
   struct CSimJobStream::Impl
@@ -229,7 +216,7 @@ namespace moho
           idleRounds = 0;
           pauses = 1u;
           if (delayTicks > 0) {
-            SpinFor(delayTicks);
+            WaitWorkerDelay(delayTicks);
           }
           if (next.compare_exchange_weak(claim, claim + 1u, std::memory_order_acq_rel)) {
             SCFA_PROFILE_ZONE_NAMED("SimStream Job");
