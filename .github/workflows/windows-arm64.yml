@@ -33,3 +33,9 @@ jobs:
       - run: ./scfa.cmd test shipped
         timeout-minutes: 330 # below GitHub's own six hours, which end a job as cancelled: this one is a failure, and told
         shell: pwsh
+      - if: failure()
+        uses: $/.github/actions/red-job
+        with:
+          build: build/windows-arm64-shipped
+          name: windows-arm64-tests
+          again: .\scfa test shipped
