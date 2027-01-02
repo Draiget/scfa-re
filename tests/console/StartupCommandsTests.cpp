@@ -13,7 +13,7 @@
 
 namespace
 {
-  int gValue = 0;
+  scfa::TSharedSetting<int> gValue{0};
   /**
    * Each call of the function: its arguments, and the variable's value at that moment.
    */
