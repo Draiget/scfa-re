@@ -23,6 +23,7 @@ Development tools for the engine. The main one is **mpemu**, a Go multiplayer te
 | `netmodel/` (C++) | `scfa_netmodel`: predicts beat and view times, freezes and the order delay each setup needs from a network's latency, jitter and loss, and checks itself against `netbench` runs; tests: `scfa_netmodel_tests`. See [docs/measurements/NETWORK_MEASUREMENTS.md](../docs/measurements/NETWORK_MEASUREMENTS.md#the-model) |
 | `difffuzz/` | Differential fuzzing of pure leaf functions, retail against recovered, and `scfa_math_dump`, the same functions compared across Windows and Linux; see [difffuzz/README.md](difffuzz/README.md) |
 | `lua-badcalls/` | Calls every engine function a simulation script can reach with bad values, in a real game without a window, and reports crashes and endless loops; see [lua-badcalls/README.md](lua-badcalls/README.md) |
+| `interface-book/` | The design of the game's interface in a browser: its screens and parts, working, for each faction and display, with checks. `node tools/interface-book/serve.js` shows it; see [interface-book/README.md](interface-book/README.md) |
 | `sfd-inspect/` | Independent SFD diagnostics and parser tests; see [sfd-inspect/README.md](sfd-inspect/README.md) |
 
 To start one game by hand or from a script, ours or the original, use `isolated-run`; it gives the game the same private profile, refuses to start without it, and ends with the game's exit code:
