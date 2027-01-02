@@ -1101,7 +1101,7 @@ namespace
     R"(|cmake/ScfaTrySettings\.cmake _scfa_try_run commands)"        // four small files with the options of the rows
     R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
     R"(|cmake/ScfaBringTools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
-    R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
+    R"(|cmake/ScfaCheckPresets\.cmake  (programs|more))"             // one for each processor; two options of a preset
     R"(|cmake/deps/ffmpeg/Generate\.cmake  commands)"                // one script for each processor
     R"(|cmake/launch/scfa\.cmake  typed)"                            // what somebody typed
     R"(|cmake/ScfaCache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it

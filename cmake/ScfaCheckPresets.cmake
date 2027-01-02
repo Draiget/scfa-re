@@ -75,9 +75,9 @@ if(DEFINED WORKER)
     set(log "${WORK}/${preset}.log")
     string(TIMESTAMP begin "%s")
     message(NOTICE "${preset}: configures")
-    set(more "")
+    set(more -DSCFA_NOTHING_LINKS=ON) # so a library of the compiler may be missing: cmake/ScfaApplySettings.cmake
     if(preset STREQUAL "clang-x86-release-pgogen") # it needs a library that LLVM's archive has not, and nothing links here:
-      set(more "-DSCFA_PROFILE_RUNTIME=${WORK}/none.lib") # docs/reference/SWITCHES.md, "The 32-bit profile"
+      list(APPEND more "-DSCFA_PROFILE_RUNTIME=${WORK}/none.lib") # docs/reference/SWITCHES.md, "The 32-bit profile"
     endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" --preset "${preset}" -B "${WORK}/${preset}" ${more}
       WORKING_DIRECTORY "${ROOT}" RESULT_VARIABLE status OUTPUT_FILE "${log}" ERROR_FILE "${log}")

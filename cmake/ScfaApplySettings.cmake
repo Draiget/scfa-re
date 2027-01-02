@@ -350,7 +350,9 @@ function(scfa_compiler_library out name)
   string(REGEX MATCH "^[0-9]+" major "${CMAKE_CXX_COMPILER_VERSION}") # an older one can lie beside it
   file(GLOB found "${llvm}/lib/clang/${major}*/lib/windows/${name}")
   list(LENGTH found count)
-  if(NOT count EQUAL 1)
+  if(count EQUAL 0 AND SCFA_NOTHING_LINKS) # LLVM's archive for x64 lacks those for ARM64, and the check of the presets
+    set(found "${SCFA_LLVM_ROOT}/${name}") # reads the commands alone (cmake/ScfaCheckPresets.cmake)
+  elseif(NOT count EQUAL 1)
     message(FATAL_ERROR "${count} files ${name} under ${SCFA_LLVM_ROOT}/lib/clang/${major}, and the linker needs the one of this compiler. ${hint}")
   endif()
   set(${out} "${found}" PARENT_SCOPE)
