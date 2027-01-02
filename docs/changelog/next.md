@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`079fa29`](https://github.com/Draiget/scfa-re/commit/079fa2902f4f9e5be5dff86c2d84a1d1c95c23be) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`e040c5e`](https://github.com/Draiget/scfa-re/commit/e040c5e5c71cd7e329290670cb8e2315d518d796) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 20
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 21
 
 ## Interface
 
@@ -43,6 +43,7 @@ On master, in no release yet. Last change 2027-01-02 · up to [`079fa29`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Ultra the sea is dark blue where it is deep and turquoise near the shore, no longer a pale grey-blue. <a href="https://github.com/Draiget/scfa-re/commit/7ad657183" title="Commit 7ad6571"><img src="badges/commit.svg" alt="commit 7ad6571" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> HDR lighting has softer shadows and less contrast, and the Ultra preset no longer brightens maps so much. <a href="https://github.com/Draiget/scfa-re/commit/b3cc76a8a" title="Commit b3cc76a"><img src="badges/commit.svg" alt="commit b3cc76a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Interface text no longer shows thin slivers beside letters and digits, seen mostly with Supreme Score Board. <a href="https://github.com/Draiget/scfa-re/commit/f8e2a9b9e" title="Commit f8e2a9b"><img src="badges/commit.svg" alt="commit f8e2a9b" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With day and night on, the sun rises and sets at the horizon, and clouds no longer part round it. <a href="https://github.com/Draiget/scfa-re/commit/e040c5e5c" title="Commit e040c5e"><img src="badges/commit.svg" alt="commit e040c5e" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android
 

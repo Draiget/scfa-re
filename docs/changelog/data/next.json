@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "079fa2902f4f9e5be5dff86c2d84a1d1c95c23be",
+  "commit": "e040c5e5c71cd7e329290670cb8e2315d518d796",
   "areas": [
     {
       "name": "Interface",
@@ -221,6 +221,13 @@
           "text": "Interface text no longer shows thin slivers beside letters and digits, seen mostly with Supreme Score Board.",
           "commits": [
             "f8e2a9b9e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With day and night on, the sun rises and sets at the horizon, and clouds no longer part round it.",
+          "commits": [
+            "e040c5e5c"
           ]
         }
       ]
