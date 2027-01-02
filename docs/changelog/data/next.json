@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "e040c5e5c71cd7e329290670cb8e2315d518d796",
+  "commit": "e956fcd05a820452f66aefb3a1714191c6a97f9a",
   "areas": [
     {
       "name": "Interface",
@@ -270,6 +270,13 @@
           "commits": [
             "91885d324"
           ]
+        },
+        {
+          "type": "new",
+          "text": "There is a download for Windows on ARM64: run setup with --arm64, or take the -windows-arm64 zip.",
+          "commits": [
+            "057f2af31"
+          ]
         }
       ]
     }
@@ -283,6 +290,7 @@
     "01481aaeb",
     "548457f1a",
     "cb712a351",
-    "079fa2902"
+    "079fa2902",
+    "e956fcd05"
   ]
 }
