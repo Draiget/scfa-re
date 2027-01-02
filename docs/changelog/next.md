@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`db991f6`](https://github.com/Draiget/scfa-re/commit/db991f657e9d4855bd6ed06bf2368db22cab9298) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`fb7bca0`](https://github.com/Draiget/scfa-re/commit/fb7bca0d7b52d38fdf33dcab351ef3cc6a1c4bf6) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 22
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 24
 
 ## Interface
 
@@ -27,6 +27,8 @@ On master, in no release yet. Last change 2027-01-02 · up to [`db991f6`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Opening the options no longer darkens the rest of the screen. <a href="https://github.com/Draiget/scfa-re/commit/e6a94dd50" title="Commit e6a94dd"><img src="badges/commit.svg" alt="commit e6a94dd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Lag Test button of the classic lobby no longer floats over the new lobby's player list. <a href="https://github.com/Draiget/scfa-re/commit/8af67faed" title="Commit 8af67fa"><img src="badges/commit.svg" alt="commit 8af67fa" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the Russian lobby the network column reads clearly and the team's number is no longer cut off. <a href="https://github.com/Draiget/scfa-re/commit/b10fdfb53" title="Commit b10fdfb"><img src="badges/commit.svg" alt="commit b10fdfb" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With an enlarged interface, a click to attack the ground no longer spreads the attack over an area, and the circle you draw has the right size. <a href="https://github.com/Draiget/scfa-re/commit/f12a7c66d" title="Commit f12a7c6"><img src="badges/commit.svg" alt="commit f12a7c6" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Among several moving units, a click picks the one that is under the pointer. <a href="https://github.com/Draiget/scfa-re/commit/fb7bca0d7" title="Commit fb7bca0"><img src="badges/commit.svg" alt="commit fb7bca0" height="14" align="absmiddle"></a>
 
 ## Launcher
 
