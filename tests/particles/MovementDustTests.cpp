@@ -306,6 +306,69 @@ namespace moho::movementdust
       }
     }
   }
+
+  TEST(
+    MovementDust,
+    ADeferredTrailGetsATurnBeforeTheNearestUnitRepeats
+  )
+  {
+    std::array<int, 8> misses{}, served{};
+    std::array<unsigned, 8> order{0, 1, 2, 3, 4, 5, 6, 7};
+    for (int beat = 0; beat < 16; ++beat) {
+      std::sort(order.begin(), order.end(), [&](unsigned a, unsigned b) {
+        return TrailFirst(misses[a], static_cast<float>(a), misses[b], static_cast<float>(b));
+      });
+      EXPECT_EQ(order[0], static_cast<unsigned>((2 * beat) % 8));
+      for (std::size_t i = 0; i < order.size(); ++i) {
+        if (i < 2) {
+          ++served[order[i]];
+          misses[order[i]] = 0;
+        } else
+          ++misses[order[i]];
+      }
+    }
+    for (auto n : served)
+      EXPECT_EQ(n, 4);
+  }
+
+  TEST(
+    MovementDust,
+    AnIsolatedStrideStillFitsBeforeSustainedGrowthIsPaced
+  )
+  {
+    DustIntake intake;
+    const int budget = Budget(11000, 16384, 1912);
+    const int first = intake.Next(0, budget, 1912, 0);
+    EXPECT_EQ(first, budget);
+    ASSERT_GE(first, 4500);
+    const int busy = intake.Next(first - 4500, budget, 1912, 0);
+    EXPECT_EQ(busy, 1300);
+    EXPECT_EQ(intake.Next(0, budget, 1912, 16), 4500);
+    // An idle beat restores the burst allowance. A full world pool takes precedence.
+    EXPECT_EQ(intake.Next(4500, budget, 1912, 0), budget);
+    EXPECT_EQ(intake.Next(0, 275, 1912, 16), 275);
+    EXPECT_EQ(intake.Next(0, 0, 1912, 16), 0);
+    EXPECT_EQ(ContactTicks(3, true), 1);
+    EXPECT_EQ(ContactTicks(3, false), 3);
+  }
+
+  TEST(
+    MovementDust,
+    AnUnbrokenRushLeavesRoomForTheFollowingBeats
+  )
+  {
+    DustIntake intake;
+    std::size_t held = 1500;
+    for (int beat = 0; beat < 24; ++beat) {
+      const int limit = Budget(12000, 16384, held);
+      const int offer = intake.Next(0, limit, held, 0);
+      EXPECT_LE(offer, limit);
+      ASSERT_GT(offer, 0);
+      held += (static_cast<std::size_t>(offer) + kSlots - 1) / kSlots;
+      ASSERT_LE(held + kLanes, kDustLimit);
+    }
+  }
+
   TEST(
     MovementDust,
     BudgetUsesGrowthBeforeReducingCoverage
