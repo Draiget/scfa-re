@@ -20,6 +20,7 @@
 #include "lua/LuaScriptWatch.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
+#include "scfa/core/utils/Utf8.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace
@@ -137,7 +138,7 @@ namespace
             }
           }
           if (source.size() > 70U) {
-            source = "..." + source.substr(source.size() - 67U);
+            source = "..." + source.substr(scfa::ClampToUtf8Boundary(source, source.size() - 67U));
           }
           site.name = source + ":" + std::to_string(info.linedefined);
         }
