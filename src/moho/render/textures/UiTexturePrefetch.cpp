@@ -32,9 +32,10 @@
 
 namespace moho
 {
-  bool ui_TexturePrefetch = true;
+  scfa::TSharedSetting<bool> ui_TexturePrefetch{true};
 
   TConVar<bool> gTConVar_ui_TexturePrefetch(
+    EConOwner::Window,
     "ui_TexturePrefetch",
     "Interface: 1 (default) reads and decodes the images the interface loaded in the last games and menu visits ahead "
     "of time: the battle interface's while the next game loads, the menus' as they start (Direct3D 11 and 12 and "

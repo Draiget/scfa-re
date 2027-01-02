@@ -5,6 +5,7 @@
 
 #include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaGcIncremental.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/console/TConVarbool.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Window.h"
@@ -20,8 +21,9 @@ namespace moho
   /**
    * Added in our engine implementation: read once, when the front end's Lua state is made (USER_GetLuaState).
    */
-  bool lua_IncrementalGC = true;
+  scfa::TSharedSetting<bool> lua_IncrementalGC{true};
   TConVar<bool> gTConVar_lua_IncrementalGC(
+    EConOwner::Window,
     "lua_IncrementalGC",
     "The front end's and the session UI's Lua states collect incrementally: the 5-second collection is spread over "
     "the frames that follow (1, the default), or each one runs whole, as in the original game (0). Read at startup.",
@@ -35,16 +37,18 @@ namespace moho
    * Added in our engine implementation: on Windows the keyboard is read once after messages were taken from the
    * system, in place of a system call for each key a frame asks about (the world views alone ask for some eighteen).
    */
-  bool ui_KeyStateMemo = true;
+  scfa::TSharedSetting<bool> ui_KeyStateMemo{true};
   TConVar<bool> gTConVar_ui_KeyStateMemo(
+    EConOwner::Window,
     "ui_KeyStateMemo",
     "Interface, Windows: 1 (default) reads the whole keyboard once after messages were taken from the system and "
     "answers every key check from that; 0 asks the system on every check.",
     &ui_KeyStateMemo
   );
 
-  bool ui_KeyStateMemoVerify = false;
+  scfa::TSharedSetting<bool> ui_KeyStateMemoVerify{false};
   TConVar<bool> gTConVar_ui_KeyStateMemoVerify(
+    EConOwner::Window,
     "ui_KeyStateMemoVerify",
     "Interface check, slower: 1 also asks the system on every key check and logs an answer of ui_KeyStateMemo that "
     "differs. 0 (default) off.",
@@ -187,28 +191,28 @@ namespace
 } // namespace
 
 // `moho::sUIState` is defined in scfa/core/reflection/Reflection.cpp (sim side).
-bool moho::cam_Free = false;
-float moho::ren_BgLowerBound = 125.0f;
-bool moho::ui_DisableCursorFixing = false;
-float moho::ui_SelectTolerance = 4.0f;
-float moho::ui_ReclaimPropZoom = 150.0f;
-float moho::ui_ExtractSnapTolerance = 20.0f;
-float moho::ui_MinExtractSnapPixels = 20.0f;
-float moho::ui_MaxExtractSnapPixels = 90.0f;
-bool moho::ui_SnapBlockedBuildings = false;
-float moho::ui_FootprintMinThickness = 2.0f;
-float moho::cam_DefaultMiniLOD = 1.8f;
-bool moho::ui_WindowedAlwaysShowsCursor = false;
-bool moho::ui_DragSelect2D = true;
+scfa::TSharedSetting<bool> moho::cam_Free{false};
+scfa::TSharedSetting<float> moho::ren_BgLowerBound{125.0f};
+scfa::TSharedSetting<bool> moho::ui_DisableCursorFixing{false};
+scfa::TSharedSetting<float> moho::ui_SelectTolerance{4.0f};
+scfa::TSharedSetting<float> moho::ui_ReclaimPropZoom{150.0f};
+scfa::TSharedSetting<float> moho::ui_ExtractSnapTolerance{20.0f};
+scfa::TSharedSetting<float> moho::ui_MinExtractSnapPixels{20.0f};
+scfa::TSharedSetting<float> moho::ui_MaxExtractSnapPixels{90.0f};
+scfa::TSharedSetting<bool> moho::ui_SnapBlockedBuildings{false};
+scfa::TSharedSetting<float> moho::ui_FootprintMinThickness{2.0f};
+scfa::TSharedSetting<float> moho::cam_DefaultMiniLOD{1.8f};
+scfa::TSharedSetting<bool> moho::ui_WindowedAlwaysShowsCursor{false};
+scfa::TSharedSetting<bool> moho::ui_DragSelect2D{true};
 /**
  * Byte-verified shipped defaults.
  */
-float moho::ui_KeyboardPanSpeed = 90.0f;
-float moho::ui_KeyboardPanAccelerateMultiplier = 4.0f;
-float moho::ui_KeyboardRotateSpeed = 10.0f;
-float moho::ui_KeyboardRotateAccelerateMultiplier = 2.0f;
-bool moho::ui_ScreenEdgeScrollView = true;
-bool moho::ui_ArrowKeysScrollView = true;
+scfa::TSharedSetting<float> moho::ui_KeyboardPanSpeed{90.0f};
+scfa::TSharedSetting<float> moho::ui_KeyboardPanAccelerateMultiplier{4.0f};
+scfa::TSharedSetting<float> moho::ui_KeyboardRotateSpeed{10.0f};
+scfa::TSharedSetting<float> moho::ui_KeyboardRotateAccelerateMultiplier{2.0f};
+scfa::TSharedSetting<bool> moho::ui_ScreenEdgeScrollView{true};
+scfa::TSharedSetting<bool> moho::ui_ArrowKeysScrollView{true};
 moho::IWldUIProvider* moho::sWldUIProvider = nullptr;
 moho::WeakPtr<moho::CMauiControl> moho::Maui_CurrentFocusControl{};
 bool moho::Maui_ControlHasFocus = false;

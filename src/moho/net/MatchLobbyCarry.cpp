@@ -176,8 +176,8 @@ namespace moho
     // Read again each time: the settings and the links may have changed since the lobby was made.
     const std::uint32_t measured = net_CarryMeasuredSpeed != nullptr ? net_CarryMeasuredSpeed() : 0u;
     mOwnOffer.simSpeedPermille = net_CarrySimSpeed > 0 ? static_cast<std::uint32_t>(net_CarrySimSpeed) : measured;
-    mOwnOffer.uploadKbps = static_cast<std::uint32_t>(std::max(0, net_CarryUploadKbps));
-    mOwnOffer.port = static_cast<std::uint16_t>(std::clamp(net_CarryPort, 0, 65535));
+    mOwnOffer.uploadKbps = static_cast<std::uint32_t>(std::max<std::int32_t>(0, net_CarryUploadKbps));
+    mOwnOffer.port = static_cast<std::uint16_t>(std::clamp<std::int32_t>(net_CarryPort, 0, 65535));
     mOwnOffer.relayed = LinksRelayed();
     mOwnOffer.overLinks = true;
     mOwnOffer.ownPrograms = net_KeepSimulating != 0 && platform::process::Child::kMayOutlive; // else no protection

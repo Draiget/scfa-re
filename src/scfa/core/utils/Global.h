@@ -5,6 +5,7 @@
 #define SCFA_ERROR(msg) scfa::HandleAssertFailure(msg, __LINE__, __FILE__);
 #define SCFA_ASSERT_UNREACHABLE(...) SCFA_ERROR("Entered the supposedly unreachable.");
 #include "scfa/core/utils/Unreachable.h" // SCFA_UNREACHABLE
+#include "scfa/core/utils/SharedSetting.h"
 #include "platform/NanSign.h"
 #define SCFA_ASSERT(x)                                                                                                 \
   do {                                                                                                                 \
@@ -77,7 +78,7 @@ namespace scfa
    */
   void GetHeapInfo(HeapStats* outStats);
 
-  extern bool mem_SmallBlockIndexTable;
+  extern scfa::TSharedSetting<bool> mem_SmallBlockIndexTable;
 
   /**
    * x64 port: logs the image base (and whether it is below 4 GB), then what `SCFA_HIGHMEM=1` reserved below 4 GB before

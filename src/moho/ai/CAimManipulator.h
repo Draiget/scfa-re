@@ -12,6 +12,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Quaternion.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace LuaPlus
@@ -34,7 +35,7 @@ namespace moho
   /**
    * Global debug toggle for ballistic aim diagnostics.
    */
-  extern bool dbg_Ballistics;
+  extern scfa::TSharedSetting<bool> dbg_Ballistics;
 
   struct CAimFiringArc
   {

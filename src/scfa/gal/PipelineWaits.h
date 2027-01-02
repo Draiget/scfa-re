@@ -16,6 +16,7 @@
 #include <unordered_map>
 
 #include "scfa/core/utils/Logging.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/PipelineDefer.h"
 
 namespace scfa::gal
@@ -23,7 +24,7 @@ namespace scfa::gal
   /**
    * `ren_PipelineWaitLog`: 1 writes a line for each pipeline that a draw had to wait for; 0 (the default) none.
    */
-  inline bool gPipelineWaitLog = false;
+  inline scfa::TSharedSetting<bool> gPipelineWaitLog{false};
 
   /**
    * The waits of one device's draws (render thread only).

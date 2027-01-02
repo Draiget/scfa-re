@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -28,11 +30,11 @@ namespace moho
    * engine allocator is thread-safe) and in a different order, and every byte the client
    * reads is the serial one.
    */
-  extern bool sim_SyncInPlace;
-  extern bool sim_SyncBuildOnce;
-  extern bool sim_ParallelSyncHeap;
-  extern bool sim_ParallelEntitySync;
-  extern bool sim_ParallelSyncWalk;
+  extern scfa::TSharedSetting<bool> sim_SyncInPlace;
+  extern scfa::TSharedSetting<bool> sim_SyncBuildOnce;
+  extern scfa::TSharedSetting<bool> sim_ParallelSyncHeap;
+  extern scfa::TSharedSetting<bool> sim_ParallelEntitySync;
+  extern scfa::TSharedSetting<bool> sim_ParallelSyncWalk;
 
   /**
    * Added in our engine implementation (sim_SyncUnitDelta, 64-bit): whether the packet `Sim::Sync` is building
@@ -54,7 +56,7 @@ namespace moho
    * and intel attributes are unchanged since its last whole record, and that has no attachment ids, sends a
    * short entity record.
    */
-  extern bool sim_SyncEntityDelta;
+  extern scfa::TSharedSetting<bool> sim_SyncEntityDelta;
   void SetSyncEntityDeltaForPacket(bool allowed) noexcept;
   [[nodiscard]] bool SyncEntityDeltaForPacket() noexcept;
   /**

@@ -40,11 +40,13 @@ namespace moho
      * Added in our engine implementation: the game version a session runs as. 0 follows the
      * session (the recorded version for a replay, the game data's version for everything else);
      * any other value is used instead. Read when a session begins. In a multiplayer game every
-     * client must use the same value.
+     * client must use the same value. Like all in this file it belongs to the window, which sets games up: no beat
+     * reads it.
      */
-    int sim_FafGameVersion = 0;
+    scfa::TSharedSetting<int> sim_FafGameVersion{0};
 
     TConVar<int> gTConVar_sim_FafGameVersion(
+      EConOwner::Window,
       "sim_FafGameVersion",
       "FAF game version the next session runs as (0: the replay's recorded version, else the game data's "
       "/lua/version.lua). Every client of a multiplayer game must use the same value.",
@@ -55,23 +57,23 @@ namespace moho
      * One switch per fix: -1 follows the game version, 0 forces the 3835 behaviour, 1 forces the
      * fix. Read when a session begins, so a change takes effect with the next game.
      */
-    int sim_FixAimLeadOncePerTick = -1;
-    int sim_FixTargetPointCollisionCentre = -1;
-    int sim_FixProjectileImpactBelowZero = -1;
-    int sim_FixRefuelUndockAboveMaxHealth = -1;
-    int sim_FixShieldRepair = -1;
-    int sim_FixProjectileMapEdgeCollision = -1;
-    int sim_FixWaterBodies = -1;
-    int sim_FixFlowFieldPathing = -1;
-    int sim_FixRivers = -1;
-    int sim_FixInstantAssist = -1;
-    int sim_FixPerWeaponBusy = -1;
-    int sim_FixSiloLoadsWhilePaused = -1;
-    int sim_FixResourceBonus = -1;
-    int sim_FixBuildFromReach = -1;
-    int sim_FixUnitRules = -1;
-    int sim_FixOrderChecks = -1;
-    int sim_FixBalance = -1;
+    scfa::TSharedSetting<int> sim_FixAimLeadOncePerTick{-1};
+    scfa::TSharedSetting<int> sim_FixTargetPointCollisionCentre{-1};
+    scfa::TSharedSetting<int> sim_FixProjectileImpactBelowZero{-1};
+    scfa::TSharedSetting<int> sim_FixRefuelUndockAboveMaxHealth{-1};
+    scfa::TSharedSetting<int> sim_FixShieldRepair{-1};
+    scfa::TSharedSetting<int> sim_FixProjectileMapEdgeCollision{-1};
+    scfa::TSharedSetting<int> sim_FixWaterBodies{-1};
+    scfa::TSharedSetting<int> sim_FixFlowFieldPathing{-1};
+    scfa::TSharedSetting<int> sim_FixRivers{-1};
+    scfa::TSharedSetting<int> sim_FixInstantAssist{-1};
+    scfa::TSharedSetting<int> sim_FixPerWeaponBusy{-1};
+    scfa::TSharedSetting<int> sim_FixSiloLoadsWhilePaused{-1};
+    scfa::TSharedSetting<int> sim_FixResourceBonus{-1};
+    scfa::TSharedSetting<int> sim_FixBuildFromReach{-1};
+    scfa::TSharedSetting<int> sim_FixUnitRules{-1};
+    scfa::TSharedSetting<int> sim_FixOrderChecks{-1};
+    scfa::TSharedSetting<int> sim_FixBalance{-1};
 
     /**
      * Added in our engine implementation (experimental flow-field pathing): the player's choice for the next game
@@ -79,43 +81,50 @@ namespace moho
      * (docs/modding/PEER_FEATURES.md) and refuses to start a game with players who chose otherwise. Local, never read
      * by the sim: the launch carries the choice.
      */
-    int path_FlowField = 0;
+    scfa::TSharedSetting<int> path_FlowField{0};
 
     TConVar<int> gTConVar_sim_FixAimLeadOncePerTick(
+      EConOwner::Window,
       "sim_FixAimLeadOncePerTick",
       "FA-Binary-Patches #143: no velocity lead on a target that already moved this tick (-1 game version, 0 off, 1 "
       "on).",
       &sim_FixAimLeadOncePerTick
     );
     TConVar<int> gTConVar_sim_FixTargetPointCollisionCentre(
+      EConOwner::Window,
       "sim_FixTargetPointCollisionCentre",
       "FA-Binary-Patches #145/#157: aim at the collision centre of a unit without target bones (-1 game version, 0 "
       "off, 1 on).",
       &sim_FixTargetPointCollisionCentre
     );
     TConVar<int> gTConVar_sim_FixProjectileImpactBelowZero(
+      EConOwner::Window,
       "sim_FixProjectileImpactBelowZero",
       "FA-Binary-Patches #154: a projectile below height 0 impacts (-1 game version, 0 off, 1 on).",
       &sim_FixProjectileImpactBelowZero
     );
     TConVar<int> gTConVar_sim_FixRefuelUndockAboveMaxHealth(
+      EConOwner::Window,
       "sim_FixRefuelUndockAboveMaxHealth",
       "FA-Binary-Patches #169: refuelled aircraft undock once health >= max health (-1 game version, 0 off, 1 on).",
       &sim_FixRefuelUndockAboveMaxHealth
     );
     TConVar<int> gTConVar_sim_FixShieldRepair(
+      EConOwner::Window,
       "sim_FixShieldRepair",
       "FA-Binary-Patches #175: shield repair scales with the builder's resources and needs the shield on (-1 game "
       "version, 0 off, 1 on).",
       &sim_FixShieldRepair
     );
     TConVar<int> gTConVar_sim_FixProjectileMapEdgeCollision(
+      EConOwner::Window,
       "sim_FixProjectileMapEdgeCollision",
       "FA-Binary-Patches #180: a surface-colliding projectile outside the map hits the terrain extended from the "
       "nearest map edge, instead of #154's impact below height 0 (-1 game version, from 3841; 0 off, 1 on).",
       &sim_FixProjectileMapEdgeCollision
     );
     TConVar<int> gTConVar_path_FlowField(
+      EConOwner::Window,
       "path_FlowField",
       "Experimental flow-field pathing for the next game you host, join or start (0 off, 1 on). Every player of a "
       "game must have the same value: the lobby will not start a game otherwise.",
@@ -123,18 +132,21 @@ namespace moho
       "path_FlowField counts from the next lobby or skirmish you open; a game that runs keeps its pathing."
     );
     TConVar<int> gTConVar_sim_FixFlowFieldPathing(
+      EConOwner::Window,
       "sim_FixFlowFieldPathing",
       "Flow-field pathing for the next session, for tests (-1 as the game's launch says, 0 off, 1 on). A replay "
       "played with another value than it was recorded with desyncs.",
       &sim_FixFlowFieldPathing
     );
     TConVar<int> gTConVar_sim_FixWaterBodies(
+      EConOwner::Window,
       "sim_FixWaterBodies",
       "Water bodies: a map's ScenarioInfo.WaterBodies add water levels besides its sea (-1 game version: no release "
       "has it yet, 0 off, 1 on). Every player of a game must use the same value.",
       &sim_FixWaterBodies
     );
     TConVar<int> gTConVar_sim_FixRivers(
+      EConOwner::Window,
       "sim_FixRivers",
       "Rivers: a water body with a River key has a sloped surface along its centreline and falls that block "
       "movement (-1 game version: no release has it yet, 0 off: a flat lake, 1 on). Needs sim_FixWaterBodies. "
@@ -142,6 +154,7 @@ namespace moho
       &sim_FixRivers
     );
     TConVar<int> gTConVar_sim_FixInstantAssist(
+      EConOwner::Window,
       "sim_FixInstantAssist",
       "Instant assist for the next session, for tests (-1 as the game's launch says, 0 off, 1 on): an engineer told to "
       "assist a unit that doesn't move, already in build range of it, works from where it stands. A replay played "
@@ -149,6 +162,7 @@ namespace moho
       &sim_FixInstantAssist
     );
     TConVar<int> gTConVar_sim_FixBuildFromReach(
+      EConOwner::Window,
       "sim_FixBuildFromReach",
       "Building from the edge of the build range for the next session, for tests (-1 as the game's launch says, 0 off, "
       "1 on): an engineer builds from as far away as it can reach, where it reaches as many of its queued buildings "
@@ -156,6 +170,7 @@ namespace moho
       &sim_FixBuildFromReach
     );
     TConVar<int> gTConVar_sim_FixPerWeaponBusy(
+      EConOwner::Window,
       "sim_FixPerWeaponBusy",
       "FA-Binary-Patches #179: a weapon fires unless its own fire lock (UnitWeapon:SetWeaponBusy) is set, instead of "
       "while its unit is not busy (-1 game version: no release has it yet, 0 off, 1 on).",
@@ -163,12 +178,14 @@ namespace moho
     );
 
     TConVar<int> gTConVar_sim_FixSiloLoadsWhilePaused(
+      EConOwner::Window,
       "sim_FixSiloLoadsWhilePaused",
       "A paused missile launcher loads the missile that units assisting it have finished (-1 on in every game that "
       "records its sim fixes, 0 off, 1 on). Every player of a game must use the same value.",
       &sim_FixSiloLoadsWhilePaused
     );
     TConVar<int> gTConVar_sim_FixResourceBonus(
+      EConOwner::Window,
       "sim_FixResourceBonus",
       "Player handicap for the next session, for tests (-1 as the game's launch says, 0 off, 1 on): the income bonuses "
       "the launch names apply. A replay played with another value than it was recorded with desyncs.",
@@ -176,6 +193,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_sim_FixUnitRules(
+      EConOwner::Window,
       "sim_FixUnitRules",
       "Engine fixes to unit orders and scripts: refunds paid once, build restrictions on upgrades, no joining an "
       "enemy's "
@@ -184,6 +202,7 @@ namespace moho
       &sim_FixUnitRules
     );
     TConVar<int> gTConVar_sim_FixOrderChecks(
+      EConOwner::Window,
       "sim_FixOrderChecks",
       "Checks the places of orders and the units of interface messages (-1 on in every game that records its sim "
       "fixes, "
@@ -191,6 +210,7 @@ namespace moho
       &sim_FixOrderChecks
     );
     TConVar<int> gTConVar_sim_FixBalance(
+      EConOwner::Window,
       "sim_FixBalance",
       "Engine fixes that change the balance: a slowed unit's multiplier counts once, a shot flies on when its target "
       "is "
@@ -203,7 +223,7 @@ namespace moho
       const char* mName;       ///< console variable
       const char* mRecordName; ///< its name in a launch's `kScfaSimFixesOption`; never changes
       int mFirstGameVersion;   ///< first FAF game version whose exe carries the fix
-      const int* mSwitch;      ///< -1 / 0 / 1
+      const scfa::TSharedSetting<int>* mSwitch; ///< -1 / 0 / 1
     };
 
     /**
@@ -267,13 +287,14 @@ namespace moho
     {
       for (std::size_t index = 0; index < kScfaSimFixes.size(); ++index) {
         const SScfaSimFixInfo& fix = kScfaSimFixes[index];
-        if (*fix.mSwitch < 0) {
+        const int wanted = *fix.mSwitch;
+        if (wanted < 0) {
           continue;
         }
         forced += ' ';
         forced += fix.mName;
-        forced += *fix.mSwitch != 0 ? "=1" : "=0";
-        fixes = *fix.mSwitch != 0 ? fixes | (1u << index) : fixes & ~(1u << index);
+        forced += wanted != 0 ? "=1" : "=0";
+        fixes = wanted != 0 ? fixes | (1u << index) : fixes & ~(1u << index);
       }
       if (!SCFA_FlowFieldBuilt()) {
         fixes &= ~(1u << static_cast<std::uint32_t>(EScfaSimFix::FlowFieldPathing));
@@ -576,7 +597,8 @@ namespace moho
      */
     int NewGameVersion()
     {
-      return sim_FafGameVersion != 0 ? sim_FafGameVersion : SCFA_GetGameDataVersion();
+      const int wanted = sim_FafGameVersion;
+      return wanted != 0 ? wanted : SCFA_GetGameDataVersion();
     }
 
     /**
@@ -662,8 +684,8 @@ namespace moho
     const std::string_view scenarioInfoText = SCFA_SessionScenarioText(sessionInfo);
     int gameVersion = 0;
     const char* source = "replay";
-    if (sim_FafGameVersion != 0) {
-      gameVersion = sim_FafGameVersion;
+    if (const int wanted = sim_FafGameVersion; wanted != 0) {
+      gameVersion = wanted;
       source = "sim_FafGameVersion";
     } else if (sessionInfo.mIsReplay && sessionInfo.mReplayGameVersion) {
       gameVersion = *sessionInfo.mReplayGameVersion;

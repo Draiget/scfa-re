@@ -14,15 +14,16 @@
 
 namespace moho::shadowfilter
 {
-  int ren_ShadowFilter = 0;
-  int ren_ShadowHills = 1;
-  static float ren_ShadowFilterBias = 0.5f;
-  static float ren_ShadowFilterSlope = 1.0f;
-  static float ren_ShadowFilterTerrainBias = 1.0f;
-  static float ren_ShadowPenumbraMax = 0.0f;
-  static float ren_ShadowPenumbraTan = 0.0f;
+  scfa::TSharedSetting<int> ren_ShadowFilter{0};
+  scfa::TSharedSetting<int> ren_ShadowHills{1};
+  static scfa::TSharedSetting<float> ren_ShadowFilterBias{0.5f};
+  static scfa::TSharedSetting<float> ren_ShadowFilterSlope{1.0f};
+  static scfa::TSharedSetting<float> ren_ShadowFilterTerrainBias{1.0f};
+  static scfa::TSharedSetting<float> ren_ShadowPenumbraMax{0.0f};
+  static scfa::TSharedSetting<float> ren_ShadowPenumbraTan{0.0f};
 
   static TConVar<int> gTConVar_ren_ShadowFilter(
+    EConOwner::Window,
     "ren_ShadowFilter",
     "Shadow filtering (docs/graphics/SHADOW_FILTERING.md): 0 Off (the shipped map, 5-tap lookup and blurred caster "
     "mask), 1 "
@@ -34,6 +35,7 @@ namespace moho::shadowfilter
   );
 
   static TConVar<int> gTConVar_ren_ShadowHills(
+    EConOwner::Window,
     "ren_ShadowHills",
     "With filtered shadows (ren_ShadowFilter 1 and up) or Dynamic Lights, hills shade the ground, units and water "
     "behind them (1, the default), or only units, buildings and props cast shadows, which then also go through a hill "
@@ -43,6 +45,7 @@ namespace moho::shadowfilter
   );
 
   static TConVar<float> gTConVar_ren_ShadowFilterBias(
+    EConOwner::Window,
     "ren_ShadowFilterBias",
     "Scale of the constant depth bias of the filtered shadow lookup (1 = the shipped bias on meshes, 0.001 on the "
     "ground); default 0.5.",
@@ -50,12 +53,14 @@ namespace moho::shadowfilter
   );
 
   static TConVar<float> gTConVar_ren_ShadowFilterSlope(
+    EConOwner::Window,
     "ren_ShadowFilterSlope",
     "Scale of the receiver-plane (slope) bias of the filtered shadow lookup; 0 = none, default 1.",
     &ren_ShadowFilterSlope
   );
 
   static TConVar<float> gTConVar_ren_ShadowPenumbraMax(
+    EConOwner::Window,
     "ren_ShadowPenumbraMax",
     "High and Ultra shadow filtering: the widest soft edge, in shadow map texels (0, the default: the level's own, 6 "
     "on High and 10 on Ultra). Long shadows under a low sun reach it first.",
@@ -63,6 +68,7 @@ namespace moho::shadowfilter
   );
 
   static TConVar<float> gTConVar_ren_ShadowPenumbraTan(
+    EConOwner::Window,
     "ren_ShadowPenumbraTan",
     "High and Ultra shadow filtering: how fast a shadow's edge softens with the distance to what casts it, as the "
     "sun's apparent size (0, the default: the level's own, 0.04).",
@@ -70,6 +76,7 @@ namespace moho::shadowfilter
   );
 
   static TConVar<float> gTConVar_ren_ShadowFilterTerrainBias(
+    EConOwner::Window,
     "ren_ShadowFilterTerrainBias",
     "How far, in world units along the light, the terrain in the shadow map is moved from the light before the "
     "filtered lookup compares with it (default 1): the map holds the terrain's mesh seen from the light, which "
@@ -206,7 +213,7 @@ namespace moho::shadowfilter
   {
     // Added in our engine implementation: ren_ShadowPenumbraMax widens (or narrows) the soft levels' largest edge.
     return (params.penumbraTan > 0.0f && ren_ShadowPenumbraMax > 0.0f)
-      ? std::clamp(ren_ShadowPenumbraMax, params.minRadius, 16.0f)
+      ? std::clamp<float>(ren_ShadowPenumbraMax, params.minRadius, 16.0f)
       : params.maxRadius;
   }
 
@@ -327,7 +334,7 @@ namespace moho::shadowfilter
     float filter[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     // the terrain's margin in depth units: world units over the light volume's depth range
     const float terrainMargin =
-      gLightDepthRange > 0.0f ? std::max(ren_ShadowFilterTerrainBias, 0.0f) / gLightDepthRange : 0.002f;
+      gLightDepthRange > 0.0f ? std::max<float>(ren_ShadowFilterTerrainBias, 0.0f) / gLightDepthRange : 0.002f;
     // the constant bias is in depth units too: the same world units however far the light's box reaches
     const float bias =
       gLightDepthRange > 0.0f ? ren_ShadowFilterBias * (gLightBiasRange / gLightDepthRange) : ren_ShadowFilterBias;

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/app/AppPrivate.h"
 #include "moho/render/EffectCover.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/LeanBloom.h"
 
 namespace moho
@@ -9,7 +10,7 @@ namespace moho
   /**
    * Bloom-pass engine globals consumed by CBloomRenderer::DoBloom.
    */
-  extern int ren_BloomBlurCount;
+  extern scfa::TSharedSetting<int> ren_BloomBlurCount;
   extern ShaderVar shaderVarFrameGlowCopyAdd;
 } // namespace moho
 

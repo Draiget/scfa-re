@@ -55,8 +55,9 @@ namespace moho
     constexpr float kStallStepSq = 0.05f * 0.05f;
     constexpr std::int32_t kStallTicks = 10;
 
-    int path_AssistSpread = kAssistSpreadOuterSpot | kAssistSpreadRangeStop | kCrowdArrival;
+    scfa::TSharedSetting<int> path_AssistSpread{kAssistSpreadOuterSpot | kAssistSpreadRangeStop | kCrowdArrival};
     TConVar<int> gTConVar_path_AssistSpread(
+      EConOwner::Simulation,
       "path_AssistSpread",
       "Flow-field pathing, for measuring the crowd rules (bits): 1 assist spot at the edge of build range, 2 assist "
       "stop once in range and blocked, 4 crowd arrival at a shared goal. Every player must use the same value.",

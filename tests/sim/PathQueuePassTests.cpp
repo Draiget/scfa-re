@@ -57,6 +57,7 @@
 #include "moho/unit/core/UnitWeapon.h"
 #include "scfa/core/algorithms/AStarSearch.h"
 #include "scfa/core/memory/MemoryRefusal.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/Global.h"
 #include "../core/CommitLimit.h"
 #include "HeldWorkers.h"
@@ -65,10 +66,10 @@
 
 namespace moho
 {
-  extern bool sim_PathCapEarly;
-  extern bool sim_PathCapEarlyCheck;
-  extern bool sim_PathReplay;
-  extern bool sim_PathReplayCheck;
+  extern scfa::TSharedSetting<bool> sim_PathCapEarly;
+  extern scfa::TSharedSetting<bool> sim_PathCapEarlyCheck;
+  extern scfa::TSharedSetting<bool> sim_PathReplay;
+  extern scfa::TSharedSetting<bool> sim_PathReplayCheck;
 } // namespace moho
 
 namespace

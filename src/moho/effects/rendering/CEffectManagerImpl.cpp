@@ -47,27 +47,30 @@ namespace moho
    * Debug console flags defined in EffectLuaStartupRegistrations.cpp. Each makes its effect class
    * draw into the sim's debug canvas, which the effect tick on workers does not support.
    */
-  extern bool dbg_EfxBeams;
-  extern bool dbg_Emitter;
-  extern bool dbg_Trail;
+  extern scfa::TSharedSetting<bool> dbg_EfxBeams;
+  extern scfa::TSharedSetting<bool> dbg_Emitter;
+  extern scfa::TSharedSetting<bool> dbg_Trail;
 
-  bool sim_ParallelEffects = true;
-  bool sim_WalkMemo = true;
+  scfa::TSharedSetting<bool> sim_ParallelEffects{true};
+  scfa::TSharedSetting<bool> sim_WalkMemo{true};
   TConVar<bool> gTConVar_sim_WalkMemo(
+    EConOwner::Simulation,
     "sim_WalkMemo",
     "Walks over effects and decals load what came next in the last step (same order).",
     &sim_WalkMemo
   );
 
   TConVar<bool> gTConVar_sim_ParallelEffects(
+    EConOwner::Simulation,
     "sim_ParallelEffects",
     "Tick beams, emitters and trails on sim workers (when sim_Workers > 0); same particles, same "
     "destroyed effects, in the same order.",
     &sim_ParallelEffects
   );
 
-  int sim_ParallelEffectsMin = 64;
+  scfa::TSharedSetting<int> sim_ParallelEffectsMin{64};
   TConVar<int> gTConVar_sim_ParallelEffectsMin(
+    EConOwner::Simulation,
     "sim_ParallelEffectsMin",
     "Fewest active effects for which sim_ParallelEffects uses the workers.",
     &sim_ParallelEffectsMin
@@ -673,7 +676,7 @@ namespace moho
       sEffectTickSnapshot.push_back(effect);
     }
     const std::size_t count = sEffectTickSnapshot.size();
-    if (count == 0u || count < static_cast<std::size_t>(std::max(1, sim_ParallelEffectsMin))) {
+    if (count == 0u || count < static_cast<std::size_t>(std::max<int>(1, sim_ParallelEffectsMin))) {
       return false;
     }
 
@@ -786,7 +789,7 @@ namespace moho
 
     const std::size_t count = sEffectTickSnapshot.size();
     const bool parallel =
-      allOnWorkers && count != 0u && count >= static_cast<std::size_t>(std::max(1, sim_ParallelEffectsMin));
+      allOnWorkers && count != 0u && count >= static_cast<std::size_t>(std::max<int>(1, sim_ParallelEffectsMin));
     if (effectsElsewhere && !parallel) {
       for (const std::size_t slot : sSlots) {
         steps.TakeBack(steps.At(slot));

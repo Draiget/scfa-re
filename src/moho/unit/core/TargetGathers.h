@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/COGrid.h"
 
 namespace moho
@@ -12,7 +13,7 @@ namespace moho
   /**
    * Added in our engine implementation (64-bit): see the switches' texts in TargetGathers.cpp.
    */
-  extern bool sim_TargetGatherSlots;
+  extern scfa::TSharedSetting<bool> sim_TargetGatherSlots;
 
   /**
    * Added in our engine implementation (`sim_ParallelTargetGather`): the gathers of `Unit::UpdateBlipsInRange` ahead of

@@ -8,11 +8,12 @@
  * Initializes base command metadata/registration, then stores the handler.
  */
 moho::CConFunc::CConFunc(
+  const EConOwner owner,
   const char* const name,
   const char* const description,
   const Callback callback
 ) noexcept
-  : CConCommand(name, description)
+  : CConCommand(owner, name, description)
   , mFunc(callback)
 {}
 

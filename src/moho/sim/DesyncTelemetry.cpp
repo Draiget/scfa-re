@@ -55,9 +55,10 @@ namespace moho
   } // namespace
 
   // Issue #337: off unless the player agreed. The FAF client passes /telemetry when the player said yes.
-  bool telemetry_Enabled = false;
+  scfa::TSharedSetting<bool> telemetry_Enabled{false};
 
   TConVar<bool> gTConVar_telemetry_Enabled(
+    EConOwner::Simulation,
     "telemetry_Enabled",
     "Send one small record per desync and one per game end of a live multiplayer game to telemetry_Endpoint "
     "(OTLP/HTTP JSON), and the desync dump to telemetry_DumpEndpoint. The records carry no names, ids or paths. "
@@ -65,9 +66,10 @@ namespace moho
     &telemetry_Enabled
   );
 
-  fa::string telemetry_Endpoint = kDefaultEndpoint.c_str();
+  CConSharedText telemetry_Endpoint{kDefaultEndpoint.c_str()};
 
   TConVar<fa::string> gTConVar_telemetry_Endpoint(
+    EConOwner::Simulation,
     "telemetry_Endpoint",
     "OpenTelemetry collector base URL for telemetry_Enabled (/v1/logs is appended); default the scfa-re desync server.",
     &telemetry_Endpoint
@@ -77,26 +79,29 @@ namespace moho
    * The desync server's upload token. It ships with every build, so it is no secret: it only keeps
    * casual junk out. Reading what arrived needs the server's read token, which never leaves it.
    */
-  fa::string telemetry_Token = "faf-ckSHHu7NnIZu3HNnseugwrGz";
+  CConSharedText telemetry_Token{"faf-ckSHHu7NnIZu3HNnseugwrGz"};
 
   TConVar<fa::string> gTConVar_telemetry_Token(
+    EConOwner::Window,
     "telemetry_Token",
     "Ingest token sent as 'Authorization: Bearer <token>' with telemetry records; empty sends none.",
     &telemetry_Token
   );
 
-  fa::string telemetry_DumpEndpoint = (kDefaultEndpoint + "/dumps").c_str();
+  CConSharedText telemetry_DumpEndpoint{(kDefaultEndpoint + "/dumps").c_str()};
 
   TConVar<fa::string> gTConVar_telemetry_DumpEndpoint(
+    EConOwner::Window,
     "telemetry_DumpEndpoint",
     "URL the desync dump is POSTed to as .tar.gz; default the scfa-re desync server. "
     "The dump holds player names and the sync log. Empty uploads nothing.",
     &telemetry_DumpEndpoint
   );
 
-  bool telemetry_SimSpeed = false;
+  scfa::TSharedSetting<bool> telemetry_SimSpeed{false};
 
   TConVar<bool> gTConVar_telemetry_SimSpeed(
+    EConOwner::Simulation,
     "telemetry_SimSpeed",
     "After a played game, send this PC's sim-speed curve and how the game's beats ran to telemetry_Endpoint (one "
     "record: the online game's id and the CPU model, no player names or paths). Off by default; /telemetrysimspeed "
@@ -625,8 +630,8 @@ namespace moho
         Save(path, outbox); // on disk before the first attempt: a quit mid-request loses nothing
 
         SEndpoint endpoint;
-        const std::string url = telemetry_Endpoint.c_str();
-        const std::string token = telemetry_Token.c_str();
+        const std::string url = telemetry_Endpoint.Get()->c_str();
+        const std::string token = telemetry_Token.Get()->c_str();
         if (!ParseEndpoint(url, endpoint)) {
           const std::lock_guard<std::mutex> lock(mMutex);
           if (!mAbandoned) {
@@ -639,7 +644,7 @@ namespace moho
           return;
         }
         SEndpoint dumpEndpoint;
-        const bool dumpsOn = ParseEndpoint(telemetry_DumpEndpoint.c_str(), dumpEndpoint, false);
+        const bool dumpsOn = ParseEndpoint(telemetry_DumpEndpoint.Get()->c_str(), dumpEndpoint, false);
         std::vector<SOutboxEntry> kept;
         std::string uploads; // one log line per dump posted, written with the summary
         unsigned sent = 0;
@@ -952,15 +957,15 @@ namespace moho
       telemetry_Enabled = false;
     }
     if (CFG_GetArgOption("/telemetryendpoint", 1u, &args) && !args.empty()) {
-      telemetry_Endpoint = args[0];
+      telemetry_Endpoint.Set(args[0].c_str());
     }
     args.clear();
     if (CFG_GetArgOption("/telemetrytoken", 1u, &args) && !args.empty()) {
-      telemetry_Token = args[0];
+      telemetry_Token.Set(args[0].c_str());
     }
     args.clear();
     if (CFG_GetArgOption("/telemetrydumpendpoint", 1u, &args) && !args.empty()) {
-      telemetry_DumpEndpoint = args[0];
+      telemetry_DumpEndpoint.Set(args[0].c_str());
     }
     CDesyncRecorder::NoteSwitchDefaults();
     // Runs on the first frame, before the in-game launcher sets a match's switches: this is the real command line.
@@ -985,9 +990,9 @@ namespace moho
       );
     }
     if (TELEMETRY_IsOn()) {
-      scfa::Logf("Telemetry: on, endpoint %s", telemetry_Endpoint.c_str());
+      scfa::Logf("Telemetry: on, endpoint %s", telemetry_Endpoint.Get()->c_str());
       if (TELEMETRY_DumpUploadOn()) {
-        scfa::Logf("Telemetry: dumps go to %s", telemetry_DumpEndpoint.c_str());
+        scfa::Logf("Telemetry: dumps go to %s", telemetry_DumpEndpoint.Get()->c_str());
       }
     } else {
       scfa::Logf(
@@ -996,7 +1001,7 @@ namespace moho
       );
     }
     if (TELEMETRY_SimSpeedOn()) {
-      scfa::Logf("Telemetry: sim-speed reports go to %s", telemetry_Endpoint.c_str());
+      scfa::Logf("Telemetry: sim-speed reports go to %s", telemetry_Endpoint.Get()->c_str());
     }
   }
 
@@ -1025,12 +1030,12 @@ namespace moho
 
   bool TELEMETRY_IsOn()
   {
-    return telemetry_Enabled && !telemetry_Endpoint.empty();
+    return telemetry_Enabled && !telemetry_Endpoint.Get()->empty();
   }
 
   bool TELEMETRY_SimSpeedOn()
   {
-    return telemetry_SimSpeed && !gRefused && !telemetry_Endpoint.empty();
+    return telemetry_SimSpeed && !gRefused && !telemetry_Endpoint.Get()->empty();
   }
 
   bool TELEMETRY_MayPost(
@@ -1064,7 +1069,7 @@ namespace moho
 
   bool TELEMETRY_DumpUploadOn()
   {
-    return TELEMETRY_IsOn() && !telemetry_DumpEndpoint.empty();
+    return TELEMETRY_IsOn() && !telemetry_DumpEndpoint.Get()->empty();
   }
 
   void TELEMETRY_SendFile(
@@ -1081,7 +1086,7 @@ namespace moho
     std::string& text
   )
   {
-    const std::string token = telemetry_Token.c_str();
+    const std::string token = telemetry_Token.Get()->c_str();
     if (!token.empty()) {
       const std::string_view mark = scfa::diag::kRedactedValue;
       for (std::size_t at = text.find(token); at != std::string::npos; at = text.find(token, at + mark.size())) {
@@ -1140,7 +1145,7 @@ namespace moho
     const std::string& path
   )
   {
-    if (!telemetry_Endpoint.empty() && !telemetry_DumpEndpoint.empty()) {
+    if (!telemetry_Endpoint.Get()->empty() && !telemetry_DumpEndpoint.Get()->empty()) {
       CSender::Get().Queue(kFilePrefix + path);
     }
   }
@@ -1152,7 +1157,7 @@ namespace moho
     const CTelemetryAttributes& attributes
   )
   {
-    if (telemetry_Endpoint.empty()) {
+    if (telemetry_Endpoint.Get()->empty()) {
       return;
     }
     const std::string now = std::to_string(NowUnixNano());

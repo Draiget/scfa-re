@@ -44,32 +44,33 @@
 
 namespace moho
 {
-  extern float ren_ShoreTessCell;
+  extern scfa::TSharedSetting<float> ren_ShoreTessCell;
 } // namespace moho
 
 namespace moho::water
 {
-  static int ren_WaterSSR = 1;
-  static int ren_WaterSSRDebug = 0;
-  static int ren_WaterSSRStrength = 100;
-  static int ren_WaterSSRDistance = 800;
-  static int ren_WaterSSRTilt = 20;
-  static int ren_WaterAbsorb = 1;
-  static int ren_WaterAbsorbDepth = 10;
-  static int ren_WaterDepthLook = -1;
-  static int ren_WaterDepthHue = 100;
-  static int ren_WaterUnitShapes = -1;
-  static int ren_WaterUnitShapesSkip = 1;
-  static int ren_WaterSkipUnseen = 2;
-  static int ren_WaterDepthShared = 1;
-  static int ren_WaterMirror = -1;
-  static int ren_WaterWaveSize = -1;
-  static int ren_WaterCaustics = 50;
-  static int ren_WaterUnitShadows = 45;
-  static int ren_WaterSheen = 55;
-  static int ren_RayWaterDepthTest = 1;
+  static scfa::TSharedSetting<int> ren_WaterSSR{1};
+  static scfa::TSharedSetting<int> ren_WaterSSRDebug{0};
+  static scfa::TSharedSetting<int> ren_WaterSSRStrength{100};
+  static scfa::TSharedSetting<int> ren_WaterSSRDistance{800};
+  static scfa::TSharedSetting<int> ren_WaterSSRTilt{20};
+  static scfa::TSharedSetting<int> ren_WaterAbsorb{1};
+  static scfa::TSharedSetting<int> ren_WaterAbsorbDepth{10};
+  static scfa::TSharedSetting<int> ren_WaterDepthLook{-1};
+  static scfa::TSharedSetting<int> ren_WaterDepthHue{100};
+  static scfa::TSharedSetting<int> ren_WaterUnitShapes{-1};
+  static scfa::TSharedSetting<int> ren_WaterUnitShapesSkip{1};
+  static scfa::TSharedSetting<int> ren_WaterSkipUnseen{2};
+  static scfa::TSharedSetting<int> ren_WaterDepthShared{1};
+  static scfa::TSharedSetting<int> ren_WaterMirror{-1};
+  static scfa::TSharedSetting<int> ren_WaterWaveSize{-1};
+  static scfa::TSharedSetting<int> ren_WaterCaustics{50};
+  static scfa::TSharedSetting<int> ren_WaterUnitShadows{45};
+  static scfa::TSharedSetting<int> ren_WaterSheen{55};
+  static scfa::TSharedSetting<int> ren_RayWaterDepthTest{1};
 
   static TConVar<int> gTConVar_ren_WaterSSR(
+    EConOwner::Window,
     "ren_WaterSSR",
     "Screen-space reflections in the water (terrain, buildings and units show in it): 0 off, 1 (the default) on, where "
     "the view is flat over the water (below 30 degrees). A fixed march of 32 steps "
@@ -77,16 +78,19 @@ namespace moho::water
     &ren_WaterSSR
   );
   static TConVar<int> gTConVar_ren_WaterSSRStrength(
+    EConOwner::Window,
     "ren_WaterSSRStrength",
     "How much of the water reflection the screen-space hits replace, in percent (default 100).",
     &ren_WaterSSRStrength
   );
   static TConVar<int> gTConVar_ren_WaterSSRDistance(
+    EConOwner::Window,
     "ren_WaterSSRDistance",
     "The longest reflected ray the march follows, in world units (default 800).",
     &ren_WaterSSRDistance
   );
   static TConVar<int> gTConVar_ren_WaterSSRTilt(
+    EConOwner::Window,
     "ren_WaterSSRTilt",
     "How much of the wave normal's tilt the ray of the screen-space reflections keeps, in percent (default 20; 100 is "
     "the sharpened per-pixel normal the "
@@ -95,6 +99,7 @@ namespace moho::water
     &ren_WaterSSRTilt
   );
   static TConVar<int> gTConVar_ren_WaterAbsorb(
+    EConOwner::Window,
     "ren_WaterAbsorb",
     "Water thickness from the real scene depth instead of the map's baked depth map: 0 off (the shipped look), 1 (the "
     "default) tint and "
@@ -104,6 +109,7 @@ namespace moho::water
     &ren_WaterAbsorb
   );
   static TConVar<int> gTConVar_ren_WaterDepthLook(
+    EConOwner::Window,
     "ren_WaterDepthLook",
     "Water by depth: clear at the shore, losing its reds first, closed and dark where it is deep; what is under water "
     "is "
@@ -113,12 +119,14 @@ namespace moho::water
     &ren_WaterDepthLook
   );
   static TConVar<int> gTConVar_ren_WaterDepthHue(
+    EConOwner::Window,
     "ren_WaterDepthHue",
     "With ren_WaterDepthLook: a sea is navy where it is deep and turquoise over a bed, in percent (100 the default). "
     "0: its colour goes toward a pale grey with depth. Direct3D 11, 12 and Vulkan.",
     &ren_WaterDepthHue
   );
   static TConVar<int> gTConVar_ren_WaterUnitShapes(
+    EConOwner::Window,
     "ren_WaterUnitShapes",
     "With ren_WaterDepthLook: how much darker than the water around them units on the sea bed and submarines show "
     "where "
@@ -126,12 +134,14 @@ namespace moho::water
     &ren_WaterUnitShapes
   );
   static TConVar<int> gTConVar_ren_WaterUnitShapesSkip(
+    EConOwner::Window,
     "ren_WaterUnitShapesSkip",
     "ren_WaterUnitShapes: 1 (the default) the water looks for units under it only while one in the view reaches below "
     "its surface, 0 always.",
     &ren_WaterUnitShapesSkip
   );
   static TConVar<int> gTConVar_ren_WaterSkipUnseen(
+    EConOwner::Window,
     "ren_WaterSkipUnseen",
     "A view that shows no water draws neither the water nor its reflections: 2 (the default) where no ground under "
     "the water comes near the view, 1 where no ground lower than 8 units over it does, 0 every view draws them. The "
@@ -139,12 +149,14 @@ namespace moho::water
     &ren_WaterSkipUnseen
   );
   static TConVar<int> gTConVar_ren_WaterDepthShared(
+    EConOwner::Window,
     "ren_WaterDepthShared",
     "1 (the default) the water reads the scene's depth itself where the renderer can (Direct3D 12 with "
     "d3d_DepthShared 2), 0 a copy of it made every frame. The picture is the same.",
     &ren_WaterDepthShared
   );
   static TConVar<int> gTConVar_ren_WaterMirror(
+    EConOwner::Window,
     "ren_WaterMirror",
     "How clearly the water mirrors ships when seen from above, in percent: 100 mixes in 35 percent of their image, 0 "
     "only what the viewing angle gives (next to nothing from the usual camera), -1 (the default) 100 with "
@@ -153,6 +165,7 @@ namespace moho::water
     &ren_WaterMirror
   );
   static TConVar<int> gTConVar_ren_WaterWaveSize(
+    EConOwner::Window,
     "ren_WaterWaveSize",
     "Size of the wind's waves on the water, in percent of the full swell (10 to 100); -1 (the default) 35 with "
     "ren_ModernLighting, else 100. Wakes, splashes and the waves on the beach stay as they are. Direct3D 11, 12 and "
@@ -160,6 +173,7 @@ namespace moho::water
     &ren_WaterWaveSize
   );
   static TConVar<int> gTConVar_ren_WaterAbsorbDepth(
+    EConOwner::Window,
     "ren_WaterAbsorbDepth",
     "The water thickness, in world units, at which the real-depth tint is 63 percent of the way to the map's deep "
     "colour (default 10; "
@@ -167,6 +181,7 @@ namespace moho::water
     &ren_WaterAbsorbDepth
   );
   static TConVar<int> gTConVar_ren_WaterCaustics(
+    EConOwner::Window,
     "ren_WaterCaustics",
     "Caustics on the sea bed seen through shallow water, in percent (0 off, default 50): the light the wave "
     "simulation's surface focuses, "
@@ -176,6 +191,7 @@ namespace moho::water
     &ren_WaterCaustics
   );
   static TConVar<int> gTConVar_ren_WaterSheen(
+    EConOwner::Window,
     "ren_WaterSheen",
     "How far the Fresnel reflection of the water is moved from the shipped look (F0 0.08, the sharpened per-pixel "
     "normal, a grey cast from the "
@@ -185,6 +201,7 @@ namespace moho::water
     &ren_WaterSheen
   );
   static TConVar<int> gTConVar_ren_WaterUnitShadows(
+    EConOwner::Window,
     "ren_WaterUnitShadows",
     "How much the sun shadow map (units, buildings, trees) darkens the water it falls on, in percent (0 off, default "
     "45); the sun glint is "
@@ -192,6 +209,7 @@ namespace moho::water
     &ren_WaterUnitShadows
   );
   static TConVar<int> gTConVar_ren_RayWaterDepthTest(
+    EConOwner::Window,
     "ren_RayWaterDepthTest",
     "ren_RayWaterReflections: 1 (the default) takes the colour of a traced hit from the frame only where the scene "
     "depth there is the hit's own, so something nearer the camera is not mirrored in its place (the sky stays "
@@ -199,6 +217,7 @@ namespace moho::water
     &ren_RayWaterDepthTest
   );
   static TConVar<int> gTConVar_ren_WaterSSRDebug(
+    EConOwner::Window,
     "ren_WaterSSRDebug",
     "1: the water shows where the screen-space march found a hit (red) and where it did not (blue); 2: the unit sun "
     "shadow on the water "
@@ -367,7 +386,7 @@ namespace moho::water
       CHeightField* const field
     )
     {
-      const int percent = ren_WaterUnitShapes >= 0 ? std::min(ren_WaterUnitShapes, 100) : 55;
+      const int percent = ren_WaterUnitShapes >= 0 ? std::min<int>(ren_WaterUnitShapes, 100) : 55;
       if (
         !DepthLook() || percent == 0 || field == nullptr || !s.vars.bed.Exists() || !s.vars.bedParams.Exists() ||
         !PrepareBed(s, device, *field)
@@ -395,11 +414,11 @@ namespace moho::water
     {
       const float absorb[4] = {
         !depthBound     ? 0.0f
-          : DepthLook() ? 3.0f + 0.01f * static_cast<float>(std::clamp(ren_WaterDepthHue, 0, 100))
-                        : static_cast<float>(std::clamp(ren_WaterAbsorb, 0, 2)),
-        static_cast<float>(std::max(ren_WaterAbsorbDepth, 1)),
-        0.005f * static_cast<float>(std::max(ren_WaterCaustics, 0)),
-        0.01f * static_cast<float>(std::clamp(ren_WaterSheen, 0, 100))
+          : DepthLook() ? 3.0f + 0.01f * static_cast<float>(std::clamp<int>(ren_WaterDepthHue, 0, 100))
+                        : static_cast<float>(std::clamp<int>(ren_WaterAbsorb, 0, 2)),
+        static_cast<float>(std::max<int>(ren_WaterAbsorbDepth, 1)),
+        0.005f * static_cast<float>(std::max<int>(ren_WaterCaustics, 0)),
+        0.01f * static_cast<float>(std::clamp<int>(ren_WaterSheen, 0, 100))
       };
       if (s.vars.absorb.Exists()) {
         s.vars.absorb.mEffectVariable->SetVector(absorb);
@@ -414,7 +433,7 @@ namespace moho::water
         const float params2[4] = {
           0.01f * static_cast<float>(ren_WaterSSRStrength),
           static_cast<float>(ren_WaterSSRDebug),
-          0.01f * static_cast<float>(std::clamp(ren_WaterSSRTilt, 0, 100)),
+          0.01f * static_cast<float>(std::clamp<int>(ren_WaterSSRTilt, 0, 100)),
           (depthBound && ren_RayWaterDepthTest > 0) ? 1.0f : 0.0f
         };
         s.vars.params2.mEffectVariable->SetVector(params2);
@@ -755,7 +774,7 @@ namespace moho::water
         const float depthAxis = std::sqrt(vp.r[0].z * vp.r[0].z + vp.r[1].z * vp.r[1].z + vp.r[2].z * vp.r[2].z);
         const float worldPerDepth = depthAxis > 1.0e-6f ? 1.0f / depthAxis : 0.0f;
         const float shade[4] = {
-          0.01f * static_cast<float>(std::min(ren_WaterUnitShadows, 100)), worldPerDepth, 8.0f, 8.0f
+          0.01f * static_cast<float>(std::min<int>(ren_WaterUnitShadows, 100)), worldPerDepth, 8.0f, 8.0f
         };
         s.vars.shadowParams.mEffectVariable->SetVector(shade);
       } else {

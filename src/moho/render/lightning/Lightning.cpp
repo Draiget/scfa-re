@@ -19,11 +19,12 @@
 
 namespace moho
 {
-  int ren_Lightning = 1;
+  scfa::TSharedSetting<int> ren_Lightning{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_Lightning(
+      EConOwner::Window,
       "ren_Lightning",
       "ren_Weather storms: 1 (the default) bolts strike the map and light the land, at the same places for every "
       "player and replay; 0 a storm is heavy rain alone, with no flash.",

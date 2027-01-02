@@ -511,23 +511,26 @@ namespace
   bool gHostedLaunched = false; ///< its server launched the game here
 
   // Issue #802: how other players reach a game hosted here.
-  bool net_PortMapping = true;
+  scfa::TSharedSetting<bool> net_PortMapping{true};
   moho::TConVar<bool> gTConVar_net_PortMapping(
+    moho::EConOwner::Window,
     "net_PortMapping",
     "1 (default): a server game hosted on this computer asks the router to forward its UDP port (UPnP, NAT-PMP or "
     "PCP) and removes the forward when it ends; 0: the forward is made by hand. Read when hosting starts.",
     &net_PortMapping
   );
-  bool net_StunCheck = true;
+  scfa::TSharedSetting<bool> net_StunCheck{true};
   moho::TConVar<bool> gTConVar_net_StunCheck(
+    moho::EConOwner::Window,
     "net_StunCheck",
     "1 (default): a server game hosted on this computer asks public STUN servers (Google's, Cloudflare's and "
     "ours) which outside address it has, to list that address and to tell a second router or the provider's shared "
     "address from a forwarded port; 0: not asked, the master server fills in the address. Read when hosting starts.",
     &net_StunCheck
   );
-  bool net_ServerPunch = true;
+  scfa::TSharedSetting<bool> net_ServerPunch{true};
   moho::TConVar<bool> gTConVar_net_ServerPunch(
+    moho::EConOwner::Window,
     "net_ServerPunch",
     "1 (default): a server game a player hosts on their computer is also reached when no port is forwarded: the "
     "host's server and the joining game learn their outside addresses from two public STUN servers (Google's and "
@@ -818,7 +821,7 @@ namespace
     /**
      * The console variables a match with a way back changes, as they were before it.
      */
-    std::vector<std::pair<std::int32_t*, std::int32_t>> varsBefore;
+    std::vector<std::pair<scfa::TSharedSetting<std::int32_t>*, std::int32_t>> varsBefore;
     bool autotestReturn = false; ///< SCFA_ONLINE_AUTOTEST=return: comes back to the remembered match by itself
     std::string autotestReturnSaid;
 
@@ -1207,7 +1210,7 @@ namespace
     if (!s.varsBefore.empty()) {
       return;
     }
-    const auto set = [&s](std::int32_t& variable, const std::int32_t value) {
+    const auto set = [&s](scfa::TSharedSetting<std::int32_t>& variable, const std::int32_t value) {
       s.varsBefore.emplace_back(&variable, variable);
       variable = value;
     };

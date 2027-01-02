@@ -12,10 +12,11 @@
 
 namespace moho::groundsun
 {
-  bool ren_GroundSunOnce = true;
-  bool ren_GroundSunSnow = true;
+  scfa::TSharedSetting<bool> ren_GroundSunOnce{true};
+  scfa::TSharedSetting<bool> ren_GroundSunSnow{true};
 
   static TConVar<bool> gTConVar_ren_GroundSunOnce(
+    EConOwner::Window,
     "ren_GroundSunOnce",
     "With Shadow Filtering on (Direct3D 12, Vulkan): the ground's sun shadow is worked out once a frame per pixel and "
     "the decals, splats and dynamic lights drawn over the ground take it from there (1, the default), or each of them "
@@ -24,6 +25,7 @@ namespace moho::groundsun
   );
 
   static TConVar<bool> gTConVar_ren_GroundSunSnow(
+    EConOwner::Window,
     "ren_GroundSunSnow",
     "With ren_GroundSunOnce: the lying snow takes the ground's stored sun shadow too (1, the default), or looks it "
     "up itself for every pixel of snow (0). The picture is the same.",

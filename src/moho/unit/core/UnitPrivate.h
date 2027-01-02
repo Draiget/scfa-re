@@ -597,7 +597,7 @@ namespace
 [[noreturn]] void EngineThrowContainerTooLong(const char* message);
 namespace moho
 {
-  extern bool sim_DeferBlipUnlinks;
-  extern bool sim_ParallelBlipFlush;
-  extern int sim_DeferBlipUnlinksTicks;
+  extern scfa::TSharedSetting<bool> sim_DeferBlipUnlinks;
+  extern scfa::TSharedSetting<bool> sim_ParallelBlipFlush;
+  extern scfa::TSharedSetting<int> sim_DeferBlipUnlinksTicks;
 } // namespace moho

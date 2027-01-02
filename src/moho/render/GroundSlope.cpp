@@ -8,9 +8,10 @@
 
 namespace moho
 {
-  int ren_GroundSlopeRelief = -1;
+  scfa::TSharedSetting<int> ren_GroundSlopeRelief{-1};
 
   TConVar<int> gTConVar_ren_GroundSlopeRelief(
+    EConOwner::Window,
     "ren_GroundSlopeRelief",
     "Direct3D 11, 12 and Vulkan: the ground's fine relief keeps its shape on slopes. As shipped, light loses what "
     "leans up or down a slope: over a third of it at 20 degrees, all of it at 45. -1 (default) on together with "

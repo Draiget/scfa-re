@@ -1739,7 +1739,7 @@ namespace
     }
     scfa::Logf(
       "NET: test burst of %d bytes in %d messages sent to every peer at beat %d",
-      net_TestBurstBytes,
+      static_cast<int>(net_TestBurstBytes),
       messages,
       availableBeat
     );

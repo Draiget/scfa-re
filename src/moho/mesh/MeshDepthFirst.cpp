@@ -16,8 +16,9 @@ namespace moho::depthfirst
 {
   namespace
   {
-    int ren_TreeDepthFirst = 1;
+    scfa::TSharedSetting<int> ren_TreeDepthFirst{1};
     TConVar<int> gTConVar_ren_TreeDepthFirst(
+      EConOwner::Window,
       "ren_TreeDepthFirst",
       "Direct3D 12 / Vulkan: near trees write the depth of their leaves first and light only the pixels that are seen "
       "(1, the default, where they are large enough on the screen for it to pay; 2 always), or light every pixel of "
@@ -25,8 +26,9 @@ namespace moho::depthfirst
       &ren_TreeDepthFirst
     );
 
-    int ren_UnitDepthFirst = 1;
+    scfa::TSharedSetting<int> ren_UnitDepthFirst{1};
     TConVar<int> gTConVar_ren_UnitDepthFirst(
+      EConOwner::Window,
       "ren_UnitDepthFirst",
       "Direct3D 12 / Vulkan: units and buildings write their depth first and light few of the parts that others hide "
       "(1, the default, where they are large enough on the screen for it to pay; 2 always), or light their parts in "
@@ -34,8 +36,9 @@ namespace moho::depthfirst
       &ren_UnitDepthFirst
     );
 
-    int ren_MeshDepthAhead = 1;
+    scfa::TSharedSetting<int> ren_MeshDepthAhead{1};
     TConVar<int> gTConVar_ren_MeshDepthAhead(
+      EConOwner::Window,
       "ren_MeshDepthAhead",
       "Direct3D 12 / Vulkan: large units and buildings write their depth before the ground is drawn, so the ground and "
       "its decals are not worked out under them (1, the default, for the largest batches; 2 whatever their size), or "
@@ -50,7 +53,7 @@ namespace moho::depthfirst
       std::string_view technique;
       const char* copy;
       const char* built; // the copy's name in the effect file
-      const int* setting;
+      const scfa::TSharedSetting<int>* setting;
       State state = State::Preparing;
     };
 

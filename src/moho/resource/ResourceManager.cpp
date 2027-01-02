@@ -28,15 +28,15 @@
 
 namespace moho
 {
-  bool res_EnablePrefetching = true;
-  int res_PrefetcherActivityDelay = 3; // seconds
-  int res_AfterPrefetchDelay = 250;    // milliseconds
-  bool res_SpewLoadSpam = false;
+  scfa::TSharedSetting<bool> res_EnablePrefetching{true};
+  scfa::TSharedSetting<int> res_PrefetcherActivityDelay{3}; // seconds
+  scfa::TSharedSetting<int> res_AfterPrefetchDelay{250};    // milliseconds
+  scfa::TSharedSetting<bool> res_SpewLoadSpam{false};
   /**
    * Added in our engine implementation. A 32-bit process has too little address space to keep
    * files nobody uses.
    */
-  int res_KeepSeconds = sizeof(void*) == 8 ? 120 : 0;
+  scfa::TSharedSetting<int> res_KeepSeconds{sizeof(void*) == 8 ? 120 : 0};
 } // namespace moho
 
 namespace
@@ -45,6 +45,7 @@ namespace
   std::once_flag sResourceManagerOnce;
 
   moho::TConVar<int> gTConVar_res_KeepSeconds(
+    moho::EConOwner::Window,
     "res_KeepSeconds",
     "Seconds a loaded texture, mesh or animation stays in memory after its last use, so the next use doesn't read it "
     "again "
@@ -91,24 +92,28 @@ namespace
   }
 
   moho::TConVar<bool> gTConVar_res_SpewLoadSpam(
+    moho::EConOwner::Window,
     "res_SpewLoadSpam",
     "If true, spew spam with each resource load.",
     &moho::res_SpewLoadSpam
   );
 
   moho::TConVar<bool> gTConVar_res_EnablePrefetching(
+    moho::EConOwner::Window,
     "res_EnablePrefetching",
     "If true, enable prefetching.",
     &moho::res_EnablePrefetching
   );
 
   moho::TConVar<int> gTConVar_res_PrefetcherActivityDelay(
+    moho::EConOwner::Window,
     "res_PrefetcherActivityDelay",
     "Number of seconds to delay prefetching after there is foreground disk activity.",
     &moho::res_PrefetcherActivityDelay
   );
 
   moho::TConVar<int> gTConVar_res_AfterPrefetchDelay(
+    moho::EConOwner::Window,
     "res_AfterPrefetchDelay",
     "Number of milliseconds to nap after prefetching something.  So the prefetcher thread doesn't bog us down too "
     "much.",

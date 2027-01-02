@@ -16,6 +16,7 @@
 #include "moho/render/UnitMotion.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "scfa/gal/upscale/Fsr3Upscaler.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/upscale/TemporalUpscaler.h"
 
 namespace scfa::gal
@@ -29,9 +30,9 @@ namespace moho
   class MeshRenderer;
   struct ScaledWorldDepth;
 
-  extern int ren_Taa;
-  extern float ren_RenderScale;
-  extern int ren_TaaSharp;
+  extern scfa::TSharedSetting<int> ren_Taa;
+  extern scfa::TSharedSetting<float> ren_RenderScale;
+  extern scfa::TSharedSetting<int> ren_TaaSharp;
 
   class TemporalAA
   {

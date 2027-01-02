@@ -28,15 +28,16 @@
 #include "moho/unit/tasks/PatrolSearch.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/containers/WriteArchive.h"
 #include "../sim/LoneUnit.h"
 #include "../TemporaryFile.h"
 
 namespace moho
 {
-  extern bool sim_GatherOccupiedCells; // COGrid.cpp
-  extern bool sim_GatherProjectileCells;
-  extern bool sim_PatrolUnitBlocks;
+  extern scfa::TSharedSetting<bool> sim_GatherOccupiedCells; // COGrid.cpp
+  extern scfa::TSharedSetting<bool> sim_GatherProjectileCells;
+  extern scfa::TSharedSetting<bool> sim_PatrolUnitBlocks;
 }
 
 #if defined(SCFA_OCCUPATION_DELETE_TRACE)

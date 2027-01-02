@@ -35,6 +35,7 @@ namespace moho
      * scfa/gal/PipelineDiskCache.h).
      */
     TConVar<bool> gTConVar_d3d_PipelineCache(
+      EConOwner::Window,
       "d3d_PipelineCache",
       "Keep Direct3D 12 and Vulkan pipeline states on disk across sessions, so they are not compiled again in the "
       "frame that first draws them (1, the default) or create every one in that frame (0). /nopipelinecache turns it "
@@ -47,6 +48,7 @@ namespace moho
      * scfa/gal/backends/common/WindowsCursor.h).
      */
     TConVar<bool> gTConVar_ren_CursorIconCache(
+      EConOwner::Window,
       "ren_CursorIconCache",
       "Direct3D 11, 12 and Vulkan: each mouse cursor image is read from the GPU once and kept (1, the default), or "
       "read "
@@ -60,6 +62,7 @@ namespace moho
      * Added in our engine implementation: `ui_CursorSize` (see scfa/gal/backends/common/WindowsCursor.h).
      */
     TConVar<int> gTConVar_ui_CursorSize(
+      EConOwner::Window,
       "ui_CursorSize",
       "The mouse pointer's size in pixels, 32 (the original size) to 256; 0 (the default) follows the pointer size of "
       "the Windows settings, and the display's scale once that size is raised. Read at each cursor change; Direct3D 9 "
@@ -73,6 +76,7 @@ namespace moho
      * Added in our engine implementation: `d3d_PlacedResources` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_d3d_PlacedResources(
+      EConOwner::Window,
       "d3d_PlacedResources",
       "Direct3D 12: place file textures and static buffers in large heaps created ahead of time (1, the default), "
       "or give each its own committed resource, which costs a driver allocation and a fence wait each (0). Read at "
@@ -84,6 +88,7 @@ namespace moho
      * Added in our engine implementation: `d3d_SharedBuffers` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_d3d_SharedBuffers(
+      EConOwner::Window,
       "d3d_SharedBuffers",
       "Direct3D 12: small static buffers sit at offsets inside large buffers (1, the default), or each takes at "
       "least 64 KB of a heap (0). Needs d3d_PlacedResources. Read at each creation.",
@@ -94,6 +99,7 @@ namespace moho
      * Added in our engine implementation: `d3d_DrawThread` (see scfa/gal/PlacedResources.h).
      */
     TConVar<int> gTConVar_d3d_DrawThread(
+      EConOwner::Window,
       "d3d_DrawThread",
       "Direct3D 12: 1 (default) replays the frame's draw commands into the command list on a second thread while the "
       "frame thread prepares the next ones, when the game may use four CPUs or more; 2 does so always; 0 records them "
@@ -105,6 +111,7 @@ namespace moho
      * Added in our engine implementation: `d3d_ShowAhead` (see scfa/gal/PlacedResources.h).
      */
     TConVar<int> gTConVar_d3d_ShowAhead(
+      EConOwner::Window,
       "d3d_ShowAhead",
       "Direct3D 12: 1 has the draw thread of d3d_DrawThread finish and show a frame right after its last "
       "draw, while the frame thread goes on with the interface; not with vertical sync, a frame limit, exclusive full "
@@ -117,6 +124,7 @@ namespace moho
      * Added in our engine implementation: `d3d_StateFilter` (see scfa/gal/PlacedResources.h).
      */
     TConVar<int> gTConVar_d3d_StateFilter(
+      EConOwner::Window,
       "d3d_StateFilter",
       "Direct3D 12: 1 (default) leaves out a state call that repeats what the command list already holds, 0 sends "
       "every call as the device makes it. Taken up between frames.",
@@ -127,6 +135,7 @@ namespace moho
      * Added in our engine implementation: `d3d_DepthShared` (see scfa/gal/PlacedResources.h).
      */
     TConVar<int> gTConVar_d3d_DepthShared(
+      EConOwner::Window,
       "d3d_DepthShared",
       "Direct3D 12: 1 a draw that does not write depth leaves the depth target readable for shaders, 2 (default) soft "
       "particles also read it directly instead of a copy, 0 every draw takes it back for writing.",
@@ -138,6 +147,7 @@ namespace moho
      * Added in our engine implementation: `ren_AsyncPipelines` (see scfa/gal/PipelineDefer.h).
      */
     TConVar<bool> gTConVar_ren_AsyncPipelines(
+      EConOwner::Window,
       "ren_AsyncPipelines",
       "Direct3D 12 and Vulkan: a pipeline the world's meshes, terrain or decals need for the first time is built on a "
       "worker thread and the draw waits a frame or two for it (1, the default), instead of the frame stalling while "
@@ -150,6 +160,7 @@ namespace moho
      * Added in our engine implementation: `ren_PipelineSettle` (see scfa/gal/PipelineDefer.h).
      */
     TConVar<bool> gTConVar_ren_PipelineSettle(
+      EConOwner::Window,
       "ren_PipelineSettle",
       "Direct3D 12 and Vulkan: for two frames after the world's pipelines were all replaced (a live video option "
       "rebuilt the effects, or HDR lighting went on or off), missing pipelines are built in place, up to 250 ms a "
@@ -162,6 +173,7 @@ namespace moho
      * Added in our engine implementation: `ren_PipelineHurry` (see scfa/gal/PipelineDefer.h).
      */
     TConVar<bool> gTConVar_ren_PipelineHurry(
+      EConOwner::Window,
       "ren_PipelineHurry",
       "Vulkan on macOS: the build of a pipeline that a draw lacks is as urgent as the frame (1, the default), or below "
       "the simulation, as a new thread is there (0). Read when a build starts.",
@@ -172,6 +184,7 @@ namespace moho
      * Added in our engine implementation: `ren_PipelineWaitLog` (see scfa/gal/PipelineWaits.h).
      */
     TConVar<bool> gTConVar_ren_PipelineWaitLog(
+      EConOwner::Window,
       "ren_PipelineWaitLog",
       "Direct3D 12 and Vulkan: 1 writes to the log how long each pipeline kept a draw out of the picture, from the "
       "first frame that lacked it to the first that drew with it, with the average so far; 0 (the default) nothing.",
@@ -182,6 +195,7 @@ namespace moho
      * Added in our engine implementation: `ren_PipelineList` (see scfa/gal/PipelineList.h).
      */
     TConVar<bool> gTConVar_ren_PipelineList(
+      EConOwner::Window,
       "ren_PipelineList",
       "Vulkan and Direct3D 12: the pipelines a match draws with are built on worker threads while the player is still "
       "in the menus, "
@@ -195,6 +209,7 @@ namespace moho
      * scfa/gal/backends/common/PipelineMemo.h).
      */
     TConVar<bool> gTConVar_ren_PipelineMemo(
+      EConOwner::Window,
       "ren_PipelineMemo",
       "Direct3D 12 / Vulkan: a draw finds its pipeline in a small table of recent ones (1, the default), or always "
       "builds "
@@ -207,6 +222,7 @@ namespace moho
      * scfa/gal/backends/common/PipelineMemo.h).
      */
     TConVar<bool> gTConVar_ren_UsedTextureTable(
+      EConOwner::Window,
       "ren_UsedTextureTable",
       "Direct3D 12 / Vulkan: an effect pass keeps its texture table when only bindings its shaders don't read changed "
       "(1, "
@@ -219,6 +235,7 @@ namespace moho
      * scfa/gal/backends/common/PipelineMemo.h).
      */
     TConVar<bool> gTConVar_ren_VulkanDynamicConstants(
+      EConOwner::Window,
       "ren_VulkanDynamicConstants",
       "Vulkan: a draw whose shader constants changed binds one set per upload buffer with its constants' offset (1, "
       "the "
@@ -230,6 +247,7 @@ namespace moho
      * Added in our engine implementation.
      */
     TConVar<bool> gTConVar_ren_VulkanWorkAhead(
+      EConOwner::Window,
       "ren_VulkanWorkAhead",
       "Vulkan: copies into buffers and compute work on them run before the frame's first draw, as long as nothing in "
       "the frame has touched those buffers. Either ends the render pass it comes in, and a phone's GPU then writes out "
@@ -241,6 +259,7 @@ namespace moho
      * Added in our engine implementation: `ren_LockedRangeOnly` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_ren_LockedRangeOnly(
+      EConOwner::Window,
       "ren_LockedRangeOnly",
       "Direct3D 12 / Vulkan: a dynamic buffer whose owner reads only what it just wrote copies only those bytes when "
       "it is renamed (1, the default), or copies all of it (0). Read at each unlock.",
@@ -251,6 +270,7 @@ namespace moho
      * Changed in our engine implementation: `ren_CopyWrittenOnly` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_ren_CopyWrittenOnly(
+      EConOwner::Window,
       "ren_CopyWrittenOnly",
       "Direct3D 12 / Vulkan: a dynamic buffer drawn reading only what was written since its last discard, such as the "
       "particle instances, copies only those bytes when a new recording needs it (1, the default), or all of it (0).",
@@ -261,6 +281,7 @@ namespace moho
      * Added in our engine implementation: `ren_ReleaseBufferCopies` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_ren_ReleaseBufferCopies(
+      EConOwner::Window,
       "ren_ReleaseBufferCopies",
       "Direct3D 12 / Vulkan: free the CPU copy of a static buffer its owner won't lock again, such as a mesh's (1, the "
       "default), or keep every copy (0). Read when the owner releases it.",
@@ -271,6 +292,7 @@ namespace moho
      * Added in our engine implementation: `ren_VulkanScaledPresent` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_ren_VulkanScaledPresent(
+      EConOwner::Window,
       "ren_VulkanScaledPresent",
       "Vulkan: each head draws into an image of its own that is copied into the window's image at present, so a "
       "resized window keeps showing the game (1, the default), or draws straight into the window's images (0), "
@@ -282,6 +304,7 @@ namespace moho
      * Added in our engine implementation: `ren_VulkanFences` (see scfa/gal/backends/vulkan/SubmissionTracker.h).
      */
     TConVar<int> gTConVar_ren_VulkanFences(
+      EConOwner::Window,
       "ren_VulkanFences",
       "Vulkan: how the game learns which of its submissions the graphics card is done with. A fence for each (1), one "
       "timeline semaphore (0), or fences only with a driver that waits for the card whenever the semaphore is looked "
@@ -293,6 +316,7 @@ namespace moho
      * Added in our engine implementation: `ren_VulkanPreciseBarriers` (see scfa/gal/PlacedResources.h).
      */
     TConVar<bool> gTConVar_ren_VulkanPreciseBarriers(
+      EConOwner::Window,
       "ren_VulkanPreciseBarriers",
       "Vulkan: a target switching between being drawn into, sampled and copied waits only for the work that used it "
       "(1, the default), or for all earlier work on the GPU (0). Read at each switch.",
@@ -304,6 +328,7 @@ namespace moho
      * scfa/gal/effects/TextureFiltering.h).
      */
     TConVar<int> gTConVar_ren_TextureAnisotropy(
+      EConOwner::Window,
       "ren_TextureAnisotropy",
       "Direct3D 11, 12 and Vulkan: anisotropic filtering (2-16) for the tiled textures the effects sample trilinearly "
       "- "
@@ -317,6 +342,7 @@ namespace moho
      * moho/render/RayScene.h).
      */
     TConVar<int> gTConVar_ren_RayTracing(
+      EConOwner::Window,
       "ren_RayTracing",
       "Direct3D 12 and Vulkan with ray tracing (DXR 1.1 / VK_KHR_ray_query), read when the device is created: -1 "
       "keeps the device from setting ray tracing up, as a phone or tablet starts (ren_DeviceClass); 0 (default) "
@@ -329,6 +355,7 @@ namespace moho
      * Added in our engine implementation: `d3d_UploadIdleMB` (see scfa/gal/PlacedResources.h).
      */
     TConVar<int> gTConVar_d3d_UploadIdleMB(
+      EConOwner::Window,
       "d3d_UploadIdleMB",
       "Direct3D 12: megabytes of idle upload pages kept for reuse; past it they are given back. Each page is 8 MB of "
       "committed process memory. Read at each retire.",
@@ -340,6 +367,7 @@ namespace moho
      * scfa/gal/backends/common/ImageCodec.h).
      */
     TConVar<bool> gTConVar_ren_DdsDirectLoad(
+      EConOwner::Window,
       "ren_DdsDirectLoad",
       "Direct3D 12 / Vulkan: read DXT1/3/5 DDS textures straight from the file (1, the default) instead of decoding "
       "every texture through D3DX11 on a software device (0), which takes 25-45 ms per 1024x1024 texture.",
@@ -350,6 +378,7 @@ namespace moho
      * Added in our engine implementation: `ren_PrepareDuringLoading` (see REN_PrepareGpuPaths).
      */
     TConVar<bool> gTConVar_ren_PrepareDuringLoading(
+      EConOwner::Window,
       "ren_PrepareDuringLoading",
       "Build the GPU-driven render paths and the map's sky dome while the loading screen waits for the sim (1, the "
       "default) instead of in the first frame of play that draws them (0), where they took some 120 ms.",
@@ -361,6 +390,7 @@ namespace moho
      * scfa/gal/backends/d3d11/EffectSourceD3D11.h).
      */
     TConVar<bool> gTConVar_ren_EffectFastScan(
+      EConOwner::Window,
       "ren_EffectFastScan",
       "Read effect source with plain scans (1, the default) or with the std::regex searches they replaced (0), which "
       "took about half of the time from process start to the lobby; same result. /fxregex turns it off at startup. "
@@ -373,6 +403,7 @@ namespace moho
      * EffectProgram::PrepareInBackground).
      */
     TConVar<bool> gTConVar_ren_BackgroundShaders(
+      EConOwner::Window,
       "ren_BackgroundShaders",
       "Direct3D 12 / Vulkan: prepare every shader of an effect on low-priority background threads when the effect is "
       "created, reading the cached ones and compiling the rest into the cache (1, the default), instead of opening the "
@@ -384,6 +415,7 @@ namespace moho
      * Added in our engine implementation: `ren_SettledShaders` (see scfa/gal/effects/SettledConstants.h).
      */
     TConVar<int> gTConVar_ren_SettledShaders(
+      EConOwner::Window,
       "ren_SettledShaders",
       "Direct3D 12: a pixel or compute shader whose switches kept the values 0 or 1 for a while is compiled once more "
       "with them written in, on a background thread, and draws with that shorter version while its constants have "
@@ -396,6 +428,7 @@ namespace moho
      * scfa/gal/backends/common/ImageCodec.h).
      */
     TConVar<bool> gTConVar_ren_TextureDecodeCache(
+      EConOwner::Window,
       "ren_TextureDecodeCache",
       "Direct3D 12 / Vulkan: keep textures that took D3DX11 more than 8 ms to decode (the original game's textures "
       "without mip levels) in the shader cache directory and read them back in later sessions (1, the default), or "
@@ -408,6 +441,7 @@ namespace moho
      * scfa/gal/backends/common/ImageCodec.h).
      */
     TConVar<bool> gTConVar_ren_TextureCacheWarm(
+      EConOwner::Window,
       "ren_TextureCacheWarm",
       "Direct3D 12 / Vulkan on Windows: open every cached texture once on a background thread when the cache is first "
       "read (1, the default), so the virus scanner's check of each file (5-10 ms) is not paid by the frame that first "
@@ -416,24 +450,24 @@ namespace moho
     );
   } // namespace
 
-  extern int ren_GpuIcons;
-  extern int ren_GpuIconClassify;
-  extern int ren_GpuFog;
-  extern int ren_GpuSelectBrackets;
-  extern int ren_ParticleBatch;
-  extern int ren_ParticleVertices;
-  extern int ren_GpuProjectileIcons;
-  extern int ren_GpuShapes;
-  extern int ren_GpuRanges;
-  extern int ren_GpuText;
-  extern int ren_GpuFontCook;
+  extern scfa::TSharedSetting<int> ren_GpuIcons;
+  extern scfa::TSharedSetting<int> ren_GpuIconClassify;
+  extern scfa::TSharedSetting<int> ren_GpuFog;
+  extern scfa::TSharedSetting<int> ren_GpuSelectBrackets;
+  extern scfa::TSharedSetting<int> ren_ParticleBatch;
+  extern scfa::TSharedSetting<int> ren_ParticleVertices;
+  extern scfa::TSharedSetting<int> ren_GpuProjectileIcons;
+  extern scfa::TSharedSetting<int> ren_GpuShapes;
+  extern scfa::TSharedSetting<int> ren_GpuRanges;
+  extern scfa::TSharedSetting<int> ren_GpuText;
+  extern scfa::TSharedSetting<int> ren_GpuFontCook;
 
   namespace
   {
     struct GpuPathEntry
     {
       const char* name;
-      const int* setting;
+      const scfa::TSharedSetting<int>* setting;
       std::uint32_t path;
       std::uint32_t features;
     };
@@ -496,7 +530,7 @@ namespace moho
   }
 } // namespace moho
 
-bool moho::ren_PrepareDuringLoading = true;
+scfa::TSharedSetting<bool> moho::ren_PrepareDuringLoading{true};
 
 int moho::REN_PrepareGpuPaths()
 {

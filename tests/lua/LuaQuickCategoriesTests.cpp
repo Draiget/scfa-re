@@ -13,11 +13,12 @@
 #include "LuaTestSupport.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "moho/containers/BVIntSet.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/entity/EntityCategoryReflection.h"
 
 namespace moho
 {
-  extern bool lua_QuickCategories; // EntityCategoryReflection.cpp
+  extern scfa::TSharedSetting<bool> lua_QuickCategories; // EntityCategoryReflection.cpp
 } // namespace moho
 
 namespace

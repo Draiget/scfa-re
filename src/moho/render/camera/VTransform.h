@@ -9,6 +9,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Plane3.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Quaternion.h"
 
 namespace scfa
@@ -26,7 +27,7 @@ namespace moho
    * Added in our engine implementation: VTransform copies as inline byte copies (true) or the
    * moho::math assignments. Live.
    */
-  extern bool mem_InlineTransformCopy;
+  extern scfa::TSharedSetting<bool> mem_InlineTransformCopy;
 
   class VTransform
   {

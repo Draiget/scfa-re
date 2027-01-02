@@ -63,6 +63,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 #include "moho/math/VMatrix4.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/camera/VTransform.h"
 
 /**
@@ -1440,7 +1441,7 @@ TEST(
 
 namespace moho
 {
-  extern bool map_HeightErrorWide;
+  extern scfa::TSharedSetting<bool> map_HeightErrorWide;
 }
 
 /**

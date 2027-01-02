@@ -27,12 +27,13 @@
 
 namespace moho
 {
-  extern float ui_StrategicIconScale; // FAF FA-Binary-Patches #147 (CWldSession.cpp)
+  extern scfa::TSharedSetting<float> ui_StrategicIconScale; // FAF FA-Binary-Patches #147 (CWldSession.cpp)
 
-  int ren_GpuIcons = -1;
-  int ren_GpuIconClassify = -1;
+  scfa::TSharedSetting<int> ren_GpuIcons{-1};
+  scfa::TSharedSetting<int> ren_GpuIconClassify{-1};
 
   TConVar<int> gTConVar_ren_GpuIcons(
+    EConOwner::Window,
     "ren_GpuIcons",
     "Draw strategic icons with one instanced draw per view from a persistent GPU buffer instead of the "
     "prim batcher. -1 (auto, the default) turns it on where the backend has verified this path, 1 wherever it can, 0 "
@@ -41,6 +42,7 @@ namespace moho
   );
 
   TConVar<int> gTConVar_ren_GpuIconClassify(
+    EConOwner::Window,
     "ren_GpuIconClassify",
     "With ren_GpuIcons and ui_IconRecords: decide which units get a strategic icon, in which run, and "
     "where, in a compute shader from per-unit records uploaded when a sync beat changes them, then draw "

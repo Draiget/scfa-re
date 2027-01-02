@@ -6,6 +6,7 @@
 #include <limits>
 #include "moho/unit/core/UnitPrivate2.h"
 #include "moho/sim/PassableCells.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/task/CTaskThread.h"
 #include "platform/NanSign.h"
 #include <utility>
@@ -155,8 +156,9 @@ namespace
  * here through the Entity subobject's slot 20.
  */
 #if SCFA_ARCH_64BIT
-bool sim_BusyAttachHint = true;
+scfa::TSharedSetting<bool> sim_BusyAttachHint{true};
 moho::TConVar<bool> gTConVar_sim_BusyAttachHint(
+  moho::EConOwner::Simulation,
   "sim_BusyAttachHint",
   "64-bit, with sim_TaskTickHint: a unit's motion tick reads its attachment only when the entity's hint says it may be "
   "attached, and writes its busy flag only when it changes (same results).",
@@ -164,32 +166,36 @@ moho::TConVar<bool> gTConVar_sim_BusyAttachHint(
 );
 #endif
 
-bool sim_PoseLoadEarlyQueued = false;
+scfa::TSharedSetting<bool> sim_PoseLoadEarlyQueued{false};
 moho::TConVar<bool> gTConVar_sim_PoseLoadEarlyQueued(
+  moho::EConOwner::Simulation,
   "sim_PoseLoadEarlyQueued",
   "With sim_PoseLoadEarly: a unit also asks for its animation data early when its pose update goes to a sim worker as "
   "a job (0: it does not, as the load would warm the sim thread's cache, not the worker's). Same results.",
   &sim_PoseLoadEarlyQueued
 );
 
-bool sim_PoseLoadEarly = true;
+scfa::TSharedSetting<bool> sim_PoseLoadEarly{true};
 moho::TConVar<bool> gTConVar_sim_PoseLoadEarly(
+  moho::EConOwner::Simulation,
   "sim_PoseLoadEarly",
   "A unit asks for its animation data early in its tick, so it arrives while the unit moves (same results).",
   &sim_PoseLoadEarly
 );
 
 #if SCFA_ARCH_64BIT
-bool sim_MotionLoadEarly = true;
+scfa::TSharedSetting<bool> sim_MotionLoadEarly{true};
 moho::TConVar<bool> gTConVar_sim_MotionLoadEarly(
+  moho::EConOwner::Simulation,
   "sim_MotionLoadEarly",
   "64-bit: a unit asks for its motion state early in its tick, so it arrives while the unit's earlier parts run "
   "(same results).",
   &sim_MotionLoadEarly
 );
 
-bool sim_EconomyEventHint = true;
+scfa::TSharedSetting<bool> sim_EconomyEventHint{true};
 moho::TConVar<bool> gTConVar_sim_EconomyEventHint(
+  moho::EConOwner::Simulation,
   "sim_EconomyEventHint",
   "64-bit: a unit's motion tick reads its economy-event list only when a hint bit says an event was linked since the "
   "list was last seen empty (same results).",

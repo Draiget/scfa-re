@@ -3,6 +3,7 @@
 // ui_ScriptSeconds: an interface script that never comes back is ended with an error that names its place, whatever the
 // loop is made of; a script that is only long, one that waits for the engine and one that isn't the interface's go on.
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 #include "lua/LuaPrimitives.h"
@@ -16,8 +17,8 @@
 
 namespace moho
 {
-  extern float ui_ScriptSeconds;
-  extern bool lua_TailDispatch; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<float> ui_ScriptSeconds;
+  extern scfa::TSharedSetting<bool> lua_TailDispatch; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace

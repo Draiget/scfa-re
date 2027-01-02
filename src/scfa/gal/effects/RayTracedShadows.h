@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <string_view>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal::effects
 {
   /**
@@ -45,7 +47,7 @@ namespace scfa::gal::effects
    * ren_RayTracing: -1 the device doesn't set ray tracing up (read when it is created; a phone or tablet starts
    * with it, moho::render::DecideRayTracing), 0 decide from the device's class, 1 set it up where the device can.
    */
-  extern int gRayTracing;
+  extern scfa::TSharedSetting<int> gRayTracing;
 
   [[nodiscard]] inline bool RayTracingWanted() noexcept
   {

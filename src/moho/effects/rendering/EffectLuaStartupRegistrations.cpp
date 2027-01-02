@@ -43,10 +43,10 @@
 
 namespace moho
 {
-  extern float efx_WaterOffset;
-  extern bool dbg_EfxBeams;
-  extern bool dbg_Emitter;
-  extern bool dbg_Trail;
+  extern scfa::TSharedSetting<float> efx_WaterOffset;
+  extern scfa::TSharedSetting<bool> dbg_EfxBeams;
+  extern scfa::TSharedSetting<bool> dbg_Emitter;
+  extern scfa::TSharedSetting<bool> dbg_Trail;
 
   int ExecuteAddBeamSimCommand(
     Sim* sim,
@@ -375,6 +375,7 @@ namespace
   }
 
   moho::TConVar<float> gTConVar_efx_WaterOffset(
+    moho::EConOwner::Simulation,
     "efx_WaterOffset",
     "Amount that particles which are clamped to the waters surfaces are offset from it.",
     &moho::efx_WaterOffset
@@ -384,20 +385,21 @@ namespace
    * FA-Binary-Patches EnableConsoleCommands fills in the names of six such commands but leaves this one out (its h4
    * section is commented out), so in the FAF exe it has no name and the console cannot reach it.
    */
-  moho::TConVar<bool> gTConVar_dbg_Emitter("", "", &moho::dbg_Emitter);
+  moho::TConVar<bool> gTConVar_dbg_Emitter(moho::EConOwner::Simulation, "", "", &moho::dbg_Emitter);
 
-  moho::TConVar<bool> gTConVar_dbg_Trail("dbg_Trail", "Draw trail debug stuff.", &moho::dbg_Trail);
+  moho::TConVar<bool>
+    gTConVar_dbg_Trail(moho::EConOwner::Simulation, "dbg_Trail", "Draw trail debug stuff.", &moho::dbg_Trail);
 
-  moho::TConVar<bool> gTConVar_dbg_EfxBeams("dbg_EfxBeams", "", &moho::dbg_EfxBeams);
+  moho::TConVar<bool> gTConVar_dbg_EfxBeams(moho::EConOwner::Simulation, "dbg_EfxBeams", "", &moho::dbg_EfxBeams);
 
 } // namespace
 
 namespace moho
 {
-  float efx_WaterOffset = 0.01f;
-  bool dbg_EfxBeams = false;
-  bool dbg_Emitter = false;
-  bool dbg_Trail = false;
+  scfa::TSharedSetting<float> efx_WaterOffset{0.01f};
+  scfa::TSharedSetting<bool> dbg_EfxBeams{false};
+  scfa::TSharedSetting<bool> dbg_Emitter{false};
+  scfa::TSharedSetting<bool> dbg_Trail{false};
 
   CScrLuaInitForm* func_IEffectSetBeamParam_LuaFuncDef();
   CScrLuaInitForm* func_IEffectSetEmitterParam_LuaFuncDef();

@@ -16,10 +16,11 @@
 
 namespace moho
 {
-  int ren_Fxaa = 1;
-  int ren_FxaaQuads = SCFA_PLATFORM_ANDROID != 0 ? 0 : 1; // not timed on a phone's card
+  scfa::TSharedSetting<int> ren_Fxaa{1};
+  scfa::TSharedSetting<int> ren_FxaaQuads{SCFA_PLATFORM_ANDROID != 0 ? 0 : 1}; // not timed on a phone's card
 
   TConVar<int> gTConVar_ren_Fxaa(
+    EConOwner::Window,
     "ren_Fxaa",
     "Anti-aliasing of the world views (Direct3D 11, 12 and Vulkan, which have no multisampled back buffer): 0 off, 1 "
     "(the default) FXAA, 2 SMAA 1x (a lightweight form, three passes). -1, the old automatic setting a saved option "
@@ -27,6 +28,7 @@ namespace moho
     &ren_Fxaa
   );
   TConVar<int> gTConVar_ren_FxaaQuads(
+    EConOwner::Window,
     "ren_FxaaQuads",
     "FXAA (ren_Fxaa 1): 1 (the default, but 0 on Android) the four pixels of a block share the reads that tell "
     "whether a pixel lies at an edge, 0 each does all five itself. The picture is the same.",
@@ -87,7 +89,7 @@ namespace moho
       }
       mSupported = mProgram != nullptr;
       if (mSupported) {
-        scfa::Logf("FXAA: available on this renderer (ren_Fxaa %d)", ren_Fxaa);
+        scfa::Logf("FXAA: available on this renderer (ren_Fxaa %d)", ren_Fxaa.Get());
       }
     }
     return mSupported;

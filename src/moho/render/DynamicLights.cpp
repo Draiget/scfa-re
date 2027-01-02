@@ -50,16 +50,17 @@ namespace moho
    * Added in our engine implementation (ren_DynamicLights): see
    * DynamicLights.h.
    */
-  int ren_DynamicLights = 0;
-  float ren_DynamicLightIntensity = 1.0f;
-  float ren_DynamicLightRadius = 1.0f;
-  float ren_DynamicLightTest = 0.0f;
-  float ren_DynamicLightRoom = 0.7f;
-  int ren_DynamicLightTiles = 1;
+  scfa::TSharedSetting<int> ren_DynamicLights{0};
+  scfa::TSharedSetting<float> ren_DynamicLightIntensity{1.0f};
+  scfa::TSharedSetting<float> ren_DynamicLightRadius{1.0f};
+  scfa::TSharedSetting<float> ren_DynamicLightTest{0.0f};
+  scfa::TSharedSetting<float> ren_DynamicLightRoom{0.7f};
+  scfa::TSharedSetting<int> ren_DynamicLightTiles{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_DynamicLights(
+      EConOwner::Window,
       "ren_DynamicLights",
       "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the "
       "units "
@@ -67,22 +68,26 @@ namespace moho
       &ren_DynamicLights
     );
     TConVar<float> gTConVar_ren_DynamicLightIntensity(
+      EConOwner::Window,
       "ren_DynamicLightIntensity",
       "ren_DynamicLights: how bright the lights are (1 the default).",
       &ren_DynamicLightIntensity
     );
     TConVar<float> gTConVar_ren_DynamicLightTest(
+      EConOwner::Window,
       "ren_DynamicLightTest",
       "ren_DynamicLights diagnostics: a white light this many units wide on the view's centre; 0 none.",
       &ren_DynamicLightTest
     );
     TConVar<float> gTConVar_ren_DynamicLightRoom(
+      EConOwner::Window,
       "ren_DynamicLightRoom",
       "ren_DynamicLights: the share of the room between a pixel and white that a light may fill, 0 to 1 (0.7 by "
       "default). Below 1 bright ground never turns white under a light, so the effect stays visible over it.",
       &ren_DynamicLightRoom
     );
     TConVar<int> gTConVar_ren_DynamicLightTiles(
+      EConOwner::Window,
       "ren_DynamicLightTiles",
       "ren_DynamicLights: only the parts of the screen a light can reach are computed and blended, with the same "
       "picture. 1 on (default), 0 the whole view every frame, 2 a check picture: the whole view is computed and a "
@@ -90,6 +95,7 @@ namespace moho
       &ren_DynamicLightTiles
     );
     TConVar<float> gTConVar_ren_DynamicLightRadius(
+      EConOwner::Window,
       "ren_DynamicLightRadius",
       "ren_DynamicLights: how far the lights reach, times their size (1 the default).",
       &ren_DynamicLightRadius
@@ -286,7 +292,7 @@ namespace moho
       // the most light a pixel takes: over the copy the room up to white limits it; with the blend the output's 0..1
       // clamp does (twice its own colour)
       constants.params[0] = overCopy ? over[0] : 1.0f;
-      constants.params[1] = std::max(ren_DynamicLightTest, 0.0f);
+      constants.params[1] = std::max<float>(ren_DynamicLightTest, 0.0f);
       constants.params[2] = over[1];
       constants.params[3] = over[2];
       constants.limits[0] = over[3];
@@ -615,7 +621,7 @@ namespace moho
   {
     const bool hdrCurve = HdrRenderer::Get().InView() && ren_HdrCurve != 0;
     limits[0] = 4.0f;
-    limits[1] = std::clamp(ren_DynamicLightRoom, 0.0f, 1.0f);
+    limits[1] = std::clamp<float>(ren_DynamicLightRoom, 0.0f, 1.0f);
     limits[2] = hdrCurve ? 1.6f : 1.0f; // white: above 1 under the HDR curve
     limits[3] = lights::RelativeLimit();
     limits[4] = lights::BrightFalloff(hdrCurve);
@@ -729,7 +735,7 @@ namespace moho
         continue;
       }
       const float left = 1.0f - age / light.lifetime;
-      const float strength = light.intensity * left * left * std::max(ren_DynamicLightIntensity, 0.0f);
+      const float strength = light.intensity * left * left * std::max<float>(ren_DynamicLightIntensity, 0.0f);
       if (strength <= 0.01f) {
         continue;
       }
@@ -738,7 +744,7 @@ namespace moho
         entry.position[axis] = light.position[axis] + light.velocity[axis] * age;
         entry.color[axis] = light.color[axis] * strength;
       }
-      entry.radius = light.radius * std::max(ren_DynamicLightRadius, 0.0f);
+      entry.radius = light.radius * std::max<float>(ren_DynamicLightRadius, 0.0f);
       if (!LightPlaceVisible(focusArmy, entry.position)) {
         continue;
       }

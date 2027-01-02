@@ -18,17 +18,18 @@
 #endif
 
 #include "scfa/core/utils/Logging.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/PlacedResources.h"
 
 namespace scfa::gal
 {
-  bool gReleaseBufferCopies = true;
-  bool gLockedRangeOnly = true;
-  bool gCopyWrittenOnly = true;
-  int gUploadIdleMB = 32;
-  bool gVulkanScaledPresent = true;
-  int gVulkanFences = -1;
-  bool gVulkanPreciseBarriers = true;
+  scfa::TSharedSetting<bool> gReleaseBufferCopies{true};
+  scfa::TSharedSetting<bool> gLockedRangeOnly{true};
+  scfa::TSharedSetting<bool> gCopyWrittenOnly{true};
+  scfa::TSharedSetting<int> gUploadIdleMB{32};
+  scfa::TSharedSetting<bool> gVulkanScaledPresent{true};
+  scfa::TSharedSetting<int> gVulkanFences{-1};
+  scfa::TSharedSetting<bool> gVulkanPreciseBarriers{true};
 } // namespace scfa::gal
 
 namespace scfa::gal::backend

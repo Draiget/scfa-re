@@ -211,8 +211,8 @@ namespace
 
 namespace moho
 {
-  extern bool ren_Terrain;
-  extern bool ren_Skirt;
+  extern scfa::TSharedSetting<bool> ren_Terrain;
+  extern scfa::TSharedSetting<bool> ren_Skirt;
 
   /**
    * Debug toggle read by `HighFidelityTerrain::DrawDirtyTerrain` as the single
@@ -225,7 +225,7 @@ namespace moho
    * fidelity backends read the one object rather than each getting a private
    * copy.
    */
-  extern bool ren_ShowDirtyTerrain;
+  extern scfa::TSharedSetting<bool> ren_ShowDirtyTerrain;
 
   /**
    * The decal passes queue into `mDecalDrawCommands`
@@ -234,30 +234,31 @@ namespace moho
    * `mSplatVertices` (`FastVectorN<CWldSplat::SplatVertex, 10000>`), as low
    * fidelity does.
    */
-  extern bool ren_Decals;
-  extern bool ren_DecalOverDraw;
-  extern bool ren_bicubicnormals;
-  extern bool ren_glowingDecals;
-  extern bool ren_ShowNormals;
-  extern bool ren_GenerateMesh;
+  extern scfa::TSharedSetting<bool> ren_Decals;
+  extern scfa::TSharedSetting<bool> ren_DecalOverDraw;
+  extern scfa::TSharedSetting<bool> ren_bicubicnormals;
+  extern scfa::TSharedSetting<bool> ren_glowingDecals;
+  extern scfa::TSharedSetting<bool> ren_ShowNormals;
+  extern scfa::TSharedSetting<bool> ren_GenerateMesh;
 
   /**
    * Added in our engine implementation: a frame whose only change is the decals keeps the
    * terrain mesh. Live.
    */
-  bool ren_TerrainDecalRefresh = true;
+  scfa::TSharedSetting<bool> ren_TerrainDecalRefresh{true};
   TConVar<bool> gTConVar_ren_TerrainDecalRefresh(
+    EConOwner::Window,
     "ren_TerrainDecalRefresh",
     "When the decals change but the view and the terrain's heights don't, the terrain mesh is kept and only the decals "
     "are added to it again (1); 0 makes the whole mesh again, as the original. The same mesh either way.",
     &ren_TerrainDecalRefresh
   );
-  extern bool ren_ForceUpdateMinimapTerrain;
-  extern bool ren_NormalDecals;
-  extern bool ren_Splats;
-  extern bool ren_IgnoreDecalLOD;
-  extern int ren_DecalFidelity;
-  extern float ren_DecalFadeFraction;
+  extern scfa::TSharedSetting<bool> ren_ForceUpdateMinimapTerrain;
+  extern scfa::TSharedSetting<bool> ren_NormalDecals;
+  extern scfa::TSharedSetting<bool> ren_Splats;
+  extern scfa::TSharedSetting<bool> ren_IgnoreDecalLOD;
+  extern scfa::TSharedSetting<int> ren_DecalFidelity;
+  extern scfa::TSharedSetting<float> ren_DecalFadeFraction;
 
   /**
    * Initializes high-fidelity terrain runtime ownership lanes, shoreline
@@ -335,15 +336,16 @@ namespace moho
    * Rebuilds high-fidelity terrain sheets/tessellation, regenerates shoreline
    * cells, and lazily initializes shared terrain texture helpers.
    */
-  bool ren_TerrainGpuBuffers = true;
+  scfa::TSharedSetting<bool> ren_TerrainGpuBuffers{true};
   /**
    * Added in our engine implementation: see TerrainNormalsBlocks.h.
    */
-  int ren_WeatherSnowRateNormals = 1;
+  scfa::TSharedSetting<int> ren_WeatherSnowRateNormals{1};
 
   namespace
   {
     TConVar<bool> gTConVar_ren_TerrainGpuBuffers(
+      EConOwner::Window,
       "ren_TerrainGpuBuffers",
       "Direct3D 12 / Vulkan: the terrain's vertices and indices stay in GPU memory and upload only after a rebuild (1, "
       "the "
@@ -352,6 +354,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_WeatherSnowRateNormals(
+      EConOwner::Window,
       "ren_WeatherSnowRateNormals",
       "With ren_WeatherSnowRate at work: the ground's normals under the snow are worked out for the same pixel of each "
       "block of 2x2 as the snow: 1 on (default), 0 for every pixel.",

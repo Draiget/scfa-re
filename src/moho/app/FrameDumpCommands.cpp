@@ -30,9 +30,19 @@ namespace
   constexpr const char* kConsoleStartupConDumpFrameDescription =
     "Dump a single video frame. A directory can be specified, otherwise it will prompt for one.";
 
-  moho::CConFunc gCConFunc_dump_Frames("dump_Frames", kConsoleStartupConDumpFramesDescription, &moho::DUMP_Frames);
+  moho::CConFunc gCConFunc_dump_Frames(
+    moho::EConOwner::Window,
+    "dump_Frames",
+    kConsoleStartupConDumpFramesDescription,
+    &moho::DUMP_Frames
+  );
 
-  moho::CConFunc gCConFunc_dump_Frame("dump_Frame", kConsoleStartupConDumpFrameDescription, &moho::DUMP_Frame);
+  moho::CConFunc gCConFunc_dump_Frame(
+    moho::EConOwner::Window,
+    "dump_Frame",
+    kConsoleStartupConDumpFrameDescription,
+    &moho::DUMP_Frame
+  );
 } // namespace
 
 namespace moho
@@ -88,7 +98,7 @@ namespace moho
   {
     if (dump_frameRate != 0) {
       dump_frameRate = 0;
-      CON_Printf("Frame dump to '%s' ended at frame %d", dump_frameDumpName.c_str(), dump_outputFrameNumber);
+      CON_Printf("Frame dump to '%s' ended at frame %d", dump_frameDumpName.c_str(), dump_outputFrameNumber.Get());
       return;
     }
 

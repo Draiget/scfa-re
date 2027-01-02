@@ -81,7 +81,10 @@ BRANCH = re.compile(
 WHOLE = "all of this file: "
 PROCESSOR = re.compile(r"^\s*#\s*if\b(?!.*(?:PLATFORM|SOFT_X87)).*(?:SCFA_ARCH_|INTPTR_MAX|__SIZEOF_INT128__)")
 IDLE = re.compile(r"\s*(?:$|//|#|static_assert\b|/\*(?!.*\*/\s*\S)|\*(?:\s|/|$))")  # a line that computes nothing
-VARIABLE = re.compile(r"\bTConVar<\s*\w+\s*>\s+[\w:]+[({]\s*\"(\w+)\"\s*,\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)*)")
+VARIABLE = re.compile(
+    r"\bTConVar<\s*\w+\s*>\s+[\w:]+[({]\s*(?:moho::)?EConOwner::\w+\s*,\s*"
+    r"\"(\w+)\"\s*,\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)*)"
+)
 BEGINNING = 8  # the lines behind an #if, a comment's /** and */ not counted, in which a faster path names its switch
 # What a class forbids in the simulation's files and in those that read the same texts: {class: (the raw form, what to
 # write, {file: (the one that it may have, why)})}.

@@ -28,11 +28,12 @@
 #include "moho/sim/CVFSImpl.h"
 #include "platform/EnvNames.h"
 #include "scfa/core/memory/MemoryRefusal.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/LocalCache.h"
 
 namespace moho
 {
-  extern bool res_PrecompileScripts;
+  extern scfa::TSharedSetting<bool> res_PrecompileScripts;
 }
 
 namespace

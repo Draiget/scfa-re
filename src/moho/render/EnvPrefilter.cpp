@@ -21,11 +21,12 @@
 
 namespace moho
 {
-  int ren_EnvPrefilter = 0;
+  scfa::TSharedSetting<int> ren_EnvPrefilter{0};
 
   namespace
   {
     TConVar<int> gTConVar_ren_EnvPrefilter(
+      EConOwner::Window,
       "ren_EnvPrefilter",
       "Pre-filter the map's environment cubes at map load: each mip level blurred for the GGX roughness FAF's mesh.fx "
       "reads it for, and the diffuse level holding the sky's irradiance, so rough metal no longer mirrors a sharp sky. "

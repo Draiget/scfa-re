@@ -715,16 +715,18 @@ bool moho::AI_TestForTerrainBlockage(
   return false;
 }
 
-bool moho::sim_TargetRayLast = true;
+scfa::TSharedSetting<bool> moho::sim_TargetRayLast{true};
 moho::TConVar<bool> gTConVar_sim_TargetRayLast(
+  EConOwner::Simulation,
   "sim_TargetRayLast",
   "A weapon that looks for a target tests its line of fire against the ground only for a unit it would take, and looks "
   "a unit's blip up only within range (same targets).",
   &moho::sim_TargetRayLast
 );
 
-bool moho::sim_TargetRayLastCheck = false;
+scfa::TSharedSetting<bool> moho::sim_TargetRayLastCheck{false};
 moho::TConVar<bool> gTConVar_sim_TargetRayLastCheck(
+  EConOwner::Simulation,
   "sim_TargetRayLastCheck",
   "With sim_TargetRayLast, also choose every target the plain way and log a TARGETRAY mismatch when they differ (slow; "
   "for tests).",
@@ -1240,9 +1242,10 @@ bool CAiAttackerImpl::IsTooClose(
 
 namespace moho
 {
-  bool sim_ExemptCheckInPlace = true;
+  scfa::TSharedSetting<bool> sim_ExemptCheckInPlace{true};
 
   TConVar<bool> gTConVar_sim_ExemptCheckInPlace(
+    EConOwner::Simulation,
     "sim_ExemptCheckInPlace",
     "Check a unit's reclaim/capture commands for target exemption without copying its command queue (same results, "
     "less work).",

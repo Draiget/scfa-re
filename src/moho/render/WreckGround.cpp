@@ -34,9 +34,10 @@ namespace moho
 {
   namespace
   {
-    int ren_WreckGround = 1;
+    scfa::TSharedSetting<int> ren_WreckGround{1};
 
     TConVar<int> gTConVar_ren_WreckGround(
+      EConOwner::Window,
       "ren_WreckGround",
       "With ren_WreckGlow: scorched ground under wrecks, melted flecks in it while they are hot, and torn pieces of "
       "metal "

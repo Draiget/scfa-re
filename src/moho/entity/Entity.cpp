@@ -12,6 +12,7 @@
 #include "moho/entity/EntityPool.h"
 #include "moho/entity/MotorFallDown.h"
 #include "moho/sim/SimConVarAccess.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickAhead.h"
 #include "platform/NanSign.h"
 #include <utility>
@@ -22,9 +23,10 @@ namespace moho
    * Added in our engine implementation: see CScriptModuleExistenceCache below. Same
    * answers either way.
    */
-  bool sim_CacheScriptModuleLookups = true;
+  scfa::TSharedSetting<bool> sim_CacheScriptModuleLookups{true};
 
   TConVar<bool> gTConVar_sim_CacheScriptModuleLookups(
+    EConOwner::Simulation,
     "sim_CacheScriptModuleLookups",
     "Remember which blueprint script modules exist instead of asking the file system for every new entity.",
     &sim_CacheScriptModuleLookups
@@ -2029,24 +2031,27 @@ namespace moho
    * Removes null/destroyed/dead shooter entries from the shooter container.
    */
 #if SCFA_ARCH_64BIT
-  bool sim_HotHints = true;
+  scfa::TSharedSetting<bool> sim_HotHints{true};
   TConVar<bool> gTConVar_sim_HotHints(
+    EConOwner::Simulation,
     "sim_HotHints",
     "64-bit: per-step checks of a unit's shooter set, guarded-by set and reclaim/capture flags read hint bytes on a "
     "line every walk reads anyway, and skip the other line while the hint says there is nothing to do (same sim).",
     &sim_HotHints
   );
 
-  bool sim_SyncAttachHint = true;
+  scfa::TSharedSetting<bool> sim_SyncAttachHint{true};
   TConVar<bool> gTConVar_sim_SyncAttachHint(
+    EConOwner::Simulation,
     "sim_SyncAttachHint",
     "64-bit, with sim_TaskTickHint: an entity's sync record reads its attachment target, attached entities and "
     "attachment ids only when hint bits say it may be attached or may have children (same packet).",
     &sim_SyncAttachHint
   );
 
-  bool sim_TaskTickHint = true;
+  scfa::TSharedSetting<bool> sim_TaskTickHint{true};
   TConVar<bool> gTConVar_sim_TaskTickHint(
+    EConOwner::Simulation,
     "sim_TaskTickHint",
     "64-bit: an entity's task tick reads its texture scroller and attachment target only when a hint bit (set when "
     "either is given, and on a load) says it may have one (same sim).",

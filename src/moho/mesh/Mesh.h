@@ -27,6 +27,7 @@
 #include "moho/math/AxisAlignedBox3.h"
 #include "moho/math/Box3.h"
 #include "moho/math/Sphere3.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector2.h"
 
 namespace moho
@@ -765,11 +766,11 @@ namespace moho
    * view, whose fade plane measures the view's width at a point times its LOD scale.
    */
   [[nodiscard]] float MeshAutoLodPixels(const GeomCamera3& viewCamera) noexcept;
-  extern bool ren_MeshAutoLod;
-  extern float ren_MeshAutoLodPixels;
-  extern bool ren_FarTeamColour;
-  extern bool ren_WreckLod;
-  extern float ren_WreckLodPixels;
+  extern scfa::TSharedSetting<bool> ren_MeshAutoLod;
+  extern scfa::TSharedSetting<float> ren_MeshAutoLodPixels;
+  extern scfa::TSharedSetting<bool> ren_FarTeamColour;
+  extern scfa::TSharedSetting<bool> ren_WreckLod;
+  extern scfa::TSharedSetting<float> ren_WreckLodPixels;
 
   class MeshRenderer
   {

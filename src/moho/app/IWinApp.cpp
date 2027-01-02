@@ -88,6 +88,7 @@ namespace
    * opened by `/logsync`, the writes stay in the logging thread whatever this says.
    */
   moho::TConVar<bool> gTConVar_log_Background(
+    EConOwner::Window,
     "log_Background",
     "The /log file is written on a thread of its own (1), or in the thread that logs at every message (0, as the "
     "original; /logsync at startup). The same file either way.",

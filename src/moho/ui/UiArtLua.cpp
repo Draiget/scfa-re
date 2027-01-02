@@ -873,8 +873,9 @@ namespace
    * Added in our engine implementation: the control each entry of a list (by the list's table) was found to be last
    * call, so a list read every frame skips the `_c_object` lookup and type checks for an entry still on the same table.
    */
-  bool ui_EdgesMemo = true;
+  scfa::TSharedSetting<bool> ui_EdgesMemo{true};
   moho::TConVar<bool> gTConVar_ui_EdgesMemo(
+    moho::EConOwner::Window,
     "ui_EdgesMemo",
     "Interface: 1 remembers which control each entry of a list ScfaUi_Edges reads was (the default); 0 looks each one "
     "up again every call and checks each entry's owner field. Same results.",
@@ -885,8 +886,9 @@ namespace
    * Added in our engine implementation (ui_EdgesKeep): 1 keeps the values a list's call last wrote to `out` and
    * writes only those that differ, instead of reading every one back from `out`.
    */
-  bool ui_EdgesKeep = true;
+  scfa::TSharedSetting<bool> ui_EdgesKeep{true};
   moho::TConVar<bool> gTConVar_ui_EdgesKeep(
+    moho::EConOwner::Window,
     "ui_EdgesKeep",
     "Interface: 1 (the default, with ui_EdgesMemo) keeps the values ScfaUi_Edges last wrote for a list and compares "
     "with those, writing only what differs; 0 reads every value back from the caller's table. Same results.",
@@ -902,8 +904,9 @@ namespace
    * Added in our engine implementation (ui_EdgesCopy): 1 reads a control's edges and depth from its own copy of its
    * layout while that copy is current, instead of from the five lazy vars' tables.
    */
-  bool ui_EdgesCopy = true;
+  scfa::TSharedSetting<bool> ui_EdgesCopy{true};
   moho::TConVar<bool> gTConVar_ui_EdgesCopy(
+    moho::EConOwner::Window,
     "ui_EdgesCopy",
     "Interface: 1 (the default, with ui_LayoutCache) has ScfaUi_Edges read a control's edges and depth from the "
     "control's own copy of its layout while Lua has changed none of them; 0 reads each from its lazy var. Same "
@@ -914,9 +917,10 @@ namespace
   /**
    * Added in our engine implementation: the check for ui_EdgesKeep
    */
-  bool ui_EdgesKeepVerify = false;
+  scfa::TSharedSetting<bool> ui_EdgesKeepVerify{false};
   int gEdgesKeepWarnings = 0;
   moho::TConVar<bool> gTConVar_ui_EdgesKeepVerify(
+    moho::EConOwner::Window,
     "ui_EdgesKeepVerify",
     "Interface check: 1 reads back from the caller's table every value ui_EdgesKeep skips and warns (and counts "
     "ui.edges.missed) when one differs, then writes it, and compares each layout value ui_EdgesCopy takes from a "
@@ -1161,9 +1165,10 @@ namespace
   /**
    * Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
    */
-  bool ui_GraphBars = true;
+  scfa::TSharedSetting<bool> ui_GraphBars{true};
 
   moho::TConVar<bool> gTConVar_ui_GraphBars(
+    moho::EConOwner::Window,
     "ui_GraphBars",
     "Interface: 1 draws Bitmap:SetBars bars as one GPU shape list per lane where the renderer draws shapes (the "
     "default); 0 keeps a bitmap per bar. Taken when the bars are next set.",

@@ -10,6 +10,7 @@
 
 #include "moho/math/VMatrix4.h"
 #include "moho/math/Vector3.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/UnitWetMath.h"
 
 namespace scfa::gal
@@ -28,7 +29,7 @@ namespace moho
   class STIMap;
   struct GeomCamera3;
 
-  extern int ren_UnitWet;
+  extern scfa::TSharedSetting<int> ren_UnitWet;
 
   /**
    * Added in our engine implementation (`ren_UnitWet`): units that come out of the water are wet and glossy up to where

@@ -36,56 +36,62 @@ namespace moho
   /**
    * Added in our engine implementation (ren_Atmosphere): see Atmosphere.h.
    */
-  int ren_Atmosphere = 0;
-  float ren_AtmosphereDensity = 0.012f;
-  float ren_AtmosphereFogHeight = 8.0f;
-  float ren_AtmosphereShafts = 1.0f;
-  float ren_AtmosphereMax = 0.3f;
-  float ren_AtmosphereClear = 0.75f;
-  float ren_AtmosphereReach = 600.0f;
-  int ren_AtmosphereSteps = 16;
-  int ren_AtmosphereVolume = 0;
-  int ren_AtmospherePack = -1;
-  int ren_AtmosphereQuads = 1;
-  int ren_AtmosphereSunTiles = 1;
-  int ren_AtmosphereLean = 1;
-  int ren_AtmosphereSkipEmpty = 1;
-  int ren_AtmosphereRowPad = 5;
-  float ren_AtmosphereDrift = 0.5f;
-  float ren_AtmosphereLightGlow = 1.0f;
-  float ren_AtmosphereHaze = 0.003f;
-  float ren_AtmosphereHazeMax = 0.5f;
-  float ren_AtmosphereHazeStart = 1.5f;
+  scfa::TSharedSetting<int> ren_Atmosphere{0};
+  scfa::TSharedSetting<float> ren_AtmosphereDensity{0.012f};
+  scfa::TSharedSetting<float> ren_AtmosphereFogHeight{8.0f};
+  scfa::TSharedSetting<float> ren_AtmosphereShafts{1.0f};
+  scfa::TSharedSetting<float> ren_AtmosphereMax{0.3f};
+  scfa::TSharedSetting<float> ren_AtmosphereClear{0.75f};
+  scfa::TSharedSetting<float> ren_AtmosphereReach{600.0f};
+  scfa::TSharedSetting<int> ren_AtmosphereSteps{16};
+  scfa::TSharedSetting<int> ren_AtmosphereVolume{0};
+  scfa::TSharedSetting<int> ren_AtmospherePack{-1};
+  scfa::TSharedSetting<int> ren_AtmosphereQuads{1};
+  scfa::TSharedSetting<int> ren_AtmosphereSunTiles{1};
+  scfa::TSharedSetting<int> ren_AtmosphereLean{1};
+  scfa::TSharedSetting<int> ren_AtmosphereSkipEmpty{1};
+  scfa::TSharedSetting<int> ren_AtmosphereRowPad{5};
+  scfa::TSharedSetting<float> ren_AtmosphereDrift{0.5f};
+  scfa::TSharedSetting<float> ren_AtmosphereLightGlow{1.0f};
+  scfa::TSharedSetting<float> ren_AtmosphereHaze{0.003f};
+  scfa::TSharedSetting<float> ren_AtmosphereHazeMax{0.5f};
+  scfa::TSharedSetting<float> ren_AtmosphereHazeStart{1.5f};
 
   namespace
   {
     TConVar<int> gTConVar_ren_Atmosphere(
+      EConOwner::Window,
       "ren_Atmosphere",
       "Direct3D 12 and Vulkan: height fog over the low ground, lit by the sun, with shafts of light and shadow where "
       "hills block it. 1 on, 0 off (default).",
       &ren_Atmosphere
     );
     TConVar<float> gTConVar_ren_AtmosphereDensity(
+      EConOwner::Window,
       "ren_AtmosphereDensity",
       "ren_Atmosphere: the fog's density per world unit at the low ground (0.012 the default).",
       &ren_AtmosphereDensity
     );
     TConVar<float> gTConVar_ren_AtmosphereFogHeight(
+      EConOwner::Window,
       "ren_AtmosphereFogHeight",
       "ren_Atmosphere: the height in world units over which the fog thins to a third (8 the default).",
       &ren_AtmosphereFogHeight
     );
     TConVar<float> gTConVar_ren_AtmosphereShafts(
+      EConOwner::Window,
       "ren_AtmosphereShafts",
       "ren_Atmosphere: how much sunlight the fog scatters, so hills' shadows show in it (0 none, 1 the default).",
       &ren_AtmosphereShafts
     );
     TConVar<float> gTConVar_ren_AtmosphereMax(
+      EConOwner::Window,
       "ren_AtmosphereMax",
       "ren_Atmosphere: the most of a pixel's colour the fog takes, 0 to 1 (0.3 the default), so units stay visible.",
       &ren_AtmosphereMax
     );
     TConVar<float> gTConVar_ren_AtmosphereClear(
+      EConOwner::Window,
       "ren_AtmosphereClear",
       "ren_Atmosphere: the fog starts this far from the camera, times its distance to its focus (0.75 the default), "
       "and "
@@ -93,17 +99,20 @@ namespace moho
       &ren_AtmosphereClear
     );
     TConVar<float> gTConVar_ren_AtmosphereHaze(
+      EConOwner::Window,
       "ren_AtmosphereHaze",
       "ren_Atmosphere: distance haze per world unit past the camera's focus (0.003 the default, 0 off): far land "
       "fades towards the sky's colour at the horizon in its direction (the computed sky's, or the fog's light).",
       &ren_AtmosphereHaze
     );
     TConVar<float> gTConVar_ren_AtmosphereHazeMax(
+      EConOwner::Window,
       "ren_AtmosphereHazeMax",
       "ren_AtmosphereHaze: the most of a pixel's colour the distance haze takes, 0 to 1 (0.5 the default).",
       &ren_AtmosphereHazeMax
     );
     TConVar<float> gTConVar_ren_AtmosphereHazeStart(
+      EConOwner::Window,
       "ren_AtmosphereHazeStart",
       "ren_AtmosphereHaze: the haze starts this many times the camera's focus distance away (1.5 the default), so the "
       "whole view stays clear from straight above; it also fades out between a fifth and 44% of the farthest zoom (the "
@@ -111,17 +120,20 @@ namespace moho
       &ren_AtmosphereHazeStart
     );
     TConVar<float> gTConVar_ren_AtmosphereReach(
+      EConOwner::Window,
       "ren_AtmosphereReach",
       "ren_Atmosphere: how far towards the sky the fog is marched, world units (600 the default).",
       &ren_AtmosphereReach
     );
     TConVar<int> gTConVar_ren_AtmosphereSteps(
+      EConOwner::Window,
       "ren_AtmosphereSteps",
       "ren_Atmosphere: samples per pixel along the view (4-64, 16 the default).",
       &ren_AtmosphereSteps
     );
 
     TConVar<int> gTConVar_ren_AtmosphereVolume(
+      EConOwner::Window,
       "ren_AtmosphereVolume",
       "ren_Atmosphere: 1 fills a fog volume aligned with the view (128x72 cells, 48 deep) and lights it with the sun, "
       "the hills' shadows and the dynamic lights near the camera (explosions and weapons glow in the fog), with a slow "
@@ -129,6 +141,7 @@ namespace moho
       &ren_AtmosphereVolume
     );
     TConVar<int> gTConVar_ren_AtmospherePack(
+      EConOwner::Window,
       "ren_AtmospherePack",
       "ren_Atmosphere: 1 keeps the fog of each second pixel in 12 bytes and reads each sample once in the blend over "
       "the view; 0 keeps 32 bytes and reads each twice; -1 (the default) 1 on a card with ray tracing, as older ones "
@@ -136,6 +149,7 @@ namespace moho
       &ren_AtmospherePack
     );
     TConVar<int> gTConVar_ren_AtmosphereQuads(
+      EConOwner::Window,
       "ren_AtmosphereQuads",
       "ren_Atmosphere: 1 (the default) the four pixels of a 2x2 block share the fog's samples around them, each "
       "reading a quarter; 0 every pixel reads all sixteen, as before. The picture is the same. Only for a view at even "
@@ -143,12 +157,14 @@ namespace moho
       &ren_AtmosphereQuads
     );
     TConVar<int> gTConVar_ren_AtmosphereSunTiles(
+      EConOwner::Window,
       "ren_AtmosphereSunTiles",
       "ren_Atmosphere: 1 (the default) looks up how high hills shade the air only for the steps near that height, by "
       "the highest and lowest of each 8x8 cells; 0 for every step. The picture is the same.",
       &ren_AtmosphereSunTiles
     );
     TConVar<int> gTConVar_ren_AtmosphereLean(
+      EConOwner::Window,
       "ren_AtmosphereLean",
       "ren_AtmosphereSunTiles: 1 (the default) what the steps along a pixel's view share (the fog thinning with "
       "height, "
@@ -157,12 +173,14 @@ namespace moho
       &ren_AtmosphereLean
     );
     TConVar<int> gTConVar_ren_AtmosphereSkipEmpty(
+      EConOwner::Window,
       "ren_AtmosphereSkipEmpty",
       "ren_Atmosphere: 1 (the default) draws nothing where the camera is too high for fog and haze to show; 0 works "
       "them out all the same. The picture is the same.",
       &ren_AtmosphereSkipEmpty
     );
     TConVar<int> gTConVar_ren_AtmosphereRowPad(
+      EConOwner::Window,
       "ren_AtmosphereRowPad",
       "ren_Atmosphere: the samples left free after each row of the fog's half-size buffer (5 the default). In a view "
       "3840 pixels across, full rows start where the card reads several rows from the same part of its memory, one "
@@ -170,11 +188,13 @@ namespace moho
       &ren_AtmosphereRowPad
     );
     TConVar<float> gTConVar_ren_AtmosphereDrift(
+      EConOwner::Window,
       "ren_AtmosphereDrift",
       "ren_AtmosphereVolume: how much the fog's density varies as it drifts, 0 (even) to 1 (0.5 the default).",
       &ren_AtmosphereDrift
     );
     TConVar<float> gTConVar_ren_AtmosphereLightGlow(
+      EConOwner::Window,
       "ren_AtmosphereLightGlow",
       "ren_AtmosphereVolume: how brightly the dynamic lights glow in the fog, 0 to 4 (1 the default).",
       &ren_AtmosphereLightGlow
@@ -565,7 +585,7 @@ namespace moho
     const auto samplesAcross = static_cast<std::uint32_t>(width + 1) / 2U;
     const auto samplesDown = static_cast<std::uint32_t>(height + 1) / 2U;
     const std::uint32_t rowSamples =
-      samplesAcross + static_cast<std::uint32_t>(std::clamp(ren_AtmosphereRowPad, 0, 256));
+      samplesAcross + static_cast<std::uint32_t>(std::clamp<int>(ren_AtmosphereRowPad, 0, 256));
     const std::uint32_t needed = rowSamples * samplesDown;
     const bool useVolume = ren_AtmosphereVolume > 0 && mFroxels != nullptr && mFroxelSum != nullptr &&
       mFroxelApply != nullptr && mVolume != nullptr && mVolumeSum != nullptr;
@@ -593,7 +613,7 @@ namespace moho
     // the air.
     const Environment& environment = Environment::Get();
     const float overcast = Weather::Get().Overcast();
-    const float fogHeight = environment.FogHeight(std::max(ren_AtmosphereFogHeight, 0.5f));
+    const float fogHeight = environment.FogHeight(std::max<float>(ren_AtmosphereFogHeight, 0.5f));
     const float base = water ? std::max(mLowGround, waterLevel) : mLowGround;
     const float multiplier = std::max(terrain->GetLightingMultiplier(), 0.0f);
     const moho::math::Vector3f sunColor = terrain->GetSunColor();
@@ -622,11 +642,11 @@ namespace moho
     constants.eye[0] = camera.inverseView.r[3].x;
     constants.eye[1] = camera.inverseView.r[3].y;
     constants.eye[2] = camera.inverseView.r[3].z;
-    constants.eye[3] = std::max(ren_AtmosphereReach, 1.0f);
+    constants.eye[3] = std::max<float>(ren_AtmosphereReach, 1.0f);
     constants.sun[0] = sunDirection[0];
     constants.sun[1] = sunDirection[1];
     constants.sun[2] = sunDirection[2];
-    constants.sun[3] = std::max(ren_AtmosphereShafts, 0.0f);
+    constants.sun[3] = std::max<float>(ren_AtmosphereShafts, 0.0f);
     constants.sunColor[0] = sunColor.X() * multiplier * kLightScale;
     constants.sunColor[1] = sunColor.Y() * multiplier * kLightScale;
     constants.sunColor[2] = sunColor.Z() * multiplier * kLightScale;
@@ -637,7 +657,7 @@ namespace moho
       (std::max(ambience.Y(), 0.0f) + 0.25f * glowSun.Y() * multiplier * kLightScale) * hourTint[1];
     constants.ambient[2] =
       (std::max(ambience.Z(), 0.0f) + 0.25f * glowSun.Z() * multiplier * kLightScale) * hourTint[2];
-    constants.ambient[3] = std::clamp(ren_AtmosphereMax, 0.0f, 1.0f);
+    constants.ambient[3] = std::clamp<float>(ren_AtmosphereMax, 0.0f, 1.0f);
     for (int k = 0; k < 3; ++k) {
       constants.sunColor[k] *= environment.FogColour()[k];
       constants.ambient[k] *= environment.FogColour()[k];
@@ -653,9 +673,9 @@ namespace moho
     constants.gridSize[0] = static_cast<float>(mCellsAcross);
     constants.gridSize[1] = static_cast<float>(mCellsDown);
     constants.gridSize[2] = water ? waterLevel : -1.0e9f;
-    constants.gridSize[3] = static_cast<float>(std::clamp(ren_AtmosphereSteps, 4, 64));
+    constants.gridSize[3] = static_cast<float>(std::clamp<int>(ren_AtmosphereSteps, 4, 64));
     // Clear up to three quarters of the way to the camera's focus, then in over one focus distance.
-    constants.range[0] = std::max(focus, 1.0f) * std::max(ren_AtmosphereClear, 0.0f);
+    constants.range[0] = std::max(focus, 1.0f) * std::max<float>(ren_AtmosphereClear, 0.0f);
     constants.range[1] = std::max(focus, 1.0f);
     // Distance haze past the focus, coloured by the computed sky's horizon when it is drawn.
     scfa::gal::GpuBuffer* const horizon = SkySim::Get().TakeHorizonLight();
@@ -663,11 +683,11 @@ namespace moho
     // the farthest zoom to 44 percent of it (200 to 450 on a 20 km map).
     const float reach = std::max(farthest, 1.0f);
     const float overview = std::clamp((0.44f * reach - focus) / (0.24f * reach), 0.0f, 1.0f);
-    constants.haze[0] = std::max(ren_AtmosphereHaze, 0.0f) * environment.Haze() * (1.0f + 1.5f * overcast);
+    constants.haze[0] = std::max<float>(ren_AtmosphereHaze, 0.0f) * environment.Haze() * (1.0f + 1.5f * overcast);
     constants.haze[1] = horizon != nullptr ? 1.0f : 0.0f;
-    constants.haze[2] = std::max(focus, 1.0f) * std::max(ren_AtmosphereHazeStart, 0.0f);
+    constants.haze[2] = std::max(focus, 1.0f) * std::max<float>(ren_AtmosphereHazeStart, 0.0f);
     constants.haze[3] =
-      std::min(std::clamp(ren_AtmosphereHazeMax, 0.0f, 1.0f) * (1.0f + 0.5f * overcast), 1.0f) * overview;
+      std::min(std::clamp<float>(ren_AtmosphereHazeMax, 0.0f, 1.0f) * (1.0f + 0.5f * overcast), 1.0f) * overview;
     constants.hazeColor[0] = constants.ambient[0];
     constants.hazeColor[1] = constants.ambient[1];
     constants.hazeColor[2] = constants.ambient[2];
@@ -687,13 +707,13 @@ namespace moho
       // Game time moves the drift, so a paused game holds still.
       const float now = (static_cast<float>(REN_GetGameTick()) + REN_GetSimDeltaSeconds()) * 0.1f;
       constants.range[2] = std::fmod(std::max(now, 0.0f), 100000.0f);
-      constants.range[3] = std::clamp(ren_AtmosphereDrift, 0.0f, 1.0f);
+      constants.range[3] = std::clamp<float>(ren_AtmosphereDrift, 0.0f, 1.0f);
       constants.volume[0] = static_cast<float>(kVolumeWidth);
       constants.volume[1] = static_cast<float>(kVolumeHeight);
       constants.volume[2] = static_cast<float>(kVolumeDepth);
       std::vector<DynamicLights::LitLight> lit;
       DynamicLights::Get().Collect(camera, kVolumeLights, lit);
-      const float glow = std::clamp(ren_AtmosphereLightGlow, 0.0f, 4.0f) * kLightScale;
+      const float glow = std::clamp<float>(ren_AtmosphereLightGlow, 0.0f, 4.0f) * kLightScale;
       for (std::size_t index = 0U; index < lit.size(); ++index) {
         float* const position = constants.lights[index * 2U];
         float* const color = constants.lights[index * 2U + 1U];

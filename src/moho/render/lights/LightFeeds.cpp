@@ -44,15 +44,16 @@
 
 namespace moho::lights
 {
-  int ren_DynLights = model::kOff;
-  static int ren_DynLightsLog = 0;
-  static int ren_DynLightsGain = 100;
-  int ren_DynLightsTest = 0;
-  int ren_LightsAhead = 1;
-  int ren_LightFieldAhead = 1;
-  static int ren_LightDataLean = 1;
+  scfa::TSharedSetting<int> ren_DynLights{model::kOff};
+  static scfa::TSharedSetting<int> ren_DynLightsLog{0};
+  static scfa::TSharedSetting<int> ren_DynLightsGain{100};
+  scfa::TSharedSetting<int> ren_DynLightsTest{0};
+  scfa::TSharedSetting<int> ren_LightsAhead{1};
+  scfa::TSharedSetting<int> ren_LightFieldAhead{1};
+  static scfa::TSharedSetting<int> ren_LightDataLean{1};
 
   static TConVar<int> gTConVar_ren_DynLights(
+    EConOwner::Window,
     "ren_DynLights",
     "Dynamic lights from explosion flashes, glows, beams, trails and Lua lights: 0 off (the default), 1 only the "
     "biggest, 2 large, 3 most, 4 all. "
@@ -63,6 +64,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_DynLightsGain(
+    EConOwner::Window,
     "ren_DynLightsGain",
     "How strong the dynamic lights are, in percent of the tuned strength (default 100; 0 to 1000). Scales every light "
     "of the frame: weaker lights show more at 200 or 300. "
@@ -71,6 +73,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_LightsAhead(
+    EConOwner::Window,
     "ren_LightsAhead",
     "Dynamic lights: 1 (the default) lets a worker thread choose the lights of the frame and lay out their data while "
     "the main thread draws the shadows; 0 does it on the main thread before the ground is drawn. The picture is the "
@@ -79,6 +82,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_LightFieldAhead(
+    EConOwner::Window,
     "ren_LightFieldAhead",
     "Dynamic lights with ren_LightsAhead: 1 (the default) lets the worker go on with the plan of the light field, "
     "which cells to work out and the lights near each; 0 makes the plan on the main thread. The picture is the same.",
@@ -86,6 +90,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_LightDataLean(
+    EConOwner::Window,
     "ren_LightDataLean",
     "Dynamic lights: 1 (the default) uploads the texture with the lights and shadow casters only when the light field "
     "is not there and the shaders read it; 0 uploads it every frame. The picture is the same.",
@@ -93,6 +98,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_DynLightsTest(
+    EConOwner::Window,
     "ren_DynLightsTest",
     "Test light for the dynamic lights: every N ticks a flash (size 12, 2 seconds) appears on the ground, or over the "
     "water that covers it, in the middle of the view; "
@@ -101,6 +107,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_DynLightsLog(
+    EConOwner::Window,
     "ren_DynLightsLog",
     "Log the dynamic light pool (offered, stored, gated, active lights) every N rendered frames; 0 (the default) logs "
     "nothing.",
@@ -199,6 +206,7 @@ namespace moho::lights
     }();
 
     TConVar<int> gTConVar_ren_DynLightsShadows(
+      EConOwner::Window,
       "ren_DynLightsShadows",
       "Dynamic lights: 1 (the default) lets the buildings and units of the view shade the lights (a soft shadow behind "
       "them), 0 lights through "
@@ -253,7 +261,7 @@ namespace moho::lights
     }
   } // namespace
 
-  int ren_DynLightsShadows = 1;
+  scfa::TSharedSetting<int> ren_DynLightsShadows{1};
 
   LightCollector& Collector()
   {
@@ -406,7 +414,7 @@ namespace moho::lights
       const CWldSession* const session = WLD_GetActiveSession();
       gWork.focusArmy = session != nullptr ? session->GetFocusArmy() : nullptr;
       if (ren_DynLightsGain != 100) {
-        gWork.gain = 0.01f * static_cast<float>(std::min(std::max(ren_DynLightsGain, 0), 1000));
+        gWork.gain = 0.01f * static_cast<float>(std::min(std::max<int>(ren_DynLightsGain, 0), 1000));
       }
       gWork.hasMap = ActiveMapSize(gWork.mapX, gWork.mapZ);
       // The irradiance field (ren_DynLightsMode 1) reads the light data and the casters only; the cell table and lists

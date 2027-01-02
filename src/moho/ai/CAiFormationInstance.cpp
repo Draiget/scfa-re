@@ -2233,8 +2233,9 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  bool sim_FormationIndex = true;
+  scfa::TSharedSetting<bool> sim_FormationIndex{true};
   TConVar<bool> gTConVar_sim_FormationIndex(
+    EConOwner::Simulation,
     "sim_FormationIndex",
     "64-bit: a formation of sim_FormationIndexMin or more units answers which of its groups holds a unit, that group's "
     "slot for it, "
@@ -2242,23 +2243,26 @@ namespace moho
     "formation updates work out the leader's heading error and off-slot test once per group (same sim).",
     &sim_FormationIndex
   );
-  bool sim_FormationIndexCheck = false;
+  scfa::TSharedSetting<bool> sim_FormationIndexCheck{false};
   TConVar<bool> gTConVar_sim_FormationIndexCheck(
+    EConOwner::Simulation,
     "sim_FormationIndexCheck",
     "With sim_FormationIndex: also walk the groups and the unit list for every indexed answer and log "
     "FORMATIONINDEX mismatch lines when the two differ.",
     &sim_FormationIndexCheck
   );
-  int sim_FormationIndexMin = 2;
+  scfa::TSharedSetting<int> sim_FormationIndexMin{2};
   TConVar<int> gTConVar_sim_FormationIndexMin(
+    EConOwner::Simulation,
     "sim_FormationIndexMin",
     "With sim_FormationIndex: the smallest number of units a formation needs to answer from its indexes; a smaller "
     "one walks its groups' maps and its unit list (same sim).",
     &sim_FormationIndexMin
   );
 
-  bool sim_FormationAhead = true;
+  scfa::TSharedSetting<bool> sim_FormationAhead{true};
   TConVar<bool> gTConVar_sim_FormationAhead(
+    EConOwner::Simulation,
     "sim_FormationAhead",
     "64-bit: while a formation update walks a group's units, it asks for the units eight places ahead, the line "
     "holding their navigator pointer four ahead and their navigator two ahead, so the loads overlap (loads only; "
@@ -2344,7 +2348,7 @@ namespace moho
       const std::size_t units
     ) noexcept
     {
-      return units >= static_cast<std::size_t>(std::max(sim_FormationIndexMin, 1));
+      return units >= static_cast<std::size_t>(std::max<int>(sim_FormationIndexMin, 1));
     }
 
     /**
@@ -3983,15 +3987,17 @@ namespace moho
     }
   }
 
-  bool sim_FormationSlotTable = true;
+  scfa::TSharedSetting<bool> sim_FormationSlotTable{true};
   TConVar<bool> gTConVar_sim_FormationSlotTable(
+    EConOwner::Simulation,
     "sim_FormationSlotTable",
     "A unit that looks for a free place in its formation reads where its footprint fits from a table that all units of "
     "that shape share, instead of testing the ground of up to 2,000 places itself (same places).",
     &sim_FormationSlotTable
   );
-  bool sim_FormationSlotTableCheck = false;
+  scfa::TSharedSetting<bool> sim_FormationSlotTableCheck{false};
   TConVar<bool> gTConVar_sim_FormationSlotTableCheck(
+    EConOwner::Simulation,
     "sim_FormationSlotTableCheck",
     "With sim_FormationSlotTable: every place found is compared with the one a search without the table finds "
     "(FORMATIONSLOT mismatch lines; counts every 1024 searches).",

@@ -56,50 +56,55 @@ namespace moho
   /**
    * Added in our engine implementation (ren_Grass): see GrassCover.h.
    */
-  int ren_Grass = 0;
-  float ren_GrassHeight = 0.3f;
-  int ren_GrassDebug = 0;
-  float ren_GrassDensity = 0.85f;
-  float ren_GrassCell = 0.1f;
-  float ren_GrassMinPixels = 2.0f;
-  float ren_GrassWind = 0.15f;
-  float ren_GrassCarpet = 0.7f;
-  int ren_GrassStones = 1;
-  int ren_GrassPlants = 1;
-  int ren_GrassFrameDirect = 1;
-  int ren_GrassDecalCopies = 1;
-  int ren_GrassCarpetFar = 1;
-  int ren_GrassCullView = 1;
-  int ren_GrassBladeIndices = 1;
-  int ren_GrassCarpetTiles = 1;
+  scfa::TSharedSetting<int> ren_Grass{0};
+  scfa::TSharedSetting<float> ren_GrassHeight{0.3f};
+  scfa::TSharedSetting<int> ren_GrassDebug{0};
+  scfa::TSharedSetting<float> ren_GrassDensity{0.85f};
+  scfa::TSharedSetting<float> ren_GrassCell{0.1f};
+  scfa::TSharedSetting<float> ren_GrassMinPixels{2.0f};
+  scfa::TSharedSetting<float> ren_GrassWind{0.15f};
+  scfa::TSharedSetting<float> ren_GrassCarpet{0.7f};
+  scfa::TSharedSetting<int> ren_GrassStones{1};
+  scfa::TSharedSetting<int> ren_GrassPlants{1};
+  scfa::TSharedSetting<int> ren_GrassFrameDirect{1};
+  scfa::TSharedSetting<int> ren_GrassDecalCopies{1};
+  scfa::TSharedSetting<int> ren_GrassCarpetFar{1};
+  scfa::TSharedSetting<int> ren_GrassCullView{1};
+  scfa::TSharedSetting<int> ren_GrassBladeIndices{1};
+  scfa::TSharedSetting<int> ren_GrassCarpetTiles{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_Grass(
+      EConOwner::Window,
       "ren_Grass",
       "Direct3D 12 and Vulkan: tufts of grass blades on grassy ground near the camera, coloured from the ground, "
       "swaying in the wind. 1 on, 0 off (default).",
       &ren_Grass
     );
     TConVar<float> gTConVar_ren_GrassHeight(
+      EConOwner::Window,
       "ren_GrassHeight",
       "ren_Grass: the tallest tuft in world units (0.3 the default; a small tank is about 0.5 tall). Clamped to "
       "0.02-0.6.",
       &ren_GrassHeight
     );
     TConVar<int> gTConVar_ren_GrassStones(
+      EConOwner::Window,
       "ren_GrassStones",
       "ren_Grass: small stones on bare ground and, on snow, snow-capped stones and broken ice, drawn with the tufts "
       "(1 the default, 0 off).",
       &ren_GrassStones
     );
     TConVar<int> gTConVar_ren_GrassPlants(
+      EConOwner::Window,
       "ren_GrassPlants",
       "ren_Grass: weeds, ferns, spiky and dry clumps and flowers among the tufts, each in patches of its own (1 the "
       "default, 0 off).",
       &ren_GrassPlants
     );
     TConVar<int> gTConVar_ren_GrassDebug(
+      EConOwner::Window,
       "ren_GrassDebug",
       "ren_Grass: 1 draws every tuft magenta (stones and ice cyan, plants yellow), to see where the pass puts them; 0 "
       "off "
@@ -107,17 +112,20 @@ namespace moho
       &ren_GrassDebug
     );
     TConVar<float> gTConVar_ren_GrassDensity(
+      EConOwner::Window,
       "ren_GrassDensity",
       "ren_Grass: the share of cells on fully grassy ground that hold a tuft (0.85 the default, 0-1).",
       &ren_GrassDensity
     );
     TConVar<float> gTConVar_ren_GrassCell(
+      EConOwner::Window,
       "ren_GrassCell",
       "ren_Grass: the side of a grass cell, one tuft or none, nearest the camera, in world units (0.1 the default, at "
       "least 0.03); each ring further out has cells twice the size.",
       &ren_GrassCell
     );
     TConVar<float> gTConVar_ren_GrassMinPixels(
+      EConOwner::Window,
       "ren_GrassMinPixels",
       "ren_Grass: a tuft whose full height covers fewer pixels than this is not drawn (2 the default, at least 0.5); "
       "below 10 pixels a tuft fades to the ground's colour and below 14 grows sparser and wider; "
@@ -125,48 +133,56 @@ namespace moho
       &ren_GrassMinPixels
     );
     TConVar<float> gTConVar_ren_GrassCarpet(
+      EConOwner::Window,
       "ren_GrassCarpet",
       "ren_Grass: how strongly grassy ground past the tufts (too small to read, or the camera above them) is shaded as "
       "a meadow of lush and dry patches and clumps, so grass reads from high up; 0 off, 1 full (0.7 the default).",
       &ren_GrassCarpet
     );
     TConVar<float> gTConVar_ren_GrassWind(
+      EConOwner::Window,
       "ren_GrassWind",
       "ren_Grass: how far the wind bends the blades, as a share of their height (0.15 the default, 0 still).",
       &ren_GrassWind
     );
 
     TConVar<int> gTConVar_ren_GrassFrameDirect(
+      EConOwner::Window,
       "ren_GrassFrameDirect",
       "ren_Grass: the grass reads the lit frame itself (1, the default); 0 copies the whole frame first. The same "
       "picture.",
       &ren_GrassFrameDirect
     );
     TConVar<int> gTConVar_ren_GrassDecalCopies(
+      EConOwner::Window,
       "ren_GrassDecalCopies",
       "ren_Grass: the marks of where decals lie take one copy of the ground, and none when nothing is drawn on it (1, "
       "the default); 0 makes two copies every frame. The picture is the same.",
       &ren_GrassDecalCopies
     );
     TConVar<int> gTConVar_ren_GrassCarpetFar(
+      EConOwner::Window,
       "ren_GrassCarpetFar",
       "ren_GrassCarpet: worked out only in the part of the picture whose ground can be far enough to have it (1, the "
       "default); 0 over the whole view. The same picture.",
       &ren_GrassCarpetFar
     );
     TConVar<int> gTConVar_ren_GrassCullView(
+      EConOwner::Window,
       "ren_GrassCullView",
       "ren_Grass: looks for tufts only on the ground the view can show (1, the default); 0 on the whole square round "
       "the camera. The same tufts.",
       &ren_GrassCullView
     );
     TConVar<int> gTConVar_ren_GrassBladeIndices(
+      EConOwner::Window,
       "ren_GrassBladeIndices",
       "ren_Grass: each corner of a blade of grass is worked out once (1, the default); 0 once for every triangle that "
       "meets there. The same picture.",
       &ren_GrassBladeIndices
     );
     TConVar<int> gTConVar_ren_GrassCarpetTiles(
+      EConOwner::Window,
       "ren_GrassCarpetTiles",
       "ren_GrassCarpet: only the tiles of 16x16 pixels with some carpet in them are drawn, and ground white with snow "
       "is told by its colour before the map is read (1, the default); 0 every pixel far enough. The same picture.",
@@ -723,8 +739,8 @@ namespace moho
       const int height
     )
     {
-      const float tallest = std::clamp(ren_GrassHeight, 0.02f, 0.6f);
-      const float minPixels = std::max(ren_GrassMinPixels, 0.5f);
+      const float tallest = std::clamp<float>(ren_GrassHeight, 0.02f, 0.6f);
+      const float minPixels = std::max<float>(ren_GrassMinPixels, 0.5f);
       const float pixelsPerUnit = camera.projection.r[1].y * static_cast<float>(height) * 0.5f;
       const auto& eye = camera.inverseView.r[3];
       const std::int32_t sampleX = std::clamp(static_cast<std::int32_t>(eye.x), 0, field.Width() - 1);
@@ -797,8 +813,8 @@ namespace moho
     if (!mSupported || width < 8 || height < 8) {
       return;
     }
-    const float tallest = std::clamp(ren_GrassHeight, 0.02f, 0.6f);
-    const float density = std::clamp(ren_GrassDensity, 0.0f, 1.0f);
+    const float tallest = std::clamp<float>(ren_GrassHeight, 0.02f, 0.6f);
+    const float density = std::clamp<float>(ren_GrassDensity, 0.0f, 1.0f);
     if (density <= 0.0f) {
       return;
     }
@@ -816,7 +832,7 @@ namespace moho
     }
     // The square round the eye within reach of it over the ground below; no tufts with the camera higher than that
     // (the carpet still shades the meadow).
-    const float carpetStrength = std::clamp(ren_GrassCarpet, 0.0f, 1.0f);
+    const float carpetStrength = std::clamp<float>(ren_GrassCarpet, 0.0f, 1.0f);
     bool tufts = above < reach;
     if (!tufts && (carpetStrength <= 0.0f || mCarpetProgram == nullptr || mCarpetDraw == nullptr)) {
       return;
@@ -832,7 +848,7 @@ namespace moho
       mTuftCapacity = (mTufts != nullptr) ? kMaxTufts : 0U;
       tufts = mTufts != nullptr;
     }
-    const float baseCell = std::max(ren_GrassCell, 0.03f);
+    const float baseCell = std::max<float>(ren_GrassCell, 0.03f);
 
     GrassConstants constants{};
     constants.inverseViewProjection = EyeRelativeInverseViewProjection(camera);
@@ -862,7 +878,7 @@ namespace moho
     mDrawnAt = seconds;
     constants.wind[0] = 0.866f; // the snow's wind (Weather::RenderGroundSnow)
     constants.wind[1] = 0.5f;
-    constants.wind[2] = std::max(ren_GrassWind, 0.0f);
+    constants.wind[2] = std::max<float>(ren_GrassWind, 0.0f);
     constants.wind[3] = minPixels;
     constants.look[0] = ren_GrassDebug > 0 ? 1.0f : 0.0f;
     // Added in our engine implementation (docs/modding/MAP_ENVIRONMENT.md): what grows where is read from the

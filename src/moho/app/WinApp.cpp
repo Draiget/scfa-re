@@ -63,6 +63,7 @@
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/console/CConCommand.h"
+#include "moho/console/WindowConsole.h"
 #include "platform/Window.h"
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
@@ -816,6 +817,8 @@ void moho::WIN_AppExecute(
   wakeupTimer.Reset();
   wakeupTimerDur = kInfiniteWakeupMs;
 
+  const CWindowConsoleOpen
+    console; // Added in our engine implementation (issue #1503): its commands run here from now on
   if (!app->Init()) {
     ::TerminateProcess(::GetCurrentProcess(), 1u);
   }
@@ -842,6 +845,7 @@ void moho::WIN_AppExecute(
     while (acceptNewEvent) {
       moho::D3D_BeginFrame(); // Added in our engine implementation (issue #1413)
       ::SleepEx(0, TRUE);
+      WINCON_RunWaiting(); // Added in our engine implementation (issue #1503): no frame is in hand
       WIN_GetBeforeEventsStage().UserFrame();
       // Added in our engine implementation (issue #879): a frame starts here, with the mouse's messages.
       APP_MakeScreenSpaces();
@@ -906,6 +910,7 @@ void moho::WIN_AppExecute(
     WIN_GetWaitHandleSet()->MsgWaitEx(moho::D3D_IsDirectPaintPending() ? 0u : timeoutMs);
   }
 
+  WINCON_RunWaiting();
   testInputSession.CloseThenTearDownApp([app] {
     app->Destroy();
     WINX_Exit();

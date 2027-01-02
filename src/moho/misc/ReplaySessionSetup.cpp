@@ -58,8 +58,9 @@ namespace
    * replays screen also plays replays older than the oldest FAF game version this engine models, or naming none,
    * with the nearest version's engine patches. Off by default: the original game refuses them.
    */
-  bool rep_PlayAnyVersion = false;
+  scfa::TSharedSetting<bool> rep_PlayAnyVersion{false};
   moho::TConVar<bool> gTConVar_rep_PlayAnyVersion(
+    moho::EConOwner::Window,
     "rep_PlayAnyVersion",
     "1: play a replay whose header names a FAF game version older than this engine models, or none, with the "
     "engine patches of the nearest version it does, as /noversioncheck; 0 (default): refuse it. Newer ones always "

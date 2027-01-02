@@ -24,6 +24,7 @@
 
 #include "platform/LoaderLift.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/utils/SharedSetting.h"
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
 #endif
@@ -33,13 +34,13 @@ namespace scfa::gal
   /**
    * `ren_AsyncPipelines`: 1 (the default) builds missing mesh pipelines on worker threads, 0 in place.
    */
-  inline bool gAsyncPipelines = true;
+  inline scfa::TSharedSetting<bool> gAsyncPipelines{true};
 
   /**
    * `ren_PipelineHurry`: 1 (the default) makes the build of a pipeline that a draw lacks as urgent as the frame; 0
    * leaves its thread in the class a new one has, which on macOS is below the simulation's (issue #1059).
    */
-  inline bool gPipelineHurry = true;
+  inline scfa::TSharedSetting<bool> gPipelineHurry{true};
 
   /**
    * The background builds run one after the other: on a phone, whose driver may need the memory of several for one, and
@@ -86,7 +87,7 @@ namespace scfa::gal
    * units black, and the next ~20 left out trees and units while four pipelines built at a time. In place (up to
    * kPipelineSettleBudgetUs a frame), that is one longer frame instead. 0 lets those draws wait as any other.
    */
-  inline bool gPipelineSettle = true;
+  inline scfa::TSharedSetting<bool> gPipelineSettle{true};
 
   /**
    * Frames in which a world draw builds a missing pipeline in place: the frame of the change and the next.
@@ -271,7 +272,7 @@ namespace scfa::gal
       });
       return {std::move(result), std::move(worker)};
     }
-    auto result = std::async(std::launch::async, [build = std::move(build), hurry = gPipelineHurry]() mutable {
+    auto result = std::async(std::launch::async, [build = std::move(build), hurry = gPipelineHurry.Get()]() mutable {
 #if SCFA_PLATFORM_POSIX // Windows keeps the pipelines' threads and the simulation at the same priority
       if (hurry) {
         platform::posix::SetThreadWork(platform::posix::ThreadWork::Frame);

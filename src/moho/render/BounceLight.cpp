@@ -28,16 +28,18 @@ namespace moho
   /**
    * Added in our engine implementation (ren_RayBounce): see BounceLight.h.
    */
-  int ren_RayBounce = 0;
-  int ren_RayBounceRays = 4;
-  float ren_RayBounceRadius = 10.0f;
-  float ren_RayBounceStrength = 1.0f;
-  float ren_RayBounceReach = 500.0f;
-  extern float ren_RayAoLift; // AmbientOcclusionRenderer.cpp: the rays' lift per unit of camera distance
+  scfa::TSharedSetting<int> ren_RayBounce{0};
+  scfa::TSharedSetting<int> ren_RayBounceRays{4};
+  scfa::TSharedSetting<float> ren_RayBounceRadius{10.0f};
+  scfa::TSharedSetting<float> ren_RayBounceStrength{1.0f};
+  scfa::TSharedSetting<float> ren_RayBounceReach{500.0f};
+  extern scfa::TSharedSetting<float>
+    ren_RayAoLift; // AmbientOcclusionRenderer.cpp: the rays' lift per unit of camera distance
 
   namespace
   {
     TConVar<int> gTConVar_ren_RayBounce(
+      EConOwner::Window,
       "ren_RayBounce",
       "Direct3D 12 and Vulkan with ray tracing: one bounce of diffuse light by ray - grass, sunlit cliffs and "
       "buildings light what "
@@ -45,21 +47,25 @@ namespace moho
       &ren_RayBounce
     );
     TConVar<int> gTConVar_ren_RayBounceRays(
+      EConOwner::Window,
       "ren_RayBounceRays",
       "ren_RayBounce: rays per point (1-16, 4 the default).",
       &ren_RayBounceRays
     );
     TConVar<float> gTConVar_ren_RayBounceRadius(
+      EConOwner::Window,
       "ren_RayBounceRadius",
       "ren_RayBounce: how far, in world units, a point gathers bounced light (10 the default).",
       &ren_RayBounceRadius
     );
     TConVar<float> gTConVar_ren_RayBounceStrength(
+      EConOwner::Window,
       "ren_RayBounceStrength",
       "ren_RayBounce: how strong the bounced light is (1 the default).",
       &ren_RayBounceStrength
     );
     TConVar<float> gTConVar_ren_RayBounceReach(
+      EConOwner::Window,
       "ren_RayBounceReach",
       "ren_RayBounce: points further than this from the camera get none (500 the default).",
       &ren_RayBounceReach
@@ -105,11 +111,11 @@ namespace moho
       constants.eye[0] = camera.inverseView.r[3].x;
       constants.eye[1] = camera.inverseView.r[3].y;
       constants.eye[2] = camera.inverseView.r[3].z;
-      constants.eye[3] = std::max(ren_RayBounceReach, 1.0f);
+      constants.eye[3] = std::max<float>(ren_RayBounceReach, 1.0f);
       constants.params[0] = ren_RayBounceRadius;
       constants.params[1] = ren_RayBounceStrength;
-      constants.params[2] = static_cast<float>(std::clamp(ren_RayBounceRays, 1, 16));
-      constants.params[3] = std::max(ren_RayAoLift, 0.0f);
+      constants.params[2] = static_cast<float>(std::clamp<int>(ren_RayBounceRays, 1, 16));
+      constants.params[3] = std::max<float>(ren_RayAoLift, 0.0f);
       constants.params2[0] = scfa::gal::effects::gRayShadows.vectors[7][1];
       constants.params2[1] = waterLevel;
       std::copy(std::begin(grid.shader), std::end(grid.shader), constants.rayGrid);

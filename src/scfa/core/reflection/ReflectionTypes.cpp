@@ -952,7 +952,7 @@ namespace scfa
     return STR_Printf("%d", value);
   }
 
-  const bool* REF_EnumNameCacheEnabled = nullptr;
+  const scfa::TSharedSetting<bool>* REF_EnumNameCacheEnabled = nullptr;
 
   namespace
   {

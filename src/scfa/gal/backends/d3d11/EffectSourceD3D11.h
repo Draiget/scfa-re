@@ -35,6 +35,8 @@
 #include <string_view>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal::d3d11
 {
   struct TranslatedEffectSource
@@ -61,5 +63,5 @@ namespace scfa::gal::d3d11
    * With the environment variable SCFA_FX_SCAN_VERIFY=1 each effect is translated both ways and any
    * difference logged.
    */
-  extern bool gEffectFastScan;
+  extern scfa::TSharedSetting<bool> gEffectFastScan;
 } // namespace scfa::gal::d3d11

@@ -69,6 +69,12 @@ namespace moho
       return cpus > 2u ? std::min(gSimDefaultWorkers, static_cast<int>(cpus - 2u)) : 0;
     }
 
+    [[nodiscard]] int CollectorWorkerCount()
+    {
+      const unsigned int cpus = ProcessCpusNow();
+      return cpus > 2u ? std::min(gLuaGcDefaultWorkers, static_cast<int>(cpus - 2u)) : 0;
+    }
+
     /**
      * Clamps a requested worker count to [0, min(usable CPUs, kMaxWorkers)].
      */
@@ -98,46 +104,51 @@ namespace moho
     }
   } // namespace
 
-  int sim_Workers = -1;
+  scfa::TSharedSetting<int> sim_Workers{-1};
 
-  int lua_GcWorkers = -1;
+  scfa::TSharedSetting<int> lua_GcWorkers{-1};
   int gLuaGcDefaultWorkers = 0;
 
   TConVar<int> gTConVar_lua_GcWorkers(
+    EConOwner::Simulation,
     "lua_GcWorkers",
     "Above sim_Workers: the sim's Lua collections (parallel mark and sweep) run on this many threads of their own "
     "pool; 0 keeps them on the sim workers. Results are identical either way.",
     &lua_GcWorkers
   );
 
-  bool sim_ParallelRecon = true;
+  scfa::TSharedSetting<bool> sim_ParallelRecon{true};
 
   TConVar<bool> gTConVar_sim_ParallelRecon(
+    EConOwner::Simulation,
     "sim_ParallelRecon",
     "Refresh each army's recon blips on sim workers (when sim_Workers > 0).",
     &sim_ParallelRecon
   );
 
-  bool sim_ParallelSync = true;
+  scfa::TSharedSetting<bool> sim_ParallelSync{true};
 
   TConVar<bool> gTConVar_sim_ParallelSync(
+    EConOwner::Simulation,
     "sim_ParallelSync",
     "Copy the sync packet's unit updates on sim workers (when sim_Workers > 0).",
     &sim_ParallelSync
   );
 
-  int sim_WorkerJobDelayUs = 0;
+  scfa::TSharedSetting<int> sim_WorkerJobDelayUs{0};
 
   TConVar<int> gTConVar_sim_WorkerJobDelayUs(
+    EConOwner::Simulation,
     "sim_WorkerJobDelayUs",
     "Debug: microseconds a sim worker waits before each chunk it takes (0 = none). Stress test for "
     "parallel phases; results are identical with any value.",
     &sim_WorkerJobDelayUs
   );
 
-  int sim_WorkerStartLimit = -1;
+  scfa::TSharedSetting<int> sim_WorkerStartLimit{-1};
 
   TConVar<int> gTConVar_sim_WorkerStartLimit(
+    EConOwner::Simulation,
     "sim_WorkerStartLimit",
     "Debug: every worker pool acts as if the system refused each thread past this many (-1 = no limit), and with 0 the "
     "threads that read ahead, encode the normal map, move keyframe files, send the live replay, serve observers and "
@@ -155,9 +166,10 @@ namespace moho
     }
   }
 
-  int sim_RefuseNeededThread = 0;
+  scfa::TSharedSetting<int> sim_RefuseNeededThread{0};
 
   TConVar<int> gTConVar_sim_RefuseNeededThread(
+    EConOwner::Simulation,
     "sim_RefuseNeededThread",
     "Debug: acts as if the system refused a thread that a game needs, each time it is started: 1 the simulation's, 2 "
     "the one that issues its beats, 3 the map reader, 4 the map's own load, 5 the desync recorder's, 6 the one for a "
@@ -175,6 +187,7 @@ namespace moho
   }
 
   TConVar<int> gTConVar_sim_Workers(
+    EConOwner::Simulation,
     "sim_Workers",
     "Worker threads for parallel sim phases; 0 runs every phase serially. Results are identical "
     "either way.",
@@ -506,17 +519,9 @@ namespace moho
      */
     [[nodiscard]] unsigned int Wanted() const
     {
-      if (collector) {
-        if (lua_GcWorkers < 0) {
-          const unsigned int cpus = ProcessCpusNow();
-          lua_GcWorkers = cpus > 2u ? std::min(gLuaGcDefaultWorkers, static_cast<int>(cpus - 2u)) : 0;
-        }
-        return ClampWorkerCount(lua_GcWorkers);
-      }
-      if (sim_Workers < 0) {
-        sim_Workers = CommandLineWorkerCount();
-      }
-      return ClampWorkerCount(sim_Workers);
+      return ClampWorkerCount(
+        collector ? lua_GcWorkers.GetOrUsual(CollectorWorkerCount) : sim_Workers.GetOrUsual(CommandLineWorkerCount)
+      );
     }
 
     void Stop()
@@ -552,10 +557,7 @@ namespace moho
 
   bool CSimWorkerPool::ParallelEnabled()
   {
-    if (sim_Workers < 0) {
-      sim_Workers = CommandLineWorkerCount();
-    }
-    return sim_Workers > 0;
+    return sim_Workers.GetOrUsual(CommandLineWorkerCount) > 0;
   }
 
   CSimWorkerPool& CSimWorkerPool::Get()

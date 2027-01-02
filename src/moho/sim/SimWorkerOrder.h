@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
+
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -37,7 +39,7 @@ namespace moho
    * Only builds with `SCFA_WORKER_ORDER_CHECK` have it, as those of the tests: with the stored profile, a changed
    * dispatch function is optimized without its record, which cost a game with workers more than the switch is worth.
    */
-  extern int sim_WorkerOrderCheck;
+  extern scfa::TSharedSetting<int> sim_WorkerOrderCheck;
 
   namespace worker_order
   {

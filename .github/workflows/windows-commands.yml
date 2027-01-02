@@ -22,6 +22,7 @@ on:
       - "tests/CppText.h"
       - "tools/replays/**" # the launch tests compile it, and these files of the engine with it
       - "src/remote/SyncPolicy.*"
+      - "src/scfa/core/utils/SharedSetting.h"
       - "src/lua/LuaBytes.h"
       - "tools/sync-routing/**"
       - "tools/frames/**"

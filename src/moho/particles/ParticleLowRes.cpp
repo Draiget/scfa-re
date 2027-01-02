@@ -40,19 +40,20 @@
 
 namespace moho
 {
-  int ren_ParticleLowRes = 1;
-  float ren_ParticleLowResSize = 320.0f;
-  float ren_ParticleLowResMinMpix = 150.0f;
-  float ren_ParticleLowResMinOverdraw = 14.0f;
-  float ren_ParticleLowResMinViewport = 5.0f;
-  int ren_ParticleLowResAhead = 1;
-  int ren_SoftParticles = 1;
-  float ren_SoftParticleScale = 1.0f;
-  float ren_ParticleDiscard = -1.0f;
+  scfa::TSharedSetting<int> ren_ParticleLowRes{1};
+  scfa::TSharedSetting<float> ren_ParticleLowResSize{320.0f};
+  scfa::TSharedSetting<float> ren_ParticleLowResMinMpix{150.0f};
+  scfa::TSharedSetting<float> ren_ParticleLowResMinOverdraw{14.0f};
+  scfa::TSharedSetting<float> ren_ParticleLowResMinViewport{5.0f};
+  scfa::TSharedSetting<int> ren_ParticleLowResAhead{1};
+  scfa::TSharedSetting<int> ren_SoftParticles{1};
+  scfa::TSharedSetting<float> ren_SoftParticleScale{1.0f};
+  scfa::TSharedSetting<float> ren_ParticleDiscard{-1.0f};
 
   namespace
   {
     TConVar<int> gTConVar_ren_ParticleLowRes(
+      EConOwner::Window,
       "ren_ParticleLowRes",
       "Draw the large soft particles (explosions, smoke, fire: quads of ren_ParticleLowResSize pixels and more) into a "
       "lower-resolution "
@@ -64,6 +65,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_ParticleLowResSize(
+      EConOwner::Window,
       "ren_ParticleLowResSize",
       "The side, in pixels at full resolution, of a square particle quad from which ren_ParticleLowRes draws it at the "
       "lower resolution.",
@@ -101,6 +103,7 @@ namespace moho
     }();
 
     TConVar<int> gTConVar_ren_SoftParticles(
+      EConOwner::Window,
       "ren_SoftParticles",
       "Soft particles: ADD, ALPHABLEND and PREMODALPHA particles fade out where they meet terrain, units or water "
       "instead of showing a hard cut line, "
@@ -112,6 +115,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_SoftParticleScale(
+      EConOwner::Window,
       "ren_SoftParticleScale",
       "Multiplies the soft-edge distance of the ren_SoftParticles level (1 = the level's own distance in world units; "
       "SCFA_SOFT_PARTICLE_SCALE overrides it).",
@@ -119,6 +123,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_ParticleDiscard(
+      EConOwner::Window,
       "ren_ParticleDiscard",
       "ADD, ALPHABLEND and PREMODALPHA particle texels fainter than this (0 to 1) are skipped instead of blended, "
       "which saves the fill of a smoke quad's empty corners and rim. -1 (the default): just under 1/255 while "
@@ -133,7 +138,7 @@ namespace moho
      */
     float DiscardStrength() noexcept
     {
-      return ren_ParticleDiscard < 0.0f ? 0.0039f : std::min(ren_ParticleDiscard, 1.0f);
+      return ren_ParticleDiscard < 0.0f ? 0.0039f : std::min<float>(ren_ParticleDiscard, 1.0f);
     }
 
     /**
@@ -173,6 +178,7 @@ namespace moho
     }();
 
     TConVar<float> gTConVar_ren_ParticleLowResMinMpix(
+      EConOwner::Window,
       "ren_ParticleLowResMinMpix",
       "Millions of pixels of large particle quads (overdraw included) that one particle bucket must be estimated "
       "to cover before ren_ParticleLowRes "
@@ -182,6 +188,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_ParticleLowResMinViewport(
+      EConOwner::Window,
       "ren_ParticleLowResMinViewport",
       "Millions of pixels the viewport must have before ren_ParticleLowRes takes over for any bucket (1600x900 is "
       "1.44, "
@@ -192,6 +199,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_ParticleLowResMinOverdraw(
+      EConOwner::Window,
       "ren_ParticleLowResMinOverdraw",
       "How many times the large quads of one particle bucket must cover the screen rectangle they lie in (their "
       "pixels divided by the rectangle's area) before ren_ParticleLowRes takes over for it. The composite costs by the "
@@ -202,6 +210,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_ParticleLowResAhead(
+      EConOwner::Window,
       "ren_ParticleLowResAhead",
       "Which particle buckets ren_ParticleLowRes takes is worked out before the particles are drawn, so all the others "
       "are drawn gathered, merged and trimmed (ren_ParticleBatch, ren_ParticleMerge, ren_ParticleTrim) on a large view "

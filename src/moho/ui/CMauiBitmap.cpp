@@ -10,6 +10,7 @@
 #include "moho/ui/UiDrawings.h"
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/Logging.h"
 
 #include <algorithm>
@@ -1053,7 +1054,7 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
 
 namespace moho
 {
-  extern int ui_BatcherWho; // CMauiFrame.cpp
+  extern scfa::TSharedSetting<int> ui_BatcherWho; // CMauiFrame.cpp
 } // namespace moho
 
 namespace

@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 /**
@@ -17,12 +19,12 @@ namespace moho
    * ren_FpsLimit: the level of the Options > Video entry (FrameLimitRule.h). 0, until the options are read, leaves the
    * shortest frame to sc_FrameTimeClamp.
    */
-  extern int ren_FpsLimit;
+  extern scfa::TSharedSetting<int> ren_FpsLimit;
   /**
    * ren_MaxFps: an exact limit in frames per second; when above 0 it wins over ren_FpsLimit. /maxfps N on the command
    * line sets it.
    */
-  extern float ren_MaxFps;
+  extern scfa::TSharedSetting<float> ren_MaxFps;
 
   /**
    * The limit in effect, frames per second; 0 = none.

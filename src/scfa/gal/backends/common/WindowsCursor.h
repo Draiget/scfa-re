@@ -13,6 +13,8 @@
 #include <memory>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   class CursorContext;
@@ -25,7 +27,7 @@ namespace scfa::gal
    * reclaim, repair, assist, capture) stalled the frame each time. Off, the icon is built at every change, as the
    * D3D10 backend does.
    */
-  extern bool gCursorIconCache;
+  extern scfa::TSharedSetting<bool> gCursorIconCache;
 
   /**
    * The width and height of the game's cursor pictures.
@@ -41,7 +43,7 @@ namespace scfa::gal
    * Added in our engine implementation: `ui_CursorSize` (moho/render/GpuPathSettings.cpp), the mouse pointer's width
    * and height in the display's pixels; 0 follows the pointer size of the Windows settings.
    */
-  extern int gCursorSize;
+  extern scfa::TSharedSetting<int> gCursorSize;
 
   /**
    * Added in our engine implementation: the pointer size of the Windows settings, 32 (the usual one) to 256.

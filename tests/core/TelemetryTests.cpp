@@ -25,17 +25,17 @@ namespace
     void SetUp() override
     {
       mEnabled = moho::telemetry_Enabled;
-      mEndpoint = moho::telemetry_Endpoint.c_str();
-      mToken = moho::telemetry_Token.c_str();
-      mDump = moho::telemetry_DumpEndpoint.c_str();
+      mEndpoint = moho::telemetry_Endpoint.Get()->c_str();
+      mToken = moho::telemetry_Token.Get()->c_str();
+      mDump = moho::telemetry_DumpEndpoint.Get()->c_str();
     }
 
     void TearDown() override
     {
       moho::telemetry_Enabled = mEnabled;
-      moho::telemetry_Endpoint = fa::string(mEndpoint.c_str());
-      moho::telemetry_Token = fa::string(mToken.c_str());
-      moho::telemetry_DumpEndpoint = fa::string(mDump.c_str());
+      moho::telemetry_Endpoint.Set(mEndpoint.c_str());
+      moho::telemetry_Token.Set(mToken.c_str());
+      moho::telemetry_DumpEndpoint.Set(mDump.c_str());
     }
 
   private:
@@ -93,12 +93,12 @@ TEST_F(
   ScrubMasksTheTokenAndUserFolders
 )
 {
-  moho::telemetry_Token = fa::string("s3cret-token");
+  moho::telemetry_Token.Set("s3cret-token");
   EXPECT_EQ(
     Scrubbed("Authorization: Bearer s3cret-token; again s3cret-token"), "Authorization: Bearer [redact]; again [redact]"
   );
   // The mark is longer than a short token: the search goes on after it, not inside it.
-  moho::telemetry_Token = fa::string("ab");
+  moho::telemetry_Token.Set("ab");
   EXPECT_EQ(Scrubbed("abab x ab"), "[redact][redact] x [redact]");
   EXPECT_EQ(Scrubbed("C:\\Users\\Alice\\Documents\\x.log"), "C:\\Users\\<user>\\Documents\\x.log");
   EXPECT_EQ(Scrubbed("c:/users/bob/x"), "c:/users/<user>/x");
@@ -109,7 +109,7 @@ TEST_F(
   EXPECT_EQ(Scrubbed("/home//x"), "/home//x");
   EXPECT_EQ(Scrubbed("no paths here"), "no paths here");
 
-  moho::telemetry_Token = fa::string("");
+  moho::telemetry_Token.Set("");
   EXPECT_EQ(Scrubbed("token s3cret-token"), "token s3cret-token");
 }
 
@@ -119,8 +119,8 @@ TEST_F(
 )
 {
   moho::telemetry_Enabled = false;
-  moho::telemetry_Endpoint = fa::string("http://127.0.0.1:9");
-  moho::telemetry_DumpEndpoint = fa::string("http://127.0.0.1:9/dumps");
+  moho::telemetry_Endpoint.Set("http://127.0.0.1:9");
+  moho::telemetry_DumpEndpoint.Set("http://127.0.0.1:9/dumps");
   EXPECT_FALSE(moho::TELEMETRY_IsOn());
   EXPECT_FALSE(moho::TELEMETRY_DumpUploadOn());
 
@@ -128,11 +128,11 @@ TEST_F(
   EXPECT_TRUE(moho::TELEMETRY_IsOn());
   EXPECT_TRUE(moho::TELEMETRY_DumpUploadOn());
 
-  moho::telemetry_DumpEndpoint = fa::string("");
+  moho::telemetry_DumpEndpoint.Set("");
   EXPECT_TRUE(moho::TELEMETRY_IsOn());
   EXPECT_FALSE(moho::TELEMETRY_DumpUploadOn());
 
-  moho::telemetry_Endpoint = fa::string("");
+  moho::telemetry_Endpoint.Set("");
   EXPECT_FALSE(moho::TELEMETRY_IsOn());
   EXPECT_FALSE(moho::TELEMETRY_DumpUploadOn());
 }

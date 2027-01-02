@@ -24,11 +24,12 @@ namespace moho
   /**
    * Added in our engine implementation: see GroundInterface.h.
    */
-  static int ren_GroundInterface = 1;
+  static scfa::TSharedSetting<int> ren_GroundInterface{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_GroundInterface(
+      EConOwner::Window,
       "ren_GroundInterface",
       "Direct3D 12 and Vulkan: with grass, snow, ambient occlusion, bounce light or cloud shadows on, range rings draw "
       "over them (under units, as ever) and grass does not hide order lines. 1 on (default), 0 the plain order.",

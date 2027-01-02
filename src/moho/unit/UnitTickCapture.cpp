@@ -45,13 +45,14 @@
 #include "moho/unit/core/UnitWeapon.h"
 #include "scfa/core/utils/Logging.h"
 
-extern bool sim_BusyAttachHint;
-extern bool sim_EconomyEventHint;
+extern scfa::TSharedSetting<bool> sim_BusyAttachHint;
+extern scfa::TSharedSetting<bool> sim_EconomyEventHint;
 
 namespace moho
 {
-  bool sim_UnitComputeCheck = false;
+  scfa::TSharedSetting<bool> sim_UnitComputeCheck{false};
   TConVar<bool> gTConVar_sim_UnitComputeCheck(
+    EConOwner::Simulation,
     "sim_UnitComputeCheck",
     "64-bit: every ground unit's tick is computed first, then runs as before and is compared bit by bit "
     "(UNITCOMPUTE lines for differences, and counts of what ran whole).",

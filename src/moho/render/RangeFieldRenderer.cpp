@@ -16,9 +16,10 @@
 
 namespace moho
 {
-  int ren_RangeOnePass = -1;
+  scfa::TSharedSetting<int> ren_RangeOnePass{-1};
 
   TConVar<int> gTConVar_ren_RangeOnePass(
+    EConOwner::Window,
     "ren_RangeOnePass",
     "Range rings of a world view found in one pass over the ground's depth instead of a stencil volume per ring: -1 "
     "(auto, the default) on Direct3D 12 with eight rings or more in view, where it is faster, 1 always where the "

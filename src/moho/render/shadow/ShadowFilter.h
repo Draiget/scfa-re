@@ -4,6 +4,7 @@
 
 #include <array>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/DeviceContext.hpp"
 
 /**
@@ -17,14 +18,14 @@ namespace moho::shadowfilter
    * 0 = Off (the shipped lookup), 1..4 = Low, Medium, High, Ultra. Console variable ren_ShadowFilter; set live by the
    * Options > Video entry.
    */
-  extern int ren_ShadowFilter;
+  extern scfa::TSharedSetting<int> ren_ShadowFilter;
 
   /**
    * Whether hills take the sun from what is behind them: the ground in the filtered shadow map, the light field's march
    * of the sun over the height field, and the bakes of the fog (ren_Atmosphere) and of ren_TerrainShadows. Console
    * variable ren_ShadowHills; set live by the Options > Video entry.
    */
-  extern int ren_ShadowHills;
+  extern scfa::TSharedSetting<int> ren_ShadowHills;
 
   struct LevelParams
   {

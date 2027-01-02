@@ -43,32 +43,36 @@
 
 namespace moho
 {
-  bool sim_AnimRestCache = true;
+  scfa::TSharedSetting<bool> sim_AnimRestCache{true};
   TConVar<bool> gTConVar_sim_AnimRestCache(
+    EConOwner::Simulation,
     "sim_AnimRestCache",
     "64-bit: an animation's bone update takes each bone's inverted rest transform from its skeleton's table, made "
     "once, instead of copying the skeleton handle and inverting the transform for every bone on every tick (same "
     "values).",
     &sim_AnimRestCache
   );
-  bool sim_AnimRestCacheCheck = false;
+  scfa::TSharedSetting<bool> sim_AnimRestCacheCheck{false};
   TConVar<bool> gTConVar_sim_AnimRestCacheCheck(
+    EConOwner::Simulation,
     "sim_AnimRestCacheCheck",
     "With sim_AnimRestCache: also invert the rest transform as before and log ANIMRESTCACHE mismatch lines when the "
     "two differ.",
     &sim_AnimRestCacheCheck
   );
 
-  bool sim_AnimKernel = true;
+  scfa::TSharedSetting<bool> sim_AnimKernel{true};
   TConVar<bool> gTConVar_sim_AnimKernel(
+    EConOwner::Simulation,
     "sim_AnimKernel",
     "x86/x64, with sim_AnimRestCache: an animation with at least four bone tracks blends its keys and composes them "
     "with the rest inverses and the bones four tracks at a time with SSE, each lane in the scalar order (same values); "
     "fewer tracks, a bone named twice or a bone without a cached inverse take the scalar path.",
     &sim_AnimKernel
   );
-  bool sim_AnimKernelCheck = false;
+  scfa::TSharedSetting<bool> sim_AnimKernelCheck{false};
   TConVar<bool> gTConVar_sim_AnimKernelCheck(
+    EConOwner::Simulation,
     "sim_AnimKernelCheck",
     "With sim_AnimKernel: also compute every kernel bone on the scalar path and log ANIMKERNEL mismatch lines when "
     "the two differ (the scalar value is used).",

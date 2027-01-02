@@ -15,8 +15,9 @@
 
 namespace moho
 {
-  bool sim_EntityPool = true;
+  scfa::TSharedSetting<bool> sim_EntityPool{true};
   TConVar<bool> gTConVar_sim_EntityPool(
+    EConOwner::Simulation,
     "sim_EntityPool",
     "Allocate entities from one free list per object size (same results). Read at the first entity allocation.",
     &sim_EntityPool
@@ -43,7 +44,7 @@ namespace moho
   {
     static const bool active = [] {
       scfa::Logf("sim_EntityPool: %s (read at the first entity allocation)", sim_EntityPool ? "on" : "off");
-      return sim_EntityPool;
+      return sim_EntityPool.Get();
     }();
     return active;
   }

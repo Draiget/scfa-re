@@ -27,6 +27,7 @@
 #include "scfa/gal/RayTracing.h"
 #include "moho/mesh/MeshBatchKey.h"
 #include "moho/app/UserWorkerPool.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/RayRoofs.h"
 
 namespace scfa::gal
@@ -45,19 +46,19 @@ namespace moho
   /**
    * 1: a frame without a shadow map builds the scene from the view's own mesh batch (RayScene::WaitForViewBatch).
    */
-  extern int ren_RayViewBatch;
+  extern scfa::TSharedSetting<int> ren_RayViewBatch;
   /**
    * 1: the kernels of ambient and bounce light leave out rays that stay above all that is traced (RayRoofs.h).
    */
-  extern int ren_RayRoofs;
+  extern scfa::TSharedSetting<int> ren_RayRoofs;
   /**
    * 1: they look a second time, in narrower cells, at the rays that the first look doesn't rule out.
    */
-  extern int ren_RayRoofsCloser;
+  extern scfa::TSharedSetting<int> ren_RayRoofsCloser;
   /**
    * 1: a worker lays that map's meshes out while the frame goes on, until the first kernel asks for the map.
    */
-  extern int ren_RayRoofsAhead;
+  extern scfa::TSharedSetting<int> ren_RayRoofsAhead;
 
   /**
    * The height field the ray scene traces now: null when the terrain isn't drawn (ren_Terrain or its surface off).

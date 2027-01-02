@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "lua/LuaArena.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
@@ -922,8 +923,8 @@ namespace lua
 
 namespace lua
 {
-  bool gArenaPrefetch = true;
-  bool gArenaHugePages = true;
+  scfa::TSharedSetting<bool> gArenaPrefetch{true};
+  scfa::TSharedSetting<bool> gArenaHugePages{true};
 
 // GUARDED(sim-parity): equal results, shown by LuaArenaBuffer.ComesZeroedInEverySizeAlsoWhenItIsTakenAgain.
 #if SCFA_PLATFORM_LINUX // the mapped path below

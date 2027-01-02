@@ -38,27 +38,34 @@
 #include "moho/ui/UiGameEvents.h"
 #include "moho/ui/UiDisplayScale.h"
 #include "moho/ui/UiShapeFallback.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UiTransition.h"
 
 namespace moho
 {
-  bool ui_ParallelMark = true;
+  scfa::TSharedSetting<bool> ui_ParallelMark{true};
   TConVar<bool> gTConVar_ui_ParallelMark(
+    moho::EConOwner::Window,
     "ui_ParallelMark",
     "Mark UI Lua objects on CUserWorkerPool worker threads during garbage collection.",
     &ui_ParallelMark
   );
 
-  bool ui_ParallelSweep = true;
+  scfa::TSharedSetting<bool> ui_ParallelSweep{true};
   TConVar<bool> gTConVar_ui_ParallelSweep(
+    moho::EConOwner::Window,
     "ui_ParallelSweep",
     "Sweep UI Lua objects on CUserWorkerPool worker threads during garbage collection.",
     &ui_ParallelSweep
   );
 
-  bool ui_IdleGC = true;
-  TConVar<bool>
-    gTConVar_ui_IdleGC("ui_IdleGC", "Defer periodic UI Lua GC to the post-present frame idle window.", &ui_IdleGC);
+  scfa::TSharedSetting<bool> ui_IdleGC{true};
+  TConVar<bool> gTConVar_ui_IdleGC(
+    moho::EConOwner::Window,
+    "ui_IdleGC",
+    "Defer periodic UI Lua GC to the post-present frame idle window.",
+    &ui_IdleGC
+  );
 
   static bool sPendingUiGc = false;
   static float sPendingUiGcSeconds = 0.0f; // Added in our engine implementation: the incremental frame share's time
@@ -182,8 +189,9 @@ namespace
    * field (`__EngineStats.Children`), so each still sees a whole tree built this frame; a script that keeps the
    * global in a local (`performance.lua`) now sees live values instead of the table of the frame it ran first.
    */
-  bool ui_EngineStatsOnDemand = true;
+  scfa::TSharedSetting<bool> ui_EngineStatsOnDemand{true};
   moho::TConVar<bool> gTConVar_ui_EngineStatsOnDemand(
+    moho::EConOwner::Window,
     "ui_EngineStatsOnDemand",
     "Build the engine statistics table __EngineStats only when UI script reads it, once a frame at most (1, the "
     "default); 0 rebuilds it every frame as the original does.",

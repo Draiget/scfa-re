@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 /**
@@ -13,7 +15,7 @@ namespace scfa::gal
    * written to the log with where its time went. 0: off, and nothing is measured. Console variable
    * `d3d_SlowFrameLog`, taken up between frames.
    */
-  extern int gD3D12SlowFrameLog;
+  extern scfa::TSharedSetting<int> gD3D12SlowFrameLog;
 
   /**
    * How many images the swap chain has without vsync. A desktop that composes the window keeps the image it shows
@@ -22,11 +24,11 @@ namespace scfa::gal
    * in flight (3), which vsync and exclusive full screen always have. Console variable `d3d_SwapImages`; a change makes
    * the swap chain again.
    */
-  extern int gD3D12SwapImages;
+  extern scfa::TSharedSetting<int> gD3D12SwapImages;
 
   /**
    * Direct3D 12 and Vulkan: textures and buffers the card is done with are given back to the driver on a thread, as one
    * release can take milliseconds. False: on the frame thread. Console variable `ren_ReleaseThread`, read each frame.
    */
-  inline bool gReleaseThread = true;
+  inline scfa::TSharedSetting<bool> gReleaseThread{true};
 } // namespace scfa::gal

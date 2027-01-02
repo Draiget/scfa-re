@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/Vector.h"
 
 namespace moho
@@ -25,7 +26,7 @@ namespace moho
   /**
    * `ui_ListReadAhead`: 1 (the default) reads the menu's list files ahead.
    */
-  extern bool ui_ListReadAhead;
+  extern scfa::TSharedSetting<bool> ui_ListReadAhead;
 
   /**
    * What UI_ReadListFiles has read.

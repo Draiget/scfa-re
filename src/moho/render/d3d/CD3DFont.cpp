@@ -53,9 +53,10 @@ namespace moho
      * read from the scratch bitmap with one GetBitmapBits call instead of one GetPixel per
      * pixel; the pixels are the same (checked on the session's first glyph, see GetCharInfo).
      */
-    bool ren_GlyphBitmapRead = true;
+    scfa::TSharedSetting<bool> ren_GlyphBitmapRead{true};
 
     TConVar<bool> gTConVar_ren_GlyphBitmapRead(
+      EConOwner::Window,
       "ren_GlyphBitmapRead",
       "Read a new character's glyph from the font's scratch bitmap in one call (1, the default) instead of one "
       "GetPixel per pixel (0), which cost tens of ms when a frame met many new characters.",
@@ -73,9 +74,10 @@ namespace moho
      * font's first glyph makes GDI realize the font, most of a lobby's glyph time when each of ~30
      * fonts did it.)
      */
-    bool ren_GlyphCache = true;
+    scfa::TSharedSetting<bool> ren_GlyphCache{true};
 
     TConVar<bool> gTConVar_ren_GlyphCache(
+      EConOwner::Window,
       "ren_GlyphCache",
       "Take a character's glyph from the glyph cache kept with the shaders when an earlier launch rasterized it "
       "(1, the default), or rasterize every glyph through GDI (0). The same glyphs either way.",
@@ -555,16 +557,18 @@ namespace moho
      * glyph's outline) when one is ready. Advances still come from the GDI font, so Lua's layout and
      * word wrapping don't move.
      */
-    bool ren_MsdfText = true;
-    int ren_MsdfTextMinSize = 1;
+    scfa::TSharedSetting<bool> ren_MsdfText{true};
+    scfa::TSharedSetting<int> ren_MsdfTextMinSize{1};
 
     TConVar<bool> gTConVar_ren_MsdfText(
+      EConOwner::Window,
       "ren_MsdfText",
       "Draw screen-space text from MSDF atlases where one is ready (1, the default), or always through GDI glyphs (0). "
       "A mod's font has no GDI version and keeps its atlas either way.",
       &ren_MsdfText
     );
     TConVar<int> gTConVar_ren_MsdfTextMinSize(
+      EConOwner::Window,
       "ren_MsdfTextMinSize",
       "The smallest text in pixels ren_MsdfText draws from an atlas; smaller text stays on GDI glyphs. Not for a mod's "
       "font.",
@@ -576,8 +580,9 @@ namespace moho
      * layout puts text at fractional positions (UI scale, centring), where the linear sampler spreads every texel over
      * two pixels and the text blurs. Unscaled screen text drawn through GDI glyphs starts on the nearest whole pixel.
      */
-    bool ren_TextPixelSnap = true;
+    scfa::TSharedSetting<bool> ren_TextPixelSnap{true};
     TConVar<bool> gTConVar_ren_TextPixelSnap(
+      EConOwner::Window,
       "ren_TextPixelSnap",
       "Start unscaled screen text drawn through GDI glyphs on a whole pixel, so it stays sharp (1, the default), or at "
       "the layout's fractional position, which blurs it (0).",
@@ -591,11 +596,12 @@ namespace moho
      * sizes, which squeezed small bold capitals together. Layout (string widths) takes the same advances, so it
      * matches the drawing; text GDI draws (ren_MsdfText 0, sizes under ren_MsdfTextMinSize) keeps GDI's.
      */
-    bool ren_MsdfAdvances = true;
+    scfa::TSharedSetting<bool> ren_MsdfAdvances{true};
     constexpr int kPreciseAdvanceScale = 8;
     constexpr std::uint64_t kPreciseAdvanceKeySalt = 0x5EC15EADu; // the glyph cache keeps the two kinds apart
 
     TConVar<bool> gTConVar_ren_MsdfAdvances(
+      EConOwner::Window,
       "ren_MsdfAdvances",
       "Space the text MSDF draws by its outline's own advances, unrounded (1, the default), or by GDI's advances "
       "rounded to whole pixels at its size (0). Text GDI draws keeps GDI's.",
@@ -607,8 +613,9 @@ namespace moho
      * twice, a binary search in the check that every character has one and again while drawing; the drawing
      * loop now takes the glyphs the check found, in the same order.
      */
-    bool ren_MsdfGlyphReuse = true;
+    scfa::TSharedSetting<bool> ren_MsdfGlyphReuse{true};
     TConVar<bool> gTConVar_ren_MsdfGlyphReuse(
+      EConOwner::Window,
       "ren_MsdfGlyphReuse",
       "MSDF text draws the glyphs its check found (1, the default), or looks each one up again while drawing (0).",
       &ren_MsdfGlyphReuse
@@ -621,8 +628,9 @@ namespace moho
      * that MSDF text never draws. CD3DFont::GetCharAdvance measures the advance the same way and leaves the
      * glyph to whatever draws it.
      */
-    bool ren_GlyphAdvanceOnly = true;
+    scfa::TSharedSetting<bool> ren_GlyphAdvanceOnly{true};
     TConVar<bool> gTConVar_ren_GlyphAdvanceOnly(
+      EConOwner::Window,
       "ren_GlyphAdvanceOnly",
       "Measure a character's advance without building its GDI glyph when only the advance is needed (1, the "
       "default), or build the glyph for it as the original did (0). The same advances either way.",
@@ -1726,7 +1734,7 @@ namespace moho
     {
       static int sAppliedSwitches = -1;
       const int switches =
-        (ren_MsdfAdvances ? 1 : 0) | (ren_MsdfText ? 2 : 0) | (std::max(0, ren_MsdfTextMinSize) << 2);
+        (ren_MsdfAdvances ? 1 : 0) | (ren_MsdfText ? 2 : 0) | (std::max<int>(0, ren_MsdfTextMinSize) << 2);
       if (switches == sAppliedSwitches) {
         return;
       }

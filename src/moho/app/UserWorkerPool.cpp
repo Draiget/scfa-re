@@ -47,9 +47,10 @@ namespace moho
     const DWORD sDispatcherThreadId = ::GetCurrentThreadId();
   } // namespace
 
-  int user_Workers = -1;
+  scfa::TSharedSetting<int> user_Workers{-1};
 
   TConVar<int> gTConVar_user_Workers(
+    EConOwner::Window,
     "user_Workers",
     "Worker threads for parallel main-thread work (strategic icons, culling...): -1 = automatic, "
     "0 = everything on the main thread. Rendering only; never affects the simulation.",
@@ -57,6 +58,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_user_GiveWay(
+    EConOwner::Window,
     "user_GiveWay",
     "Background work that no frame waits for gives way to the frame and the simulation when the processor is full. "
     "Never affects the simulation.",

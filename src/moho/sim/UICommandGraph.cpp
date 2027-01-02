@@ -33,18 +33,18 @@ namespace moho
    * for the per-symbol addresses. All seven are zero at image load and stay so
    * until `UICommandGraph::LoadWaypointParams` imports them.
    */
-  std::int32_t ui_CurveSegments = 20;
-  bool ui_DrawPathPreview = false;
-  bool ui_PathPreview = false;
+  scfa::TSharedSetting<std::int32_t> ui_CurveSegments{20};
+  scfa::TSharedSetting<bool> ui_DrawPathPreview{false};
+  scfa::TSharedSetting<bool> ui_PathPreview{false};
 
   /**
    * Initial values from the shipped .data; commandwaypoint.lua may override the
    * waypoint/path ones (UICommandGraph::LoadPathParams), missing keys keep these.
    */
-  float ui_CurveSmoothness = 50.0f;
-  float ui_PathSmoothness = 2.0f;
-  float ui_MaxTextLOD = 80.0f;
-  std::int32_t ui_CommandGraphMaxNodeUnits = 1;
+  scfa::TSharedSetting<float> ui_CurveSmoothness{50.0f};
+  scfa::TSharedSetting<float> ui_PathSmoothness{2.0f};
+  scfa::TSharedSetting<float> ui_MaxTextLOD{80.0f};
+  scfa::TSharedSetting<std::int32_t> ui_CommandGraphMaxNodeUnits{1};
 
   /**
    * Degenerate-length cutoff `RecomputeDrawNodeOrientation` compares its summed
@@ -52,19 +52,20 @@ namespace moho
    * orientation hint rather than normalizing noise into an arbitrary direction.
    */
   constexpr float kCommandGraphOrientationEpsilon = 1.0e-6f;
-  float ui_MinWaypointSize = 7.0f;
-  float ui_MaxWaypointSize = 100.0f;
-  float ui_WaypointLineScale = 1.0f;
+  scfa::TSharedSetting<float> ui_MinWaypointSize{7.0f};
+  scfa::TSharedSetting<float> ui_MaxWaypointSize{100.0f};
+  scfa::TSharedSetting<float> ui_WaypointLineScale{1.0f};
 
   /**
    * Added in our engine implementation: the lines are see-through for flat, dark ground; the modern lighting's bright
    * and detailed ground washed them out.
    */
-  static int ui_OrderLineStrong = 1;
+  static scfa::TSharedSetting<int> ui_OrderLineStrong{1};
 
   namespace
   {
     TConVar<int> gTConVar_ui_OrderLineStrong(
+      EConOwner::Window,
       "ui_OrderLineStrong",
       "Order lines (move, attack, assist) drawn less see-through: 1 while ren_Hdr is on (default), 2 always, 0 never.",
       &ui_OrderLineStrong
@@ -1300,7 +1301,7 @@ namespace moho
     // second multiply the marker was drawn at its pixel size in world units, so
     // the minimum clamp alone made every waypoint tens of map units across.
     const float screenSize =
-      std::clamp((drawNode.mUnitCountScale * styleScale) / depthW, ui_MinWaypointSize, ui_MaxWaypointSize);
+      std::clamp<float>((drawNode.mUnitCountScale * styleScale) / depthW, ui_MinWaypointSize, ui_MaxWaypointSize);
     const float size = screenSize * depthW;
 
     batcher.SetTexture(texture);
@@ -1363,7 +1364,7 @@ namespace moho
 
     const float depthW = camera.viewport.ProjectViewportWidthRow2(avg);
     float worldTolerance = drawNode.mUnitCountScale / depthW;
-    worldTolerance = std::clamp(worldTolerance, ui_MinWaypointSize, ui_MaxWaypointSize);
+    worldTolerance = std::clamp<float>(worldTolerance, ui_MinWaypointSize, ui_MaxWaypointSize);
 
     const float scaledTolerance = worldTolerance * depthW;
     float scaledDistance = depthW * pixelDistance;
@@ -1478,7 +1479,7 @@ namespace moho
 
           const float depthW = camera.viewport.ProjectViewportWidthRow2(targetPos);
           float worldTolerance = 1.0f / depthW;
-          worldTolerance = std::clamp(worldTolerance, ui_MinWaypointSize, ui_MaxWaypointSize);
+          worldTolerance = std::clamp<float>(worldTolerance, ui_MinWaypointSize, ui_MaxWaypointSize);
 
           const float scaledTolerance = worldTolerance * depthW;
           const float scaledDistance = depthW * pixelDistance;
@@ -2968,7 +2969,7 @@ namespace moho
 
         const float depthW = camera.viewport.ProjectViewportWidthRow2(targetPos);
         const float screenSize =
-          std::clamp((unitCountScale * styleScale) / depthW, ui_MinWaypointSize, ui_MaxWaypointSize);
+          std::clamp<float>((unitCountScale * styleScale) / depthW, ui_MinWaypointSize, ui_MaxWaypointSize);
         const float size = screenSize * depthW;
 
         const CD3DPrimBatcher::Vertex topLeft{targetPos.x - size, targetPos.y, targetPos.z + size, color, 0.0f, 1.0f};

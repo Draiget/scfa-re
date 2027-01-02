@@ -65,7 +65,7 @@
 
 namespace moho
 {
-  extern bool ren_Ui; // the game's interface drawn (console `ren_Ui`; RuntimeTuningGlobals.cpp)
+  extern scfa::TSharedSetting<bool> ren_Ui; // the game's interface drawn (console `ren_Ui`; RuntimeTuningGlobals.cpp)
 }
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -73,6 +73,7 @@ namespace moho
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/sim/CWldMap.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/STIMap.h"
 
 namespace moho

@@ -12,12 +12,14 @@
 #include <cstdint>
 #include <cstring>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   /**
    * How many frames in a row fit the last scene before it is built anew; 0: every changed scene is built.
    */
-  inline int gRayRefits = 15;
+  inline scfa::TSharedSetting<int> gRayRefits{15};
 
   /**
    * A piece that moved further than this since the last frame, along one axis, has the scene built anew.

@@ -4,12 +4,13 @@
 
 #include "moho/mesh/TeamColourMask.h"
 #include "scfa/gal/LongFrameLog.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace moho
 {
-  float ren_MeshDissolve = 20.0f;
-  float ren_MeshDissolveCutoff = 0.2f;
+  scfa::TSharedSetting<float> ren_MeshDissolve{20.0f};
+  scfa::TSharedSetting<float> ren_MeshDissolveCutoff{0.2f};
 
   /**
    * Copies one whole 4x4 transform, element by element, and returns the destination. MSVC emitted the `VMatrix4` copy

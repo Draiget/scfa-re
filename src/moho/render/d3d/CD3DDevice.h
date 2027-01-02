@@ -9,6 +9,7 @@
 #include "scfa/gal/CursorContext.hpp"
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/unit/Broadcaster.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/IVector2.h"
 
 struct tagRECT;
@@ -578,7 +579,7 @@ namespace moho
    * marks the frame and the main loop draws it where the message would have come. Paint messages from Windows (a
    * window uncovered, a capture tool) still go through OnPaint.
    */
-  extern bool ren_DirectPaint;
+  extern scfa::TSharedSetting<bool> ren_DirectPaint;
 
   /**
    * A frame is waiting for D3D_RunDirectPaint, so the main loop must not wait for messages.

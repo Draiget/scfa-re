@@ -6,14 +6,15 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 namespace moho
 {
-  extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
-  extern bool lua_TailDispatch;    // LuaObjectBaseLib.inl
-  extern bool lua_LeanHookTable;   // LuaObjectBaseLib.inl
-  extern bool lua_LeanInterpreterCheck; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreter;      // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;         // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanHookTable;        // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreterCheck; // LuaObjectBaseLib.inl
 }
 
 namespace

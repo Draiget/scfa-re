@@ -53,7 +53,7 @@ namespace scfa
 
 namespace moho
 {
-  bool dbg_Projectile = false;
+  scfa::TSharedSetting<bool> dbg_Projectile{false};
   scfa::RType* CProjectileAttributes::sType = nullptr;
   /**
    * Both halves' `sType` storage is `inline static` on the templates in
@@ -65,7 +65,12 @@ namespace moho
 
 namespace
 {
-  moho::TConVar<bool> gTConVar_dbg_Projectile("dbg_Projectile", "Draw projectile debug stuff.", &moho::dbg_Projectile);
+  moho::TConVar<bool> gTConVar_dbg_Projectile(
+    moho::EConOwner::Simulation,
+    "dbg_Projectile",
+    "Draw projectile debug stuff.",
+    &moho::dbg_Projectile
+  );
 
   constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";

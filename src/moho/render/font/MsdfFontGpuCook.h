@@ -5,6 +5,7 @@
 #include <expected>
 #include <string>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/font/MsdfFontCook.h"
 
 namespace moho
@@ -25,11 +26,11 @@ namespace moho
    * `ren_GpuFontCook`: -1 where the backend has verified it (NVIDIA adapters for now), 1 wherever it has compute, 0
    * never.
    */
-  extern int ren_GpuFontCook;
+  extern scfa::TSharedSetting<int> ren_GpuFontCook;
   /**
    * `ren_GpuFontCookCompare`: also cook each font on the CPU, ignore the cache, and log how far apart they are.
    */
-  extern bool ren_GpuFontCookCompare;
+  extern scfa::TSharedSetting<bool> ren_GpuFontCookCompare;
 
   [[nodiscard]] bool MSDF_IsGpuCookAvailable();
 

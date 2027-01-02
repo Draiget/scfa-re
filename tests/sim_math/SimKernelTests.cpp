@@ -28,12 +28,13 @@
 
 namespace
 {
+  template <typename Switch>
   struct ScopedSwitch
   {
-    bool& mFlag;
+    Switch& mFlag;
     bool mSaved;
     ScopedSwitch(
-      bool& flag,
+      Switch& flag,
       const bool value
     )
       : mFlag(flag)

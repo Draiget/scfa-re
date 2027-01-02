@@ -12,6 +12,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   class Device;
@@ -26,7 +28,7 @@ namespace moho
   struct SDecalInfo;
   class STIMap;
 
-  extern int ren_HitMarks;
+  extern scfa::TSharedSetting<int> ren_HitMarks;
 
   /**
    * Added in our engine implementation: the middle of a decal's square on the map, x and z. A decal is stored by one

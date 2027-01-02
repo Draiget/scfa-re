@@ -12,6 +12,7 @@
 
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/gal/PlacedResources.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/backends/common/BackendErrors.h"
 
 namespace scfa::gal::d3d12
@@ -186,7 +187,7 @@ namespace scfa::gal::d3d12
     // normal-map rebuild) would otherwise leave its peak mapped for the rest
     // of the session, which a 32-bit process cannot afford.
     std::uint64_t idleKept = 0U;
-    const std::uint64_t idleReserve = static_cast<std::uint64_t>(std::max(gUploadIdleMB, 0)) << 20U;
+    const std::uint64_t idleReserve = static_cast<std::uint64_t>(std::max<int>(gUploadIdleMB, 0)) << 20U;
     std::erase_if(mPages, [&](std::unique_ptr<Page>& page) {
       if (page->busy || page.get() == mCurrent) {
         return false;
@@ -813,6 +814,6 @@ namespace scfa::gal::d3d12
 
 namespace scfa::gal
 {
-  bool gPlacedResources = true;
-  bool gSharedBuffers = true;
+  scfa::TSharedSetting<bool> gPlacedResources{true};
+  scfa::TSharedSetting<bool> gSharedBuffers{true};
 } // namespace scfa::gal

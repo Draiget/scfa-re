@@ -20,6 +20,7 @@
 
 #include <memory>
 #include "moho/render/GpuArrayStream.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/WorldShapeShader.h"
 
 namespace scfa::gal
@@ -34,7 +35,7 @@ namespace moho
   /**
    * `ren_GpuShapes`: draw FAF's UI_Draw* world shapes through WorldShapeGpuRenderer when the backend can.
    */
-  extern int ren_GpuShapes;
+  extern scfa::TSharedSetting<int> ren_GpuShapes;
 
   /**
    * FAF FA-Binary-Patches (section/DrawFunc.cpp): draws one shape through the prim batcher as the patch does - a line

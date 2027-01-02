@@ -140,12 +140,17 @@ namespace moho
     }
 
     CConFunc gCConFunc_ren_Info(
+      EConOwner::Window,
       "ren_Info",
       "Print the render backend, GPU, video memory, swap chain, last-frame statistics and memory use.",
       &RenInfo
     );
-    CConFunc
-      gCConFunc_ren_InfoDump("ren_InfoDump", "Write the ren_Info block to a file: ren_InfoDump <file>.", &RenInfoDump);
+    CConFunc gCConFunc_ren_InfoDump(
+      EConOwner::Window,
+      "ren_InfoDump",
+      "Write the ren_Info block to a file: ren_InfoDump <file>.",
+      &RenInfoDump
+    );
   } // namespace
 
   std::string REN_FormatRuntimeInfo()

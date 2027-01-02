@@ -24,6 +24,7 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/common/BackendErrors.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/backends/d3d11/EffectScan.h"
 
 namespace scfa::gal::d3d11
@@ -2124,7 +2125,7 @@ namespace scfa::gal::d3d11
     };
   } // namespace
 
-  bool gEffectFastScan = true;
+  scfa::TSharedSetting<bool> gEffectFastScan{true};
 
   TranslatedEffectSource TranslateEffectSource(
     const std::string_view preprocessed,

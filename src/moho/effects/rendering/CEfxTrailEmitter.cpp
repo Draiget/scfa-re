@@ -34,6 +34,7 @@
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/sim/CDebugCanvas.h"
 #include "moho/ui/SDebugLine.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/resource/CParticleTexture.h"
 
 namespace moho
@@ -42,7 +43,7 @@ namespace moho
    * Debug console flag defined in EffectLuaStartupRegistrations.cpp; when set,
    * Tick draws a debug line per segment.
    */
-  extern bool dbg_Trail;
+  extern scfa::TSharedSetting<bool> dbg_Trail;
 } // namespace moho
 
 namespace

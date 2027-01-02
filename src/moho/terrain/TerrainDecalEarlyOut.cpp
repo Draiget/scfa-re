@@ -12,9 +12,10 @@ namespace moho::terrain
 {
   namespace
   {
-    int ren_DecalEarlyOut = 1;
+    scfa::TSharedSetting<int> ren_DecalEarlyOut{1};
 
     TConVar<int> gTConVar_ren_DecalEarlyOut(
+      EConOwner::Window,
       "ren_DecalEarlyOut",
       "Direct3D 12 and Vulkan: 1 (the default) the ground's albedo decals skip their lighting in the 2 x 2 pixel "
       "blocks "

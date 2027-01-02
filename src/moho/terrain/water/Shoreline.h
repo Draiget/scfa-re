@@ -8,6 +8,7 @@
 
 #include <memory>
 #include "legacy/containers/Vector.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/mesh/Mesh.h"
 
 namespace moho
@@ -20,12 +21,12 @@ namespace moho
   /**
    * Global shoreline render enable lane toggled by shoreline generation.
    */
-  extern bool ren_Shoreline;
+  extern scfa::TSharedSetting<bool> ren_Shoreline;
 
   /**
    * Dissolve-cutoff value propagated into generated shoreline spatial-db cells.
    */
-  extern float ren_ShorelineCutoff;
+  extern scfa::TSharedSetting<float> ren_ShorelineCutoff;
 
   /**
    * Added in our engine implementation (water bodies): vertices

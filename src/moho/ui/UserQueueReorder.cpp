@@ -11,12 +11,13 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/CWldSessionPrivate.h"
 
 namespace moho
 {
-  bool ui_QueueReorder = false;
-  bool ui_QueueTakeFirstKeepsRest = true;
+  scfa::TSharedSetting<bool> ui_QueueReorder{false};
+  scfa::TSharedSetting<bool> ui_QueueTakeFirstKeepsRest{true};
 
   namespace
   {

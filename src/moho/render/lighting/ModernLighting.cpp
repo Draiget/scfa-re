@@ -34,22 +34,23 @@ namespace moho
 
 namespace moho::lighting
 {
-  int ren_ModernLighting = 0;
-  static float ren_ModernSun = 1.4f;
-  static float ren_ModernSky = 1.1f;
-  static float ren_ModernExposure = 0.75f;
-  static float ren_ModernReflection = 0.7f;
-  static float ren_ModernFill = 0.5f;
-  static float ren_ModernAmbient = 0.5f;
-  static float ren_ModernSkyMip = 7.0f;
-  static float ren_ModernGroundSky = 1.0f;
-  static float ren_ModernGroundBounce = 1.0f;
-  static float ren_ModernGroundCreases = 1.0f;
-  static int ren_ModernProps = 1;
-  static float ren_ModernLeaves = 2.0f;
-  static float ren_ModernRocks = 0.045f;
+  scfa::TSharedSetting<int> ren_ModernLighting{0};
+  static scfa::TSharedSetting<float> ren_ModernSun{1.4f};
+  static scfa::TSharedSetting<float> ren_ModernSky{1.1f};
+  static scfa::TSharedSetting<float> ren_ModernExposure{0.75f};
+  static scfa::TSharedSetting<float> ren_ModernReflection{0.7f};
+  static scfa::TSharedSetting<float> ren_ModernFill{0.5f};
+  static scfa::TSharedSetting<float> ren_ModernAmbient{0.5f};
+  static scfa::TSharedSetting<float> ren_ModernSkyMip{7.0f};
+  static scfa::TSharedSetting<float> ren_ModernGroundSky{1.0f};
+  static scfa::TSharedSetting<float> ren_ModernGroundBounce{1.0f};
+  static scfa::TSharedSetting<float> ren_ModernGroundCreases{1.0f};
+  static scfa::TSharedSetting<int> ren_ModernProps{1};
+  static scfa::TSharedSetting<float> ren_ModernLeaves{2.0f};
+  static scfa::TSharedSetting<float> ren_ModernRocks{0.045f};
 
   static TConVar<int> gTConVar_ren_ModernLighting(
+    EConOwner::Window,
     "ren_ModernLighting",
     "Lighting of units and ground: 1 modern (linear light, the sun through a GGX highlight, the sky from the "
     "environment, exposure and a filmic curve), 0 (the default) FAF's lighting. Direct3D 11, 12 and Vulkan; mesh.fx "
@@ -58,73 +59,86 @@ namespace moho::lighting
     &ren_ModernLighting
   );
   static TConVar<int> gTConVar_ren_ModernProps(
+    EConOwner::Window,
     "ren_ModernProps",
     "Modern lighting (ren_ModernLighting) of trees, rocks and what else a map places: 1 (the default) as units and "
     "ground, with the sun coming through leaves; 0 FAF's lighting, whose shaded trees are near black.",
     &ren_ModernProps
   );
   static TConVar<float> gTConVar_ren_ModernLeaves(
+    EConOwner::Window,
     "ren_ModernLeaves",
     "Modern lighting: how much brighter upright needles and leaves are than their texture, which was painted for the "
     "old light; what faces the sky stays as it is (2).",
     &ren_ModernLeaves
   );
   static TConVar<float> gTConVar_ren_ModernRocks(
+    EConOwner::Window,
     "ren_ModernRocks",
     "Modern lighting: the share of light a rock or other solid prop gives back at the least (0.045, dark stone); some "
     "are painted near black. 0 keeps their texture's brightness.",
     &ren_ModernRocks
   );
   static TConVar<float> gTConVar_ren_ModernSun(
+    EConOwner::Window,
     "ren_ModernSun",
     "Modern lighting: the sun's strength on the map's sun colour and multiplier (1.4).",
     &ren_ModernSun
   );
   static TConVar<float> gTConVar_ren_ModernSky(
+    EConOwner::Window,
     "ren_ModernSky",
     "Modern lighting: the sky's strength, its diffuse light and its reflection (1.1).",
     &ren_ModernSky
   );
   static TConVar<float> gTConVar_ren_ModernExposure(
+    EConOwner::Window,
     "ren_ModernExposure",
     "Modern lighting: exposure of the lit surface before the curve (0.75).",
     &ren_ModernExposure
   );
   static TConVar<float> gTConVar_ren_ModernReflection(
+    EConOwner::Window,
     "ren_ModernReflection",
     "Modern lighting: share of the highlight and the environment's reflection kept (0.7; the game's sky pictures "
     "hold no light above white, so all of it turns metal into a pale mirror).",
     &ren_ModernReflection
   );
   static TConVar<float> gTConVar_ren_ModernFill(
+    EConOwner::Window,
     "ren_ModernFill",
     "Modern lighting: share of the map's shadow fill colour in the shadow side's light (0.5).",
     &ren_ModernFill
   );
   static TConVar<float> gTConVar_ren_ModernAmbient(
+    EConOwner::Window,
     "ren_ModernAmbient",
     "Modern lighting: share of the map's ambient colour (times its light multiplier) in the shadow side's light (0.5).",
     &ren_ModernAmbient
   );
   static TConVar<float> gTConVar_ren_ModernGroundSky(
+    EConOwner::Window,
     "ren_ModernGroundSky",
     "Modern lighting: share of the sky's light, from the map's environment cube, in the ground's shadow side (1; 0 "
     "leaves the ground the map's fill and ambient colours only).",
     &ren_ModernGroundSky
   );
   static TConVar<float> gTConVar_ren_ModernGroundBounce(
+    EConOwner::Window,
     "ren_ModernGroundBounce",
     "Modern lighting: strength of the light the ground throws up onto the undersides of units, from the colour of "
     "the map's preview (and white while snow lies) (1; 0 leaves them the environment cube's floor).",
     &ren_ModernGroundBounce
   );
   static TConVar<float> gTConVar_ren_ModernGroundCreases(
+    EConOwner::Window,
     "ren_ModernGroundCreases",
     "Modern lighting: how much the cracks and hollows of the ground's texture darken and its ridges brighten (1; 0 "
     "lights them like level ground).",
     &ren_ModernGroundCreases
   );
   static TConVar<float> gTConVar_ren_ModernSkyMip(
+    EConOwner::Window,
     "ren_ModernSkyMip",
     "Modern lighting: the environment cube's level that lights units from all sides (7; the rough mirror goes up to "
     "it).",
@@ -339,8 +353,8 @@ namespace moho::lighting
       const auto linear = [](const float colour) {
         return std::pow(std::max(colour, 0.0f), 2.2f);
       };
-      const float rock = std::clamp(ren_ModernRocks, 0.0f, 0.5f);
-      float sun[4] = {0.0f, 0.0f, 0.0f, std::pow(std::clamp(ren_ModernLeaves, 0.1f, 8.0f), 1.0f / 2.2f)};
+      const float rock = std::clamp<float>(ren_ModernRocks, 0.0f, 0.5f);
+      float sun[4] = {0.0f, 0.0f, 0.0f, std::pow(std::clamp<float>(ren_ModernLeaves, 0.1f, 8.0f), 1.0f / 2.2f)};
       float up[4] = {0.0f, 0.0f, 0.0f, 0.35f};
       float down[4] = {0.0f, 0.0f, 0.0f, rock * rock};
       for (int k = 0; k < 3; ++k) {
@@ -407,19 +421,19 @@ namespace moho::lighting
     const float* const hour = Environment::Get().LightTint();
     const float hourGrey = 0.2126f * hour[0] + 0.7152f * hour[1] + 0.0722f * hour[2];
     const float light[4] = {
-      std::clamp(ren_ModernSun, 0.0f, 8.0f),
-      std::clamp(ren_ModernSky, 0.0f, 8.0f),
-      std::clamp(ren_ModernExposure, 0.05f, 8.0f),
-      std::clamp(ren_ModernReflection, 0.0f, 1.0f) * std::min(hourGrey, 1.0f),
+      std::clamp<float>(ren_ModernSun, 0.0f, 8.0f),
+      std::clamp<float>(ren_ModernSky, 0.0f, 8.0f),
+      std::clamp<float>(ren_ModernExposure, 0.05f, 8.0f),
+      std::clamp<float>(ren_ModernReflection, 0.0f, 1.0f) * std::min(hourGrey, 1.0f),
     };
     const float light2[4] = {
-      std::clamp(ren_ModernFill, 0.0f, 4.0f),
-      std::clamp(ren_ModernAmbient, 0.0f, 4.0f),
+      std::clamp<float>(ren_ModernFill, 0.0f, 4.0f),
+      std::clamp<float>(ren_ModernAmbient, 0.0f, 4.0f),
       hdrCurve ? 0.0f : 1.0f,
-      std::clamp(ren_ModernSkyMip, 0.0f, 10.0f),
+      std::clamp<float>(ren_ModernSkyMip, 0.0f, 10.0f),
     };
     const SkyCache& groundSky = GroundSky();
-    const float skyShare = groundSky.valid ? std::clamp(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
+    const float skyShare = groundSky.valid ? std::clamp<float>(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
     const float sky[4] = {
       groundSky.rgb[0] * skyShare * hour[0],
       groundSky.rgb[1] * skyShare * hour[1],
@@ -432,7 +446,7 @@ namespace moho::lighting
     float groundRgb[3] = {0.0f, 0.0f, 0.0f};
     const bool groundKnown = ActiveMapGroundColour(groundRgb);
     float ground[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    const float bounce = std::clamp(ren_ModernGroundBounce, 0.0f, 4.0f);
+    const float bounce = std::clamp<float>(ren_ModernGroundBounce, 0.0f, 4.0f);
     GroundBounceLight(groundRgb, groundKnown, Weather::Get().SnowCover(), light[2], bounce, ground);
     SetVec(state.ground, ground);
     BindPropLight(state, light, light2, sky, ground);
@@ -479,12 +493,12 @@ namespace moho::lighting
     float sunLinear[4] = {};
     float fillLinear[4] = {};
     for (std::size_t c = 0U; c < 3U; ++c) {
-      sunLinear[c] = linear(suns[c]) * multiplier * std::clamp(ren_ModernSun, 0.0f, 8.0f);
-      fillLinear[c] = linear(fills[c]) * std::clamp(ren_ModernFill, 0.0f, 4.0f) +
-        linear(ambients[c]) * multiplier * std::clamp(ren_ModernAmbient, 0.0f, 4.0f);
+      sunLinear[c] = linear(suns[c]) * multiplier * std::clamp<float>(ren_ModernSun, 0.0f, 8.0f);
+      fillLinear[c] = linear(fills[c]) * std::clamp<float>(ren_ModernFill, 0.0f, 4.0f) +
+        linear(ambients[c]) * multiplier * std::clamp<float>(ren_ModernAmbient, 0.0f, 4.0f);
     }
     EffectVars& vars = std::strcmp(effect, "terrain") == 0 ? GetState().terrain : GetState().mesh;
-    fillLinear[3] = std::clamp(ren_ModernGroundCreases, 0.0f, 1.4f);
+    fillLinear[3] = std::clamp<float>(ren_ModernGroundCreases, 0.0f, 1.4f);
     SetVec(vars.sunLinear, sunLinear);
     SetVec(vars.fillLinear, fillLinear);
   }
@@ -506,7 +520,7 @@ namespace moho::lighting
     const moho::math::Vector3f fill = terrain.GetShadowFillColor();
     const float strength = terrain.GetLightingMultiplier();
     const SkyCache& groundSky = GroundSky();
-    const float skyShare = groundSky.valid ? std::clamp(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
+    const float skyShare = groundSky.valid ? std::clamp<float>(ren_ModernGroundSky, 0.0f, 4.0f) : 0.0f;
     const float* const hour = Environment::Get().LightTint();
     const auto linear = [](const float colour) {
       return std::pow(std::max(colour, 0.0f), 2.2f);
@@ -515,11 +529,11 @@ namespace moho::lighting
     const float ambients[3] = {ambient.X(), ambient.Y(), ambient.Z()};
     const float fills[3] = {fill.X(), fill.Y(), fill.Z()};
     for (std::size_t c = 0U; c < 3U; ++c) {
-      const float sun = linear(suns[c]) * strength * std::clamp(ren_ModernSun, 0.0f, 8.0f) * height;
-      const float sky = (linear(fills[c]) * std::clamp(ren_ModernFill, 0.0f, 4.0f) +
-                         linear(ambients[c]) * strength * std::clamp(ren_ModernAmbient, 0.0f, 4.0f) +
+      const float sun = linear(suns[c]) * strength * std::clamp<float>(ren_ModernSun, 0.0f, 8.0f) * height;
+      const float sky = (linear(fills[c]) * std::clamp<float>(ren_ModernFill, 0.0f, 4.0f) +
+                         linear(ambients[c]) * strength * std::clamp<float>(ren_ModernAmbient, 0.0f, 4.0f) +
                          groundSky.rgb[c] * skyShare * hour[c]) *
-        std::clamp(ren_ModernSky, 0.0f, 8.0f);
+        std::clamp<float>(ren_ModernSky, 0.0f, 8.0f);
       left[c] = FrameFactorInShadow(sun, sky);
     }
     return true;
@@ -533,9 +547,9 @@ namespace moho::lighting
   )
   {
     const float strength = terrain.GetLightingMultiplier();
-    const float sky = std::clamp(ren_ModernSky, 0.0f, 8.0f);
-    sun = strength * std::clamp(ren_ModernSun, 0.0f, 8.0f);
-    ambience = strength * std::clamp(ren_ModernAmbient, 0.0f, 4.0f) * sky;
-    fill = std::clamp(ren_ModernFill, 0.0f, 4.0f) * sky;
+    const float sky = std::clamp<float>(ren_ModernSky, 0.0f, 8.0f);
+    sun = strength * std::clamp<float>(ren_ModernSun, 0.0f, 8.0f);
+    ambience = strength * std::clamp<float>(ren_ModernAmbient, 0.0f, 4.0f) * sky;
+    fill = std::clamp<float>(ren_ModernFill, 0.0f, 4.0f) * sky;
   }
 } // namespace moho::lighting

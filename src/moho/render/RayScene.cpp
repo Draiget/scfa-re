@@ -32,35 +32,36 @@ namespace moho
   /**
    * Added in our engine implementation: the ray-traced scene the water reflections, ray AO and bounce light trace.
    */
-  int ren_RayWaterReflections = 0;
-  float ren_RayWaterReach = 400.0f;
+  scfa::TSharedSetting<int> ren_RayWaterReflections{0};
+  scfa::TSharedSetting<float> ren_RayWaterReach{400.0f};
   /**
    * Alpha-tested meshes (trees) in the scene too, tested against their texture where a ray meets them.
    */
-  int ren_RayAlphaMeshes = 1;
+  scfa::TSharedSetting<int> ren_RayAlphaMeshes{1};
   /**
    * The traced ground takes one height sample every this many cells; 0 picks it from the map size.
    */
-  int ren_RayTerrainStep = 0;
+  scfa::TSharedSetting<int> ren_RayTerrainStep{0};
   /**
    * The most triangles of meshes seen for the first time that go into the scene in one frame (see PiecesFor).
    */
-  int ren_RayBuildBudget = 24000;
+  scfa::TSharedSetting<int> ren_RayBuildBudget{24000};
   /**
    * A frame without a shadow map builds the scene from the view's own mesh batch instead of gathering the view a
    * second time for it.
    */
-  int ren_RayViewBatch = 1;
+  scfa::TSharedSetting<int> ren_RayViewBatch{1};
   /**
    * Ambient and bounce light leave out the rays that stay above everything in the scene (RayRoofs.h).
    */
-  int ren_RayRoofs = 1;
-  int ren_RayRoofsCloser = 1;
-  int ren_RayRoofsAhead = 1;
+  scfa::TSharedSetting<int> ren_RayRoofs{1};
+  scfa::TSharedSetting<int> ren_RayRoofsCloser{1};
+  scfa::TSharedSetting<int> ren_RayRoofsAhead{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_RayWaterReflections(
+      EConOwner::Window,
       "ren_RayWaterReflections",
       "Direct3D 12 and Vulkan with ray tracing: the water reflects the ground, hills and units around it, by a ray "
       "traced from each water pixel into the scene, where what it meets is on the screen (the sky stays elsewhere). "
@@ -68,17 +69,20 @@ namespace moho
       &ren_RayWaterReflections
     );
     TConVar<float> gTConVar_ren_RayWaterReach(
+      EConOwner::Window,
       "ren_RayWaterReach",
       "ren_RayWaterReflections: the longest reflected ray, world units (400 the default).",
       &ren_RayWaterReach
     );
     TConVar<int> gTConVar_ren_RayAlphaMeshes(
+      EConOwner::Window,
       "ren_RayAlphaMeshes",
       "Ray-traced scene: trees and other meshes cut out by their texture's alpha are in it too (rays test the texture "
       "where they meet them). 1 on, 0 off.",
       &ren_RayAlphaMeshes
     );
     TConVar<int> gTConVar_ren_RayBuildBudget(
+      EConOwner::Window,
       "ren_RayBuildBudget",
       "Ray-traced scene: the most triangles of meshes seen for the first time that are built into it in one frame "
       "(default 24000, about 2 ms; a single larger mesh is still built whole). The meshes left over are built in the "
@@ -86,12 +90,14 @@ namespace moho
       &ren_RayBuildBudget
     );
     TConVar<int> gTConVar_ren_RayViewBatch(
+      EConOwner::Window,
       "ren_RayViewBatch",
       "Ray-traced scene in a frame without a shadow map (shadows off, or zoomed out past them): 1 (default) builds it "
       "from the meshes the view gathers for its own drawing, 0 gathers the view a second time for it.",
       &ren_RayViewBatch
     );
     TConVar<int> gTConVar_ren_RayRoofsCloser(
+      EConOwner::Window,
       "ren_RayRoofsCloser",
       "ren_RayRoofs: 1 (default) a ray that the map of heights doesn't rule out is looked at again in cells half as "
       "wide, down to half a unit for units and buildings, before it is traced; 0 one look, as before. The picture is "
@@ -99,12 +105,14 @@ namespace moho
       &ren_RayRoofsCloser
     );
     TConVar<int> gTConVar_ren_RayRoofsAhead(
+      EConOwner::Window,
       "ren_RayRoofsAhead",
       "ren_RayRoofs: 1 (default) a worker thread lays the frame's meshes out in the map of heights while the main "
       "thread draws the shadow map, 0 the main thread does it before. The map is the same.",
       &ren_RayRoofsAhead
     );
     TConVar<int> gTConVar_ren_RayRoofs(
+      EConOwner::Window,
       "ren_RayRoofs",
       "ren_RayAo and ren_RayBounce: 1 (default) rays that stay above everything the ray-traced scene holds along their "
       "way, by a map of its heights, aren't traced, as they would meet nothing; 0 every ray is traced, as before. The "
@@ -112,6 +120,7 @@ namespace moho
       &ren_RayRoofs
     );
     TConVar<int> gTConVar_ren_RayRefit(
+      EConOwner::Window,
       "ren_RayRefit",
       "Ray-traced scene: for how many frames in a row (15 the default) the last scene is fitted to pieces that moved a "
       "little, before it is built anew; it is at once when a piece comes, goes or jumps. 0 builds it in every frame in "
@@ -119,6 +128,7 @@ namespace moho
       &scfa::gal::gRayRefits
     );
     TConVar<int> gTConVar_ren_RayTerrainStep(
+      EConOwner::Window,
       "ren_RayTerrainStep",
       "Ray-traced scene: the traced ground takes one height sample every this many cells; 0 picks it from the map "
       "size (1 up to 1024 cells across, then ceil(cells / 1024)).",
@@ -414,7 +424,7 @@ namespace moho
     const int cellsX = field.width - 1;
     const int cellsZ = field.height - 1;
     const int step = (ren_RayTerrainStep > 0)
-      ? std::min(ren_RayTerrainStep, 16)
+      ? std::min<int>(ren_RayTerrainStep, 16)
       : std::max(1, (std::max(cellsX, cellsZ) + kTerrainFullDetailCells - 1) / kTerrainFullDetailCells);
     const int tileSpan = kTerrainTileCells * step;
     const int tilesX = (cellsX + tileSpan - 1) / tileSpan;
@@ -733,7 +743,7 @@ namespace moho
     vectors[7][1] = 0.5f * static_cast<float>(std::max(mTerrainStep, 1) - 1) + (ren_TerrainTessellation ? 0.3f : 0.0f);
     // ren_RayWaterReflections: the water traces its reflections into this scene.
     vectors[8][0] = (ren_RayWaterReflections > 0) ? 1.0f : 0.0f;
-    vectors[8][1] = std::max(ren_RayWaterReach, 1.0f);
+    vectors[8][1] = std::max<float>(ren_RayWaterReach, 1.0f);
     Publish(vectors);
     return true;
   }

@@ -59,15 +59,17 @@
 
 namespace moho
 {
-  bool sim_MoveFitLazy = true;
+  scfa::TSharedSetting<bool> sim_MoveFitLazy{true};
   TConVar<bool> gTConVar_sim_MoveFitLazy(
+    EConOwner::Simulation,
     "sim_MoveFitLazy",
     "A land or water unit's motion tests whether it fits where it stands only when its move reaches the collision "
     "test, not on every tick it stands still (same sim).",
     &sim_MoveFitLazy
   );
-  bool sim_MoveFitLazyCheck = false;
+  scfa::TSharedSetting<bool> sim_MoveFitLazyCheck{false};
   TConVar<bool> gTConVar_sim_MoveFitLazyCheck(
+    EConOwner::Simulation,
     "sim_MoveFitLazyCheck",
     "With sim_MoveFitLazy: also make the fit test at the start of the move and log MOVEFITLAZY mismatch lines when "
     "the two differ.",
@@ -75,15 +77,17 @@ namespace moho
   );
 
 #if SCFA_ARCH_64BIT
-  bool sim_MotionSleep = true;
+  scfa::TSharedSetting<bool> sim_MotionSleep{true};
   TConVar<bool> gTConVar_sim_MotionSleep(
+    EConOwner::Simulation,
     "sim_MotionSleep",
     "64-bit: the motion step of a ground or naval unit at rest (no speed, no waypoint, no turn, no pending collision, "
     "fuel, layer change, dive or event) makes only the writes the full step makes for it (same sim).",
     &sim_MotionSleep
   );
-  bool sim_MotionSleepCheck = false;
+  scfa::TSharedSetting<bool> sim_MotionSleepCheck{false};
   TConVar<bool> gTConVar_sim_MotionSleepCheck(
+    EConOwner::Simulation,
     "sim_MotionSleepCheck",
     "Check mode for sim_MotionSleep: a unit at rest runs the full motion step and logs MOTIONSLEEP-CHECK when the "
     "step wrote anything the short step would not have.",

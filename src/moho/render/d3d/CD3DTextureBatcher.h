@@ -8,6 +8,7 @@
 #include <memory>
 #include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/Set.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/Vector.h"
 
 namespace moho
@@ -22,7 +23,7 @@ namespace moho
    * uncapped frame. With this on it first looks at a small table of the last entries found, by
    * texture address.
    */
-  extern bool ren_TextureAtlasCache;
+  extern scfa::TSharedSetting<bool> ren_TextureAtlasCache;
 
   /**
    * Packs multiple `CD3DBatchTexture` payloads into one dynamic texture sheet

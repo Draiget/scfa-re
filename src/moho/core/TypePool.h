@@ -6,13 +6,14 @@
 #include <cstddef>
 #include <new>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 
 namespace moho
 {
   class MemoryPool;
 
-  extern bool sim_TypePools;
+  extern scfa::TSharedSetting<bool> sim_TypePools;
 
   /**
    * Added in our engine implementation (`sim_TypePools`, 64-bit): one dense pool of cache-line-aligned blocks per

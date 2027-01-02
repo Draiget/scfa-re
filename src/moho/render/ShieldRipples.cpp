@@ -30,25 +30,28 @@
 
 namespace moho
 {
-  int ren_ShieldRipples = 0;
+  scfa::TSharedSetting<int> ren_ShieldRipples{0};
 
   namespace
   {
-    float ren_ShieldRipplesStrength = 1.0f;
-    int ren_ShieldRipplesDebug = 0;
+    scfa::TSharedSetting<float> ren_ShieldRipplesStrength{1.0f};
+    scfa::TSharedSetting<int> ren_ShieldRipplesDebug{0};
 
     TConVar<int> gTConVar_ren_ShieldRipples(
+      EConOwner::Window,
       "ren_ShieldRipples",
       "A hit on a shield dome sends a wave over it and the domes overlapping it: 1 electric arcs, 2 a lightning ring, "
       "3 bolts from the hit, 4 a ring of light; 0 off, the default. Direct3D 11, 12 and Vulkan",
       &ren_ShieldRipples
     );
     TConVar<float> gTConVar_ren_ShieldRipplesStrength(
+      EConOwner::Window,
       "ren_ShieldRipplesStrength",
       "ren_ShieldRipples: how bright the waves are (1 the default)",
       &ren_ShieldRipplesStrength
     );
     TConVar<int> gTConVar_ren_ShieldRipplesDebug(
+      EConOwner::Window,
       "ren_ShieldRipplesDebug",
       "ren_ShieldRipples: 1 writes each hit, and the first dome its wave carries on into, to the log",
       &ren_ShieldRipplesDebug
@@ -608,7 +611,7 @@ namespace moho
       std::copy(tint.begin(), tint.end(), std::begin(record.tint));
       record.tint[3] = static_cast<float>(sWaves.size());
       record.more[0] = static_cast<float>(count);
-      record.more[1] = static_cast<float>(std::clamp(ren_ShieldRipples, 1, 4));
+      record.more[1] = static_cast<float>(std::clamp<int>(ren_ShieldRipples, 1, 4));
       // in game time, so they stand still while the game is paused; short enough for a float to stay exact
       record.more[2] = std::fmod(tick * 0.1f, 600.0f);
       sDomes.push_back(record);
@@ -647,7 +650,7 @@ namespace moho
     constants.eye[3] = waterLevel;
     constants.grid[0] = static_cast<float>(kAround);
     constants.grid[1] = static_cast<float>(kDown);
-    constants.grid[2] = std::clamp(ren_ShieldRipplesStrength, 0.0f, 8.0f);
+    constants.grid[2] = std::clamp<float>(ren_ShieldRipplesStrength, 0.0f, 8.0f);
     constants.grid[3] = effectcover::Cover();
 
     scfa::gal::GpuDrawCall draw{};

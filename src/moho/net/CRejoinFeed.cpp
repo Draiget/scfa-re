@@ -1074,7 +1074,7 @@ namespace
   )
   {
     if (auto* const udp = dynamic_cast<CNetUDPConnection*>(link)) {
-      udp->SetWindow(static_cast<std::uint16_t>(std::clamp(net_RejoinWindow, 32, 4096)));
+      udp->SetWindow(static_cast<std::uint16_t>(std::clamp<std::int32_t>(net_RejoinWindow, 32, 4096)));
     }
   }
 
@@ -2353,9 +2353,9 @@ void moho::REJOIN_ServeRestartedPeers(
         }
         if (sSavedSendRate == 0) {
           sSavedSendRate = net_MaxSendRate;
-          net_MaxSendRate = std::max(net_MaxSendRate, net_RejoinSendRate);
+          net_MaxSendRate = std::max<std::int32_t>(net_MaxSendRate, net_RejoinSendRate);
           sSavedBacklog = net_MaxBacklog;
-          net_MaxBacklog = std::max(net_MaxBacklog, kRejoinBacklog);
+          net_MaxBacklog = std::max<std::int32_t>(net_MaxBacklog, kRejoinBacklog);
         }
         CMessage size(EClientMsg::CLIMSG_PeerFeatures);
         CMessageStream sizeStream(size);

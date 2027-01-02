@@ -1131,7 +1131,7 @@ namespace
     std::error_code ignored;
     std::filesystem::remove(keyFile, ignored);
     ASSERT_TRUE(made);
-    const std::int32_t accepts = std::exchange(net_RejoinAccept, 1);
+    const std::int32_t accepts = net_RejoinAccept.Exchange(1);
 
     constexpr u_long kSeatAddress = 0x0A000002u;
     constexpr u_short kSeatPort = 7001;
@@ -1987,7 +1987,7 @@ namespace
     // Left alive on purpose, as in the client tests.
     ThreePlayerGame* const game = new ThreePlayerGame();
     const auto announceAs = [game](const int player, const std::int32_t switchValue) {
-      const std::int32_t before = std::exchange(net_PeerFeatures, switchValue);
+      const std::int32_t before = net_PeerFeatures.Exchange(switchValue);
       game->managers[player]->mPeerFeatures->Announce(*game->managers[player]);
       net_PeerFeatures = before;
       game->Pump();
@@ -2038,7 +2038,7 @@ namespace
     stayed.NoteRejoinStarted(1);
 
     const auto plays = [game](const std::int32_t accepts) {
-      const std::int32_t before = std::exchange(net_RejoinAccept, accepts);
+      const std::int32_t before = net_RejoinAccept.Exchange(accepts);
       CMessage message(EClientMsg::CLIMSG_PeerFeatures);
       CMessageStream stream(message);
       stream.Write(std::to_underlying(EPeerMessageKind::RejoinProgress));

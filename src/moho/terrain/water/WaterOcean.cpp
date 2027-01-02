@@ -28,46 +28,53 @@
 
 namespace moho::water
 {
-  int ren_WaterOcean = 0;
-  static int ren_WaterOceanHeight = 100;
-  static int ren_WaterOceanLength = 40;
-  static int ren_WaterOceanChop = 100;
-  static int ren_WaterOceanFoam = 100;
-  static int ren_WaterOceanNormal = 100;
-  static int ren_WaterOceanHullCalm = 100;
+  scfa::TSharedSetting<int> ren_WaterOcean{0};
+  static scfa::TSharedSetting<int> ren_WaterOceanHeight{100};
+  static scfa::TSharedSetting<int> ren_WaterOceanLength{40};
+  static scfa::TSharedSetting<int> ren_WaterOceanChop{100};
+  static scfa::TSharedSetting<int> ren_WaterOceanFoam{100};
+  static scfa::TSharedSetting<int> ren_WaterOceanNormal{100};
+  static scfa::TSharedSetting<int> ren_WaterOceanHullCalm{100};
 
   static TConVar<int> gTConVar_ren_WaterOcean(
+    EConOwner::Window,
     "ren_WaterOcean",
     "Direct3D 12 and Vulkan, with ren_WaterSim and ren_WaterGrid: an ocean whose waves come from a wind-sea spectrum "
     "transformed by an FFT (1); 0 the wave simulation's own swell. The water effect is built again when it changes",
     &ren_WaterOcean
   );
   static TConVar<int> gTConVar_ren_WaterOceanHeight(
+    EConOwner::Window,
     "ren_WaterOceanHeight",
     "ren_WaterOcean: height of the open sea, percent of a significant wave height of one world unit (100)",
     &ren_WaterOceanHeight
   );
   static TConVar<int> gTConVar_ren_WaterOceanLength(
+    EConOwner::Window,
     "ren_WaterOceanLength",
     "ren_WaterOcean: the wave length the sea's energy peaks at, world units (40)",
     &ren_WaterOceanLength
   );
   static TConVar<int> gTConVar_ren_WaterOceanChop(
+    EConOwner::Window,
     "ren_WaterOceanChop",
     "ren_WaterOcean: how far the crests are pulled together (sharp crests, flat troughs), percent (100)",
     &ren_WaterOceanChop
   );
   static TConVar<int> gTConVar_ren_WaterOceanFoam(
+    EConOwner::Window,
     "ren_WaterOceanFoam",
     "ren_WaterOcean: whitecaps where the surface folds, percent (100); 0 none",
     &ren_WaterOceanFoam
   );
   static TConVar<int> gTConVar_ren_WaterOceanNormal(
+    EConOwner::Window,
     "ren_WaterOceanNormal",
     "ren_WaterOcean: how strongly the ocean's slopes bend the water's normal, percent (100)",
     &ren_WaterOceanNormal
   );
   static TConVar<int> gTConVar_ren_WaterOceanHullCalm(
+    EConOwner::Window,
     "ren_WaterOceanHullCalm",
     "ren_WaterOcean: the water at a hull stays at the sea's level, percent of the hull's radius around it (100); 0 "
     "waves lift the water at hulls too",
@@ -646,8 +653,8 @@ float4 OceanCopyPS(float4 position : SV_Position) : SV_Target
       return;
     }
     const RenderProfileScope profile("WaterOcean");
-    const int height = std::max(ren_WaterOceanHeight, 0);
-    const int length = std::clamp(ren_WaterOceanLength, 4, 180);
+    const int height = std::max<int>(ren_WaterOceanHeight, 0);
+    const int length = std::clamp<int>(ren_WaterOceanLength, 4, 180);
     if (
       o.spectrumSeed != seed || o.spectrumWind != windAngle || o.spectrumHeight != height || o.spectrumLength != length
     ) {
@@ -671,7 +678,7 @@ float4 OceanCopyPS(float4 position : SV_Position) : SV_Target
     sLastTime = time;
     OceanConstants constants{};
     constants.a[0] = std::fmod(std::max(time, 0.0f), kPeriod);
-    constants.a[1] = 0.01f * static_cast<float>(std::clamp(ren_WaterOceanChop, 0, 300));
+    constants.a[1] = 0.01f * static_cast<float>(std::clamp<int>(ren_WaterOceanChop, 0, 300));
     constants.a[2] = std::exp(-dt / 2.5f); // whitecaps fade in a few seconds
     constants.a[3] = 0.55f;                // the surface folds below this Jacobian: a breaking crest
     constants.b[0] = kGravity;
@@ -735,7 +742,7 @@ float4 OceanCopyPS(float4 position : SV_Position) : SV_Target
       std::sort(order.begin(), order.end(), [&](const std::size_t a, const std::size_t b) {
         return distance(a) < distance(b);
       });
-      const float calm = 0.01f * static_cast<float>(std::max(ren_WaterOceanHullCalm, 0));
+      const float calm = 0.01f * static_cast<float>(std::max<int>(ren_WaterOceanHullCalm, 0));
       for (std::size_t i = 0; i < std::min(count, kMaxHulls) && calm > 0.0f; ++i) {
         const std::size_t h = order[i];
         const float radius = std::max(o.hulls[h * 3U + 2U] * 1.2f * calm, 0.5f);
@@ -751,8 +758,8 @@ float4 OceanCopyPS(float4 position : SV_Position) : SV_Target
     const float params[4] = {
       1.0f,
       liftCap,
-      0.01f * static_cast<float>(std::max(ren_WaterOceanNormal, 0)),
-      0.01f * static_cast<float>(std::max(ren_WaterOceanFoam, 0))
+      0.01f * static_cast<float>(std::max<int>(ren_WaterOceanNormal, 0)),
+      0.01f * static_cast<float>(std::max<int>(ren_WaterOceanFoam, 0))
     };
     const float sizes[4] = {1.0f / kLength[0], 1.0f / kLength[1], 1.0f / kLength[2], 0.0f};
     o.vars.params.mEffectVariable->SetVector(params);

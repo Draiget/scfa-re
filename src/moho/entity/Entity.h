@@ -36,6 +36,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickStamps.h"
 
 struct lua_State;
@@ -513,17 +514,17 @@ namespace moho
    * Added in our engine implementation (Entity.cpp): per-step checks read the hint bytes after
    * Entity's destroy flags.
    */
-  extern bool sim_HotHints;
+  extern scfa::TSharedSetting<bool> sim_HotHints;
   /**
    * Added in our engine implementation (Entity.cpp): the task tick reads its scroller and attachment target
    * only after a hint bit.
    */
-  extern bool sim_TaskTickHint;
+  extern scfa::TSharedSetting<bool> sim_TaskTickHint;
   /**
    * Added in our engine implementation (Entity.cpp): the sync record reads attachments
    * only after hint bits.
    */
-  extern bool sim_SyncAttachHint;
+  extern scfa::TSharedSetting<bool> sim_SyncAttachHint;
 #endif
 
   class Entity :

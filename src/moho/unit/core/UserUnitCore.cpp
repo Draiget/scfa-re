@@ -8,6 +8,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/ui/BuildSnap.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UserWaypointFollowers.h"
 
 #include <algorithm>
@@ -20,19 +21,19 @@
  * Added in our engine implementation (`ui_TransportPreOrders`): orders for units inside a transport, sent
  * when they leave it.
  */
-bool moho::ui_TransportPreOrders = false;
+scfa::TSharedSetting<bool> moho::ui_TransportPreOrders{false};
 
 /**
  * Added in our engine implementation (`ui_QueueOverReclaim`): a structure that one of this client's queued reclaim
  * orders targets doesn't block building placement, so a replacement can be queued behind the reclaim.
  */
-bool moho::ui_QueueOverReclaim = false;
+scfa::TSharedSetting<bool> moho::ui_QueueOverReclaim{false};
 
 /**
  * Added in our engine implementation (`ui_QueueOverDying`): a dead structure whose body is still there doesn't block
  * building placement, so its replacement can be queued while it falls.
  */
-bool moho::ui_QueueOverDying = false;
+scfa::TSharedSetting<bool> moho::ui_QueueOverDying{false};
 
 namespace
 {

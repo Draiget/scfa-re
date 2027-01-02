@@ -6,11 +6,12 @@
 
 namespace moho
 {
-  bool net_TrayIcon = true;
+  scfa::TSharedSetting<bool> net_TrayIcon{true};
 
   namespace
   {
     TConVar<bool> gTConVar_net_TrayIcon(
+      EConOwner::Window,
       "net_TrayIcon",
       "1 (default): a tray icon while the game runs its own peer links (native mode), with their "
       "status, the network panel, reconnect, the log folder and diagnostics; 0 hides it.",

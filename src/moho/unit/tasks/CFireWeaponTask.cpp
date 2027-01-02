@@ -212,10 +212,11 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT // sim_FireSleep
-  bool sim_FireSleep = true;
+  scfa::TSharedSetting<bool> sim_FireSleep{true};
   namespace
   {
     TConVar<bool> gTConVar_sim_FireSleep(
+      EConOwner::Simulation,
       "sim_FireSleep",
       "A weapon's fire task leaves its unit's walk while it counts the steps to its next shot (sim_SubsetTimedWaits), "
       "and while a loaded weapon has no target (sim_TaskSleep), until it gets one or is switched (same order, same "

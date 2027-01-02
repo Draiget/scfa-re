@@ -2125,324 +2125,357 @@ void moho::SC_LuaDebugger(
 
 namespace moho
 {
-  extern float cam_DefaultMiniLOD;
+  extern scfa::TSharedSetting<float> cam_DefaultMiniLOD;
 
-  extern bool cam_Free;
+  extern scfa::TSharedSetting<bool> cam_Free;
 
   TConVar<float> gTConVar_cam_DefaultMiniLOD(
+    EConOwner::Window,
     "cam_DefaultMiniLOD",
     kConsoleStartupCamDefaultMiniLODDescription,
     &moho::cam_DefaultMiniLOD
   );
 
-  TConVar<bool> gTConVar_cam_Free("cam_Free", kConsoleStartupCamFreeDescription, &moho::cam_Free);
+  TConVar<bool> gTConVar_cam_Free(EConOwner::Window, "cam_Free", kConsoleStartupCamFreeDescription, &moho::cam_Free);
 
-  extern int dump_outputFrameNumber;
+  extern scfa::TSharedSetting<int> dump_outputFrameNumber;
 
-  extern int wnd_DefaultCreateHeight;
+  extern scfa::TSharedSetting<int> wnd_DefaultCreateHeight;
 
-  extern int wnd_DefaultCreateWidth;
+  extern scfa::TSharedSetting<int> wnd_DefaultCreateWidth;
 
-  extern int wnd_MinCmdLineHeight;
+  extern scfa::TSharedSetting<int> wnd_MinCmdLineHeight;
 
-  extern int wnd_MinCmdLineWidth;
+  extern scfa::TSharedSetting<int> wnd_MinCmdLineWidth;
 
-  extern int wnd_MinDragHeight;
+  extern scfa::TSharedSetting<int> wnd_MinDragHeight;
 
-  extern int wnd_MinDragWidth;
+  extern scfa::TSharedSetting<int> wnd_MinDragWidth;
 
   TConVar<int> gTConVar_dump_outputFrameNumber(
+    EConOwner::Window,
     "dump_outputFrameNumber",
     kConsoleStartupDumpOutputFrameNumberDescription,
     &moho::dump_outputFrameNumber
   );
 
   TConVar<int> gTConVar_wnd_DefaultCreateHeight(
+    EConOwner::Window,
     "wnd_DefaultCreateHeight",
     kConsoleStartupWndDefaultCreateHeightDescription,
     &moho::wnd_DefaultCreateHeight
   );
 
   TConVar<int> gTConVar_wnd_DefaultCreateWidth(
+    EConOwner::Window,
     "wnd_DefaultCreateWidth",
     kConsoleStartupWndDefaultCreateWidthDescription,
     &moho::wnd_DefaultCreateWidth
   );
 
   TConVar<int> gTConVar_wnd_MinCmdLineHeight(
+    EConOwner::Window,
     "wnd_MinCmdLineHeight",
     kConsoleStartupWndMinCmdLineHeightDescription,
     &moho::wnd_MinCmdLineHeight
   );
 
   TConVar<int> gTConVar_wnd_MinCmdLineWidth(
+    EConOwner::Window,
     "wnd_MinCmdLineWidth",
     kConsoleStartupWndMinCmdLineWidthDescription,
     &moho::wnd_MinCmdLineWidth
   );
 
   TConVar<int> gTConVar_wnd_MinDragHeight(
+    EConOwner::Window,
     "wnd_MinDragHeight",
     kConsoleStartupWndMinDragHeightDescription,
     &moho::wnd_MinDragHeight
   );
 
-  TConVar<int>
-    gTConVar_wnd_MinDragWidth("wnd_MinDragWidth", kConsoleStartupWndMinDragWidthDescription, &moho::wnd_MinDragWidth);
+  TConVar<int> gTConVar_wnd_MinDragWidth(
+    EConOwner::Window,
+    "wnd_MinDragWidth",
+    kConsoleStartupWndMinDragWidthDescription,
+    &moho::wnd_MinDragWidth
+  );
 
-  extern float UI_RenProectileTrailWidth;
+  extern scfa::TSharedSetting<float> UI_RenProectileTrailWidth;
 
-  extern bool UI_RenProjectileArcs;
+  extern scfa::TSharedSetting<bool> UI_RenProjectileArcs;
 
-  extern int UI_RenProjectileArcsSampleInterval;
+  extern scfa::TSharedSetting<int> UI_RenProjectileArcsSampleInterval;
 
-  extern bool UI_RenProjectileGlow;
+  extern scfa::TSharedSetting<bool> UI_RenProjectileGlow;
 
-  extern float UI_RenProjectileGlowMax;
+  extern scfa::TSharedSetting<float> UI_RenProjectileGlowMax;
 
-  extern float UI_RenProjectileGlowMin;
+  extern scfa::TSharedSetting<float> UI_RenProjectileGlowMin;
 
-  extern float UI_RenProjectileGlowPeriod;
+  extern scfa::TSharedSetting<float> UI_RenProjectileGlowPeriod;
 
-  extern bool UI_RenProjectileIcons;
+  extern scfa::TSharedSetting<bool> UI_RenProjectileIcons;
 
-  extern int UI_RenProjectileTrailColor;
+  extern scfa::TSharedSetting<int> UI_RenProjectileTrailColor;
 
-  extern bool UI_RenResources;
+  extern scfa::TSharedSetting<bool> UI_RenResources;
 
-  extern float UI_ResourceLODCutoff;
+  extern scfa::TSharedSetting<float> UI_ResourceLODCutoff;
 
-  extern bool UI_SelectAnything;
+  extern scfa::TSharedSetting<bool> UI_SelectAnything;
 
-  extern float UI_StrategicProjectileLOD;
+  extern scfa::TSharedSetting<float> UI_StrategicProjectileLOD;
 
-  extern bool UI_forceWeaponsToYellow;
+  extern scfa::TSharedSetting<bool> UI_forceWeaponsToYellow;
 
-  extern bool ui_AlwaysRenderStrategicIcons;
+  extern scfa::TSharedSetting<bool> ui_AlwaysRenderStrategicIcons;
 
-  extern bool ui_ArrowKeysScrollView;
+  extern scfa::TSharedSetting<bool> ui_ArrowKeysScrollView;
 
-  extern bool ui_TransportPreOrders;
+  extern scfa::TSharedSetting<bool> ui_TransportPreOrders;
 
-  extern bool ui_QueueOverReclaim;
-  extern bool ui_QueueOverDying;
-  extern bool ui_SnapBlockedBuildings;
+  extern scfa::TSharedSetting<bool> ui_QueueOverReclaim;
+  extern scfa::TSharedSetting<bool> ui_QueueOverDying;
+  extern scfa::TSharedSetting<bool> ui_SnapBlockedBuildings;
 
-  extern bool ui_AssistConstructionOrders;
-  extern bool ui_QueueReorder;
-  extern bool ui_QueueTakeFirstKeepsRest;
-  extern bool ui_ShareFactoryAssist;
-  extern bool ui_ShareFactoryAssistDisableQueueCopy;
+  extern scfa::TSharedSetting<bool> ui_AssistConstructionOrders;
+  extern scfa::TSharedSetting<bool> ui_QueueReorder;
+  extern scfa::TSharedSetting<bool> ui_QueueTakeFirstKeepsRest;
+  extern scfa::TSharedSetting<bool> ui_ShareFactoryAssist;
+  extern scfa::TSharedSetting<bool> ui_ShareFactoryAssistDisableQueueCopy;
 
-  extern int ui_CommandGraphMaxNodeUnits;
+  extern scfa::TSharedSetting<int> ui_CommandGraphMaxNodeUnits;
 
-  extern int ui_CurveSegments;
+  extern scfa::TSharedSetting<int> ui_CurveSegments;
 
-  extern float ui_CurveSmoothness;
+  extern scfa::TSharedSetting<float> ui_CurveSmoothness;
 
-  extern unsigned int ui_CustomNameColor;
+  extern scfa::TSharedSetting<unsigned int> ui_CustomNameColor;
 
-  extern fa::string ui_CustomNameFont;
+  extern CConSharedText ui_CustomNameFont;
 
-  extern int ui_CustomNameFontSize;
+  extern scfa::TSharedSetting<int> ui_CustomNameFontSize;
 
-  extern bool ui_DebugAltClick;
+  extern scfa::TSharedSetting<bool> ui_DebugAltClick;
 
-  extern bool ui_DisableCursorFixing;
+  extern scfa::TSharedSetting<bool> ui_DisableCursorFixing;
 
-  extern bool ui_DragSelect2D;
+  extern scfa::TSharedSetting<bool> ui_DragSelect2D;
 
-  extern bool ui_DrawPathPreview;
+  extern scfa::TSharedSetting<bool> ui_DrawPathPreview;
 
-  extern float ui_ExtractSnapTolerance;
+  extern scfa::TSharedSetting<float> ui_ExtractSnapTolerance;
 
-  extern float ui_FootprintMinThickness;
+  extern scfa::TSharedSetting<float> ui_FootprintMinThickness;
 
-  extern bool ui_ForceLifbarsOnEnemy;
+  extern scfa::TSharedSetting<bool> ui_ForceLifbarsOnEnemy;
 
-  extern unsigned int ui_FuelBarColor;
+  extern scfa::TSharedSetting<unsigned int> ui_FuelBarColor;
 
-  extern float ui_FuelEmptyBlinkRate;
+  extern scfa::TSharedSetting<float> ui_FuelEmptyBlinkRate;
 
-  extern unsigned int ui_FuelWarningColor;
+  extern scfa::TSharedSetting<unsigned int> ui_FuelWarningColor;
 
-  extern float ui_KeyboardPanAccelerateMultiplier;
+  extern scfa::TSharedSetting<float> ui_KeyboardPanAccelerateMultiplier;
 
-  extern float ui_KeyboardPanSpeed;
+  extern scfa::TSharedSetting<float> ui_KeyboardPanSpeed;
 
-  extern float ui_KeyboardRotateAccelerateMultiplier;
+  extern scfa::TSharedSetting<float> ui_KeyboardRotateAccelerateMultiplier;
 
-  extern float ui_KeyboardRotateSpeed;
+  extern scfa::TSharedSetting<float> ui_KeyboardRotateSpeed;
 
-  extern unsigned int ui_LifeBarBadColor;
+  extern scfa::TSharedSetting<unsigned int> ui_LifeBarBadColor;
 
-  extern float ui_LifeBarBadCutoff;
+  extern scfa::TSharedSetting<float> ui_LifeBarBadCutoff;
 
-  extern unsigned int ui_LifeBarGoodColor;
+  extern scfa::TSharedSetting<unsigned int> ui_LifeBarGoodColor;
 
-  extern float ui_LifeBarGoodCutoff;
+  extern scfa::TSharedSetting<float> ui_LifeBarGoodCutoff;
 
-  extern unsigned int ui_LifeBarMedColor;
+  extern scfa::TSharedSetting<unsigned int> ui_LifeBarMedColor;
 
-  extern float ui_LifebarLOD;
+  extern scfa::TSharedSetting<float> ui_LifebarLOD;
 
-  extern float ui_LifebarOffset;
+  extern scfa::TSharedSetting<float> ui_LifebarOffset;
 
-  extern bool ui_LifebarOnlyDamaged;
+  extern scfa::TSharedSetting<bool> ui_LifebarOnlyDamaged;
 
-  extern float ui_LifebarWidth;
+  extern scfa::TSharedSetting<float> ui_LifebarWidth;
 
-  extern float ui_MaxExtractSnapPixels;
+  extern scfa::TSharedSetting<float> ui_MaxExtractSnapPixels;
 
-  extern float ui_MaxTextLOD;
+  extern scfa::TSharedSetting<float> ui_MaxTextLOD;
 
-  extern float ui_MaxWaypointSize;
+  extern scfa::TSharedSetting<float> ui_MaxWaypointSize;
 
-  extern float ui_MinExtractSnapPixels;
+  extern scfa::TSharedSetting<float> ui_MinExtractSnapPixels;
 
-  extern float ui_MinWaypointSize;
+  extern scfa::TSharedSetting<float> ui_MinWaypointSize;
 
-  extern bool ui_NisRenderIcons;
+  extern scfa::TSharedSetting<bool> ui_NisRenderIcons;
 
-  extern bool ui_PathPreview;
+  extern scfa::TSharedSetting<bool> ui_PathPreview;
 
-  extern float ui_PathSmoothness;
+  extern scfa::TSharedSetting<float> ui_PathSmoothness;
 
-  extern unsigned int ui_ProgressBarColor;
+  extern scfa::TSharedSetting<unsigned int> ui_ProgressBarColor;
 
-  extern bool ui_RenderCustomNames;
+  extern scfa::TSharedSetting<bool> ui_RenderCustomNames;
 
-  extern bool ui_RenderIcons;
+  extern scfa::TSharedSetting<bool> ui_RenderIcons;
 
-  extern bool ui_RenderSelectionSetNames;
+  extern scfa::TSharedSetting<bool> ui_RenderSelectionSetNames;
 
-  extern bool ui_RenderUnitBars;
+  extern scfa::TSharedSetting<bool> ui_RenderUnitBars;
 
-  extern bool ui_ScreenEdgeScrollView;
+  extern scfa::TSharedSetting<bool> ui_ScreenEdgeScrollView;
 
-  extern float ui_SelectTolerance;
-  extern float ui_ReclaimPropZoom;
+  extern scfa::TSharedSetting<float> ui_SelectTolerance;
+  extern scfa::TSharedSetting<float> ui_ReclaimPropZoom;
 
-  extern unsigned int ui_SelectionSetNamesColor;
+  extern scfa::TSharedSetting<unsigned int> ui_SelectionSetNamesColor;
 
-  extern unsigned int ui_ShieldBarColor;
+  extern scfa::TSharedSetting<unsigned int> ui_ShieldBarColor;
 
-  extern float ui_StrategicIconBlinkDuration;
+  extern scfa::TSharedSetting<float> ui_StrategicIconBlinkDuration;
 
-  extern float ui_StrategicIconBlinkRate;
+  extern scfa::TSharedSetting<float> ui_StrategicIconBlinkRate;
 
-  extern float ui_WaypointLineScale;
+  extern scfa::TSharedSetting<float> ui_WaypointLineScale;
 
-  extern bool ui_WindowedAlwaysShowsCursor;
+  extern scfa::TSharedSetting<bool> ui_WindowedAlwaysShowsCursor;
 
-  extern float ui_lifebarHeight;
+  extern scfa::TSharedSetting<float> ui_lifebarHeight;
 
   TConVar<float> gTConVar_UI_RenProectileTrailWidth(
+    EConOwner::Window,
     "UI_RenProectileTrailWidth",
     kConsoleStartupUIRenProectileTrailWidthDescription,
     &moho::UI_RenProectileTrailWidth
   );
 
   TConVar<bool> gTConVar_UI_RenProjectileArcs(
+    EConOwner::Window,
     "UI_RenProjectileArcs",
     kConsoleStartupUIRenProjectileArcsDescription,
     &moho::UI_RenProjectileArcs
   );
 
   TConVar<int> gTConVar_UI_RenProjectileArcsSampleInterval(
+    EConOwner::Window,
     "UI_RenProjectileArcsSampleInterval",
     kConsoleStartupUIRenProjectileArcsSampleIntervalDescription,
     &moho::UI_RenProjectileArcsSampleInterval
   );
 
   TConVar<bool> gTConVar_UI_RenProjectileGlow(
+    EConOwner::Window,
     "UI_RenProjectileGlow",
     kConsoleStartupUIRenProjectileGlowDescription,
     &moho::UI_RenProjectileGlow
   );
 
   TConVar<float> gTConVar_UI_RenProjectileGlowMax(
+    EConOwner::Window,
     "UI_RenProjectileGlowMax",
     kConsoleStartupUIRenProjectileGlowMaxDescription,
     &moho::UI_RenProjectileGlowMax
   );
 
   TConVar<float> gTConVar_UI_RenProjectileGlowMin(
+    EConOwner::Window,
     "UI_RenProjectileGlowMin",
     kConsoleStartupUIRenProjectileGlowMinDescription,
     &moho::UI_RenProjectileGlowMin
   );
 
   TConVar<float> gTConVar_UI_RenProjectileGlowPeriod(
+    EConOwner::Window,
     "UI_RenProjectileGlowPeriod",
     kConsoleStartupUIRenProjectileGlowPeriodDescription,
     &moho::UI_RenProjectileGlowPeriod
   );
 
   TConVar<bool> gTConVar_UI_RenProjectileIcons(
+    EConOwner::Window,
     "UI_RenProjectileIcons",
     kConsoleStartupUIRenProjectileIconsDescription,
     &moho::UI_RenProjectileIcons
   );
 
   TConVar<int> gTConVar_UI_RenProjectileTrailColor(
+    EConOwner::Window,
     "UI_RenProjectileTrailColor",
     kConsoleStartupUIRenProjectileTrailColorDescription,
     &moho::UI_RenProjectileTrailColor
   );
 
-  TConVar<bool>
-    gTConVar_UI_RenResources("UI_RenResources", kConsoleStartupUIRenResourcesDescription, &moho::UI_RenResources);
+  TConVar<bool> gTConVar_UI_RenResources(
+    EConOwner::Window,
+    "UI_RenResources",
+    kConsoleStartupUIRenResourcesDescription,
+    &moho::UI_RenResources
+  );
 
   TConVar<float> gTConVar_UI_ResourceLODCutoff(
+    EConOwner::Window,
     "UI_ResourceLODCutoff",
     kConsoleStartupUIResourceLODCutoffDescription,
     &moho::UI_ResourceLODCutoff
   );
 
   TConVar<bool> gTConVar_UI_SelectAnything(
+    EConOwner::Window,
     "UI_SelectAnything",
     kConsoleStartupUISelectAnythingDescription,
     &moho::UI_SelectAnything
   );
 
   TConVar<float> gTConVar_UI_StrategicProjectileLOD(
+    EConOwner::Window,
     "UI_StrategicProjectileLOD",
     kConsoleStartupUIStrategicProjectileLODDescription,
     &moho::UI_StrategicProjectileLOD
   );
 
   TConVar<bool> gTConVar_UI_forceWeaponsToYellow(
+    EConOwner::Window,
     "UI_forceWeaponsToYellow",
     kConsoleStartupUIForceWeaponsToYellowDescription,
     &moho::UI_forceWeaponsToYellow
   );
 
   TConVar<bool> gTConVar_ui_AlwaysRenderStrategicIcons(
+    EConOwner::Window,
     "ui_AlwaysRenderStrategicIcons",
     kConsoleStartupUiAlwaysRenderStrategicIconsDescription,
     &moho::ui_AlwaysRenderStrategicIcons
   );
 
   TConVar<bool> gTConVar_ui_ArrowKeysScrollView(
+    EConOwner::Window,
     "ui_ArrowKeysScrollView",
     kConsoleStartupUiArrowKeysScrollViewDescription,
     &moho::ui_ArrowKeysScrollView
   );
 
   TConVar<bool> gTConVar_ui_TransportPreOrders(
+    EConOwner::Window,
     "ui_TransportPreOrders",
     "Enable cargo pre-orders and drop ghosts for units inside transports",
     &moho::ui_TransportPreOrders
   );
 
   TConVar<bool> gTConVar_ui_QueueOverReclaim(
+    EConOwner::Window,
     "ui_QueueOverReclaim",
     "Allow placing a building over a structure that one of your queued reclaim orders targets",
     &moho::ui_QueueOverReclaim
   );
 
   TConVar<bool> gTConVar_ui_QueueOverDying(
+    EConOwner::Window,
     "ui_QueueOverDying",
     "Allow placing a building over a structure that is dying (destroyed, with its body still there); the order waits "
     "until the body is gone",
@@ -2450,6 +2483,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ui_SnapBlockedBuildings(
+    EConOwner::Window,
     "ui_SnapBlockedBuildings",
     "Put a building whose place another one takes beside it: the nearest place without a gap, first one that gives "
     "adjacency",
@@ -2457,12 +2491,14 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ui_AssistConstructionOrders(
+    EConOwner::Window,
     "ui_AssistConstructionOrders",
     "Allow engineers to assist queued construction blueprints by right-clicking or issuing Repair on them",
     &moho::ui_AssistConstructionOrders
   );
 
   TConVar<bool> gTConVar_ui_QueueReorder(
+    EConOwner::Window,
     "ui_QueueReorder",
     "Shift+Alt+right-click a queued order to do it first; Alt when dropping a dragged order on another reorders the "
     "queue",
@@ -2470,468 +2506,621 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ui_QueueTakeFirstKeepsRest(
+    EConOwner::Window,
     "ui_QueueTakeFirstKeepsRest",
     "Doing a queued order first keeps the orders before it (1) or drops them for those units (0)",
     &moho::ui_QueueTakeFirstKeepsRest
   );
 
   TConVar<bool> gTConVar_ui_ShareFactoryAssist(
+    EConOwner::Window,
     "ui_ShareFactoryAssist",
     "Allow factories to issue assist orders for produced units (target assistance or ground rally point)",
     &moho::ui_ShareFactoryAssist
   );
 
   TConVar<bool> gTConVar_ui_ShareFactoryAssistDisableQueueCopy(
+    EConOwner::Window,
     "ui_ShareFactoryAssistDisableQueueCopy",
     "Disable copying another factory's build queue on the first assist command when ui_ShareFactoryAssist is enabled",
     &moho::ui_ShareFactoryAssistDisableQueueCopy
   );
 
   TConVar<int> gTConVar_ui_CommandGraphMaxNodeUnits(
+    EConOwner::Window,
     "ui_CommandGraphMaxNodeUnits",
     kConsoleStartupUiCommandGraphMaxNodeUnitsDescription,
     &moho::ui_CommandGraphMaxNodeUnits
   );
 
-  TConVar<int>
-    gTConVar_ui_CurveSegments("ui_CurveSegments", kConsoleStartupUiCurveSegmentsDescription, &moho::ui_CurveSegments);
+  TConVar<int> gTConVar_ui_CurveSegments(
+    EConOwner::Window,
+    "ui_CurveSegments",
+    kConsoleStartupUiCurveSegmentsDescription,
+    &moho::ui_CurveSegments
+  );
 
   TConVar<float> gTConVar_ui_CurveSmoothness(
+    EConOwner::Window,
     "ui_CurveSmoothness",
     kConsoleStartupUiCurveSmoothnessDescription,
     &moho::ui_CurveSmoothness
   );
 
   TConVar<unsigned int> gTConVar_ui_CustomNameColor(
+    EConOwner::Window,
     "ui_CustomNameColor",
     kConsoleStartupUiCustomNameColorDescription,
     &moho::ui_CustomNameColor
   );
 
   TConVar<fa::string> gTConVar_ui_CustomNameFont(
+    EConOwner::Window,
     "ui_CutsomNameFont",
     kConsoleStartupUiCustomNameFontDescription,
     &moho::ui_CustomNameFont
   );
 
   TConVar<int> gTConVar_ui_CustomNameFontSize(
+    EConOwner::Window,
     "ui_CustomNameFontSize",
     kConsoleStartupUiCustomNameFontSizeDescription,
     &moho::ui_CustomNameFontSize
   );
 
-  TConVar<bool>
-    gTConVar_ui_DebugAltClick("ui_DebugAltClick", kConsoleStartupUiDebugAltClickDescription, &moho::ui_DebugAltClick);
+  TConVar<bool> gTConVar_ui_DebugAltClick(
+    EConOwner::Window,
+    "ui_DebugAltClick",
+    kConsoleStartupUiDebugAltClickDescription,
+    &moho::ui_DebugAltClick
+  );
 
   TConVar<bool> gTConVar_ui_DisableCursorFixing(
+    EConOwner::Window,
     "ui_DisableCursorFixing",
     kConsoleStartupUiDisableCursorFixingDescription,
     &moho::ui_DisableCursorFixing
   );
 
-  TConVar<bool>
-    gTConVar_ui_DragSelect2D("ui_DragSelect2D", kConsoleStartupUiDragSelect2DDescription, &moho::ui_DragSelect2D);
+  TConVar<bool> gTConVar_ui_DragSelect2D(
+    EConOwner::Window,
+    "ui_DragSelect2D",
+    kConsoleStartupUiDragSelect2DDescription,
+    &moho::ui_DragSelect2D
+  );
 
   TConVar<bool> gTConVar_ui_DrawPathPreview(
+    EConOwner::Window,
     "ui_DrawPathPreview",
     kConsoleStartupUiDrawPathPreviewDescription,
     &moho::ui_DrawPathPreview
   );
 
   TConVar<float> gTConVar_ui_ExtractSnapTolerance(
+    EConOwner::Window,
     "ui_ExtractSnapTolerance",
     kConsoleStartupUiExtractSnapToleranceDescription,
     &moho::ui_ExtractSnapTolerance
   );
 
   TConVar<float> gTConVar_ui_FootprintMinThickness(
+    EConOwner::Window,
     "ui_FootprintMinThickness",
     kConsoleStartupUiFootprintMinThicknessDescription,
     &moho::ui_FootprintMinThickness
   );
 
   TConVar<bool> gTConVar_ui_ForceLifbarsOnEnemy(
+    EConOwner::Window,
     "ui_ForceLifbarsOnEnemy",
     kConsoleStartupUiForceLifbarsOnEnemyDescription,
     &moho::ui_ForceLifbarsOnEnemy
   );
 
-  TConVar<unsigned int>
-    gTConVar_ui_FuelBarColor("ui_FuelBarColor", kConsoleStartupUiFuelBarColorDescription, &moho::ui_FuelBarColor);
+  TConVar<unsigned int> gTConVar_ui_FuelBarColor(
+    EConOwner::Window,
+    "ui_FuelBarColor",
+    kConsoleStartupUiFuelBarColorDescription,
+    &moho::ui_FuelBarColor
+  );
 
   TConVar<float> gTConVar_ui_FuelEmptyBlinkRate(
+    EConOwner::Window,
     "ui_FuelEmptyBlinkRate",
     kConsoleStartupUiFuelEmptyBlinkRateDescription,
     &moho::ui_FuelEmptyBlinkRate
   );
 
   TConVar<unsigned int> gTConVar_ui_FuelWarningColor(
+    EConOwner::Window,
     "ui_FuelWarningColor",
     kConsoleStartupUiFuelWarningColorDescription,
     &moho::ui_FuelWarningColor
   );
 
   TConVar<float> gTConVar_ui_KeyboardPanAccelerateMultiplier(
+    EConOwner::Window,
     "ui_KeyboardPanAccelerateMultiplier",
     kConsoleStartupUiKeyboardPanAccelerateMultiplierDescription,
     &moho::ui_KeyboardPanAccelerateMultiplier
   );
 
   TConVar<float> gTConVar_ui_KeyboardPanSpeed(
+    EConOwner::Window,
     "ui_KeyboardPanSpeed",
     kConsoleStartupUiKeyboardPanSpeedDescription,
     &moho::ui_KeyboardPanSpeed
   );
 
   TConVar<float> gTConVar_ui_KeyboardRotateAccelerateMultiplier(
+    EConOwner::Window,
     "ui_KeyboardRotateAccelerateMultiplier",
     kConsoleStartupUiKeyboardRotateAccelerateMultiplierDescription,
     &moho::ui_KeyboardRotateAccelerateMultiplier
   );
 
   TConVar<float> gTConVar_ui_KeyboardRotateSpeed(
+    EConOwner::Window,
     "ui_KeyboardRotateSpeed",
     kConsoleStartupUiKeyboardRotateSpeedDescription,
     &moho::ui_KeyboardRotateSpeed
   );
 
   TConVar<unsigned int> gTConVar_ui_LifeBarBadColor(
+    EConOwner::Window,
     "ui_LifeBarBadColor",
     kConsoleStartupUiLifeBarBadColorDescription,
     &moho::ui_LifeBarBadColor
   );
 
   TConVar<float> gTConVar_ui_LifeBarBadCutoff(
+    EConOwner::Window,
     "ui_LifeBarBadCutoff",
     kConsoleStartupUiLifeBarBadCutoffDescription,
     &moho::ui_LifeBarBadCutoff
   );
 
   TConVar<unsigned int> gTConVar_ui_LifeBarGoodColor(
+    EConOwner::Window,
     "ui_LifeBarGoodColor",
     kConsoleStartupUiLifeBarGoodColorDescription,
     &moho::ui_LifeBarGoodColor
   );
 
   TConVar<float> gTConVar_ui_LifeBarGoodCutoff(
+    EConOwner::Window,
     "ui_LifeBarGoodCutoff",
     kConsoleStartupUiLifeBarGoodCutoffDescription,
     &moho::ui_LifeBarGoodCutoff
   );
 
   TConVar<unsigned int> gTConVar_ui_LifeBarMedColor(
+    EConOwner::Window,
     "ui_LifeBarMedColor",
     kConsoleStartupUiLifeBarMedColorDescription,
     &moho::ui_LifeBarMedColor
   );
 
-  TConVar<float> gTConVar_ui_LifebarLOD("ui_LifebarLOD", kConsoleStartupUiLifebarLODDescription, &moho::ui_LifebarLOD);
+  TConVar<float> gTConVar_ui_LifebarLOD(
+    EConOwner::Window,
+    "ui_LifebarLOD",
+    kConsoleStartupUiLifebarLODDescription,
+    &moho::ui_LifebarLOD
+  );
 
-  TConVar<float>
-    gTConVar_ui_LifebarOffset("ui_LifebarOffset", kConsoleStartupUiLifebarOffsetDescription, &moho::ui_LifebarOffset);
+  TConVar<float> gTConVar_ui_LifebarOffset(
+    EConOwner::Window,
+    "ui_LifebarOffset",
+    kConsoleStartupUiLifebarOffsetDescription,
+    &moho::ui_LifebarOffset
+  );
 
   TConVar<bool> gTConVar_ui_LifebarOnlyDamaged(
+    EConOwner::Window,
     "ui_LifebarOnlyDamaged",
     "Unit bars only on units with damage, a damaged shield, work in progress or low fuel",
     &moho::ui_LifebarOnlyDamaged
   );
 
-  TConVar<float>
-    gTConVar_ui_LifebarWidth("ui_LifebarWidth", kConsoleStartupUiLifebarWidthDescription, &moho::ui_LifebarWidth);
+  TConVar<float> gTConVar_ui_LifebarWidth(
+    EConOwner::Window,
+    "ui_LifebarWidth",
+    kConsoleStartupUiLifebarWidthDescription,
+    &moho::ui_LifebarWidth
+  );
 
   TConVar<float> gTConVar_ui_MaxExtractSnapPixels(
+    EConOwner::Window,
     "ui_MaxExtractSnapPixels",
     kConsoleStartupUiMaxExtractSnapPixelsDescription,
     &moho::ui_MaxExtractSnapPixels
   );
 
-  TConVar<float> gTConVar_ui_MaxTextLOD("ui_MaxTextLOD", kConsoleStartupUiMaxTextLODDescription, &moho::ui_MaxTextLOD);
+  TConVar<float> gTConVar_ui_MaxTextLOD(
+    EConOwner::Window,
+    "ui_MaxTextLOD",
+    kConsoleStartupUiMaxTextLODDescription,
+    &moho::ui_MaxTextLOD
+  );
 
   TConVar<float> gTConVar_ui_MaxWaypointSize(
+    EConOwner::Window,
     "ui_MaxWaypointSize",
     kConsoleStartupUiMaxWaypointSizeDescription,
     &moho::ui_MaxWaypointSize
   );
 
   TConVar<float> gTConVar_ui_MinExtractSnapPixels(
+    EConOwner::Window,
     "ui_MinExtractSnapPixels",
     kConsoleStartupUiMinExtractSnapPixelsDescription,
     &moho::ui_MinExtractSnapPixels
   );
 
   TConVar<float> gTConVar_ui_MinWaypointSize(
+    EConOwner::Window,
     "ui_MinWaypointSize",
     kConsoleStartupUiMinWaypointSizeDescription,
     &moho::ui_MinWaypointSize
   );
 
   TConVar<bool> gTConVar_ui_NisRenderIcons(
+    EConOwner::Window,
     "ui_NisRenderIcons",
     kConsoleStartupUiNisRenderIconsDescription,
     &moho::ui_NisRenderIcons
   );
 
-  TConVar<bool>
-    gTConVar_ui_PathPreview("ui_PathPreview", kConsoleStartupUiPathPreviewDescription, &moho::ui_PathPreview);
+  TConVar<bool> gTConVar_ui_PathPreview(
+    EConOwner::Window,
+    "ui_PathPreview",
+    kConsoleStartupUiPathPreviewDescription,
+    &moho::ui_PathPreview
+  );
 
   TConVar<float> gTConVar_ui_PathSmoothness(
+    EConOwner::Window,
     "ui_PathSmoothness",
     kConsoleStartupUiPathSmoothnessDescription,
     &moho::ui_PathSmoothness
   );
 
   TConVar<unsigned int> gTConVar_ui_ProgressBarColor(
+    EConOwner::Window,
     "ui_ProgressBarColor",
     kConsoleStartupUiProgressBarColorDescription,
     &moho::ui_ProgressBarColor
   );
 
   TConVar<bool> gTConVar_ui_RenderCustomNames(
+    EConOwner::Window,
     "ui_RenderCustomNames",
     kConsoleStartupUiRenderCustomNamesDescription,
     &moho::ui_RenderCustomNames
   );
 
-  TConVar<bool>
-    gTConVar_ui_RenderIcons("ui_RenderIcons", kConsoleStartupUiRenderIconsDescription, &moho::ui_RenderIcons);
+  TConVar<bool> gTConVar_ui_RenderIcons(
+    EConOwner::Window,
+    "ui_RenderIcons",
+    kConsoleStartupUiRenderIconsDescription,
+    &moho::ui_RenderIcons
+  );
 
   TConVar<bool> gTConVar_ui_RenderSelectionSetNames(
+    EConOwner::Window,
     "ui_RenderSelectionSetNames",
     kConsoleStartupUiRenderSelectionSetNamesDescription,
     &moho::ui_RenderSelectionSetNames
   );
 
   TConVar<bool> gTConVar_ui_RenderUnitBars(
+    EConOwner::Window,
     "ui_RenderUnitBars",
     kConsoleStartupUiRenderUnitBarsDescription,
     &moho::ui_RenderUnitBars
   );
 
   TConVar<bool> gTConVar_ui_ScreenEdgeScrollView(
+    EConOwner::Window,
     "ui_ScreenEdgeScrollView",
     kConsoleStartupUiScreenEdgeScrollViewDescription,
     &moho::ui_ScreenEdgeScrollView
   );
 
   TConVar<float> gTConVar_ui_SelectTolerance(
+    EConOwner::Window,
     "ui_SelectTolerance",
     kConsoleStartupUiSelectToleranceDescription,
     &moho::ui_SelectTolerance
   );
 
   TConVar<float> gTConVar_ui_ReclaimPropZoom(
+    EConOwner::Window,
     "ui_ReclaimPropZoom",
     "Camera zoom threshold below which props (trees, rocks, wrecks) can be picked for reclaim (default 150)",
     &moho::ui_ReclaimPropZoom
   );
 
   TConVar<unsigned int> gTConVar_ui_SelectionSetNamesColor(
+    EConOwner::Window,
     "ui_SelectionSetNamesColor",
     kConsoleStartupUiSelectionSetNamesColorDescription,
     &moho::ui_SelectionSetNamesColor
   );
 
   TConVar<unsigned int> gTConVar_ui_ShieldBarColor(
+    EConOwner::Window,
     "ui_ShieldBarColor",
     kConsoleStartupUiShieldBarColorDescription,
     &moho::ui_ShieldBarColor
   );
 
   TConVar<float> gTConVar_ui_StrategicIconBlinkDuration(
+    EConOwner::Window,
     "ui_StrategicIconBlinkDuration",
     kConsoleStartupUiStrategicIconBlinkDurationDescription,
     &moho::ui_StrategicIconBlinkDuration
   );
 
   TConVar<float> gTConVar_ui_StrategicIconBlinkRate(
+    EConOwner::Window,
     "ui_StrategicIconBlinkRate",
     kConsoleStartupUiStrategicIconBlinkRateDescription,
     &moho::ui_StrategicIconBlinkRate
   );
 
   TConVar<float> gTConVar_ui_WaypointLineScale(
+    EConOwner::Window,
     "ui_WaypointLineScale",
     kConsoleStartupUiWaypointLineScaleDescription,
     &moho::ui_WaypointLineScale
   );
 
   TConVar<bool> gTConVar_ui_WindowedAlwaysShowsCursor(
+    EConOwner::Window,
     "ui_WindowedAlwaysShowsCursor",
     kConsoleStartupUiWindowedAlwaysShowsCursorDescription,
     &moho::ui_WindowedAlwaysShowsCursor
   );
 
-  TConVar<float>
-    gTConVar_ui_lifebarHeight("ui_lifebarHeight", kConsoleStartupUiLifebarHeightDescription, &moho::ui_lifebarHeight);
+  TConVar<float> gTConVar_ui_lifebarHeight(
+    EConOwner::Window,
+    "ui_lifebarHeight",
+    kConsoleStartupUiLifebarHeightDescription,
+    &moho::ui_lifebarHeight
+  );
 
-  extern float ren_BgLowerBound;
+  extern scfa::TSharedSetting<float> ren_BgLowerBound;
 
-  extern float ren_BloomBlurKernelScale;
+  extern scfa::TSharedSetting<float> ren_BloomBlurKernelScale;
 
-  extern float ren_BloomGlowCopyScale;
+  extern scfa::TSharedSetting<float> ren_BloomGlowCopyScale;
 
-  extern float ren_ClutterRadius;
+  extern scfa::TSharedSetting<float> ren_ClutterRadius;
 
-  extern float ren_MeshDissolve;
+  extern scfa::TSharedSetting<float> ren_MeshDissolve;
 
-  extern float ren_MeshDissolveCutoff;
+  extern scfa::TSharedSetting<float> ren_MeshDissolveCutoff;
 
-  extern bool ren_MeshSkinned;
+  extern scfa::TSharedSetting<bool> ren_MeshSkinned;
 
-  extern bool ren_MeshStatic;
+  extern scfa::TSharedSetting<bool> ren_MeshStatic;
 
-  extern bool ren_SelectBoxes;
+  extern scfa::TSharedSetting<bool> ren_SelectBoxes;
 
-  extern float ren_SelectBracketMinPixelSize;
+  extern scfa::TSharedSetting<float> ren_SelectBracketMinPixelSize;
 
-  extern float ren_SelectBracketSize;
+  extern scfa::TSharedSetting<float> ren_SelectBracketSize;
 
-  extern unsigned int ren_SelectColor;
+  extern scfa::TSharedSetting<unsigned int> ren_SelectColor;
 
-  extern float ren_SelectionHeightFudge;
+  extern scfa::TSharedSetting<float> ren_SelectionHeightFudge;
 
-  extern float ren_SelectionSizeFudge;
+  extern scfa::TSharedSetting<float> ren_SelectionSizeFudge;
 
-  extern bool ren_Shoreline;
+  extern scfa::TSharedSetting<bool> ren_Shoreline;
 
-  extern float ren_ShorelineCutoff;
+  extern scfa::TSharedSetting<float> ren_ShorelineCutoff;
 
-  extern float ren_UnitSelectionScale;
+  extern scfa::TSharedSetting<float> ren_UnitSelectionScale;
 
-  TConVar<float>
-    gTConVar_ren_BgLowerBound("ren_BgLowerBound", kConsoleStartupRenBgLowerBoundDescription, &moho::ren_BgLowerBound);
+  TConVar<float> gTConVar_ren_BgLowerBound(
+    EConOwner::Window,
+    "ren_BgLowerBound",
+    kConsoleStartupRenBgLowerBoundDescription,
+    &moho::ren_BgLowerBound
+  );
 
   TConVar<float> gTConVar_ren_BloomBlurKernelScale(
+    EConOwner::Window,
     "ren_BloomBlurKernelScale",
     kConsoleStartupRenBloomBlurKernelScaleDescription,
     &moho::ren_BloomBlurKernelScale
   );
 
   TConVar<float> gTConVar_ren_BloomGlowCopyScale(
+    EConOwner::Window,
     "ren_BloomGlowCopyScale",
     kConsoleStartupRenBloomGlowCopyScaleDescription,
     &moho::ren_BloomGlowCopyScale
   );
 
   TConVar<float> gTConVar_ren_ClutterRadius(
+    EConOwner::Window,
     "ren_ClutterRadius",
     kConsoleStartupRenClutterRadiusDescription,
     &moho::ren_ClutterRadius
   );
 
-  TConVar<float>
-    gTConVar_ren_MeshDissolve("ren_MeshDissolve", kConsoleStartupRenMeshDissolveDescription, &moho::ren_MeshDissolve);
+  TConVar<float> gTConVar_ren_MeshDissolve(
+    EConOwner::Window,
+    "ren_MeshDissolve",
+    kConsoleStartupRenMeshDissolveDescription,
+    &moho::ren_MeshDissolve
+  );
 
   TConVar<float> gTConVar_ren_MeshDissolveCutoff(
+    EConOwner::Window,
     "ren_MeshDissolveCutoff",
     kConsoleStartupRenMeshDissolveCutoffDescription,
     &moho::ren_MeshDissolveCutoff
   );
 
-  TConVar<bool>
-    gTConVar_ren_MeshSkinned("ren_MeshSkinned", kConsoleStartupRenMeshSkinnedDescription, &moho::ren_MeshSkinned);
+  TConVar<bool> gTConVar_ren_MeshSkinned(
+    EConOwner::Window,
+    "ren_MeshSkinned",
+    kConsoleStartupRenMeshSkinnedDescription,
+    &moho::ren_MeshSkinned
+  );
 
-  TConVar<bool>
-    gTConVar_ren_MeshStatic("ren_MeshStatic", kConsoleStartupRenMeshStaticDescription, &moho::ren_MeshStatic);
+  TConVar<bool> gTConVar_ren_MeshStatic(
+    EConOwner::Window,
+    "ren_MeshStatic",
+    kConsoleStartupRenMeshStaticDescription,
+    &moho::ren_MeshStatic
+  );
 
-  TConVar<bool>
-    gTConVar_ren_SelectBoxes("ren_SelectBoxes", kConsoleStartupRenSelectBoxesDescription, &moho::ren_SelectBoxes);
+  TConVar<bool> gTConVar_ren_SelectBoxes(
+    EConOwner::Window,
+    "ren_SelectBoxes",
+    kConsoleStartupRenSelectBoxesDescription,
+    &moho::ren_SelectBoxes
+  );
 
   TConVar<float> gTConVar_ren_SelectBracketMinPixelSize(
+    EConOwner::Window,
     "ren_SelectBracketMinPixelSize",
     kConsoleStartupRenSelectBracketMinPixelSizeDescription,
     &moho::ren_SelectBracketMinPixelSize
   );
 
   TConVar<float> gTConVar_ren_SelectBracketSize(
+    EConOwner::Window,
     "ren_SelectBracketSize",
     kConsoleStartupRenSelectBracketSizeDescription,
     &moho::ren_SelectBracketSize
   );
 
-  TConVar<unsigned int>
-    gTConVar_ren_SelectColor("ren_SelectColor", kConsoleStartupRenSelectColorDescription, &moho::ren_SelectColor);
+  TConVar<unsigned int> gTConVar_ren_SelectColor(
+    EConOwner::Window,
+    "ren_SelectColor",
+    kConsoleStartupRenSelectColorDescription,
+    &moho::ren_SelectColor
+  );
 
   TConVar<float> gTConVar_ren_SelectionHeightFudge(
+    EConOwner::Window,
     "ren_SelectionHeightFudge",
     kConsoleStartupRenSelectionHeightFudgeDescription,
     &moho::ren_SelectionHeightFudge
   );
 
   TConVar<float> gTConVar_ren_SelectionSizeFudge(
+    EConOwner::Window,
     "ren_SelectionSizeFudge",
     kConsoleStartupRenSelectionSizeFudgeDescription,
     &moho::ren_SelectionSizeFudge
   );
 
-  TConVar<bool> gTConVar_ren_Shoreline("ren_Shoreline", kConsoleStartupRenShorelineDescription, &moho::ren_Shoreline);
+  TConVar<bool> gTConVar_ren_Shoreline(
+    EConOwner::Window,
+    "ren_Shoreline",
+    kConsoleStartupRenShorelineDescription,
+    &moho::ren_Shoreline
+  );
 
   TConVar<float> gTConVar_ren_ShorelineCutoff(
+    EConOwner::Window,
     "ren_ShorelineCutoff",
     kConsoleStartupRenShorelineCutoffDescription,
     &moho::ren_ShorelineCutoff
   );
 
   TConVar<float> gTConVar_ren_UnitSelectionScale(
+    EConOwner::Window,
     "ren_UnitSelectionScale",
     kConsoleStartupRenUnitSelectionScaleDescription,
     &moho::ren_UnitSelectionScale
   );
 
-  CConFunc gCConFunc_cam_SetLOD("cam_SetLOD", kConsoleStartupCamSetLODDescription, &moho::CAM_SetLOD);
+  CConFunc
+    gCConFunc_cam_SetLOD(EConOwner::Window, "cam_SetLOD", kConsoleStartupCamSetLODDescription, &moho::CAM_SetLOD);
 
-  CConFunc gCConFunc_DumpCamera("DumpCamera", kConsoleStartupDumpCameraDescription, &moho::CON_DumpCamera);
+  CConFunc
+    gCConFunc_DumpCamera(EConOwner::Window, "DumpCamera", kConsoleStartupDumpCameraDescription, &moho::CON_DumpCamera);
 
   CConFunc gCConFunc_PopupCreateUnitMenu(
+    EConOwner::Window,
     "PopupCreateUnitMenu",
     kConsoleStartupPopupCreateUnitMenuDescription,
     &moho::CON_PopupCreateUnitMenu
   );
 
   CConFunc gCConFunc_TeleportSelectedUnits(
+    EConOwner::Window,
     "TeleportSelectedUnits",
     kConsoleStartupTeleportSelectedUnitsDescription,
     &moho::CON_TeleportSelectedUnits
   );
 
-  CConFunc gCConFunc_SetFocusArmy("SetFocusArmy", kConsoleStartupSetFocusArmyDescription, &moho::SetFocusArmy);
-
-  CConFunc gCConFunc_UI_SetSkin("UI_SetSkin", kConsoleStartupUISetSkinDescription, &moho::CON_UI_SetSkin);
-
-  CConFunc gCConFunc_UI_RotateSkin("UI_RotateSkin", kConsoleStartupUIRotateSkinDescription, &moho::UI_RotateSkin);
+  CConFunc gCConFunc_SetFocusArmy(
+    EConOwner::Window,
+    "SetFocusArmy",
+    kConsoleStartupSetFocusArmyDescription,
+    &moho::SetFocusArmy
+  );
 
   CConFunc
-    gCConFunc_UI_RotateLayout("UI_RotateLayout", kConsoleStartupUIRotateLayoutDescription, &moho::UI_RotateLayout);
+    gCConFunc_UI_SetSkin(EConOwner::Window, "UI_SetSkin", kConsoleStartupUISetSkinDescription, &moho::CON_UI_SetSkin);
+
+  CConFunc gCConFunc_UI_RotateSkin(
+    EConOwner::Window,
+    "UI_RotateSkin",
+    kConsoleStartupUIRotateSkinDescription,
+    &moho::UI_RotateSkin
+  );
+
+  CConFunc gCConFunc_UI_RotateLayout(
+    EConOwner::Window,
+    "UI_RotateLayout",
+    kConsoleStartupUIRotateLayoutDescription,
+    &moho::UI_RotateLayout
+  );
 
   CConFunc gCConFunc_UI_ToggleGamePanels(
+    EConOwner::Window,
     "UI_ToggleGamePanels",
     kConsoleStartupUIToggleGamePanelsDescription,
     &moho::CON_UI_ToggleGamePanels
   );
 
-  CConFunc gCConFunc_UI_Quit("UI_Quit", kConsoleStartupUIQuitDescription, &moho::UI_Quit);
+  CConFunc gCConFunc_UI_Quit(EConOwner::Window, "UI_Quit", kConsoleStartupUIQuitDescription, &moho::UI_Quit);
 
   CConFunc gCConFunc_UI_MakeSelectionSet(
+    EConOwner::Window,
     "UI_MakeSelectionSet",
     kConsoleStartupUIMakeSelectionSetDescription,
     &moho::UI_MakeSelectionSet
   );
 
   CConFunc gCConFunc_UI_ApplySelectionSet(
+    EConOwner::Window,
     "UI_ApplySelectionSet",
     kConsoleStartupUIApplySelectionSetDescription,
     &moho::UI_ApplySelectionSet
   );
 
   CConFunc gCConFunc_UI_CreateHead1Map(
+    EConOwner::Window,
     "UI_CreateHead1Map",
     kConsoleStartupUICreateHead1MapDescription,
     &moho::CON_UI_CreateHead1Map
   );
 
-  CConFunc gCConFunc_UI_Lua("UI_Lua", kConsoleStartupUILuaDescription, &moho::UI_Lua);
+  CConFunc gCConFunc_UI_Lua(EConOwner::Window, "UI_Lua", kConsoleStartupUILuaDescription, &moho::UI_Lua);
 
   CConFunc gCConFunc_UI_ShowRenameDialog(
+    EConOwner::Window,
     "UI_ShowRenameDialog",
     kConsoleStartupUIShowRenameDialogDescription,
     [](const fa::vector<fa::string>&) {
@@ -2939,10 +3128,15 @@ namespace moho
     }
   );
 
-  CConFunc
-    gCConFunc_UI_DumpControls("UI_DumpControls", kConsoleStartupUIDumpControlsDescription, &moho::UI_DumpControls);
+  CConFunc gCConFunc_UI_DumpControls(
+    EConOwner::Window,
+    "UI_DumpControls",
+    kConsoleStartupUIDumpControlsDescription,
+    &moho::UI_DumpControls
+  );
 
   CConFunc gCConFunc_DumpActiveLoops(
+    EConOwner::Window,
     "DumpActiveLoops",
     kConsoleStartupDumpActiveLoopsDescription,
     [](const fa::vector<fa::string>&) {
@@ -2950,16 +3144,22 @@ namespace moho
     }
   );
 
-  CConFunc
-    gCConFunc_ren_MapBorderAdd("ren_MapBorderAdd", kConsoleStartupRenMapBorderAddDescription, &moho::REN_MapBorderAdd);
+  CConFunc gCConFunc_ren_MapBorderAdd(
+    EConOwner::Window,
+    "ren_MapBorderAdd",
+    kConsoleStartupRenMapBorderAddDescription,
+    &moho::REN_MapBorderAdd
+  );
 
   CConFunc gCConFunc_ren_MapBorderClear(
+    EConOwner::Window,
     "ren_MapBorderClear",
     kConsoleStartupRenMapBorderClearDescription,
     &moho::REN_MapBorderClear
   );
 
   CConFunc gCConFunc_ren_ShowSkeletons(
+    EConOwner::Window,
     "ren_ShowSkeletons",
     kConsoleStartupRenShowSkeletonsDescription,
     [](const fa::vector<fa::string>&) {
@@ -2967,11 +3167,17 @@ namespace moho
     }
   );
 
-  CConFunc gCConFunc_timestamp("timestamp", kConsoleStartupTimestampDescription, [](const fa::vector<fa::string>&) {
-    moho::PrintExecutableTimestampToConsole();
-  });
+  CConFunc gCConFunc_timestamp(
+    EConOwner::Window,
+    "timestamp",
+    kConsoleStartupTimestampDescription,
+    [](const fa::vector<fa::string>&) {
+      moho::PrintExecutableTimestampToConsole();
+    }
+  );
 
   CConFunc gCConFunc_SC_CreateEntityDialog(
+    EConOwner::Window,
     "SC_CreateEntityDialog",
     kConsoleStartupSCCreateEntityDialogDescription,
     [](const fa::vector<fa::string>&) {
@@ -2979,9 +3185,10 @@ namespace moho
     }
   );
 
-  CConFunc gCConFunc_quit("quit", kConsoleStartupQuitDescription, &moho::CON_WLD_RequestEndSession);
+  CConFunc gCConFunc_quit(EConOwner::Window, "quit", kConsoleStartupQuitDescription, &moho::CON_WLD_RequestEndSession);
 
   CConFunc gCConFunc_WLD_IncreaseSimRate(
+    EConOwner::Window,
     "WLD_IncreaseSimRate",
     kConsoleStartupWLDIncreaseSimRateDescription,
     [](const fa::vector<fa::string>&) {
@@ -2990,6 +3197,7 @@ namespace moho
   );
 
   CConFunc gCConFunc_WLD_DecreaseSimRate(
+    EConOwner::Window,
     "WLD_DecreaseSimRate",
     kConsoleStartupWLDDecreaseSimRateDescription,
     [](const fa::vector<fa::string>&) {
@@ -2998,6 +3206,7 @@ namespace moho
   );
 
   CConFunc gCConFunc_WLD_ResetSimRate(
+    EConOwner::Window,
     "WLD_ResetSimRate",
     kConsoleStartupWLDResetSimRateDescription,
     [](const fa::vector<fa::string>&) {
@@ -3006,19 +3215,26 @@ namespace moho
   );
 
   CConFunc gCConFunc_wld_ClientDebugDump(
+    EConOwner::Window,
     "wld_ClientDebugDump",
     kConsoleStartupWldClientDebugDumpDescription,
     &moho::CON_WLD_ClientDebugDump
   );
 
-  extern float ren_ShadowBias;
+  extern scfa::TSharedSetting<float> ren_ShadowBias;
 
-  TConVar<float>
-    gTConVar_ren_ShadowBias("ren_ShadowBias", kConsoleStartupRenShadowBiasDescription, &moho::ren_ShadowBias);
+  TConVar<float> gTConVar_ren_ShadowBias(
+    EConOwner::Window,
+    "ren_ShadowBias",
+    kConsoleStartupRenShadowBiasDescription,
+    &moho::ren_ShadowBias
+  );
 
-  CConFunc gCConFunc_PathDebug("PathDebug", kConsoleStartupPathDebugDescription, &moho::CON_PathDebug);
+  CConFunc
+    gCConFunc_PathDebug(EConOwner::Window, "PathDebug", kConsoleStartupPathDebugDescription, &moho::CON_PathDebug);
 
   CConFunc gCConFunc_UI_DumpControlsUnderCursor(
+    EConOwner::Window,
     "UI_DumpControlsUnderCursor",
     kConsoleStartupUIDumpControlsUnderCursorDescription,
     &moho::UI_DumpControlsUnderCursor
@@ -3028,9 +3244,10 @@ namespace moho
 
 namespace
 {
-  CConFunc gCConFunc_LUA("LUA", kConsoleStartupConLuaDescription, &moho::CON_LUA);
+  CConFunc gCConFunc_LUA(EConOwner::Window, "LUA", kConsoleStartupConLuaDescription, &moho::CON_LUA);
 
   CConFunc gCConFunc_ExecutePasteBuffer(
+    EConOwner::Window,
     "ExecutePasteBuffer",
     kConsoleStartupConExecutePasteBufferDescription,
     [](const fa::vector<fa::string>&) {
@@ -3038,81 +3255,123 @@ namespace
     }
   );
 
-  CConFunc gCConFunc_UI_ResetView("UI_ResetView", kConsoleStartupConUiResetViewDescription, &moho::UI_ResetView);
+  CConFunc gCConFunc_UI_ResetView(
+    EConOwner::Window,
+    "UI_ResetView",
+    kConsoleStartupConUiResetViewDescription,
+    &moho::UI_ResetView
+  );
 
-  CConFunc gCConFunc_IN_BindKey("IN_BindKey", kConsoleStartupConInBindKeyDescription, &moho::IN_BindKey);
+  CConFunc
+    gCConFunc_IN_BindKey(EConOwner::Window, "IN_BindKey", kConsoleStartupConInBindKeyDescription, &moho::IN_BindKey);
 
   CConFunc gCConFunc_IN_DumpKeyBindings(
+    EConOwner::Window,
     "IN_DumpKeyBindings",
     kConsoleStartupConInDumpKeyBindingsDescription,
     &moho::IN_DumpKeyBindings
   );
 
-  CConFunc gCConFunc_IN_SetKeyName("IN_SetKeyName", kConsoleStartupConInSetKeyNameDescription, &moho::IN_SetKeyName);
+  CConFunc gCConFunc_IN_SetKeyName(
+    EConOwner::Window,
+    "IN_SetKeyName",
+    kConsoleStartupConInSetKeyNameDescription,
+    &moho::IN_SetKeyName
+  );
 
-  CConFunc
-    gCConFunc_IN_DumpKeyNames("IN_DumpKeyNames", kConsoleStartupConInDumpKeyNamesDescription, &moho::IN_DumpKeyNames);
+  CConFunc gCConFunc_IN_DumpKeyNames(
+    EConOwner::Window,
+    "IN_DumpKeyNames",
+    kConsoleStartupConInDumpKeyNamesDescription,
+    &moho::IN_DumpKeyNames
+  );
 
   CConFunc gCConFunc_d3d_AntiAliasingSamples(
+    EConOwner::Window,
     "d3d_AntiAliasingSamples",
     kConsoleStartupConD3DAntiAliasingSamplesDescription,
     &CD3DEffect::CON_d3d_AntiAliasingSamples
   );
 
   CConFunc gCConFunc_ren_MipSkipLevels(
+    EConOwner::Window,
     "ren_MipSkipLevels",
     kConsoleStartupConRenMipSkipLevelsDescription,
     &CON_ren_MipSkipLevels
   );
 
   CConFunc gCConFunc_DumpPreloadedTextures(
+    EConOwner::Window,
     "DumpPreloadedTextures",
     kConsoleStartupConDumpPreloadedTexturesDescription,
     &CON_DumpPreloadedTextures
   );
 
   CConFunc gCConFunc_StartCommandMode(
+    EConOwner::Window,
     "StartCommandMode",
     kConsoleStartupConStartCommandModeDescription,
     &CON_StartCommandMode
   );
 
   CConFunc gCConFunc_DebugGenerateBuildTemplateFromSelection(
+    EConOwner::Window,
     "DebugGenerateBuildTemplateFromSelection",
     kConsoleStartupConDebugGenerateBuildTemplateDescription,
     &CON_DebugGenerateBuildTemplateFromSelection
   );
 
-  CConFunc gCConFunc_CreateProp("CreateProp", kConsoleStartupConCreatePropDescription, &CON_CreateProp);
+  CConFunc
+    gCConFunc_CreateProp(EConOwner::Window, "CreateProp", kConsoleStartupConCreatePropDescription, &CON_CreateProp);
 
-  CConFunc gCConFunc_CreateUnit("CreateUnit", kConsoleStartupConCreateUnitDescription, &CON_CreateUnit);
+  CConFunc
+    gCConFunc_CreateUnit(EConOwner::Window, "CreateUnit", kConsoleStartupConCreateUnitDescription, &CON_CreateUnit);
 
-  CConFunc gCConFunc_LotsOfProps("LotsOfProps", kConsoleStartupConLotsOfPropsDescription, &CON_LotsOfProps);
+  CConFunc
+    gCConFunc_LotsOfProps(EConOwner::Window, "LotsOfProps", kConsoleStartupConLotsOfPropsDescription, &CON_LotsOfProps);
 
   CConFunc gCConFunc_CopySelectedUnitsToClipboard(
+    EConOwner::Window,
     "CopySelectedUnitsToClipboard",
     kConsoleStartupConCopySelectedUnitsToClipboardDescription,
     &CON_CopySelectedUnitsToClipboard
   );
 
-  CConFunc
-    gCConFunc_ProcessInfoPair("ProcessInfoPair", kConsoleStartupConProcessInfoPairDescription, &CON_ProcessInfoPair);
+  CConFunc gCConFunc_ProcessInfoPair(
+    EConOwner::Window,
+    "ProcessInfoPair",
+    kConsoleStartupConProcessInfoPairDescription,
+    &CON_ProcessInfoPair
+  );
 
-  CConFunc gCConFunc_IssueCommand("IssueCommand", kConsoleStartupConIssueCommandDescription, &CON_IssueCommand);
+  CConFunc gCConFunc_IssueCommand(
+    EConOwner::Window,
+    "IssueCommand",
+    kConsoleStartupConIssueCommandDescription,
+    &CON_IssueCommand
+  );
 
-  CConFunc gCConFunc_mesh_Rebatch("mesh_Rebatch", kConsoleStartupConMeshRebatchDescription, &moho::CON_mesh_Rebatch);
+  CConFunc gCConFunc_mesh_Rebatch(
+    EConOwner::Window,
+    "mesh_Rebatch",
+    kConsoleStartupConMeshRebatchDescription,
+    &moho::CON_mesh_Rebatch
+  );
 
   CConFunc gCConFunc_EFX_CreateEmitterWindow(
+    EConOwner::Window,
     "EFX_CreateEmitterWindow",
     kConsoleStartupConEfxCreateEmitterWindowDescription,
     &moho::EFX_CreateEmitterWindow
   );
 
-  CConFunc gCConFunc_exit("exit", kConsoleStartupConExitDescription, [](const fa::vector<fa::string>&) {
-    WIN_AppRequestExit();
-  });
+  CConFunc
+    gCConFunc_exit(EConOwner::Window, "exit", kConsoleStartupConExitDescription, [](const fa::vector<fa::string>&) {
+      WIN_AppRequestExit();
+    });
 
   CConFunc gCConFunc_WIN_ToggleLogDialog(
+    EConOwner::Window,
     "WIN_ToggleLogDialog",
     kConsoleStartupConWinToggleLogDialogDescription,
     [](const fa::vector<fa::string>&) {
@@ -3121,47 +3380,65 @@ namespace
   );
 
   CConFunc gCConFunc_WIN_ShowLogDialog(
+    EConOwner::Window,
     "WIN_ShowLogDialog",
     kConsoleStartupConWinShowLogDialogDescription,
     (&WIN_ShowLogDialog)
   );
 
-  CConFunc gCConFunc_InputBox("InputBox", kConsoleStartupConInputBoxDescription, (&CON_InputBox));
+  CConFunc gCConFunc_InputBox(EConOwner::Window, "InputBox", kConsoleStartupConInputBoxDescription, (&CON_InputBox));
 
   TConVar<int> gTConVar_graphics_FidelitySupported(
+    EConOwner::Window,
     "graphics_FidelitySupported",
     kConsoleStartupGraphicsFidelitySupportedDescription,
     &moho::graphics_FidelitySupported
   );
 
-  TConVar<int>
-    gTConVar_shadow_Fidelity("shadow_Fidelity", kConsoleStartupShadowFidelityDescription, &moho::shadow_Fidelity);
+  TConVar<int> gTConVar_shadow_Fidelity(
+    EConOwner::Window,
+    "shadow_Fidelity",
+    kConsoleStartupShadowFidelityDescription,
+    &moho::shadow_Fidelity
+  );
 
   TConVar<int> gTConVar_shadow_FidelitySupported(
+    EConOwner::Window,
     "shadow_FidelitySupported",
     kConsoleStartupShadowFidelitySupportedDescription,
     &moho::shadow_FidelitySupported
   );
 
-  TConVar<bool>
-    gTConVar_d3d_UseRefRast("d3d_UseRefRast", kConsoleStartupD3DUseRefRastDescription, &moho::d3d_UseRefRast);
+  TConVar<bool> gTConVar_d3d_UseRefRast(
+    EConOwner::Window,
+    "d3d_UseRefRast",
+    kConsoleStartupD3DUseRefRastDescription,
+    &moho::d3d_UseRefRast
+  );
 
   TConVar<bool> gTConVar_d3d_ForceSoftwareVP(
+    EConOwner::Window,
     "d3d_ForceSoftwareVP",
     kConsoleStartupD3DForceSoftwareVPDescription,
     &moho::d3d_ForceSoftwareVP
   );
 
-  TConVar<bool>
-    gTConVar_d3d_NoPureDevice("d3d_NoPureDevice", kConsoleStartupD3DNoPureDeviceDescription, &moho::d3d_NoPureDevice);
+  TConVar<bool> gTConVar_d3d_NoPureDevice(
+    EConOwner::Window,
+    "d3d_NoPureDevice",
+    kConsoleStartupD3DNoPureDeviceDescription,
+    &moho::d3d_NoPureDevice
+  );
 
   TConVar<bool> gTConVar_d3d_ForceDirect3DDebugEnabled(
+    EConOwner::Window,
     "d3d_ForceDirect3DDebugEnabled",
     kConsoleStartupD3DForceDirect3DDebugDescription,
     &moho::d3d_ForceDirect3DDebugEnabled
   );
 
   TConVar<bool> gTConVar_d3d_WindowsCursor(
+    EConOwner::Window,
     "d3d_WindowsCursor",
     kConsoleStartupD3DWindowsCursorDescription,
     &moho::d3d_WindowsCursor
@@ -3172,50 +3449,88 @@ namespace
 namespace
 {
   CConFunc gCConFunc_DebugClearBuildTemplates(
+    EConOwner::Window,
     "DebugClearBuildTemplates",
     kConsoleStartupConDebugClearBuildTemplatesDescription,
     &CON_DebugClearBuildTemplates
   );
 
   CConFunc gCConFunc_KillSelectedUnits(
+    EConOwner::Window,
     "KillSelectedUnits",
     kConsoleStartupConKillSelectedUnitsDescription,
     &CON_KillSelectedUnits
   );
 
   CConFunc gCConFunc_DestroySelectedUnits(
+    EConOwner::Window,
     "DestroySelectedUnits",
     kConsoleStartupConDestroySelectedUnitsDescription,
     &CON_DestroySelectedUnits
   );
 
-  CConFunc gCConFunc_AddSplat("AddSplat", kConsoleStartupConAddSplatDescription, &CON_AddSplat);
-
-  CConFunc gCConFunc_UI_TrackUnit("UI_TrackUnit", kConsoleStartupConUITrackUnitDescription, &UI_TrackUnit);
-
-  CConFunc gCConFunc_RenameUnit("RenameUnit", kConsoleStartupConRenameUnitDescription, &RenameUnit);
-
-  CConFunc gCConFunc_SkipUIChecks("SkipUIChecks", kConsoleStartupSkipUIChecksDescription, &moho::SkipUIChecks);
+  CConFunc gCConFunc_AddSplat(EConOwner::Window, "AddSplat", kConsoleStartupConAddSplatDescription, &CON_AddSplat);
 
   CConFunc
-    gCConFunc_WLD_RestartBeat("WLD_RestartBeat", kConsoleStartupWLDRestartBeatDescription, &moho::WLD_RestartBeat);
+    gCConFunc_UI_TrackUnit(EConOwner::Window, "UI_TrackUnit", kConsoleStartupConUITrackUnitDescription, &UI_TrackUnit);
 
-  CConFunc gCConFunc_WLD_SingleStep("WLD_SingleStep", kConsoleStartupWLDSingleStepDescription, &moho::WLD_SingleStep);
+  CConFunc gCConFunc_RenameUnit(EConOwner::Window, "RenameUnit", kConsoleStartupConRenameUnitDescription, &RenameUnit);
 
-  CConFunc gCConFunc_WLD_GameSpeed("WLD_GameSpeed", kConsoleStartupWLDGameSpeedDescription, &moho::WLD_GameSpeed);
+  CConFunc gCConFunc_SkipUIChecks(
+    EConOwner::Window,
+    "SkipUIChecks",
+    kConsoleStartupSkipUIChecksDescription,
+    &moho::SkipUIChecks
+  );
 
-  CConFunc gCConFunc_DoSimCommand("DoSimCommand", kConsoleStartupDoSimCommandDescription, &moho::DoSimCommand);
+  CConFunc gCConFunc_WLD_RestartBeat(
+    EConOwner::Window,
+    "WLD_RestartBeat",
+    kConsoleStartupWLDRestartBeatDescription,
+    &moho::WLD_RestartBeat
+  );
+
+  CConFunc gCConFunc_WLD_SingleStep(
+    EConOwner::Window,
+    "WLD_SingleStep",
+    kConsoleStartupWLDSingleStepDescription,
+    &moho::WLD_SingleStep
+  );
+
+  CConFunc gCConFunc_WLD_GameSpeed(
+    EConOwner::Window,
+    "WLD_GameSpeed",
+    kConsoleStartupWLDGameSpeedDescription,
+    &moho::WLD_GameSpeed
+  );
+
+  CConFunc gCConFunc_DoSimCommand(
+    EConOwner::Window,
+    "DoSimCommand",
+    kConsoleStartupDoSimCommandDescription,
+    &moho::DoSimCommand
+  );
 
 } // namespace
 
 namespace
 {
+  CConFunc gCConFunc_WLD_AdvanceBeat(
+    EConOwner::Window,
+    "WLD_AdvanceBeat",
+    kConsoleStartupWLDAdvanceBeatDescription,
+    &moho::WLD_AdvanceBeat
+  );
+
   CConFunc
-    gCConFunc_WLD_AdvanceBeat("WLD_AdvanceBeat", kConsoleStartupWLDAdvanceBeatDescription, &moho::WLD_AdvanceBeat);
+    gCConFunc_FindUnit(EConOwner::Window, "FindUnit", kConsoleStartupConFindUnitDescription, &moho::CON_FindUnit);
 
-  CConFunc gCConFunc_FindUnit("FindUnit", kConsoleStartupConFindUnitDescription, &moho::CON_FindUnit);
-
-  CConFunc gCConFunc_SC_LuaDebugger("SC_LuaDebugger", kConsoleStartupSCLuaDebuggerDescription, &moho::SC_LuaDebugger);
+  CConFunc gCConFunc_SC_LuaDebugger(
+    EConOwner::Window,
+    "SC_LuaDebugger",
+    kConsoleStartupSCLuaDebuggerDescription,
+    &moho::SC_LuaDebugger
+  );
 
 } // namespace
 
@@ -3323,6 +3638,7 @@ namespace
   constexpr const char* kConsoleStartupConAniDumpSkeletonDescription = "Dump the skeleton for the selected entity";
 
   CConFunc gCConFunc_ANI_DumpSkeleton(
+    EConOwner::Window,
     "ANI_DumpSkeleton",
     kConsoleStartupConAniDumpSkeletonDescription,
     [](const fa::vector<fa::string>&) {
@@ -3408,9 +3724,14 @@ namespace moho
 
 namespace moho
 {
-  CConFunc gCConFunc_ShowArmyStats("ShowArmyStats", kConsoleStartupShowArmyStatsDescription, &moho::ShowArmyStats);
+  CConFunc gCConFunc_ShowArmyStats(
+    EConOwner::Window,
+    "ShowArmyStats",
+    kConsoleStartupShowArmyStatsDescription,
+    &moho::ShowArmyStats
+  );
 
-  CConFunc gCConFunc_ShowStats("ShowStats", kConsoleStartupShowStatsDescription, &moho::ShowStats);
+  CConFunc gCConFunc_ShowStats(EConOwner::Window, "ShowStats", kConsoleStartupShowStatsDescription, &moho::ShowStats);
 
   /**
    * Added in our engine implementation: planned factory ghost selection and pre-orders
@@ -3418,7 +3739,7 @@ namespace moho
    * Default: false (0). Allows selecting planned factories under construction
    * to queue production orders, set rally points, and toggle repeat build ahead of time.
    */
-  bool ui_FactoryPreOrders = false;
+  scfa::TSharedSetting<bool> ui_FactoryPreOrders{false};
 
   bool IsFactoryPreOrdersEnabled()
   {
@@ -3441,6 +3762,7 @@ namespace
     "time";
 
   TConVar<bool> gTConVar_ui_FactoryPreOrders(
+    EConOwner::Window,
     "ui_FactoryPreOrders",
     kConsoleStartupUIFactoryPreOrdersDescription,
     &moho::ui_FactoryPreOrders

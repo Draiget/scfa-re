@@ -3,6 +3,7 @@
 #pragma once
 
 #include "legacy/containers/String.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/Vector.h"
 
 namespace moho
@@ -22,7 +23,7 @@ namespace moho
   /**
    * Monotonic index appended to each dumped frame's filename.
    */
-  extern int dump_outputFrameNumber;
+  extern scfa::TSharedSetting<int> dump_outputFrameNumber;
 
   /**
    * Timestamp token embedded in dumped frame filenames.

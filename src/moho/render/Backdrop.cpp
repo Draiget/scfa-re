@@ -16,14 +16,15 @@
 
 namespace moho
 {
-  int ren_Backdrop = 0;
-  int ren_BackdropMotion = 0;
-  float ren_BackdropFps = 30.0f;
-  float ren_BackdropScale = 0.5f;
+  scfa::TSharedSetting<int> ren_Backdrop{0};
+  scfa::TSharedSetting<int> ren_BackdropMotion{0};
+  scfa::TSharedSetting<float> ren_BackdropFps{30.0f};
+  scfa::TSharedSetting<float> ren_BackdropScale{0.5f};
 
   namespace
   {
     TConVar<int> gTConVar_ren_Backdrop(
+      EConOwner::Window,
       "ren_Backdrop",
       "1 while the in-game launcher covers the battle behind it: the world is drawn at ren_BackdropFps and "
       "ren_BackdropScale. Set by the launcher; only while a game session runs, and off at every session's start.",
@@ -31,6 +32,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_BackdropMotion(
+      EConOwner::Window,
       "ren_BackdropMotion",
       "1 while launcher UI motion or smooth scrolling is active: lifts ren_BackdropFps while keeping "
       "ren_BackdropScale.",
@@ -38,6 +40,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_BackdropFps(
+      EConOwner::Window,
       "ren_BackdropFps",
       "Frame rate limit while the launcher covers the battle behind it (ren_Backdrop), frames per second; 0 = none. "
       "Default 30. Also /backdropfps N on the command line.",
@@ -45,6 +48,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_BackdropScale(
+      EConOwner::Window,
       "ren_BackdropScale",
       "Render scale while the launcher covers the battle behind it (ren_Backdrop), 0.5 to 1; 1 = the player's own "
       "3D resolution. Default 0.5. Also /backdropscale N (percent) on the command line.",
@@ -57,7 +61,7 @@ namespace moho
     void ReadFlag(
       const char* const name,
       const double unit,
-      float& value
+      scfa::TSharedSetting<float>& value
     )
     {
       fa::vector<fa::string> args;

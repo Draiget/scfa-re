@@ -354,8 +354,7 @@ TEST(
   // net_SendDelay when the end of the stream went, so the player was only told that nobody answered.
   ASSERT_TRUE(NET_Init()) << "NET_Init failed";
   net_GameChannel = 1;
-  const auto delay = net_SendDelay;
-  net_SendDelay = 200;
+  const std::int32_t delay = net_SendDelay.Exchange(200);
   auto* a = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
   auto* b = static_cast<CNetUDPConnector*>(NET_MakeUDPConnector(0, {}));
   ASSERT_NE(a, nullptr);

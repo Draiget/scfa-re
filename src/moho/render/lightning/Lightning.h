@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "moho/render/d3d/CD3DPrimBatcher.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/lightning/LightningModel.h"
 
 namespace scfa::gal
@@ -31,7 +32,7 @@ namespace moho
 {
   struct GeomCamera3;
 
-  extern int ren_Lightning;
+  extern scfa::TSharedSetting<int> ren_Lightning;
 
   class Lightning
   {

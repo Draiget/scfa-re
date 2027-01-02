@@ -11,6 +11,7 @@
 #include "moho/render/AoEveryOther.h"
 #include "moho/render/AoOpenTiles.h"
 #include "moho/render/RayKernels.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/RayPoints.h"
 
 namespace scfa::gal
@@ -25,10 +26,10 @@ namespace moho
   struct GeomCamera3;
   class Shadow;
 
-  extern int ren_Ao;
-  extern int ren_RayAo;
-  extern int ren_AoEveryOther;
-  extern int ren_AoOpenTiles;
+  extern scfa::TSharedSetting<int> ren_Ao;
+  extern scfa::TSharedSetting<int> ren_RayAo;
+  extern scfa::TSharedSetting<int> ren_AoEveryOther;
+  extern scfa::TSharedSetting<int> ren_AoOpenTiles;
 
   /**
    * Added in our engine implementation (`ren_AmbientOcclusion`, `ren_Ao`): ambient occlusion, the darkening in

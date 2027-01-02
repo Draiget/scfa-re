@@ -15,12 +15,13 @@
 
 namespace moho
 {
-  extern float ren_BloomBlurKernelScale;
-  extern float ren_BloomGlowCopyScale;
+  extern scfa::TSharedSetting<float> ren_BloomBlurKernelScale;
+  extern scfa::TSharedSetting<float> ren_BloomGlowCopyScale;
 
-  int ren_BloomLean = 2;
+  scfa::TSharedSetting<int> ren_BloomLean{2};
 
   TConVar<int> gTConVar_ren_BloomLean(
+    EConOwner::Window,
     "ren_BloomLean",
     "The bloom on Direct3D 11, 12 and Vulkan with less work: 1 takes the glowing parts from the window's picture "
     "without "

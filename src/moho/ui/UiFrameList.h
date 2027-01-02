@@ -11,17 +11,19 @@
 #include <cstdint>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   /**
    * `ui_FrameList`: 1 (the default) goes through the kept list, 0 walks every control each frame.
    */
-  extern bool ui_FrameList;
+  extern scfa::TSharedSetting<bool> ui_FrameList;
 
   /**
    * `ui_FrameListVerify`: 1 walks every control as well and logs a kept list that differs (slower).
    */
-  extern bool ui_FrameListVerify;
+  extern scfa::TSharedSetting<bool> ui_FrameListVerify;
 
   /**
    * The control tree changed, or a control starts or stops asking for frames: kept lists are stale.

@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 
 #include <chrono>
@@ -16,7 +17,7 @@
 
 namespace scfa
 {
-  bool log_Background = true;
+  scfa::TSharedSetting<bool> log_Background{true};
 
   namespace
   {

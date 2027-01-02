@@ -36,6 +36,7 @@
 #include "lua/LuaGcSweepAfter.h"
 #include "lua/LuaGcSwitches.h"
 #include "lua/LuaRuntimeTypes.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/entity/EntityCategoryTypeInfo.h"
 #include "moho/sim/SimBlockLane.h"
@@ -46,12 +47,12 @@
 
 namespace moho
 {
-  extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreter; // LuaObjectBaseLib.inl
 }
 
 namespace moho
 {
-  extern bool lua_Profile; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_Profile; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace
@@ -363,7 +364,7 @@ namespace
     void TearDown() override
     {
       moho::sim_Workers = mWorkers;
-      if (std::exchange(moho::sim_WorkerStartLimit, -1) >= 0) {
+      if (moho::sim_WorkerStartLimit.Exchange(-1) >= 0) {
         EndCollectors(); // the next test's start in full
       }
       moho::lua_GcWorkers = mCollectors;
@@ -2858,7 +2859,7 @@ namespace
    */
   struct OtherWorkers
   {
-    static inline bool sOn = false;
+    static inline scfa::TSharedSetting<bool> sOn{false};
 
     OtherWorkers()
     {
@@ -4386,7 +4387,7 @@ namespace
   )
   {
     for (const bool lean : {true, false}) {
-      const bool shipped = std::exchange(moho::lua_LeanInterpreter, lean);
+      const bool shipped = moho::lua_LeanInterpreter.Exchange(lean);
       sReference = LUA_NOREF;
       EXPECT_EQ(
         Compared([](LuaState& state) {

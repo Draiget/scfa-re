@@ -610,8 +610,8 @@ namespace moho
     QueueCommandIssueDecreaseCountEvent(*helper, resultCookie, count);
   }
 
-  bool ui_ShareFactoryAssist = false;
-  bool ui_ShareFactoryAssistDisableQueueCopy = false;
+  scfa::TSharedSetting<bool> ui_ShareFactoryAssist{false};
+  scfa::TSharedSetting<bool> ui_ShareFactoryAssistDisableQueueCopy{false};
 
   /**
    * Client/UI-side command-issue keystone. Allocates a packed command id from the active session command manager,

@@ -128,7 +128,7 @@ namespace scfa::gal
 
   void EffectSamplersD3D11::Sync()
   {
-    const int wanted = effects::gTextureAnisotropy > 1 ? std::min(effects::gTextureAnisotropy, 16) : 1;
+    const int wanted = effects::gTextureAnisotropy > 1 ? std::min<int>(effects::gTextureAnisotropy, 16) : 1;
     if (wanted == applied) {
       return;
     }

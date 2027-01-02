@@ -16,10 +16,11 @@
 
 namespace moho
 {
-  int ren_SplatBudgetTier = 0;
+  scfa::TSharedSetting<int> ren_SplatBudgetTier{0};
   namespace
   {
     TConVar<int> gTConVar_ren_SplatBudgetTier(
+      EConOwner::Window,
       "ren_SplatBudgetTier",
       "Visible ground splats per view: 0 original (2499 high/medium, 249 low), "
       "1 enhanced (10000/1000), 2 very high (25000/2500), 3 extreme (50000/5000). "

@@ -7,6 +7,7 @@
 #include <type_traits>
 #include "legacy/math/X87Math.h"
 #include "lua/LuaRuntimeTypes.h"
+#include "scfa/core/utils/SharedSetting.h"
 
 /**
  * Added in our engine implementation (replay keyframes), see LuaObject.cpp.
@@ -2823,8 +2824,8 @@ namespace moho
   {
     GcUserParallelForFn parallelFor{nullptr};
     GcUserWorkerCountFn workerCount{nullptr};
-    const bool* enabledFlag{nullptr};
-    const bool* sweepEnabledFlag{nullptr};
+    const scfa::TSharedSetting<bool>* enabledFlag{nullptr};
+    const scfa::TSharedSetting<bool>* sweepEnabledFlag{nullptr};
   };
 
   void RegisterUserGcDispatcher(const UserGcDispatcher& dispatcher) noexcept;

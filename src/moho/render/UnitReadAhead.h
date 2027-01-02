@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 // Added in our engine implementation (`ren_UnitReadAhead`): the first unit of a kind had its textures read, unpacked
@@ -12,7 +14,7 @@ namespace moho
   class CWldSession;
   struct REntityBlueprint;
 
-  extern bool ren_UnitReadAhead;
+  extern scfa::TSharedSetting<bool> ren_UnitReadAhead;
 
   namespace unit_read_ahead
   {

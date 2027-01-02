@@ -7,6 +7,7 @@
 
 #include "moho/ai/CAiPathSpline.h"
 #include "moho/ai/NavigatorsAhead.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3f.h"
 #include "platform/PlatformDefines.h"
 
@@ -82,9 +83,9 @@ namespace moho
   void STEER_LookAmong(CAiSteeringImpl& steering, Unit* const* units, std::size_t count);
 
 #if SCFA_ARCH_64BIT // sim_SteeringAhead
-  extern bool sim_SteeringAhead;
-  extern bool sim_SteeringAheadCheck;
-  extern int sim_SteeringAheadMin;
+  extern scfa::TSharedSetting<bool> sim_SteeringAhead;
+  extern scfa::TSharedSetting<bool> sim_SteeringAheadCheck;
+  extern scfa::TSharedSetting<int> sim_SteeringAheadMin;
 
   /**
    * Counts since the start (sim thread).

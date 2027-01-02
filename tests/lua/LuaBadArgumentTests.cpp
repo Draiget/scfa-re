@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/effects/rendering/IEffect.h"
 #include "moho/entity/Entity.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -17,7 +18,7 @@
 
 namespace moho
 {
-  extern bool lua_FastTableLength;
+  extern scfa::TSharedSetting<bool> lua_FastTableLength;
   int cfunc_IEffectResizeEmitterCurve(lua_State* luaContext);
 } // namespace moho
 

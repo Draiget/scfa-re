@@ -1302,12 +1302,12 @@ namespace
 
 namespace moho
 {
-  extern bool dbg_RulesTraceAlways;
-  extern bool sim_ParallelCoords;
-  extern bool sim_ReconOverlap;
-  extern bool sim_ParallelUnitSyncRefresh;
-  extern bool sim_UnitFlagLists;
-  extern bool sim_ChecksumBatching;
+  extern scfa::TSharedSetting<bool> dbg_RulesTraceAlways;
+  extern scfa::TSharedSetting<bool> sim_ParallelCoords;
+  extern scfa::TSharedSetting<bool> sim_ReconOverlap;
+  extern scfa::TSharedSetting<bool> sim_ParallelUnitSyncRefresh;
+  extern scfa::TSharedSetting<bool> sim_UnitFlagLists;
+  extern scfa::TSharedSetting<bool> sim_ChecksumBatching;
 #if SCFA_SERVER_MODE
   extern CSyncObserver* sSyncObserver;
   extern std::mutex sSyncObserverLock;

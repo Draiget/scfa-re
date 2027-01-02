@@ -29,6 +29,7 @@
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiRasterCache.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UiShape.h"
 
 namespace scfa::gal
@@ -51,21 +52,21 @@ namespace moho
   /**
    * `ren_GpuText`: draw MSDF text through MsdfTextGpuRenderer when the backend can (-1 auto, 1 force, 0 never).
    */
-  extern int ren_GpuText;
+  extern scfa::TSharedSetting<int> ren_GpuText;
   /**
    * `ren_GpuUiQuads`: image quads join the same draw as the text; off, each break between them is a draw.
    */
-  extern bool ren_GpuUiQuads;
-  extern bool ren_GpuUiRgbaQuads;
-  extern bool ren_UiSvgPictures;
+  extern scfa::TSharedSetting<bool> ren_GpuUiQuads;
+  extern scfa::TSharedSetting<bool> ren_GpuUiRgbaQuads;
+  extern scfa::TSharedSetting<bool> ren_UiSvgPictures;
   /**
    * `ren_UiShapeInterior`: a filled box's middle is shaded by the shader's short path (UiShapeQuad::mInterior).
    */
-  extern bool ren_UiShapeInterior;
+  extern scfa::TSharedSetting<bool> ren_UiShapeInterior;
   /**
    * `ren_UiRasterCache`: unchanging vector shapes and pictures are drawn once into a texture and read from it.
    */
-  extern bool ren_UiRasterCache;
+  extern scfa::TSharedSetting<bool> ren_UiRasterCache;
 
   /**
    * One quad (`QuadInstance` in the shader). Corners in `DrawQuad` order.
@@ -93,11 +94,11 @@ namespace moho
    * `ren_UiShapeMergeMiddles`: two filled boxes of one control too large for the raster cache, with only hollow
    * layers between them, draw their shared middle in one pass (CMauiBitmap::QueueShapeLayers).
    */
-  extern bool ren_UiShapeMergeMiddles;
+  extern scfa::TSharedSetting<bool> ren_UiShapeMergeMiddles;
 
-  extern bool ui_RetainedDraw;
-  extern bool ren_UiShapeStacks;
-  extern bool ui_DrawLayers;
+  extern scfa::TSharedSetting<bool> ui_RetainedDraw;
+  extern scfa::TSharedSetting<bool> ren_UiShapeStacks;
+  extern scfa::TSharedSetting<bool> ui_DrawLayers;
 
   /**
    * Added in our engine implementation: a view that only makes everything larger or smaller and moves it, for good (a

@@ -28,24 +28,27 @@
 
 namespace moho
 {
-  bool sim_NavigatorsAhead = true;
+  scfa::TSharedSetting<bool> sim_NavigatorsAhead{true};
   TConVar<bool> gTConVar_sim_NavigatorsAhead(
+    EConOwner::Simulation,
     "sim_NavigatorsAhead",
     "64-bit: while the armies tick, sim workers ask what the navigators' turns will ask of the ground and the units "
     "in the way. A turn takes the answers it finds (same results). Needs more than one worker (sim_Workers).",
     &sim_NavigatorsAhead
   );
 
-  bool sim_NavigatorsAheadCheck = false;
+  scfa::TSharedSetting<bool> sim_NavigatorsAheadCheck{false};
   TConVar<bool> gTConVar_sim_NavigatorsAheadCheck(
+    EConOwner::Simulation,
     "sim_NavigatorsAheadCheck",
     "Checks sim_NavigatorsAhead: every answer a navigator's turn takes is worked out again and compared (NAVAHEAD "
     "lines for differences, and the counts when the game ends).",
     &sim_NavigatorsAheadCheck
   );
 
-  int sim_NavigatorsAheadMin = 48;
+  scfa::TSharedSetting<int> sim_NavigatorsAheadMin{48};
   TConVar<int> gTConVar_sim_NavigatorsAheadMin(
+    EConOwner::Simulation,
     "sim_NavigatorsAheadMin",
     "sim_NavigatorsAhead starts its workers when the navigators' turns asked at least this many questions in the step "
     "before.",
@@ -315,7 +318,7 @@ namespace moho
     ahead.mNext.clear();
     sNotes = true;
     const std::uint64_t asked = ahead.mCounts.mAsked - std::exchange(ahead.mAskedBefore, ahead.mCounts.mAsked);
-    if (!goesOn || asked < static_cast<std::uint64_t>(std::max(sim_NavigatorsAheadMin, 1))) {
+    if (!goesOn || asked < static_cast<std::uint64_t>(std::max<int>(sim_NavigatorsAheadMin, 1))) {
       return;
     }
     ++ahead.mCounts.mPhases;

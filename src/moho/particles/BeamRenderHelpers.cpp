@@ -41,15 +41,16 @@
 
 namespace moho
 {
-  extern bool ren_Beams;
-  extern bool efx_BeamCullAtDraw; // CEfxBeam.cpp
+  extern scfa::TSharedSetting<bool> ren_Beams;
+  extern scfa::TSharedSetting<bool> efx_BeamCullAtDraw; // CEfxBeam.cpp
 } // namespace moho
 
 namespace
 {
-  moho::TConVar<bool> gTConVar_ren_Beams("ren_Beams", "Render the beam fx.", &moho::ren_Beams);
+  moho::TConVar<bool> gTConVar_ren_Beams(moho::EConOwner::Window, "ren_Beams", "Render the beam fx.", &moho::ren_Beams);
 
   moho::TConVar<bool> gTConVar_efx_BeamCullAtDraw(
+    moho::EConOwner::Simulation,
     "efx_BeamCullAtDraw",
     "Beams are tested against the camera on screen when drawn, so they show as soon as the camera zooms in "
     "(0 = only against the camera the sim had, which can lag the screen by the replay lead).",
@@ -264,7 +265,7 @@ namespace
 
 namespace moho
 {
-  bool ren_Beams = true;
+  scfa::TSharedSetting<bool> ren_Beams{true};
 
   bool BeamBucketKeyLess::operator()(
     const SBeamBucketKey& lhs,

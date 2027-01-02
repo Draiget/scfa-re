@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   class CD3DPrimBatcher;
@@ -25,7 +27,7 @@ namespace moho
 
 namespace moho::geomdebug
 {
-  extern bool ren_GeometryDebug;
+  extern scfa::TSharedSetting<bool> ren_GeometryDebug;
 
   /**
    * Levels with a colour of their own: the model's own triangles, then generated levels 1 to 4 (4 and coarser).

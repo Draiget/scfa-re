@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include <memory>
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/containers/Rect2.h"
 
 namespace scfa
@@ -173,7 +174,7 @@ namespace moho
     Impl* mImpl;
   };
 
-  extern bool sim_PathOccupancyRows;
+  extern scfa::TSharedSetting<bool> sim_PathOccupancyRows;
 
   /**
    * Added in our engine implementation: the places of the 9 by 9 from (`worldX`, `worldY`) a footprint can stand on.

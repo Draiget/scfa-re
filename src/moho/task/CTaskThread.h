@@ -14,6 +14,7 @@
 #include "platform/PlatformDefines.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/InstanceCounter.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/misc/WeakPtr.h"
 
 namespace scfa
@@ -373,14 +374,14 @@ namespace moho
    */
   void register_CTaskStageTypeInfo();
 #if SCFA_ARCH_64BIT
-  extern bool sim_TaskSleep;
-  extern bool sim_TaskSleepCheck;
-  extern bool sim_EntitySubsets;
-  extern bool sim_EntitySubsetsCheck;
-  extern bool sim_SubsetTimedWaits;
-  extern bool task_WalkAheadNested;
-  extern bool task_WalkAheadUnits;
-  extern bool task_QuietStages;
+  extern scfa::TSharedSetting<bool> sim_TaskSleep;
+  extern scfa::TSharedSetting<bool> sim_TaskSleepCheck;
+  extern scfa::TSharedSetting<bool> sim_EntitySubsets;
+  extern scfa::TSharedSetting<bool> sim_EntitySubsetsCheck;
+  extern scfa::TSharedSetting<bool> sim_SubsetTimedWaits;
+  extern scfa::TSharedSetting<bool> task_WalkAheadNested;
+  extern scfa::TSharedSetting<bool> task_WalkAheadUnits;
+  extern scfa::TSharedSetting<bool> task_QuietStages;
 
 #if SCFA_ARCH_64BIT // task_WalkAheadUnits
   /**

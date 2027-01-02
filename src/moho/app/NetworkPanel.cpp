@@ -34,7 +34,7 @@
 
 namespace moho
 {
-  bool net_ShowPanel = false;
+  scfa::TSharedSetting<bool> net_ShowPanel{false};
 
   namespace
   {
@@ -42,6 +42,7 @@ namespace moho
     using Clock = std::chrono::steady_clock;
 
     TConVar<bool> gTConVar_net_ShowPanel(
+      EConOwner::Window,
       "net_ShowPanel",
       "1: show the network panel (the game's peer links, reconnect and path choice per peer, the network log); "
       "0 (default) hides it. Ctrl+Shift+F11 flips it.",

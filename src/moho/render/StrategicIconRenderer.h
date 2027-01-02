@@ -27,6 +27,7 @@
 #include <vector>
 
 #include <memory>
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/GpuArrayStream.h"
 
 namespace scfa::gal
@@ -44,11 +45,11 @@ namespace moho
   /**
    * `ren_GpuIcons`: draw strategic icons through StrategicIconRenderer when the backend can.
    */
-  extern int ren_GpuIcons;
+  extern scfa::TSharedSetting<int> ren_GpuIcons;
   /**
    * `ren_GpuIconClassify`: also classify them on the GPU (with `ren_GpuIcons` and `ui_IconRecords`).
    */
-  extern int ren_GpuIconClassify;
+  extern scfa::TSharedSetting<int> ren_GpuIconClassify;
 
   struct StrategicIconSourceRecord;
   struct StrategicIconClassifyConstants;

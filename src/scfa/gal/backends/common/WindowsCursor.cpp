@@ -14,6 +14,7 @@
 #include "scfa/gal/D3D9Utils.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/Texture.hpp"
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/Win32WindowPosix.h" // the window system's cursor (issue #256)
@@ -21,8 +22,8 @@
 
 namespace scfa::gal
 {
-  bool gCursorIconCache = true;
-  int gCursorSize = 0;
+  scfa::TSharedSetting<bool> gCursorIconCache{true};
+  scfa::TSharedSetting<int> gCursorSize{0};
 
   namespace
   {
@@ -90,7 +91,7 @@ namespace scfa::gal
     );
 #if SCFA_PLATFORM_WINDOWS
     if (gCursorSize > 0) {
-      return std::clamp(gCursorSize, kCursorImageSize, kMaxCursorSize);
+      return std::clamp<int>(gCursorSize, kCursorImageSize, kMaxCursorSize);
     }
     constexpr ULONGLONG kReadAgainMs = 1000U;
     static int systemSize = 0;

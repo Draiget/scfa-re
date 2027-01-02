@@ -13,15 +13,16 @@
 
 #include <gtest/gtest.h>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 #include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
-  extern bool lua_FastBuiltins;
-  extern bool lua_InlineNext;
-  extern bool lua_QuickCalls;
-  extern bool lua_TailDispatch;
+  extern scfa::TSharedSetting<bool> lua_FastBuiltins;
+  extern scfa::TSharedSetting<bool> lua_InlineNext;
+  extern scfa::TSharedSetting<bool> lua_QuickCalls;
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;
 } // namespace moho
 
 namespace

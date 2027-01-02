@@ -13,13 +13,14 @@
 
 #include "LuaTestSupport.h"
 #include "../platform/NanSignRule.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3f.h"
 #include "platform/NanSign.h"
 #include "scfa/core/algorithms/MD5.h"
 
 namespace moho
 {
-  extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreter; // LuaObjectBaseLib.inl
 }
 
 namespace
@@ -34,7 +35,7 @@ namespace
   protected:
     void SetUp() override
     {
-      mPrevious = std::exchange(moho::lua_LeanInterpreter, GetParam());
+      mPrevious = moho::lua_LeanInterpreter.Exchange(GetParam());
       scfa_lua_tests::LuaFixture::SetUp();
     }
     void TearDown() override

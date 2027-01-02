@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/font/MsdfFontCook.h"
 
 namespace moho
@@ -19,7 +20,7 @@ namespace moho
   /**
    * `ren_ModFonts`: whether fonts from mods load at all. See docs/reference/SWITCHES.md.
    */
-  extern bool ren_ModFonts;
+  extern scfa::TSharedSetting<bool> ren_ModFonts;
 
   /**
    * A font from a mod, which isn't trusted (issue #305): it has to pass `MSDF_CheckFontStructure`, it is cooked within

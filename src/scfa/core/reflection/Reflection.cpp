@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/reflection/ReflectionPrivate.h"
 
 namespace scfa
@@ -469,7 +470,7 @@ namespace scfa
     return {};
   }
 
-  const bool* REF_UpcastCacheEnabled = nullptr;
+  const scfa::TSharedSetting<bool>* REF_UpcastCacheEnabled = nullptr;
 
   namespace
   {

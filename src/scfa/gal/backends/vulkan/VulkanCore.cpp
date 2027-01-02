@@ -435,7 +435,7 @@ namespace scfa::gal::vulkan
       }
     }
     // Oversized pages that sit idle go, and so do idle ordinary pages past the reserve.
-    const std::uint64_t idleReserve = static_cast<std::uint64_t>(std::max(gUploadIdleMB, 0)) << 20U;
+    const std::uint64_t idleReserve = static_cast<std::uint64_t>(std::max<int>(gUploadIdleMB, 0)) << 20U;
     std::uint64_t idleKept = 0U;
     for (auto page = mPages.begin(); page != mPages.end();) {
       if ((*page)->busy || page->get() == mCurrent) {

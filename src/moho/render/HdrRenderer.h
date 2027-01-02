@@ -8,6 +8,7 @@
 #include <memory>
 #include <utility>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/ScreenCover.h"
 
 namespace scfa::gal
@@ -23,22 +24,22 @@ namespace moho
   class CD3DRenderTarget;
   class ID3DRenderTarget;
 
-  extern int ren_Hdr;
-  extern int ren_HdrCurve;
-  extern float ren_HdrExposure;
-  extern float ren_HdrKnee;
-  extern int ren_HdrDebug;
-  extern int ren_HdrBeginUi;
-  extern int ren_HdrUiExact;
-  extern int ren_HdrAutoExposure;
-  extern float ren_HdrAutoKey;
-  extern float ren_HdrAutoMin;
-  extern float ren_HdrAutoMax;
-  extern float ren_HdrAutoSkipDark;
-  extern float ren_HdrAutoSkipBright;
-  extern float ren_HdrContrast;
-  extern float ren_HdrSaturation;
-  extern float ren_HdrBloom;
+  extern scfa::TSharedSetting<int> ren_Hdr;
+  extern scfa::TSharedSetting<int> ren_HdrCurve;
+  extern scfa::TSharedSetting<float> ren_HdrExposure;
+  extern scfa::TSharedSetting<float> ren_HdrKnee;
+  extern scfa::TSharedSetting<int> ren_HdrDebug;
+  extern scfa::TSharedSetting<int> ren_HdrBeginUi;
+  extern scfa::TSharedSetting<int> ren_HdrUiExact;
+  extern scfa::TSharedSetting<int> ren_HdrAutoExposure;
+  extern scfa::TSharedSetting<float> ren_HdrAutoKey;
+  extern scfa::TSharedSetting<float> ren_HdrAutoMin;
+  extern scfa::TSharedSetting<float> ren_HdrAutoMax;
+  extern scfa::TSharedSetting<float> ren_HdrAutoSkipDark;
+  extern scfa::TSharedSetting<float> ren_HdrAutoSkipBright;
+  extern scfa::TSharedSetting<float> ren_HdrContrast;
+  extern scfa::TSharedSetting<float> ren_HdrSaturation;
+  extern scfa::TSharedSetting<float> ren_HdrBloom;
 
   /**
    * Added in our engine implementation (`ren_OutputDirect`): `target` takes the place of the head's colour target in

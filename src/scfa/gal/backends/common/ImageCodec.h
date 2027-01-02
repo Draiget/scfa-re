@@ -26,6 +26,8 @@
 #include <dxgiformat.h>
 #include <windows.h>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal::imaging
 {
   /**
@@ -109,7 +111,7 @@ namespace scfa::gal::imaging
    * file's (`SCFA_IMAGECODEC_VERIFY=1` decodes both ways and logs any other difference).
    * Console variable `ren_DdsDirectLoad`; 0 sends every file through D3DX11.
    */
-  extern bool gDdsDirectLoad;
+  extern scfa::TSharedSetting<bool> gDdsDirectLoad;
 
   /**
    * Added in our engine implementation: a texture D3DX11 took more than 8 ms to decode
@@ -120,7 +122,7 @@ namespace scfa::gal::imaging
    * DirectXTex's entries have keys of their own, as its built levels differ from D3DX11's.
    * Console variable `ren_TextureDecodeCache`; 0 decodes every time.
    */
-  extern bool gTextureDecodeCache;
+  extern scfa::TSharedSetting<bool> gTextureDecodeCache;
 
   /**
    * Added in our engine implementation: the first open of a cached file costs 5-10 ms on Windows
@@ -129,7 +131,7 @@ namespace scfa::gal::imaging
    * frame finds them checked. Console variable `ren_TextureCacheWarm`; 0 leaves the first open to
    * the frame.
    */
-  extern bool gTextureCacheWarm;
+  extern scfa::TSharedSetting<bool> gTextureCacheWarm;
 
   class ImageCodec
   {

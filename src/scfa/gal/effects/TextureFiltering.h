@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <string>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "EffectDescription.h"
 
 namespace scfa::gal::effects
@@ -25,7 +26,7 @@ namespace scfa::gal::effects
   /**
    * Anisotropy for tiled trilinear textures, 2 to 16; 0 or 1 leaves every sampler as its effect wrote it.
    */
-  extern int gTextureAnisotropy;
+  extern scfa::TSharedSetting<int> gTextureAnisotropy;
 
   /**
    * Added in our engine implementation (`ren_TaaSharp`): how much finer the same textures are read while the world is
@@ -76,7 +77,7 @@ namespace scfa::gal::effects
     constexpr std::uint32_t kAnisotropic = 0x55U;
     if (gTextureAnisotropy > 1 && TakesTextureAnisotropy(desc.filter, desc.addressU, desc.addressV, desc.texture)) {
       desc.filter = kAnisotropic;
-      desc.maxAnisotropy = static_cast<std::uint32_t>(std::min(gTextureAnisotropy, 16));
+      desc.maxAnisotropy = static_cast<std::uint32_t>(std::min<int>(gTextureAnisotropy, 16));
     }
     return desc;
   }

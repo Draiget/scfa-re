@@ -8,6 +8,7 @@
 #include <system_error>
 #include <type_traits>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SimThreadRole.h"
 
 namespace moho
@@ -80,7 +81,7 @@ namespace moho
    * serial result either way. -1 until first use, then the `/simworkers` value
    * (`gSimDefaultWorkers` when absent).
    */
-  extern int sim_Workers;
+  extern scfa::TSharedSetting<int> sim_Workers;
 
   /**
    * Added in our engine implementation: the worker count without `/simworkers`. 0 unless the exe sets it before the
@@ -97,7 +98,7 @@ namespace moho
    * workers. A collection's result does not depend on how many threads run it. -1 until first use, then
    * `gLuaGcDefaultWorkers`, at most the process's CPUs less two.
    */
-  extern int lua_GcWorkers;
+  extern scfa::TSharedSetting<int> lua_GcWorkers;
   /**
    * Added in our engine implementation: `lua_GcWorkers` when unset. 0 unless the exe sets it: the game and editor ask
    * for 8.
@@ -109,10 +110,10 @@ namespace moho
    * parallel phase can be forced back to its serial path for bisection. They only matter while
    * `sim_Workers > 0`.
    */
-  extern bool sim_ParallelRecon;
-  extern bool sim_ParallelSync;
-  extern bool sim_ParallelCoords;          // Sim.cpp: the coordinate pass on workers
-  extern bool sim_ParallelUnitSyncRefresh; // Sim.cpp: units' own sync blocks refreshed on workers
+  extern scfa::TSharedSetting<bool> sim_ParallelRecon;
+  extern scfa::TSharedSetting<bool> sim_ParallelSync;
+  extern scfa::TSharedSetting<bool> sim_ParallelCoords;          // Sim.cpp: the coordinate pass on workers
+  extern scfa::TSharedSetting<bool> sim_ParallelUnitSyncRefresh; // Sim.cpp: units' own sync blocks refreshed on workers
 
   /**
    * Added in our engine implementation, debug only: microseconds a worker thread waits before each
@@ -121,13 +122,13 @@ namespace moho
    * without it: a chunk that touches state another chunk owns shows up as a checksum mismatch
    * instead of passing by luck. Results must not change with any value.
    */
-  extern int sim_WorkerJobDelayUs;
+  extern scfa::TSharedSetting<int> sim_WorkerJobDelayUs;
 
   /**
    * Added in our engine implementation, debug only: every worker pool acts as if the system refused each thread past
    * this many (-1, the default: no such limit). Results must not change with any value.
    */
-  extern int sim_WorkerStartLimit;
+  extern scfa::TSharedSetting<int> sim_WorkerStartLimit;
 
   /**
    * Added in our engine implementation: throws what a refused thread throws when `sim_WorkerStartLimit` allows no
@@ -154,7 +155,7 @@ namespace moho
    * Added in our engine implementation, debug only: the `ENeededThread` that every start of acts as if the system
    * refused it, also after the worker pools gave up theirs (0, the default: none).
    */
-  extern int sim_RefuseNeededThread;
+  extern scfa::TSharedSetting<int> sim_RefuseNeededThread;
 
   /**
    * Added in our engine implementation: throws what a refused thread throws when `sim_RefuseNeededThread` names it.

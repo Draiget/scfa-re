@@ -5,6 +5,7 @@
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/ui/UiPlacement.h"
 #include "moho/ui/UnitBars.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/camera/StrategicIconGroup.h"
 #include "platform/NanSign.h"
 #include "platform/NumberText.h"
@@ -36,19 +37,19 @@ namespace moho
   /**
    * Projectile strategic-icon CVars. None of these existed in the tree.
    */
-  float UI_StrategicProjectileLOD = 128.0f;
-  bool UI_RenProjectileIcons = true;
-  bool UI_RenProjectileGlow = true;
-  bool UI_forceWeaponsToYellow = true;
-  float UI_RenProjectileGlowMin = 0.01f;
-  float UI_RenProjectileGlowMax = 0.15f;
-  float UI_RenProjectileGlowPeriod = 2.0f;
+  scfa::TSharedSetting<float> UI_StrategicProjectileLOD{128.0f};
+  scfa::TSharedSetting<bool> UI_RenProjectileIcons{true};
+  scfa::TSharedSetting<bool> UI_RenProjectileGlow{true};
+  scfa::TSharedSetting<bool> UI_forceWeaponsToYellow{true};
+  scfa::TSharedSetting<float> UI_RenProjectileGlowMin{0.01f};
+  scfa::TSharedSetting<float> UI_RenProjectileGlowMax{0.15f};
+  scfa::TSharedSetting<float> UI_RenProjectileGlowPeriod{2.0f};
   float UI_CurGlowTime = 0.0f;
 
   /**
    * Read once per deposit by `CWldSession::RenderResources`.
    */
-  float UI_ResourceLODCutoff = 75.0f;
+  scfa::TSharedSetting<float> UI_ResourceLODCutoff{75.0f};
 
   /**
    * Strategic-icon and unit-bar console variables. None of these existed in the
@@ -59,59 +60,62 @@ namespace moho
    * strategic icon, and a 0.0f `ui_LifebarLOD` can never exceed the current
    * zoom, so no unit bar was ever collected either.
    */
-  bool ui_RenderUnitBars = true;
-  bool ui_RenderIcons = true;
-  float ui_lifebarHeight = 0.125f;
-  float ui_LifebarWidth = 1.5f;
-  float ui_LifebarLOD = 200.0f;
-  float ui_LifebarOffset = 0.1f;
-  bool ui_NisRenderIcons = true;
-  bool ui_RenderCustomNames = true;
-  bool ui_RenderSelectionSetNames = true;
-  std::uint32_t ui_CustomNameColor = 0xFF00AA00u;
-  std::int32_t ui_CustomNameFontSize = 12;
-  std::uint32_t ui_SelectionSetNamesColor = 0xFF00AA00u;
-  float ui_StrategicIconBlinkRate = 0.6f;
-  float ui_FuelEmptyBlinkRate = 0.1f;
-  float ui_StrategicIconBlinkDuration = 0.5f;
-  std::uint32_t ui_LifeBarGoodColor = 0xFF00FF00u;
-  std::uint32_t ui_LifeBarMedColor = 0xFFFFFF00u;
-  std::uint32_t ui_LifeBarBadColor = 0xFFFF0000u;
-  float ui_LifeBarGoodCutoff = 0.75f;
-  float ui_LifeBarBadCutoff = 0.25f;
-  std::uint32_t ui_FuelBarColor = 0xFFF4EC4Du;
-  std::uint32_t ui_FuelWarningColor = 0xFFFF0000u;
-  std::uint32_t ui_ShieldBarColor = 0xFF00C3F7u;
-  std::uint32_t ui_ProgressBarColor = 0xFFFF9900u;
-  fa::string ui_CustomNameFont("Arial");
-  bool ui_ForceLifbarsOnEnemy = false;
+  scfa::TSharedSetting<bool> ui_RenderUnitBars{true};
+  scfa::TSharedSetting<bool> ui_RenderIcons{true};
+  scfa::TSharedSetting<float> ui_lifebarHeight{0.125f};
+  scfa::TSharedSetting<float> ui_LifebarWidth{1.5f};
+  scfa::TSharedSetting<float> ui_LifebarLOD{200.0f};
+  scfa::TSharedSetting<float> ui_LifebarOffset{0.1f};
+  scfa::TSharedSetting<bool> ui_NisRenderIcons{true};
+  scfa::TSharedSetting<bool> ui_RenderCustomNames{true};
+  scfa::TSharedSetting<bool> ui_RenderSelectionSetNames{true};
+  scfa::TSharedSetting<std::uint32_t> ui_CustomNameColor{0xFF00AA00u};
+  scfa::TSharedSetting<std::int32_t> ui_CustomNameFontSize{12};
+  scfa::TSharedSetting<std::uint32_t> ui_SelectionSetNamesColor{0xFF00AA00u};
+  scfa::TSharedSetting<float> ui_StrategicIconBlinkRate{0.6f};
+  scfa::TSharedSetting<float> ui_FuelEmptyBlinkRate{0.1f};
+  scfa::TSharedSetting<float> ui_StrategicIconBlinkDuration{0.5f};
+  scfa::TSharedSetting<std::uint32_t> ui_LifeBarGoodColor{0xFF00FF00u};
+  scfa::TSharedSetting<std::uint32_t> ui_LifeBarMedColor{0xFFFFFF00u};
+  scfa::TSharedSetting<std::uint32_t> ui_LifeBarBadColor{0xFFFF0000u};
+  scfa::TSharedSetting<float> ui_LifeBarGoodCutoff{0.75f};
+  scfa::TSharedSetting<float> ui_LifeBarBadCutoff{0.25f};
+  scfa::TSharedSetting<std::uint32_t> ui_FuelBarColor{0xFFF4EC4Du};
+  scfa::TSharedSetting<std::uint32_t> ui_FuelWarningColor{0xFFFF0000u};
+  scfa::TSharedSetting<std::uint32_t> ui_ShieldBarColor{0xFF00C3F7u};
+  scfa::TSharedSetting<std::uint32_t> ui_ProgressBarColor{0xFFFF9900u};
+  CConSharedText ui_CustomNameFont("Arial");
+  scfa::TSharedSetting<bool> ui_ForceLifbarsOnEnemy{false};
   /**
    * Added in our engine implementation: bars only on units that have something to tell (moho/ui/UnitBars.h).
    */
-  bool ui_LifebarOnlyDamaged = false;
-  bool ui_AlwaysRenderStrategicIcons = false;
+  scfa::TSharedSetting<bool> ui_LifebarOnlyDamaged{false};
+  scfa::TSharedSetting<bool> ui_AlwaysRenderStrategicIcons{false};
 
   /**
    * FAF FA-Binary-Patches #147 (Scale projectile/deposit/strategic icons): screen-size multipliers
    * of the strategic-view icons. `ui_StrategicIconScale` is FAF's older strategic-icon scale that
    * #147 rewrote; the deposit and projectile scales are new in #147.
    */
-  float ui_StrategicIconScale = 1.0f;
-  float ui_DepositIconScale = 1.0f;
-  float ui_ProjectileIconScale = 1.0f;
+  scfa::TSharedSetting<float> ui_StrategicIconScale{1.0f};
+  scfa::TSharedSetting<float> ui_DepositIconScale{1.0f};
+  scfa::TSharedSetting<float> ui_ProjectileIconScale{1.0f};
 
   TConVar<float> gTConVar_ui_StrategicIconScale(
+    EConOwner::Window,
     "ui_StrategicIconScale",
     "Size multiplier of unit strategic icons and their paused, stunned and underlay overlays (1 = the texture's own "
     "size).",
     &ui_StrategicIconScale
   );
   TConVar<float> gTConVar_ui_DepositIconScale(
+    EConOwner::Window,
     "ui_DepositIconScale",
     "Size multiplier of the mass and hydrocarbon deposit icons of the strategic view (1 = the original size).",
     &ui_DepositIconScale
   );
   TConVar<float> gTConVar_ui_ProjectileIconScale(
+    EConOwner::Window,
     "ui_ProjectileIconScale",
     "Size multiplier of projectile icons, textured or the plain squares (1 = the original size).",
     &ui_ProjectileIconScale
@@ -121,9 +125,10 @@ namespace moho
    * Added in our engine implementation: the original draws a unit's strategic icon at its feet. A body leans away from
    * the view's middle in perspective, so there the icon slides off it while the map is dragged.
    */
-  bool ui_StrategicIconsOnBody = true;
+  scfa::TSharedSetting<bool> ui_StrategicIconsOnBody{true};
 
   TConVar<bool> gTConVar_ui_StrategicIconsOnBody(
+    EConOwner::Window,
     "ui_StrategicIconsOnBody",
     "Strategic icons sit on the middle of their unit's body, so they stay on it across the view; a building's icon is "
     "always at its feet. 0 puts every icon there, as in the original game.",
@@ -381,9 +386,10 @@ namespace moho
      * Added in our engine implementation: `ui_ParallelIcons`, user-side. Build strategic icons
      * on CUserWorkerPool.
      */
-    bool ui_ParallelIcons = true;
+    scfa::TSharedSetting<bool> ui_ParallelIcons{true};
 
     TConVar<bool> gTConVar_ui_ParallelIcons(
+      EConOwner::Window,
       "ui_ParallelIcons",
       "Classify and place strategic icons on user worker threads (see user_Workers). Draws exactly "
       "what the serial pass draws, in the same order.",
@@ -394,9 +400,10 @@ namespace moho
      * Added in our engine implementation: `ui_IconRecords`, user-side. Classify strategic icons from
      * per-entity records.
      */
-    bool ui_IconRecords = true;
+    scfa::TSharedSetting<bool> ui_IconRecords{true};
 
     TConVar<bool> gTConVar_ui_IconRecords(
+      EConOwner::Window,
       "ui_IconRecords",
       "Classify strategic icons from compact per-unit records refreshed only when a sync beat was "
       "applied or the camera's in-view list was rebuilt, instead of reading every unit each frame. "
@@ -1056,7 +1063,7 @@ namespace moho
     {
       static moho::CountedPtr<CD3DFont> font{};
       if (font.tex == nullptr) {
-        font = CD3DFont::Create(ui_CustomNameFontSize, ui_CustomNameFont.c_str());
+        font = CD3DFont::Create(ui_CustomNameFontSize, ui_CustomNameFont.Get()->c_str());
       }
       return font.tex;
     }

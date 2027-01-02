@@ -15,12 +15,15 @@
 #include "NoRules.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaPrimitives.h"
+#include "moho/console/CConCommand.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/sim/SimArchiveMode.h"
+#include "moho/sim/SimConsole.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimWorkerPool.h"
+#include "scfa/core/utils/SharedSetting.h"
 
 namespace
 {
@@ -55,6 +58,9 @@ namespace
       }
     }
   };
+
+  scfa::TSharedSetting<int> gOfDriver{0};
+  moho::TConVar<int> gTConVar_test_DriverSetting(moho::EConOwner::Simulation, "test_DriverSetting", "", &gOfDriver);
 
   class TestLaunch final : public moho::LaunchInfoBase
   {
@@ -180,5 +186,38 @@ namespace
     driver->ShutDown();
     moho::SIM_SetScriptPatience(60.0);
     EXPECT_TRUE(moho::SIM_StopStep(nullptr));
+  }
+
+  /**
+   * The sim's thread has the commands of its game from its first moment, and the last ones when it ends.
+   */
+  TEST(
+    SimDriverState,
+    ACommandGivenToAGameThatIsLeftIsStillCarriedOut
+  )
+  {
+    EndlessRules rules;
+    moho::SIM_SetScriptPatience(0.5);
+    gOfDriver = 0;
+    const std::unique_ptr<moho::CSimDriver> driver = MakeDriver(rules);
+    const auto begin = std::chrono::steady_clock::now();
+    while (!moho::SIMCON_HasWaiting()) { // until the thread has begun a command is carried out here
+      ASSERT_LT(std::chrono::steady_clock::now() - begin, std::chrono::seconds(30));
+      moho::CON_Execute("test_DriverSetting 1");
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    moho::CON_Execute("test_DriverSetting 2");
+    driver->Dispatch();
+    EXPECT_NE(gOfDriver, 2) << "the sim is being made, so nothing may change under it";
+    while (!driver->StopStep()) {
+      ASSERT_LT(std::chrono::steady_clock::now() - begin, std::chrono::seconds(60));
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    driver->ShutDown();
+    EXPECT_EQ(gOfDriver, 2);
+    EXPECT_FALSE(moho::SIMCON_HasWaiting());
+    moho::CON_Execute("test_DriverSetting 3");
+    EXPECT_EQ(gOfDriver, 3) << "without a game a command is carried out where it is called";
+    moho::SIM_SetScriptPatience(60.0);
   }
 } // namespace

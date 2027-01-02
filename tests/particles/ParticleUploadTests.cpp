@@ -29,6 +29,7 @@
 
 #include "../gal/RecordingDevice.h"
 #include "ParticleTrimTexture.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/particles/CWorldParticles.h"
 #include "moho/particles/BeamRenderHelpers.h"
 #include "moho/particles/PackedParticles.h"
@@ -54,16 +55,16 @@
 
 namespace moho
 {
-  extern int ren_ParticleLinearUpload;
-  extern int ren_ParticleBatch;
-  extern bool ren_ParticleCoarse;
-  extern float ren_ParticleCoarseSteps;
-  extern int ren_ParticleMerge;
-  extern int ren_ParticleTrim;
-  extern int ren_ParticleVertices;
-  extern bool ren_LargeParticlePools;
-  extern bool ren_TrailBatch;
-  extern float efx_ParticleWaterSurface;
+  extern scfa::TSharedSetting<int> ren_ParticleLinearUpload;
+  extern scfa::TSharedSetting<int> ren_ParticleBatch;
+  extern scfa::TSharedSetting<bool> ren_ParticleCoarse;
+  extern scfa::TSharedSetting<float> ren_ParticleCoarseSteps;
+  extern scfa::TSharedSetting<int> ren_ParticleMerge;
+  extern scfa::TSharedSetting<int> ren_ParticleTrim;
+  extern scfa::TSharedSetting<int> ren_ParticleVertices;
+  extern scfa::TSharedSetting<bool> ren_LargeParticlePools;
+  extern scfa::TSharedSetting<bool> ren_TrailBatch;
+  extern scfa::TSharedSetting<float> efx_ParticleWaterSurface;
 
   void ForgetGatheredParticles(const SParticleRenderBucket& bucket);
 } // namespace moho

@@ -54,21 +54,21 @@
 namespace moho
 {
   int cfunc_GetCameraL(LuaPlus::LuaState* state);
-  extern float cam_NearZoom;
-  extern float cam_NearPitch;
-  extern float cam_ZoomAmount;
-  extern float cam_ZoomSpeedLarge;
-  extern float cam_ZoomSpeedSmall;
-  extern float cam_NearFOV;
-  extern float cam_FarFOV;
-  extern float cam_FarPitch;
-  extern float cam_SpinSpeed;
-  extern float cam_MinSpinPitch;
-  extern float cam_ShakeMult;
-  extern float cam_EntityBoxExpand;
-  extern float ren_BorderSize;
-  extern bool cam_Free;
-  extern float cam_PanSpeed;
+  extern scfa::TSharedSetting<float> cam_NearZoom;
+  extern scfa::TSharedSetting<float> cam_NearPitch;
+  extern scfa::TSharedSetting<float> cam_ZoomAmount;
+  extern scfa::TSharedSetting<float> cam_ZoomSpeedLarge;
+  extern scfa::TSharedSetting<float> cam_ZoomSpeedSmall;
+  extern scfa::TSharedSetting<float> cam_NearFOV;
+  extern scfa::TSharedSetting<float> cam_FarFOV;
+  extern scfa::TSharedSetting<float> cam_FarPitch;
+  extern scfa::TSharedSetting<float> cam_SpinSpeed;
+  extern scfa::TSharedSetting<float> cam_MinSpinPitch;
+  extern scfa::TSharedSetting<float> cam_ShakeMult;
+  extern scfa::TSharedSetting<float> cam_EntityBoxExpand;
+  extern scfa::TSharedSetting<float> ren_BorderSize;
+  extern scfa::TSharedSetting<bool> cam_Free;
+  extern scfa::TSharedSetting<float> cam_PanSpeed;
   int cfunc_CameraImplMoveToRegionL(LuaPlus::LuaState* state);
   int cfunc_CameraImplReset(lua_State* luaContext);
   int cfunc_CameraImplResetL(LuaPlus::LuaState* state);
@@ -1329,8 +1329,9 @@ namespace moho
   /**
    * FAF FA-Binary-Patches #170 switch: 1 brings back the terrain snap of the free camera's focus.
    */
-  bool cam_FreeClampFocus = false;
+  scfa::TSharedSetting<bool> cam_FreeClampFocus{false};
   TConVar<bool> gTConVar_cam_FreeClampFocus(
+    moho::EConOwner::Window,
     "cam_FreeClampFocus",
     "With cam_Free on, still snap the camera focus to the terrain under the view ray, as the original engine "
     "did (the camera jumps when the ray meets a hill). 0, the default, leaves a free camera where it is.",
@@ -1952,10 +1953,11 @@ namespace
    * `ren_FrustumCacheLodInterval` seconds instead of every 0.5 s. A near-zoom change still
    * refreshes after 0.2 s; dead units are skipped by every reader in between.
    */
-  int ren_FrustumCacheLodUnits = 20000;
-  float ren_FrustumCacheLodInterval = 2.0f;
+  scfa::TSharedSetting<int> ren_FrustumCacheLodUnits{20000};
+  scfa::TSharedSetting<float> ren_FrustumCacheLodInterval{2.0f};
 
   moho::TConVar<int> gTConVar_ren_FrustumCacheLodUnits(
+    moho::EConOwner::Window,
     "ren_FrustumCacheLodUnits",
     "Entities in a camera's view from which its in-view unit lists refresh every "
     "ren_FrustumCacheLodInterval seconds instead of every 0.5 s (0 = always 0.5 s).",
@@ -1963,6 +1965,7 @@ namespace
   );
 
   moho::TConVar<float> gTConVar_ren_FrustumCacheLodInterval(
+    moho::EConOwner::Window,
     "ren_FrustumCacheLodInterval",
     "Refresh interval in seconds for ren_FrustumCacheLodUnits.",
     &ren_FrustumCacheLodInterval
@@ -1974,7 +1977,7 @@ namespace
   {
     constexpr float kRefreshSeconds = 0.5f;
     if (ren_FrustumCacheLodUnits > 0 && cachedEntities >= static_cast<std::size_t>(ren_FrustumCacheLodUnits)) {
-      return std::max(kRefreshSeconds, ren_FrustumCacheLodInterval);
+      return std::max<float>(kRefreshSeconds, ren_FrustumCacheLodInterval);
     }
     return kRefreshSeconds;
   }

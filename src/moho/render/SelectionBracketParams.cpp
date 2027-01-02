@@ -3,6 +3,7 @@
 #include "moho/render/SelectionBracketParams.h"
 
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
 namespace
@@ -13,7 +14,7 @@ namespace
     LuaPlus::LuaState* const state,
     const LuaPlus::LuaObject& tableObject,
     const char* const fieldName,
-    float& outValue
+    scfa::TSharedSetting<float>& outValue
   )
   {
     const LuaPlus::LuaObject probe = moho::SCR_GetLuaTableField(state, tableObject, fieldName);
@@ -29,7 +30,7 @@ namespace
     LuaPlus::LuaState* const state,
     const LuaPlus::LuaObject& tableObject,
     const char* const fieldName,
-    std::uint32_t& outValue
+    scfa::TSharedSetting<std::uint32_t>& outValue
   )
   {
     const LuaPlus::LuaObject probe = moho::SCR_GetLuaTableField(state, tableObject, fieldName);
@@ -47,12 +48,12 @@ namespace moho
   /**
    * renderselectparams.lua overrides the keys it defines.
    */
-  float ren_SelectionSizeFudge = 1.85f;
-  float ren_SelectionHeightFudge = 0.12f;
-  float ren_UnitSelectionScale = 0.75f;
-  std::uint32_t ren_SelectColor = 0xFFFFFFFFu;
-  float ren_SelectBracketMinPixelSize = 3.0f;
-  float ren_SelectBracketSize = 0.2f;
+  scfa::TSharedSetting<float> ren_SelectionSizeFudge{1.85f};
+  scfa::TSharedSetting<float> ren_SelectionHeightFudge{0.12f};
+  scfa::TSharedSetting<float> ren_UnitSelectionScale{0.75f};
+  scfa::TSharedSetting<std::uint32_t> ren_SelectColor{0xFFFFFFFFu};
+  scfa::TSharedSetting<float> ren_SelectBracketMinPixelSize{3.0f};
+  scfa::TSharedSetting<float> ren_SelectBracketSize{0.2f};
 
   /**
    * Publishes the process-global selection-params import latch so `func_DrawSelectionBrackets`

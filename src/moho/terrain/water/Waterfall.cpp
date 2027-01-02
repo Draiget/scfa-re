@@ -29,17 +29,18 @@
 
 namespace moho::water::falls
 {
-  int ren_Waterfalls = 2;
-  static int ren_WaterfallFoam = 100;
-  static int ren_WaterfallLog = 0;
+  scfa::TSharedSetting<int> ren_Waterfalls{2};
+  static scfa::TSharedSetting<int> ren_WaterfallFoam{100};
+  static scfa::TSharedSetting<int> ren_WaterfallLog{0};
   /**
    * The shape of the curtain (WaterfallPlan.h `Shape`, `Emitter::arc`).
    */
-  static float ren_WaterfallArc = 1.0f;
-  static float ren_WaterfallBulge = 1.0f;
-  static float ren_WaterfallFray = 1.0f;
+  static scfa::TSharedSetting<float> ren_WaterfallArc{1.0f};
+  static scfa::TSharedSetting<float> ren_WaterfallBulge{1.0f};
+  static scfa::TSharedSetting<float> ren_WaterfallFray{1.0f};
 
   static TConVar<int> gTConVar_ren_Waterfalls(
+    EConOwner::Window,
     "ren_Waterfalls",
     "Waterfalls and rapids of the rivers of a map (water bodies with a River): a curtain of water from the lip to the "
     "foot of a fall, splash and mist at its foot, spray on steep reaches, foam in the pool. Only what is near the "
@@ -48,12 +49,14 @@ namespace moho::water::falls
     &ren_Waterfalls
   );
   static TConVar<int> gTConVar_ren_WaterfallFoam(
+    EConOwner::Window,
     "ren_WaterfallFoam",
     "How much foam the falls and rapids throw into the wave simulation, in percent (default 100, 0 none). Needs "
     "ren_WaterSim and ren_Waterfalls.",
     &ren_WaterfallFoam
   );
   static TConVar<float> gTConVar_ren_WaterfallArc(
+    EConOwner::Window,
     "ren_WaterfallArc",
     "How far the curtain of a fall is thrown past the lip, as a multiple of the ballistic throw: the water leaves the "
     "lip horizontally at the speed of the river and falls under gravity, so the sheet arcs outward and the splash and "
@@ -61,6 +64,7 @@ namespace moho::water::falls
     &ren_WaterfallArc
   );
   static TConVar<float> gTConVar_ren_WaterfallBulge(
+    EConOwner::Window,
     "ren_WaterfallBulge",
     "How much the curtain follows the cross-section of the channel: the lip bows downstream in the middle, the water "
     "is "
@@ -69,12 +73,14 @@ namespace moho::water::falls
     &ren_WaterfallBulge
   );
   static TConVar<float> gTConVar_ren_WaterfallFray(
+    EConOwner::Window,
     "ren_WaterfallFray",
     "How much the strips of a curtain differ (throw, length, speed) and how much it undulates sideways, so it is not a "
     "rigid plane. 1 (default), 0 identical strips, up to 3.",
     &ren_WaterfallFray
   );
   static TConVar<int> gTConVar_ren_WaterfallLog(
+    EConOwner::Window,
     "ren_WaterfallLog",
     "Diagnostic: every N rendered frames the waterfalls log what they made (falls and rapids served, particles, beams, "
     "foam sources, the clock); 0 (the default) off.",
@@ -447,7 +453,7 @@ namespace moho::water::falls
       const double now = s.clock.Total();
       const float alpha = std::min(std::max(REN_GetSimDeltaSeconds(), 0.0f), 1.0f);
       const float foamWeight = ren_WaterfallFoam > 0 && ren_WaterSim != 0
-        ? SimSourceWeight() * static_cast<float>(std::min(ren_WaterfallFoam, 400)) * 0.01f
+        ? SimSourceWeight() * static_cast<float>(std::min<int>(ren_WaterfallFoam, 400)) * 0.01f
         : 0.0f;
       // A frame's particles are shared out, or the nearest fall would take them all; what one leaves goes to the next.
       int budget = quality.maxPerFrame;

@@ -249,8 +249,9 @@ namespace moho
    * `FindDepositTypeIndex`). Live; both answer whether any deposit passes, so the answer is the
    * full scan's.
    */
-  bool sim_DepositIndex = true;
+  scfa::TSharedSetting<bool> sim_DepositIndex{true};
   TConVar<bool> gTConVar_sim_DepositIndex(
+    EConOwner::Simulation,
     "sim_DepositIndex",
     "Find the deposits a build-site check can touch through an index instead of testing every deposit (same results).",
     &sim_DepositIndex

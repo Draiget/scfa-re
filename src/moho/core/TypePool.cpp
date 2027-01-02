@@ -8,8 +8,9 @@
 
 namespace moho
 {
-  bool sim_TypePools = true;
+  scfa::TSharedSetting<bool> sim_TypePools{true};
   TConVar<bool> gTConVar_sim_TypePools(
+    EConOwner::Simulation,
     "sim_TypePools",
     "64-bit: tasks, commands, effects, decals, collision primitives, economy events and other often walked sim "
     "classes each come from their own dense pool of cache-line blocks (read once per class, at its first object).",

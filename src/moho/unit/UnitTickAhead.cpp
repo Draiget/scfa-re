@@ -51,51 +51,60 @@
 #include "moho/unit/core/UnitWeapon.h"
 #include "scfa/core/utils/Logging.h"
 
-extern bool sim_BusyAttachHint;
-extern bool sim_EconomyEventHint;
+extern scfa::TSharedSetting<bool> sim_BusyAttachHint;
+extern scfa::TSharedSetting<bool> sim_EconomyEventHint;
 
 namespace moho
 {
-  bool sim_UnitTicksAhead = true;
+  scfa::TSharedSetting<bool> sim_UnitTicksAhead{true};
   TConVar<bool> gTConVar_sim_UnitTicksAhead(
+    EConOwner::Simulation,
     "sim_UnitTicksAhead",
     "64-bit: the ticks of units are computed on the sim workers before the units' turns (when sim_Workers > 1) "
     "and written back in turn; a tick that read something changed since runs as before (same results).",
     &sim_UnitTicksAhead
   );
-  bool sim_UnitTicksAheadAir = true;
+  scfa::TSharedSetting<bool> sim_UnitTicksAheadAir{true};
   TConVar<bool> gTConVar_sim_UnitTicksAheadAir(
+    EConOwner::Simulation,
     "sim_UnitTicksAheadAir",
     "With sim_UnitTicksAhead: also the ticks of aircraft in the air that have no target (same results).",
     &sim_UnitTicksAheadAir
   );
-  bool sim_UnitTicksAheadHover = true;
+  scfa::TSharedSetting<bool> sim_UnitTicksAheadHover{true};
   TConVar<bool> gTConVar_sim_UnitTicksAheadHover(
+    EConOwner::Simulation,
     "sim_UnitTicksAheadHover",
     "With sim_UnitTicksAhead: also the ticks of hovering units (same results).",
     &sim_UnitTicksAheadHover
   );
-  bool sim_UnitTicksAheadWobble = true;
+  scfa::TSharedSetting<bool> sim_UnitTicksAheadWobble{true};
   TConVar<bool> gTConVar_sim_UnitTicksAheadWobble(
+    EConOwner::Simulation,
     "sim_UnitTicksAheadWobble",
     "With sim_UnitTicksAheadHover: also in every fifth step, in which they draw random numbers (same results).",
     &sim_UnitTicksAheadWobble
   );
-  bool sim_UnitTicksAheadNaval = true;
+  scfa::TSharedSetting<bool> sim_UnitTicksAheadNaval{true};
   TConVar<bool> gTConVar_sim_UnitTicksAheadNaval(
+    EConOwner::Simulation,
     "sim_UnitTicksAheadNaval",
     "With sim_UnitTicksAhead: also the ticks of ships, submarines and floating ground units (same results).",
     &sim_UnitTicksAheadNaval
   );
-  bool sim_UnitTicksAheadCheck = false;
+  scfa::TSharedSetting<bool> sim_UnitTicksAheadCheck{false};
   TConVar<bool> gTConVar_sim_UnitTicksAheadCheck(
+    EConOwner::Simulation,
     "sim_UnitTicksAheadCheck",
     "With sim_UnitTicksAhead: every tick computed ahead is computed again in the unit's turn, and its inputs and "
     "results are compared bit by bit (UNITAHEAD lines for differences).",
     &sim_UnitTicksAheadCheck
   );
-  int sim_UnitTicksAheadMin = 384; // from this many on whole steps got shorter; with 192 to 256 they gained nothing
+  scfa::TSharedSetting<int> sim_UnitTicksAheadMin{
+    384
+  }; // from this many on whole steps got shorter; with 192 to 256 they gained nothing
   TConVar<int> gTConVar_sim_UnitTicksAheadMin(
+    EConOwner::Simulation,
     "sim_UnitTicksAheadMin",
     "With sim_UnitTicksAhead: with fewer moving ground units and ships, hovering units and aircraft than this all "
     "tick as before, as handing them to the workers costs more than it saves.",
@@ -1982,7 +1991,7 @@ namespace moho
     if (!wanted) {
       return; // the order would be noted for nothing
     }
-    if (moved < static_cast<std::size_t>(std::max(sim_UnitTicksAheadMin, 0))) {
+    if (moved < static_cast<std::size_t>(std::max<int>(sim_UnitTicksAheadMin, 0))) {
       return; // after a step that reaches it, the next one is noted, and the one after that is computed ahead
     }
     a.mNotes = true;

@@ -269,16 +269,17 @@ namespace
 
 namespace moho
 {
-  bool ren_Shoreline = false;
+  scfa::TSharedSetting<bool> ren_Shoreline{false};
   /**
    * pass vanished in blocks along far coasts. 0 = never fade (SpatialEntryLess: mFadeOut <= 0 entries do not fade).
    */
-  float ren_ShorelineCutoff = 0.0f; // stock default: 1000
+  scfa::TSharedSetting<float> ren_ShorelineCutoff{0.0f}; // stock default: 1000
 
-  bool ren_ShorelineMemo = true;
+  scfa::TSharedSetting<bool> ren_ShorelineMemo{true};
   namespace
   {
     TConVar<bool> gTConVar_ren_ShorelineMemo(
+      EConOwner::Window,
       "ren_ShorelineMemo",
       "Direct3D 12 / Vulkan: the shoreline stays in GPU memory and is rewritten only when the view changes (1, the "
       "default), "

@@ -773,7 +773,8 @@ std::int32_t CPeerFeatures::PeerAckDelayMs(
   ) {
     return NET_AckDelayMs();
   }
-  return PeerSupports(clientIndex, EPeerFeature::FastAck) ? std::min(net_AckDelay, net_FastAckDelay) : net_AckDelay;
+  return PeerSupports(clientIndex, EPeerFeature::FastAck) ? std::min<int32_t>(net_AckDelay, net_FastAckDelay)
+                                                          : net_AckDelay;
 }
 
 void CPeerFeatures::NoteReady(

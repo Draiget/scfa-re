@@ -26,7 +26,7 @@ INDEX = "switches-by-area.md"
 MADE = "<!-- Made by tools/docs/switches.py from docs/reference/SWITCHES.md: run its `render`, don't edit. -->"
 
 NAME_RE = re.compile(r"`([^`]+)`")
-DECLARED_RE = re.compile(r'\bTConVar<[^;{}()]*?>\s*\w+\s*[({]\s*"([A-Za-z0-9]+_\w+)"')
+DECLARED_RE = re.compile(r'\bTConVar<[^;{}()]*?>\s*\w+\s*[({]\s*(?:moho::)?EConOwner::\w+\s*,\s*"([A-Za-z0-9]+_\w+)"')
 VARIABLE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+$")
 LINK_RE = re.compile(r"\[([^\]]+)\]\((?!https?:|#|/)([^)\s]+)\)")
 WORD_RE = re.compile(r"[A-Z][a-z]+|[A-Z]+(?![a-z])|[a-z]+")

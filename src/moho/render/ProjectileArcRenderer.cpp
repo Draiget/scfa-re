@@ -15,6 +15,7 @@
 #include "moho/render/textures/CD3DBatchTexture.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/sim/COGrid.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/CWldSession.h"
 
 namespace
@@ -44,13 +45,13 @@ namespace
 
 namespace moho
 {
-  bool UI_RenProjectileArcs = false;
+  scfa::TSharedSetting<bool> UI_RenProjectileArcs{false};
 
-  std::int32_t UI_RenProjectileArcsSampleInterval = 5;
+  scfa::TSharedSetting<std::int32_t> UI_RenProjectileArcsSampleInterval{5};
 
-  std::int32_t UI_RenProjectileTrailColor = static_cast<std::int32_t>(0x80A80000u);
+  scfa::TSharedSetting<std::int32_t> UI_RenProjectileTrailColor{static_cast<std::int32_t>(0x80A80000u)};
 
-  float UI_RenProectileTrailWidth = 2.0f;
+  scfa::TSharedSetting<float> UI_RenProectileTrailWidth{2.0f};
 
   /**
    * see the header.

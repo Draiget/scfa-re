@@ -22,18 +22,19 @@
 
 namespace moho
 {
-  int ren_DayNight = 0;
-  float ren_DayNightHour = -1.0f;
-  float ren_DayNightMinutes = 0.0f;
-  float ren_DayNightStep = 0.25f;
-  int ren_WeatherHold = -1;
-  float ren_WeatherChangeSeconds = 25.0f;
-  int ren_MapEnvironment = 1;
-  int ren_LobbyEnvironment = 1;
+  scfa::TSharedSetting<int> ren_DayNight{0};
+  scfa::TSharedSetting<float> ren_DayNightHour{-1.0f};
+  scfa::TSharedSetting<float> ren_DayNightMinutes{0.0f};
+  scfa::TSharedSetting<float> ren_DayNightStep{0.25f};
+  scfa::TSharedSetting<int> ren_WeatherHold{-1};
+  scfa::TSharedSetting<float> ren_WeatherChangeSeconds{25.0f};
+  scfa::TSharedSetting<int> ren_MapEnvironment{1};
+  scfa::TSharedSetting<int> ren_LobbyEnvironment{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_DayNight(
+      EConOwner::Window,
       "ren_DayNight",
       "Day and night (docs/modding/MAP_ENVIRONMENT.md): 0 (the default) the map's own sun all game; 1 the hours the "
       "map's environment file or its scripts give, and the map's own sun where they give none; 2 every map gets a "
@@ -41,18 +42,21 @@ namespace moho
       &ren_DayNight
     );
     TConVar<float> gTConVar_ren_DayNightHour(
+      EConOwner::Window,
       "ren_DayNightHour",
       "Day and night: holds the hour of the day at this value, 0 to 24 (12 is noon, the map's own sun), whatever "
       "ren_DayNight says; -1 (the default) lets it run.",
       &ren_DayNightHour
     );
     TConVar<float> gTConVar_ren_DayNightMinutes(
+      EConOwner::Window,
       "ren_DayNightMinutes",
       "Day and night: minutes of game time a whole day and night take, 2 to 1440; 0 (the default) takes the map's, "
       "or 30.",
       &ren_DayNightMinutes
     );
     TConVar<float> gTConVar_ren_DayNightStep(
+      EConOwner::Window,
       "ren_DayNightStep",
       "Day and night: the sun's direction moves in steps of this many degrees (0.25 the default, 0.02 to 5), since "
       "the fog's shafts and the hills' shadows are worked out again for each new direction; its colour changes "
@@ -60,12 +64,14 @@ namespace moho
       &ren_DayNightStep
     );
     TConVar<int> gTConVar_ren_WeatherHold(
+      EConOwner::Window,
       "ren_WeatherHold",
       "Weather: holds it at 0 none, 1 rain, 2 snow or 3 storm, whatever ren_Weather, the map or the lobby's host say; "
       "-1 (the default) leaves it to them.",
       &ren_WeatherHold
     );
     TConVar<float> gTConVar_ren_WeatherChangeSeconds(
+      EConOwner::Window,
       "ren_WeatherChangeSeconds",
       "Weather and the map environment: seconds of real time for a storm to come out of a clear sky or to go, 25 the "
       "default; rain and snow take about 0.7 of it. Fog, haze and exposure that a map or a script asks for change over "
@@ -73,12 +79,14 @@ namespace moho
       &ren_WeatherChangeSeconds
     );
     TConVar<int> gTConVar_ren_MapEnvironment(
+      EConOwner::Window,
       "ren_MapEnvironment",
       "1 (the default) takes the fog and the exposure a map's environment file or its scripts ask for "
       "(docs/modding/MAP_ENVIRONMENT.md), where ren_Atmosphere and ren_Hdr are on; 0 keeps the player's own.",
       &ren_MapEnvironment
     );
     TConVar<int> gTConVar_ren_LobbyEnvironment(
+      EConOwner::Window,
       "ren_LobbyEnvironment",
       "1 (the default) shows the weather and the time of day the lobby's host picked for everyone "
       "(docs/playing/LOBBY_WEATHER.md), whatever ren_Weather and ren_DayNight say; 0 keeps the player's own.",
@@ -309,7 +317,7 @@ namespace moho
   ) noexcept
   {
     const float hour = !wanted ? 12.0f
-      : held                   ? environment::WrapHour(std::fmod(std::max(ren_DayNightHour, 0.0f), 24.0f))
+      : held                   ? environment::WrapHour(std::fmod(std::max<float>(ren_DayNightHour, 0.0f), 24.0f))
                                : environment::HourAt(day, mGameSeconds);
     // What the hour comes from: a change of any of it is a pick, and else the day just goes on.
     const std::array<float, 4> source = {
@@ -490,7 +498,7 @@ namespace moho
       day.fogDawn = 2.5f; // a day nobody wrote has some mist at sunrise
     }
     if (ren_DayNightMinutes > 0.0f && !hostTime) {
-      day.dayMinutes = std::clamp(ren_DayNightMinutes, 2.0f, 1440.0f);
+      day.dayMinutes = std::clamp<float>(ren_DayNightMinutes, 2.0f, 1440.0f);
     }
     if (ren_MapEnvironment == 0) {
       const environment::Spec own;
@@ -546,7 +554,7 @@ namespace moho
       // The direction moves in steps: the passes that work something out per direction do it once a step.
       const environment::Sky& last = mSky[mPublished];
       const bool travels = mHourTravel.Travels();
-      const float degrees = std::clamp(ren_DayNightStep, 0.02f, 5.0f);
+      const float degrees = std::clamp<float>(ren_DayNightStep, 0.02f, 5.0f);
       const float step = (travels ? std::max(degrees, kTravelStepDegrees) : degrees) * 0.0174532925f;
       mSinceSunMoved += mStep;
       const bool soon = travels && mSinceSunMoved * kTravelStepsASecond < 0.99f;
@@ -641,7 +649,7 @@ namespace moho
   ) const noexcept
   {
     if (ren_WeatherHold >= 0) {
-      return std::min(ren_WeatherHold, kWeatherFromMap - 1);
+      return std::min<int>(ren_WeatherHold, kWeatherFromMap - 1);
     }
     if (mHostWeather == environment::LobbyWeather::Fixed || mHostWeather == environment::LobbyWeather::Changing) {
       return static_cast<int>(mHostNow.kind);

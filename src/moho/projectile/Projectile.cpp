@@ -52,6 +52,7 @@
 #include "moho/misc/DiagnosticBudget.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SimWaterEvents.h"
 
 namespace moho
@@ -60,7 +61,7 @@ namespace moho
    * `dbg_Projectile` is the `TConVar<bool>` debug toggle registered by
    * ProjectileStartupRegistrations.cpp (`gTConVar_dbg_Projectile`).
    */
-  extern bool dbg_Projectile;
+  extern scfa::TSharedSetting<bool> dbg_Projectile;
 } // namespace moho
 
 namespace

@@ -227,22 +227,23 @@ namespace moho
    * Added in our engine implementation: switch for MD5UpdateBatch (batched checksum updates).
    * Live; same digests.
    */
-  bool sim_ParallelCoords = true;
+  scfa::TSharedSetting<bool> sim_ParallelCoords{true};
   /**
    * The trace is text only: the checksum is the same with it or without it.
    */
-  bool dbg_RulesTraceAlways = false;
+  scfa::TSharedSetting<bool> dbg_RulesTraceAlways{false};
 
-  bool sim_ReconOverlap = true;
+  scfa::TSharedSetting<bool> sim_ReconOverlap{true};
 
-  bool sim_ParallelUnitSyncRefresh = true;
+  scfa::TSharedSetting<bool> sim_ParallelUnitSyncRefresh{true};
 
-  bool sim_ChecksumBatching = true;
+  scfa::TSharedSetting<bool> sim_ChecksumBatching{true};
 } // namespace moho
 
 namespace moho
 {
   TConVar<bool> gTConVar_dbg_RulesTraceAlways(
+    EConOwner::Simulation,
     "dbg_RulesTraceAlways",
     "Write the rules checksum's text trace to a temporary file at every session start (1), or only when a desync "
     "recorder is recording (0, the default), since no one else reads it.",
@@ -250,36 +251,42 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_sim_ParallelCoords(
+    EConOwner::Simulation,
     "sim_ParallelCoords",
     "Advance entity coordinates (transforms, history, collision bounds) on sim workers; relinks and intel stay serial "
     "(needs sim_Workers > 0).",
     &sim_ParallelCoords
   );
   TConVar<bool> gTConVar_sim_ReconOverlap(
+    EConOwner::Simulation,
     "sim_ReconOverlap",
     "With sim_ParallelRecon, refresh the recon blips of the armies before the beat's ReconTick army on sim workers "
     "while that ReconTick runs; any engine call from its Lua waits for them first (same recon).",
     &sim_ReconOverlap
   );
   TConVar<bool> gTConVar_sim_ParallelUnitSyncRefresh(
+    EConOwner::Simulation,
     "sim_ParallelUnitSyncRefresh",
     "Refresh each synced unit's own sync block (weapon info, silo counts, target ids, poses) on sim workers before the "
     "sync walk (needs sim_Workers > 0; same packet).",
     &sim_ParallelUnitSyncRefresh
   );
   TConVar<bool> gTConVar_sim_ChecksumBatching(
+    EConOwner::Simulation,
     "sim_ChecksumBatching",
     "Feed each entity's checksum bytes to MD5 in one run instead of field by field (same digests).",
     &sim_ChecksumBatching
   );
 
   TConVar<bool> gTConVar_sim_MD5Unrolled(
+    EConOwner::Simulation,
     "sim_MD5Unrolled",
     "Run MD5 blocks unrolled instead of as the table-driven loop (same digests).",
     &scfa::md5_UnrolledBlocks
   );
 
   TConVar<bool> gTConVar_mem_SmallBlockIndexTable(
+    EConOwner::Window,
     "mem_SmallBlockIndexTable",
     "x86 allocator: find a block's size class by table instead of a binary search (same class).",
     &scfa::mem_SmallBlockIndexTable
@@ -288,16 +295,18 @@ namespace moho
 
 namespace moho
 {
-  bool sim_UnitFlagLists = true;
+  scfa::TSharedSetting<bool> sim_UnitFlagLists{true};
   TConVar<bool> gTConVar_sim_UnitFlagLists(
+    EConOwner::Simulation,
     "sim_UnitFlagLists",
     "64-bit: the per-tick clear of units' beat accumulators and the kill-cleanup pass visit only the units that need "
     "them (kept in lists as they are flagged), not every unit; same order, same result.",
     &sim_UnitFlagLists
   );
 
-  bool sim_ParallelBlipRefresh = true;
+  scfa::TSharedSetting<bool> sim_ParallelBlipRefresh{true};
   TConVar<bool> gTConVar_sim_ParallelBlipRefresh(
+    EConOwner::Simulation,
     "sim_ParallelBlipRefresh",
     "Recon blips are refreshed from their units on sim workers (when sim_Workers > 0); the result is the serial one.",
     &sim_ParallelBlipRefresh
@@ -652,8 +661,9 @@ void Sim::Printf(
 
 namespace
 {
-  bool sim_PrepareLuaStateEarly = true;
+  scfa::TSharedSetting<bool> sim_PrepareLuaStateEarly{true};
   moho::TConVar<bool> gTConVar_sim_PrepareLuaStateEarly(
+    EConOwner::Simulation,
     "sim_PrepareLuaStateEarly",
     "Build the sim's Lua state (bindings and the rules' blueprints) on a helper thread while the session loads, for "
     "the sim to take (1, the default), or build it when the sim is created (0). Read when a session load reaches it.",

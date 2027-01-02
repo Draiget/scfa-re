@@ -284,23 +284,35 @@ namespace
    */
   constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
 
-  moho::CConFunc
-    gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
+  moho::CConFunc gCConFunc_SC_StartMemoryLog(
+    moho::EConOwner::Window,
+    "SC_StartMemoryLog",
+    kConsoleStartupSCStartMemoryLogDescription,
+    &SC_StartMemoryLog
+  );
 
   /**
    * Help text of the `SC_StopMemoryLog` console command.
    */
   constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
 
-  moho::CConFunc
-    gCConFunc_SC_StopMemoryLog("SC_StopMemoryLog", kConsoleStartupSCStopMemoryLogDescription, &SC_StopMemoryLog);
+  moho::CConFunc gCConFunc_SC_StopMemoryLog(
+    moho::EConOwner::Window,
+    "SC_StopMemoryLog",
+    kConsoleStartupSCStopMemoryLogDescription,
+    &SC_StopMemoryLog
+  );
 
   /**
    * New engine functionality (documented deviation), registered the same
    * way as the memory-log pair above.
    */
-  moho::CConFunc
-    gCConFunc_ScfaCrashTest("scfa_crashtest", "Crash the game on purpose to test the crash report", &SC_ScfaCrashTest);
+  moho::CConFunc gCConFunc_ScfaCrashTest(
+    moho::EConOwner::Window,
+    "scfa_crashtest",
+    "Crash the game on purpose to test the crash report",
+    &SC_ScfaCrashTest
+  );
 
   /**
    * Fatal die-handler callback registered by WinMain.

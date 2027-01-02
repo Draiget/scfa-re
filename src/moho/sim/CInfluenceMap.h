@@ -14,6 +14,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/EntityCategoryReflection.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 #include "platform/NanSign.h"
 
@@ -419,12 +420,12 @@ namespace moho
    * Added in our engine implementation: see `CInfluenceMap::mBlipIndex`
    * (64-bit).
    */
-  extern bool sim_ThreatBlipIndex;
+  extern scfa::TSharedSetting<bool> sim_ThreatBlipIndex;
   /**
    * Added in our engine implementation: see `CInfluenceMap::mCellThreatsZero`
    * (64-bit).
    */
-  extern bool sim_ThreatZeroCells;
+  extern scfa::TSharedSetting<bool> sim_ThreatZeroCells;
 } // namespace moho
 
 // What a sum, a file or a message takes of it is turned word by word (platform/NanSign.h).

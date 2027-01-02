@@ -66,6 +66,6 @@
 
 namespace moho
 {
-  extern float ren_MeshDissolve;
-  extern float ren_MeshDissolveCutoff;
+  extern scfa::TSharedSetting<float> ren_MeshDissolve;
+  extern scfa::TSharedSetting<float> ren_MeshDissolveCutoff;
 } // namespace moho

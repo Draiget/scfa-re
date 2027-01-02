@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 /**
@@ -39,43 +41,43 @@ namespace moho
    * 0 off, 1 half resolution, 2 quarter resolution (console variable `ren_ParticleLowRes`; SCFA_PARTICLE_LOWRES
    * overrides it).
    */
-  extern int ren_ParticleLowRes;
+  extern scfa::TSharedSetting<int> ren_ParticleLowRes;
   /**
    * Side in pixels (full resolution) of a square quad that counts as large (`ren_ParticleLowResSize`;
    * SCFA_PARTICLE_LOWRES_SIZE).
    */
-  extern float ren_ParticleLowResSize;
+  extern scfa::TSharedSetting<float> ren_ParticleLowResSize;
   /**
    * Millions of pixels (full resolution, overdraw included) of large quads a run needs before it takes the
    * low-resolution path (`ren_ParticleLowResMinMpix`; SCFA_PARTICLE_LOWRES_MINMPIX).
    */
-  extern float ren_ParticleLowResMinMpix;
+  extern scfa::TSharedSetting<float> ren_ParticleLowResMinMpix;
   /**
    * How many times the large quads of a bucket must cover the screen rectangle they lie in, on average, before the
    * bucket takes the low-resolution path (`ren_ParticleLowResMinOverdraw`; SCFA_PARTICLE_LOWRES_MINOVERDRAW).
    */
-  extern float ren_ParticleLowResMinOverdraw;
+  extern scfa::TSharedSetting<float> ren_ParticleLowResMinOverdraw;
   /**
    * Millions of pixels the viewport needs before the path runs at all (`ren_ParticleLowResMinViewport`;
    * SCFA_PARTICLE_LOWRES_MINVIEWPORT).
    */
-  extern float ren_ParticleLowResMinViewport;
+  extern scfa::TSharedSetting<float> ren_ParticleLowResMinViewport;
 
   /**
    * Soft particles level (console variable `ren_SoftParticles`; SCFA_SOFT_PARTICLES overrides it): 0 off, 1 low, 2
    * high.
    */
-  extern int ren_SoftParticles;
+  extern scfa::TSharedSetting<int> ren_SoftParticles;
   /**
    * Multiplies the soft-edge distance of the level (`ren_SoftParticleScale`; SCFA_SOFT_PARTICLE_SCALE).
    */
-  extern float ren_SoftParticleScale;
+  extern scfa::TSharedSetting<float> ren_SoftParticleScale;
   /**
    * Added in our engine implementation: the strength below which a particle texel is discarded instead of blended
    * (`ren_ParticleDiscard`): -1 auto (just under 1/255 when the effect is patched anyway), 0 none, above 0 that
    * strength, patching the effect by itself.
    */
-  extern float ren_ParticleDiscard;
+  extern scfa::TSharedSetting<float> ren_ParticleDiscard;
 
   /**
    * Whether the active backend can run the path at all (Direct3D 11, 12 or Vulkan, effect patched). The settings

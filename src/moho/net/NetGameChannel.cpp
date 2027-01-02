@@ -143,10 +143,11 @@ namespace moho
     rn::ChannelConfig GameChannelConfig()
     {
       rn::ChannelConfig config;
-      config.reliableRepeats = static_cast<std::uint32_t>(std::clamp(net_GameChannelRepeats, 0, 8));
+      config.reliableRepeats = static_cast<std::uint32_t>(std::clamp<std::int32_t>(net_GameChannelRepeats, 0, 8));
       config.redundancy = 0;
       // No lane messages here, so the lane's repeat interval is the reliable repeats' first gap alone.
-      config.redundantRepeatUs = static_cast<std::uint64_t>(std::clamp(net_GameChannelRepeatMs, 5, 1000)) * 1000;
+      config.redundantRepeatUs =
+        static_cast<std::uint64_t>(std::clamp<std::int32_t>(net_GameChannelRepeatMs, 5, 1000)) * 1000;
       // The connection has its own liveness check (10 s without a datagram); the channel never times out by itself.
       config.timeoutUs = 24ull * 3600 * 1000 * 1000;
       // A keepalive at least every 250 ms, so only an outage leaves resendAfterSilenceUs without a datagram.
@@ -156,7 +157,8 @@ namespace moho
       config.maxDatagramsPerPoll = 8;
       // net_GameChannelRepeatHoldMs: repeats only while the link loses; 0 (default), always (the measurements:
       // at most 11 % fewer bytes, but on a 0.5 % loss link more than twice the order delay needed).
-      config.reliableRepeatHoldUs = static_cast<std::uint64_t>(std::max(net_GameChannelRepeatHoldMs, 0)) * 1000;
+      config.reliableRepeatHoldUs =
+        static_cast<std::uint64_t>(std::max<std::int32_t>(net_GameChannelRepeatHoldMs, 0)) * 1000;
       // After an outage the first datagram from the peer sends everything in flight again at once.
       config.resendAfterSilenceUs = 500'000;
       return config;

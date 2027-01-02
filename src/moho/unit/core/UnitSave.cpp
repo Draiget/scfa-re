@@ -3,6 +3,7 @@
 #include "moho/unit/core/UnitPrivate2.h"
 
 #include <atomic>
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -408,15 +409,17 @@ SSTIUnitVariableData& SSTIUnitVariableData::AssignFrom(
 #if SCFA_ARCH_64BIT
 namespace moho
 {
-  bool sim_SyncUnitDelta = true;
+  scfa::TSharedSetting<bool> sim_SyncUnitDelta{true};
   TConVar<bool> gTConVar_sim_SyncUnitDelta(
+    EConOwner::Simulation,
     "sim_SyncUnitDelta",
     "A unit whose name, orders, build queue, weapon infos, attributes, silo counts and linked ids did not change since "
     "its last whole sync record sends only the rest (same client state, 64-bit).",
     &sim_SyncUnitDelta
   );
-  bool sim_SyncUnitDeltaCheck = false;
+  scfa::TSharedSetting<bool> sim_SyncUnitDeltaCheck{false};
   TConVar<bool> gTConVar_sim_SyncUnitDeltaCheck(
+    EConOwner::Simulation,
     "sim_SyncUnitDeltaCheck",
     "Check for sim_SyncUnitDelta: logs every short unit record whose unsent members differ from the last whole one.",
     &sim_SyncUnitDeltaCheck

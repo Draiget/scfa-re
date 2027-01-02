@@ -21,9 +21,10 @@
 
 namespace moho::water
 {
-  static int ren_TerrainWaterLevels = 1;
+  static scfa::TSharedSetting<int> ren_TerrainWaterLevels{1};
 
   static TConVar<int> gTConVar_ren_TerrainWaterLevels(
+    EConOwner::Window,
     "ren_TerrainWaterLevels",
     "A map with water bodies: 1 (the default) the terrain's tint under the water is computed per pixel from the level "
     "and "

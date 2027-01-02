@@ -29,6 +29,8 @@
 
 #include <memory>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   class Device;
@@ -43,8 +45,8 @@ namespace moho
   struct PackedParticles;
   struct SParticleBuffer;
 
-  extern int ren_DynamicLights;
-  extern int ren_DynamicLightTiles;
+  extern scfa::TSharedSetting<int> ren_DynamicLights;
+  extern scfa::TSharedSetting<int> ren_DynamicLightTiles;
 
   class DynamicLights
   {

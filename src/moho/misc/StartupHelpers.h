@@ -16,6 +16,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/audio/SofdecRuntime.h"
 
 struct lua_State;
@@ -383,25 +384,25 @@ namespace moho
   /**
    * Address-backed startup window defaults from FA globals.
    */
-  extern std::int32_t wnd_MinCmdLineWidth;
-  extern std::int32_t wnd_MinCmdLineHeight;
-  extern std::int32_t wnd_MinDragWidth;
-  extern std::int32_t wnd_MinDragHeight;
-  extern std::int32_t wnd_DefaultCreateWidth;
-  extern std::int32_t wnd_DefaultCreateHeight;
+  extern scfa::TSharedSetting<std::int32_t> wnd_MinCmdLineWidth;
+  extern scfa::TSharedSetting<std::int32_t> wnd_MinCmdLineHeight;
+  extern scfa::TSharedSetting<std::int32_t> wnd_MinDragWidth;
+  extern scfa::TSharedSetting<std::int32_t> wnd_MinDragHeight;
+  extern scfa::TSharedSetting<std::int32_t> wnd_DefaultCreateWidth;
+  extern scfa::TSharedSetting<std::int32_t> wnd_DefaultCreateHeight;
 
   /**
    * Address-backed startup flags from FA globals.
    */
-  extern std::int32_t graphics_Fidelity;
-  extern std::int32_t graphics_FidelitySupported;
-  extern std::int32_t shadow_Fidelity;
-  extern std::int32_t shadow_FidelitySupported;
-  extern bool d3d_UseRefRast;
-  extern bool d3d_ForceSoftwareVP;
-  extern bool d3d_NoPureDevice;
-  extern bool d3d_ForceDirect3DDebugEnabled;
-  extern bool d3d_WindowsCursor;
+  extern scfa::TSharedSetting<std::int32_t> graphics_Fidelity;
+  extern scfa::TSharedSetting<std::int32_t> graphics_FidelitySupported;
+  extern scfa::TSharedSetting<std::int32_t> shadow_Fidelity;
+  extern scfa::TSharedSetting<std::int32_t> shadow_FidelitySupported;
+  extern scfa::TSharedSetting<bool> d3d_UseRefRast;
+  extern scfa::TSharedSetting<bool> d3d_ForceSoftwareVP;
+  extern scfa::TSharedSetting<bool> d3d_NoPureDevice;
+  extern scfa::TSharedSetting<bool> d3d_ForceDirect3DDebugEnabled;
+  extern scfa::TSharedSetting<bool> d3d_WindowsCursor;
   extern std::uint32_t sAdapterNotCLOverridden;
   extern bool sDeviceLock;
 

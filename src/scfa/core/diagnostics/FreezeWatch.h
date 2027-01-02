@@ -4,6 +4,8 @@
 
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 /**
  * Added in our engine implementation: a report of what every thread does when the game's window stops responding in a
  * match (`scfa_freeze_<time>.txt` beside the exe). A freeze leaves nothing in the log, and it rarely happens twice.
@@ -13,7 +15,7 @@ namespace scfa::diag
   /**
    * Console variable `dbg_FreezeReportSeconds`: how long the window may stand still before the report; 0 = never.
    */
-  inline int dbg_FreezeReportSeconds = 10;
+  inline scfa::TSharedSetting<int> dbg_FreezeReportSeconds{10};
 
   /**
    * Decides from one look a second whether the window stands still. Only the watching thread uses it.

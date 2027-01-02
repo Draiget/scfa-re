@@ -676,12 +676,14 @@ namespace moho
 namespace
 {
   moho::CConFunc gCConFunc_UI_ExpandCurrentSelection(
+    EConOwner::Window,
     "UI_ExpandCurrentSelection",
     kConsoleStartupUIExpandCurrentSelectionDescription,
     &UI_ExpandCurrentSelection
   );
 
   moho::CConFunc gCConFunc_UI_SelectByCategory(
+    EConOwner::Window,
     "UI_SelectByCategory",
     kConsoleStartupUISelectByCategoryDescription,
     &UI_SelectByCategory

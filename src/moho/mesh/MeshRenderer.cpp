@@ -30,13 +30,13 @@ namespace moho
   /**
    * Mesh-pass inclusion flags read by MeshRenderer::Batch.
    */
-  bool ren_MeshSkinned = true;
-  bool ren_MeshStatic = true;
+  scfa::TSharedSetting<bool> ren_MeshSkinned{true};
+  scfa::TSharedSetting<bool> ren_MeshStatic{true};
 
   /**
    * Shadow depth bias read by MeshRenderer::ConfigureShader's shadow lane.
    */
-  float ren_ShadowBias = 0.005f;
+  scfa::TSharedSetting<float> ren_ShadowBias{0.005f};
 
   ShadowCasterRegion gShadowCasterRegion{};
 
@@ -47,69 +47,76 @@ namespace moho
    * work done. Each instance writes only its own fields and pose, and the result doesn't depend on
    * the order.
    */
-  bool ren_MeshParallelInterp = true;
+  scfa::TSharedSetting<bool> ren_MeshParallelInterp{true};
   /**
    * Added in our engine implementation: `ren_MeshAutoLod`. A model seen from far enough is drawn with
    * fewer of its own triangles: the coarsest generated level (MeshAutoLod.h) whose surface is within
    * `ren_MeshAutoLodPixels` pixels of the model's. The LOD the blueprint picks, with its textures, stays.
    */
-  bool ren_MeshAutoLod = false;
-  float ren_MeshAutoLodPixels = 1.0f;
+  scfa::TSharedSetting<bool> ren_MeshAutoLod{false};
+  scfa::TSharedSetting<float> ren_MeshAutoLodPixels{1.0f};
   /**
    * Added in our engine implementation: `ren_WreckLod`. A wreck has no strategic icon to take its place, so past its
    * blueprint's last cutoff it stays, until it is under `ren_WreckLodPixels` pixels across. At every distance it is
    * drawn with the coarser levels `ren_MeshAutoLod` gives other models.
    */
-  bool ren_WreckLod = true;
-  float ren_WreckLodPixels = 1.0f;
+  scfa::TSharedSetting<bool> ren_WreckLod{true};
+  scfa::TSharedSetting<float> ren_WreckLodPixels{1.0f};
   /**
    * Added in our engine implementation: `ren_FarTeamColour`. A unit whose far LOD has a texture without team colour is
    * drawn with its nearer LOD there (MeshLOD::teamColourLod), so it doesn't lose its colour when the camera zooms out.
    */
-  bool ren_FarTeamColour = true;
+  scfa::TSharedSetting<bool> ren_FarTeamColour{true};
   /**
    * Added in our engine implementation: `ren_MeshParallelBucket`. What MeshRenderer::Batch decides for each
    * gathered mesh alone (its place between ticks, detail level, fade, the frustum and shadow-caster tests) runs
    * on the user worker pool; the buckets are then filled in the gathered order, as the serial walk fills them.
    */
-  bool ren_MeshParallelBucket = true;
+  scfa::TSharedSetting<bool> ren_MeshParallelBucket{true};
   TConVar<bool> gTConVar_ren_MeshParallelBucket(
+    EConOwner::Window,
     "ren_MeshParallelBucket",
     "Decide each gathered mesh's detail level, fade and visibility on worker threads (1, the default), or one by one "
     "on the render thread (0). Needs user_Workers other than 0.",
     &ren_MeshParallelBucket
   );
   TConVar<bool> gTConVar_ren_MeshAutoLod(
+    EConOwner::Window,
     "ren_MeshAutoLod",
     "Draw far models with coarser triangle lists made from their own triangles (1), or always all of them (0, the "
     "default).",
     &ren_MeshAutoLod
   );
   TConVar<float> gTConVar_ren_MeshAutoLodPixels(
+    EConOwner::Window,
     "ren_MeshAutoLodPixels",
     "With ren_MeshAutoLod: how many pixels a coarser model's surface may be from the original's (default 1).",
     &ren_MeshAutoLodPixels
   );
 
   TConVar<bool> gTConVar_ren_FarTeamColour(
+    EConOwner::Window,
     "ren_FarTeamColour",
     "Keep a unit's near model where its far one has no team colour, as the Mantis's (1, the default), or draw the far "
     "model (0).",
     &ren_FarTeamColour
   );
   TConVar<bool> gTConVar_ren_WreckLod(
+    EConOwner::Window,
     "ren_WreckLod",
     "Draw wrecks for as long as they can be seen, with fewer triangles the smaller they are (1, the default), or drop "
     "them at their blueprint's distance (0).",
     &ren_WreckLod
   );
   TConVar<float> gTConVar_ren_WreckLodPixels(
+    EConOwner::Window,
     "ren_WreckLodPixels",
     "With ren_WreckLod: a wreck past its blueprint's distance is left out when it is fewer pixels across (default 1).",
     &ren_WreckLodPixels
   );
 
   TConVar<bool> gTConVar_ren_MeshParallelInterp(
+    EConOwner::Window,
     "ren_MeshParallelInterp",
     "Place the meshes a pass gathers between ticks on worker threads (1, the default), or one by one in the pass (0).",
     &ren_MeshParallelInterp

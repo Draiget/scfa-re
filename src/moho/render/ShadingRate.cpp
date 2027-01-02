@@ -21,12 +21,13 @@ namespace moho
   /**
    * Added in our engine implementation (ren_ShadingRate): see ShadingRate.h.
    */
-  int ren_ShadingRate = 4;
-  int ren_WeatherSnowRate = 1;
+  scfa::TSharedSetting<int> ren_ShadingRate{4};
+  scfa::TSharedSetting<int> ren_WeatherSnowRate{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_ShadingRate(
+      EConOwner::Window,
       "ren_ShadingRate",
       "Direct3D 12 with ren_Taa, on cards that can: ground that lies whole under snow, which hides all but a seventh "
       "of it, works out one colour for a block of pixels: 4 of 4x4 (the default; 2x2 where the card has no larger), 2 "
@@ -35,6 +36,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_WeatherSnowRate(
+      EConOwner::Window,
       "ren_WeatherSnowRate",
       "ren_Weather snow on the ground with ren_ShadingRate at work: in its tiles the snow works out the colour of one "
       "pixel of each block of 2x2, another one each frame, and ren_Taa puts them together (default 1). 0: every "
@@ -43,6 +45,7 @@ namespace moho
     );
 
     CConFunc gCConFunc_ren_ShadingRateReport(
+      EConOwner::Window,
       "ren_ShadingRateReport",
       "Logs how many tiles of the last frame ren_ShadingRate shades how coarsely.",
       +[](const fa::vector<fa::string>&) {

@@ -67,7 +67,7 @@ namespace
     if (variable == nullptr) {
       return false;
     }
-    lua_pushnumber(luaContext, static_cast<float>(*variable->mValue));
+    lua_pushnumber(luaContext, static_cast<float>(variable->Read()));
     return true;
   }
 
@@ -80,7 +80,7 @@ namespace
     moho::SCR_ExpectExactArgs(state, 1, "GetConsoleVariable(name)");
     moho::CConCommand* const command = moho::CON_FindCommand(LuaPlus::LuaStackObject(state, 1).GetString());
     if (const auto* const flag = dynamic_cast<const moho::TConVar<bool>*>(command)) {
-      lua_pushboolean(L, *flag->mValue ? 1 : 0);
+      lua_pushboolean(L, flag->Read() ? 1 : 0);
     } else if (
       !PushNumber<int>(L, command) && !PushNumber<float>(L, command) && !PushNumber<std::uint8_t>(L, command) &&
       !PushNumber<std::uint32_t>(L, command)

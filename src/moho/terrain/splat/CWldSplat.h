@@ -11,6 +11,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/mesh/SpatialDb.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/CWldTerrainDecal.h"
 
 namespace scfa
@@ -37,7 +38,7 @@ namespace moho
    * has no place is not drawn. The atlas size is read when a map's terrain is created; the rest
    * each frame.
    */
-  extern bool ren_SplatAtlasFix;
+  extern scfa::TSharedSetting<bool> ren_SplatAtlasFix;
 
   /**
    * A new terrain splat atlas: 2048x2048 with `ren_SplatAtlasFix`.

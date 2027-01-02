@@ -76,17 +76,17 @@ namespace moho
   [[nodiscard]] fa::string ToString(const moho::math::Vector3f& value);
 }
 
-bool moho::con_TestVarBool = false;
-int moho::con_TestVar = 0;
-std::uint8_t moho::con_TestVarUByte = 0;
-float moho::con_TestVarFloat = 0.0f;
+scfa::TSharedSetting<bool> moho::con_TestVarBool{false};
+scfa::TSharedSetting<int> moho::con_TestVar{0};
+scfa::TSharedSetting<std::uint8_t> moho::con_TestVarUByte{0};
+scfa::TSharedSetting<float> moho::con_TestVarFloat{0.0f};
 
-fa::string moho::con_TestVarStr("string");
-bool moho::snd_ExtraDoWorkCalls = true;
-int moho::recon_debug = -1; // -1: no army selected
+moho::CConSharedText moho::con_TestVarStr("string");
+scfa::TSharedSetting<bool> moho::snd_ExtraDoWorkCalls{true};
+scfa::TSharedSetting<int> moho::recon_debug{-1}; // -1: no army selected
 bool moho::sPathDebuggerEnabled = false;
-int moho::rule_Paranoid = 0;
-float moho::rule_BlueprintReloadDelay = 0.5f;
+scfa::TSharedSetting<int> moho::rule_Paranoid{0};
+scfa::TSharedSetting<float> moho::rule_BlueprintReloadDelay{0.5f};
 
 /**
  * Issue-thread pacing convars, read by `CSimDriver::ThreadRun`. `net_Lag` is
@@ -94,12 +94,12 @@ float moho::rule_BlueprintReloadDelay = 0.5f;
  * willing to run, so raising it issues beats earlier; the debug level gates
  * the thread's running/waiting/exiting trace.
  */
-int moho::sim_IssueThreadDebugLevel = 0;
+scfa::TSharedSetting<int> moho::sim_IssueThreadDebugLevel{0};
 /**
  * FAF's userInit.lua reports any change to it to moderators, so games run at
  * 500.
  */
-float moho::net_Lag = 500.0f;
+scfa::TSharedSetting<float> moho::net_Lag{500.0f};
 
 /**
  * AI economy tuning convars referenced by `moho::CEconomy::Reset`. The
@@ -107,10 +107,10 @@ float moho::net_Lag = 500.0f;
  * static-init time; the storage definitions live here alongside the other
  * engine convars.
  */
-float moho::ai_InitialEnergyCurrency = 0.0f;
-float moho::ai_InitialMassCurrency = 0.0f;
-float moho::ai_InitialEnergyCurrencyMax = 0.0f;
-float moho::ai_InitialMassCurrencyMax = 0.0f;
+scfa::TSharedSetting<float> moho::ai_InitialEnergyCurrency{0.0f};
+scfa::TSharedSetting<float> moho::ai_InitialMassCurrency{0.0f};
+scfa::TSharedSetting<float> moho::ai_InitialEnergyCurrencyMax{0.0f};
+scfa::TSharedSetting<float> moho::ai_InitialMassCurrencyMax{0.0f};
 
 namespace
 {
@@ -384,31 +384,18 @@ namespace
   }
 
   /**
-   * Parses string convar commands (`= value` or direct assignment); prints current value when no args.
+   * The text that a string convar command gives (`= value` or direct assignment), or null for one that only asks.
    */
-  void HandleStringConVarCommand(
-    const fa::vector<fa::string>& args,
-    const char* name,
-    fa::string* value
-  )
+  [[nodiscard]] const char* AssignedText(
+    const fa::vector<fa::string>& args
+  ) noexcept
   {
-    if (value == nullptr) {
-      return;
+    if (args.size() < 2) {
+      return nullptr;
     }
-
-    if (args.size() >= 2) {
-      const fa::string* const op = ConCommandArg(args, 1);
-      const fa::string* const rhs = ConCommandArg(args, 2);
-
-      if (TokenEq(op, "=") && rhs != nullptr) {
-        *value = TokenDataOrEmpty(rhs);
-      } else {
-        *value = TokenDataOrEmpty(op);
-      }
-      return;
-    }
-
-    CON_Printf("string %s == %s", name ? name : "", value->c_str());
+    const fa::string* const op = ConCommandArg(args, 1);
+    const fa::string* const rhs = ConCommandArg(args, 2);
+    return TokenDataOrEmpty(TokenEq(op, "=") && rhs != nullptr ? rhs : op);
   }
 
   struct ConsoleCommandNameLess
@@ -722,11 +709,13 @@ namespace
  * Initializes base command metadata and auto-registers when name is present.
  */
 moho::CConCommand::CConCommand(
+  const EConOwner owner,
   const char* const name,
   const char* const description
 ) noexcept
   : mName(name)
   , mDescription(description)
+  , mOwner(owner)
 {
   if (mName != nullptr) {
     RegisterConCommand(*this);
@@ -944,7 +933,59 @@ namespace
    * Aliases and Lua can re-enter the void dispatcher. A receipt observes only failures on this thread.
    */
   constinit thread_local std::uint64_t tDispatchFailures = 0;
+
+  /**
+   * Added in our engine implementation: by EConOwner, without Caller.
+   */
+  constinit moho::SConOwnerThread gOwnerThreads[static_cast<std::size_t>(EConOwner::Caller)] = {};
+
+  /**
+   * Runs one parsed command on this thread. A failing one is logged and the chain carries on (runtime_error).
+   */
+  void RunConCommand(
+    CConCommand& command,
+    const fa::vector<fa::string>& tokens
+  )
+  {
+    try {
+      command.Handle(tokens);
+      if (command.mSetNote != nullptr && tokens.size() > 1) {
+        CON_Printf("%s", command.mSetNote);
+      }
+    } catch (const fa::runtime_error& error) {
+      ++tDispatchFailures;
+      scfa::Warnf("Failed to run console command %s: %s", CON_UnparseCommand(tokens).c_str(), error.what());
+    }
+  }
+
+  /**
+   * Added in our engine implementation (issue #1503): the one place that decides where a command runs.
+   */
+  void RunOnOwner(
+    CConCommand& command,
+    fa::vector<fa::string>& tokens
+  )
+  {
+    if (command.mOwner != EConOwner::Caller) {
+      const SConOwnerThread& thread = gOwnerThreads[static_cast<std::size_t>(command.mOwner)];
+      if (thread.isHere != nullptr && !thread.isHere()) {
+        thread.run([&command, moved = std::move(tokens)] {
+          RunConCommand(command, moved);
+        });
+        return;
+      }
+    }
+    RunConCommand(command, tokens);
+  }
 } // namespace
+
+moho::SConOwnerThread moho::CON_SetOwnerThread(
+  const EConOwner owner,
+  const SConOwnerThread thread
+)
+{
+  return std::exchange(gOwnerThreads[static_cast<std::size_t>(owner)], thread);
+}
 
 void moho::CON_SetUnknownCommandHandler(
   const UnknownCommandHandler handler
@@ -1010,16 +1051,7 @@ void moho::ExecuteConsoleCommandText(
       dispatched = true;
       CConCommand* const command = CON_FindCommand(parsedTokens[0].c_str());
       if (command != nullptr) {
-        // A failing command is logged and the chain carries on (runtime_error).
-        try {
-          command->Handle(parsedTokens);
-          if (command->mSetNote != nullptr && parsedTokens.size() > 1) {
-            CON_Printf("%s", command->mSetNote);
-          }
-        } catch (const fa::runtime_error& error) {
-          ++tDispatchFailures;
-          scfa::Warnf("Failed to run console command %s: %s", commandText, error.what());
-        }
+        RunOnOwner(*command, parsedTokens);
       } else {
         fa::string easterEgg("ipdlfz");
         DecStringChars(easterEgg);
@@ -1530,7 +1562,9 @@ void moho::TConVar<bool>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  HandleBoolConVarCommand(args, mName, mValue);
+  bool value = Read();
+  HandleBoolConVarCommand(args, mName, &value);
+  Write(value);
 }
 
 /**
@@ -1541,15 +1575,12 @@ void moho::TConVar<int>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  int* const value = mValue;
-  if (value == nullptr) {
-    return;
-  }
-
+  int value = Read();
   if (args.size() >= 2) {
-    HandleIntConVarCommand(args, value);
+    HandleIntConVarCommand(args, &value);
+    Write(value);
   } else {
-    CON_Printf("int %s == %d", mName ? mName : "", *value);
+    CON_Printf("int %s == %d", mName ? mName : "", value);
   }
 }
 
@@ -1561,15 +1592,12 @@ void moho::TConVar<std::uint8_t>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  std::uint8_t* const value = mValue;
-  if (value == nullptr) {
-    return;
-  }
-
+  std::uint8_t value = Read();
   if (args.size() >= 2) {
-    HandleUInt8ConVarCommand(args, value);
+    HandleUInt8ConVarCommand(args, &value);
+    Write(value);
   } else {
-    CON_Printf("uint8 %s == %d", mName ? mName : "", static_cast<int>(*value));
+    CON_Printf("uint8 %s == %d", mName ? mName : "", static_cast<int>(value));
   }
 }
 
@@ -1581,15 +1609,12 @@ void moho::TConVar<float>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  float* const value = mValue;
-  if (value == nullptr) {
-    return;
-  }
-
+  float value = Read();
   if (args.size() >= 2) {
-    HandleFloatConVarCommand(args, value);
+    HandleFloatConVarCommand(args, &value);
+    Write(value);
   } else {
-    CON_Printf("float %s == %.4f", mName ? mName : "", *value);
+    CON_Printf("float %s == %.4f", mName ? mName : "", value);
   }
 }
 
@@ -1601,15 +1626,12 @@ void moho::TConVar<std::uint32_t>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  std::uint32_t* const value = mValue;
-  if (value == nullptr) {
-    return;
-  }
-
+  std::uint32_t value = Read();
   if (args.size() >= 2) {
-    HandleUInt32ConVarCommand(args, value);
+    HandleUInt32ConVarCommand(args, &value);
+    Write(value);
   } else {
-    CON_Printf("uint32 %s == %u (%x)", mName ? mName : "", *value, *value);
+    CON_Printf("uint32 %s == %u (%x)", mName ? mName : "", value, value);
   }
 }
 
@@ -1621,7 +1643,11 @@ void moho::TConVar<fa::string>::Handle(
   const fa::vector<fa::string>& args
 )
 {
-  HandleStringConVarCommand(args, mName, mValue);
+  if (const char* const text = AssignedText(args)) {
+    mValue->Set(text);
+  } else {
+    CON_Printf("string %s == %s", mName ? mName : "", mValue->Get()->c_str());
+  }
 }
 
 namespace
@@ -1651,32 +1677,54 @@ namespace
   constexpr const char* kConsoleStartupRuleBlueprintReloadDelayDescription =
     "seconds to delay before reloading a blueprint once we notice that it has changed.";
 
-  CConFunc gCConFunc_CON_Echo("CON_Echo", kConsoleStartupConEchoDescription, &moho::CON_Echo);
+  CConFunc gCConFunc_CON_Echo(EConOwner::Window, "CON_Echo", kConsoleStartupConEchoDescription, &moho::CON_Echo);
 
-  CConFunc
-    gCConFunc_CON_ListCommands("CON_ListCommands", kConsoleStartupConListCommandsDescription, &moho::CON_ListCommands);
+  CConFunc gCConFunc_CON_ListCommands(
+    EConOwner::Window,
+    "CON_ListCommands",
+    kConsoleStartupConListCommandsDescription,
+    &moho::CON_ListCommands
+  );
 
-  CConFunc gCConFunc_PrintStats("PrintStats", kConsoleStartupConPrintStatsDescription, &moho::CON_PrintStats);
+  CConFunc gCConFunc_PrintStats(
+    EConOwner::Window,
+    "PrintStats",
+    kConsoleStartupConPrintStatsDescription,
+    &moho::CON_PrintStats
+  );
 
-  CConFunc gCConFunc_ClearStats("ClearStats", kConsoleStartupConClearStatsDescription, &moho::CON_ClearStats);
+  CConFunc gCConFunc_ClearStats(
+    EConOwner::Window,
+    "ClearStats",
+    kConsoleStartupConClearStatsDescription,
+    &moho::CON_ClearStats
+  );
 
   CConFunc gCConFunc_BeginLoggingStats(
+    EConOwner::Window,
     "BeginLoggingStats",
     kConsoleStartupConBeginLoggingStatsDescription,
     &moho::CON_BeginLoggingStats
   );
 
   CConFunc gCConFunc_EndLoggingStats(
+    EConOwner::Window,
     "EndLoggingStats",
     kConsoleStartupConEndLoggingStatsDescription,
     &moho::CON_EndLoggingStats
   );
 
-  CConFunc gCConFunc_LUADOC("LUADOC", kConsoleStartupConLuaDocDescription, &moho::CON_LUADOC);
+  CConFunc gCConFunc_LUADOC(EConOwner::Window, "LUADOC", kConsoleStartupConLuaDocDescription, &moho::CON_LUADOC);
 
-  CConFunc gCConFunc_GetVersion("GetVersion", kConsoleStartupConGetVersionDescription, &moho::CON_GetVersion);
+  CConFunc gCConFunc_GetVersion(
+    EConOwner::Window,
+    "GetVersion",
+    kConsoleStartupConGetVersionDescription,
+    &moho::CON_GetVersion
+  );
 
   CConFunc gCConFunc_CON_ExecuteLastCommand(
+    EConOwner::Window,
     "CON_ExecuteLastCommand",
     kConsoleStartupConExecuteLastCommandDescription,
     [](const fa::vector<fa::string>&) {
@@ -1684,54 +1732,94 @@ namespace
     }
   );
 
-  CConFunc gCConFunc_Log("Log", kConsoleStartupConLogDescription, &CON_Log);
+  CConFunc gCConFunc_Log(EConOwner::Window, "Log", kConsoleStartupConLogDescription, &CON_Log);
 
-  CConFunc gCConFunc_Debug_Warn("Debug_Warn", kConsoleStartupConDebugWarnDescription, &CON_Debug_Warn);
+  CConFunc
+    gCConFunc_Debug_Warn(EConOwner::Window, "Debug_Warn", kConsoleStartupConDebugWarnDescription, &CON_Debug_Warn);
 
-  CConFunc gCConFunc_Debug_Error("Debug_Error", kConsoleStartupConDebugErrorDescription, &CON_Debug_Error);
+  CConFunc
+    gCConFunc_Debug_Error(EConOwner::Window, "Debug_Error", kConsoleStartupConDebugErrorDescription, &CON_Debug_Error);
 
-  CConFunc gCConFunc_Debug_Assert("Debug_Assert", kConsoleStartupConDebugAssertDescription, &CON_Debug_Assert);
+  CConFunc gCConFunc_Debug_Assert(
+    EConOwner::Window,
+    "Debug_Assert",
+    kConsoleStartupConDebugAssertDescription,
+    &CON_Debug_Assert
+  );
 
-  CConFunc gCConFunc_Debug_Crash("Debug_Crash", kConsoleStartupConDebugCrashDescription, &CON_Debug_Crash);
+  CConFunc
+    gCConFunc_Debug_Crash(EConOwner::Window, "Debug_Crash", kConsoleStartupConDebugCrashDescription, &CON_Debug_Crash);
 
-  CConFunc gCConFunc_Debug_Throw("Debug_Throw", kConsoleStartupConDebugThrowDescription, &CON_Debug_Throw);
+  CConFunc
+    gCConFunc_Debug_Throw(EConOwner::Window, "Debug_Throw", kConsoleStartupConDebugThrowDescription, &CON_Debug_Throw);
 
-  CConFunc gCConFunc_p4_Edit("p4_Edit", kConsoleStartupConP4EditDescription, &moho::CON_p4_Edit);
+  CConFunc gCConFunc_p4_Edit(EConOwner::Window, "p4_Edit", kConsoleStartupConP4EditDescription, &moho::CON_p4_Edit);
 
   CConFunc gCConFunc_p4_IsOpenedForEdit(
+    EConOwner::Window,
     "p4_IsOpenedForEdit",
     kConsoleStartupConP4IsOpenedForEditDescription,
     &moho::CON_p4_IsOpenedForEdit
   );
 
-  TConVar<bool> gTConVar_con_TestVarBool("con_TestVarBool", kConsoleStartupTestVarDescription, &moho::con_TestVarBool);
+  TConVar<bool> gTConVar_con_TestVarBool(
+    EConOwner::Window,
+    "con_TestVarBool",
+    kConsoleStartupTestVarDescription,
+    &moho::con_TestVarBool
+  );
 
-  TConVar<int> gTConVar_con_TestVar("con_TestVar", kConsoleStartupTestVarDescription, &moho::con_TestVar);
+  TConVar<int>
+    gTConVar_con_TestVar(EConOwner::Window, "con_TestVar", kConsoleStartupTestVarDescription, &moho::con_TestVar);
 
-  TConVar<float>
-    gTConVar_con_TestVarFloat("con_TestVarFloat", kConsoleStartupTestVarDescription, &moho::con_TestVarFloat);
+  TConVar<float> gTConVar_con_TestVarFloat(
+    EConOwner::Window,
+    "con_TestVarFloat",
+    kConsoleStartupTestVarDescription,
+    &moho::con_TestVarFloat
+  );
 
-  TConVar<fa::string>
-    gTConVar_con_TestVarStr("con_TestVarStr", kConsoleStartupTestVarDescription, &moho::con_TestVarStr);
+  TConVar<fa::string> gTConVar_con_TestVarStr(
+    EConOwner::Window,
+    "con_TestVarStr",
+    kConsoleStartupTestVarDescription,
+    &moho::con_TestVarStr
+  );
 
-  TConVar<int> gTConVar_recon_debug("recon_debug", kConsoleStartupReconDebugDescription, &moho::recon_debug);
+  TConVar<int> gTConVar_recon_debug(
+    EConOwner::Simulation,
+    "recon_debug",
+    kConsoleStartupReconDebugDescription,
+    &moho::recon_debug
+  );
 
-  TConVar<int> gTConVar_rule_Paranoid("rule_Paranoid", kConsoleStartupRuleParanoidDescription, &moho::rule_Paranoid);
+  TConVar<int> gTConVar_rule_Paranoid(
+    EConOwner::Simulation,
+    "rule_Paranoid",
+    kConsoleStartupRuleParanoidDescription,
+    &moho::rule_Paranoid
+  );
 
   TConVar<float> gTConVar_rule_BlueprintReloadDelay(
+    EConOwner::Simulation,
     "rule_BlueprintReloadDelay",
     kConsoleStartupRuleBlueprintReloadDelayDescription,
     &moho::rule_BlueprintReloadDelay
   );
 
   TConVar<bool> gTConVar_snd_ExtraDoWorkCalls(
+    EConOwner::Window,
     "snd_ExtraDoWorkCalls",
     kConsoleStartupSndExtraDoWorkCallsDescription,
     &moho::snd_ExtraDoWorkCalls
   );
 
-  TConVar<std::uint8_t>
-    gTConVar_con_TestVarUByte("con_TestVarUByte", kConsoleStartupTestVarDescription, &moho::con_TestVarUByte);
+  TConVar<std::uint8_t> gTConVar_con_TestVarUByte(
+    EConOwner::Window,
+    "con_TestVarUByte",
+    kConsoleStartupTestVarDescription,
+    &moho::con_TestVarUByte
+  );
 } // namespace
 
 namespace
@@ -1791,12 +1879,14 @@ namespace
 namespace moho
 {
   TConVar<float> gTConVar_ai_InitialEnergyCurrency(
+    EConOwner::Simulation,
     "ai_InitialEnergyCurrency",
     kConsoleStartupAiInitialEnergyCurrencyDescription,
     &moho::ai_InitialEnergyCurrency
   );
 
   TConVar<float> gTConVar_ai_InitialEnergyCurrencyMax(
+    EConOwner::Simulation,
     "ai_InitialEnergyCurrencyMax",
     kConsoleStartupAiInitialEnergyCurrencyMaxDescription,
     &moho::ai_InitialEnergyCurrencyMax
@@ -1812,7 +1902,7 @@ namespace
 // The other net_* convars are registered once, in net/NetConVars.cpp.
 namespace moho
 {
-  TConVar<float> gTConVar_net_Lag("net_Lag", kConsoleStartupNetLagDescription, &moho::net_Lag);
+  TConVar<float> gTConVar_net_Lag(EConOwner::Window, "net_Lag", kConsoleStartupNetLagDescription, &moho::net_Lag);
 
 } // namespace moho
 
@@ -1833,45 +1923,72 @@ namespace
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
-bool moho::sim_DebugCheats = false;
-int moho::sim_DebugDelay = 0;
-bool moho::sim_Interlocked = true;
-int moho::sim_LogSize = 10;
-bool moho::sim_ReportCheats = false;
+scfa::TSharedSetting<bool> moho::sim_DebugCheats{false};
+scfa::TSharedSetting<int> moho::sim_DebugDelay{0};
+scfa::TSharedSetting<bool> moho::sim_Interlocked{true};
+scfa::TSharedSetting<int> moho::sim_LogSize{10};
+scfa::TSharedSetting<bool> moho::sim_ReportCheats{false};
 
 namespace moho
 {
-  extern bool sim_KeepAllLogFiles;
-  extern bool sim_ShowDamage;
+  extern scfa::TSharedSetting<bool> sim_KeepAllLogFiles;
+  extern scfa::TSharedSetting<bool> sim_ShowDamage;
 
-  TConVar<bool>
-    gTConVar_sim_DebugCheats("sim_DebugCheats", kConsoleStartupSimDebugCheatsDescription, &moho::sim_DebugCheats);
+  TConVar<bool> gTConVar_sim_DebugCheats(
+    EConOwner::Simulation,
+    "sim_DebugCheats",
+    kConsoleStartupSimDebugCheatsDescription,
+    &moho::sim_DebugCheats
+  );
 
-  TConVar<int>
-    gTConVar_sim_DebugDelay("sim_DebugDelay", kConsoleStartupSimDebugDelayDescription, &moho::sim_DebugDelay);
+  TConVar<int> gTConVar_sim_DebugDelay(
+    EConOwner::Simulation,
+    "sim_DebugDelay",
+    kConsoleStartupSimDebugDelayDescription,
+    &moho::sim_DebugDelay
+  );
 
-  TConVar<bool>
-    gTConVar_sim_Interlocked("sim_Interlocked", kConsoleStartupSimInterlockedDescription, &moho::sim_Interlocked);
+  TConVar<bool> gTConVar_sim_Interlocked(
+    EConOwner::Simulation,
+    "sim_Interlocked",
+    kConsoleStartupSimInterlockedDescription,
+    &moho::sim_Interlocked
+  );
 
   TConVar<int> gTConVar_sim_IssueThreadDebugLevel(
+    EConOwner::Window,
     "sim_IssueThreadDebugLevel",
     kConsoleStartupSimIssueThreadDebugLevelDescription,
     &moho::sim_IssueThreadDebugLevel
   );
 
   TConVar<bool> gTConVar_sim_KeepAllLogFiles(
+    EConOwner::Simulation,
     "sim_KeepAllLogFiles",
     kConsoleStartupSimKeepAllLogFilesDescription,
     &moho::sim_KeepAllLogFiles
   );
 
-  TConVar<int> gTConVar_sim_LogSize("sim_LogSize", kConsoleStartupSimLogSizeDescription, &moho::sim_LogSize);
+  TConVar<int> gTConVar_sim_LogSize(
+    EConOwner::Simulation,
+    "sim_LogSize",
+    kConsoleStartupSimLogSizeDescription,
+    &moho::sim_LogSize
+  );
 
-  TConVar<bool>
-    gTConVar_sim_ReportCheats("sim_ReportCheats", kConsoleStartupSimReportCheatsDescription, &moho::sim_ReportCheats);
+  TConVar<bool> gTConVar_sim_ReportCheats(
+    EConOwner::Simulation,
+    "sim_ReportCheats",
+    kConsoleStartupSimReportCheatsDescription,
+    &moho::sim_ReportCheats
+  );
 
-  TConVar<bool>
-    gTConVar_sim_ShowDamage("sim_ShowDamage", kConsoleStartupSimShowDamageDescription, &moho::sim_ShowDamage);
+  TConVar<bool> gTConVar_sim_ShowDamage(
+    EConOwner::Simulation,
+    "sim_ShowDamage",
+    kConsoleStartupSimShowDamageDescription,
+    &moho::sim_ShowDamage
+  );
 
 } // namespace moho
 
@@ -1900,65 +2017,109 @@ namespace
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
-float moho::cam_TrackProjectileTimeout = 6.0f;
+scfa::TSharedSetting<float> moho::cam_TrackProjectileTimeout{6.0f};
 
 namespace moho
 {
-  extern float cam_EntityBoxExpand;
-  extern float cam_FarFOV;
-  extern float cam_FarPitch;
-  extern float cam_MinSpinPitch;
-  extern float cam_NearFOV;
-  extern float cam_NearPitch;
-  extern float cam_NearZoom;
-  extern float cam_PanSpeed;
-  extern float cam_ShakeMult;
-  extern float cam_SpinSpeed;
-  extern float cam_ZoomAmount;
-  extern float cam_ZoomSpeedLarge;
-  extern float cam_ZoomSpeedSmall;
+  extern scfa::TSharedSetting<float> cam_EntityBoxExpand;
+  extern scfa::TSharedSetting<float> cam_FarFOV;
+  extern scfa::TSharedSetting<float> cam_FarPitch;
+  extern scfa::TSharedSetting<float> cam_MinSpinPitch;
+  extern scfa::TSharedSetting<float> cam_NearFOV;
+  extern scfa::TSharedSetting<float> cam_NearPitch;
+  extern scfa::TSharedSetting<float> cam_NearZoom;
+  extern scfa::TSharedSetting<float> cam_PanSpeed;
+  extern scfa::TSharedSetting<float> cam_ShakeMult;
+  extern scfa::TSharedSetting<float> cam_SpinSpeed;
+  extern scfa::TSharedSetting<float> cam_ZoomAmount;
+  extern scfa::TSharedSetting<float> cam_ZoomSpeedLarge;
+  extern scfa::TSharedSetting<float> cam_ZoomSpeedSmall;
 
   TConVar<float> gTConVar_cam_EntityBoxExpand(
+    EConOwner::Window,
     "cam_EntityBoxExpand",
     kConsoleStartupCamEntityBoxExpandDescription,
     &moho::cam_EntityBoxExpand
   );
 
-  TConVar<float> gTConVar_cam_FarFOV("cam_FarFOV", kConsoleStartupCamFarFOVDescription, &moho::cam_FarFOV);
+  TConVar<float>
+    gTConVar_cam_FarFOV(EConOwner::Window, "cam_FarFOV", kConsoleStartupCamFarFOVDescription, &moho::cam_FarFOV);
 
-  TConVar<float> gTConVar_cam_FarPitch("cam_FarPitch", kConsoleStartupCamFarPitchDescription, &moho::cam_FarPitch);
+  TConVar<float> gTConVar_cam_FarPitch(
+    EConOwner::Window,
+    "cam_FarPitch",
+    kConsoleStartupCamFarPitchDescription,
+    &moho::cam_FarPitch
+  );
+
+  TConVar<float> gTConVar_cam_MinSpinPitch(
+    EConOwner::Window,
+    "cam_MinSpinPitch",
+    kConsoleStartupCamMinSpinPitchDescription,
+    &moho::cam_MinSpinPitch
+  );
 
   TConVar<float>
-    gTConVar_cam_MinSpinPitch("cam_MinSpinPitch", kConsoleStartupCamMinSpinPitchDescription, &moho::cam_MinSpinPitch);
+    gTConVar_cam_NearFOV(EConOwner::Window, "cam_NearFOV", kConsoleStartupCamNearFOVDescription, &moho::cam_NearFOV);
 
-  TConVar<float> gTConVar_cam_NearFOV("cam_NearFOV", kConsoleStartupCamNearFOVDescription, &moho::cam_NearFOV);
+  TConVar<float> gTConVar_cam_NearPitch(
+    EConOwner::Window,
+    "cam_NearPitch",
+    kConsoleStartupCamNearPitchDescription,
+    &moho::cam_NearPitch
+  );
 
-  TConVar<float> gTConVar_cam_NearPitch("cam_NearPitch", kConsoleStartupCamNearPitchDescription, &moho::cam_NearPitch);
+  TConVar<float> gTConVar_cam_NearZoom(
+    EConOwner::Window,
+    "cam_NearZoom",
+    kConsoleStartupCamNearZoomDescription,
+    &moho::cam_NearZoom
+  );
 
-  TConVar<float> gTConVar_cam_NearZoom("cam_NearZoom", kConsoleStartupCamNearZoomDescription, &moho::cam_NearZoom);
+  TConVar<float> gTConVar_cam_PanSpeed(
+    EConOwner::Window,
+    "cam_PanSpeed",
+    kConsoleStartupCamPanSpeedDescription,
+    &moho::cam_PanSpeed
+  );
 
-  TConVar<float> gTConVar_cam_PanSpeed("cam_PanSpeed", kConsoleStartupCamPanSpeedDescription, &moho::cam_PanSpeed);
+  TConVar<float> gTConVar_cam_ShakeMult(
+    EConOwner::Window,
+    "cam_ShakeMult",
+    kConsoleStartupCamShakeMultDescription,
+    &moho::cam_ShakeMult
+  );
 
-  TConVar<float> gTConVar_cam_ShakeMult("cam_ShakeMult", kConsoleStartupCamShakeMultDescription, &moho::cam_ShakeMult);
-
-  TConVar<float> gTConVar_cam_SpinSpeed("cam_SpinSpeed", kConsoleStartupCamSpinSpeedDescription, &moho::cam_SpinSpeed);
+  TConVar<float> gTConVar_cam_SpinSpeed(
+    EConOwner::Window,
+    "cam_SpinSpeed",
+    kConsoleStartupCamSpinSpeedDescription,
+    &moho::cam_SpinSpeed
+  );
 
   TConVar<float> gTConVar_cam_TrackProjectileTimeout(
+    EConOwner::Window,
     "cam_TrackProjectileTimeout",
     kConsoleStartupCamTrackProjectileTimeoutDescription,
     &moho::cam_TrackProjectileTimeout
   );
 
-  TConVar<float>
-    gTConVar_cam_ZoomAmount("cam_ZoomAmount", kConsoleStartupCamZoomAmountDescription, &moho::cam_ZoomAmount);
+  TConVar<float> gTConVar_cam_ZoomAmount(
+    EConOwner::Window,
+    "cam_ZoomAmount",
+    kConsoleStartupCamZoomAmountDescription,
+    &moho::cam_ZoomAmount
+  );
 
   TConVar<float> gTConVar_cam_ZoomSpeedLarge(
+    EConOwner::Window,
     "cam_ZoomSpeedLarge",
     kConsoleStartupCamZoomSpeedLargeDescription,
     &moho::cam_ZoomSpeedLarge
   );
 
   TConVar<float> gTConVar_cam_ZoomSpeedSmall(
+    EConOwner::Window,
     "cam_ZoomSpeedSmall",
     kConsoleStartupCamZoomSpeedSmallDescription,
     &moho::cam_ZoomSpeedSmall
@@ -1990,83 +2151,125 @@ namespace
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
-bool moho::dbg_MonitorAddressSpace = false;
-float moho::dump_Rate = 30.0f;
-float moho::efx_WaveCutoff = 400.0f;
-float moho::sc_FrameTimeClamp = 4.0f;
-bool moho::sc_SkipIntro = false;
+scfa::TSharedSetting<bool> moho::dbg_MonitorAddressSpace{false};
+scfa::TSharedSetting<float> moho::dump_Rate{30.0f};
+scfa::TSharedSetting<float> moho::efx_WaveCutoff{400.0f};
+scfa::TSharedSetting<float> moho::sc_FrameTimeClamp{4.0f};
+scfa::TSharedSetting<bool> moho::sc_SkipIntro{false};
 
 namespace moho
 {
-  extern bool dbg_Metronome;
-  extern bool debug_movie;
-  extern bool ed_EnableHook;
-  extern bool fog_DistanceFog;
-  extern float fog_OffsetMultiplier;
-  extern bool snd_CheckDistance;
-  extern bool snd_CheckLOS;
-  extern bool snd_SpewSound;
-  extern bool wld_RunWithTheWind;
-  extern float wld_SkewRateAdjustBase;
-  extern float wld_SkewRateAdjustMax;
+  extern scfa::TSharedSetting<bool> dbg_Metronome;
+  extern scfa::TSharedSetting<bool> debug_movie;
+  extern scfa::TSharedSetting<bool> ed_EnableHook;
+  extern scfa::TSharedSetting<bool> fog_DistanceFog;
+  extern scfa::TSharedSetting<float> fog_OffsetMultiplier;
+  extern scfa::TSharedSetting<bool> snd_CheckDistance;
+  extern scfa::TSharedSetting<bool> snd_CheckLOS;
+  extern scfa::TSharedSetting<bool> snd_SpewSound;
+  extern scfa::TSharedSetting<bool> wld_RunWithTheWind;
+  extern scfa::TSharedSetting<float> wld_SkewRateAdjustBase;
+  extern scfa::TSharedSetting<float> wld_SkewRateAdjustMax;
 
-  TConVar<bool> gTConVar_dbg_Metronome("dbg_Metronome", kConsoleStartupDbgMetronomeDescription, &moho::dbg_Metronome);
+  TConVar<bool> gTConVar_dbg_Metronome(
+    EConOwner::Window,
+    "dbg_Metronome",
+    kConsoleStartupDbgMetronomeDescription,
+    &moho::dbg_Metronome
+  );
 
   TConVar<bool> gTConVar_dbg_MonitorAddressSpace(
+    EConOwner::Window,
     "dbg_MonitorAddressSpace",
     kConsoleStartupDbgMonitorAddressSpaceDescription,
     &moho::dbg_MonitorAddressSpace
   );
 
-  TConVar<bool> gTConVar_debug_movie("debug_movie", kConsoleStartupDebugMovieDescription, &moho::debug_movie);
-
-  TConVar<float> gTConVar_dump_Rate("dump_Rate", kConsoleStartupDumpRateDescription, &moho::dump_Rate);
-
-  TConVar<bool> gTConVar_ed_EnableHook("ed_EnableHook", kConsoleStartupEdEnableHookDescription, &moho::ed_EnableHook);
+  TConVar<bool>
+    gTConVar_debug_movie(EConOwner::Window, "debug_movie", kConsoleStartupDebugMovieDescription, &moho::debug_movie);
 
   TConVar<float>
-    gTConVar_efx_WaveCutoff("efx_WaveCutoff", kConsoleStartupEfxWaveCutoffDescription, &moho::efx_WaveCutoff);
+    gTConVar_dump_Rate(EConOwner::Window, "dump_Rate", kConsoleStartupDumpRateDescription, &moho::dump_Rate);
 
-  TConVar<bool>
-    gTConVar_fog_DistanceFog("fog_DistanceFog", kConsoleStartupFogDistanceFogDescription, &moho::fog_DistanceFog);
+  TConVar<bool> gTConVar_ed_EnableHook(
+    EConOwner::Window,
+    "ed_EnableHook",
+    kConsoleStartupEdEnableHookDescription,
+    &moho::ed_EnableHook
+  );
+
+  TConVar<float> gTConVar_efx_WaveCutoff(
+    EConOwner::Simulation,
+    "efx_WaveCutoff",
+    kConsoleStartupEfxWaveCutoffDescription,
+    &moho::efx_WaveCutoff
+  );
+
+  TConVar<bool> gTConVar_fog_DistanceFog(
+    EConOwner::Window,
+    "fog_DistanceFog",
+    kConsoleStartupFogDistanceFogDescription,
+    &moho::fog_DistanceFog
+  );
 
   TConVar<float> gTConVar_fog_OffsetMultiplier(
+    EConOwner::Window,
     "fog_OffsetMultiplier",
     kConsoleStartupFogOffsetMultiplierDescription,
     &moho::fog_OffsetMultiplier
   );
 
   TConVar<float> gTConVar_sc_FrameTimeClamp(
+    EConOwner::Window,
     "sc_FrameTimeClamp",
     kConsoleStartupScFrameTimeClampDescription,
     &moho::sc_FrameTimeClamp
   );
 
-  TConVar<bool> gTConVar_sc_SkipIntro("sc_SkipIntro", kConsoleStartupScSkipIntroDescription, &moho::sc_SkipIntro);
+  TConVar<bool> gTConVar_sc_SkipIntro(
+    EConOwner::Window,
+    "sc_SkipIntro",
+    kConsoleStartupScSkipIntroDescription,
+    &moho::sc_SkipIntro
+  );
 
   TConVar<bool> gTConVar_snd_CheckDistance(
+    EConOwner::Window,
     "snd_CheckDistance",
     kConsoleStartupSndCheckDistanceDescription,
     &moho::snd_CheckDistance
   );
 
-  TConVar<bool> gTConVar_snd_CheckLOS("snd_CheckLOS", kConsoleStartupSndCheckLOSDescription, &moho::snd_CheckLOS);
+  TConVar<bool> gTConVar_snd_CheckLOS(
+    EConOwner::Window,
+    "snd_CheckLOS",
+    kConsoleStartupSndCheckLOSDescription,
+    &moho::snd_CheckLOS
+  );
 
-  TConVar<bool> gTConVar_snd_SpewSound("snd_SpewSound", kConsoleStartupSndSpewSoundDescription, &moho::snd_SpewSound);
+  TConVar<bool> gTConVar_snd_SpewSound(
+    EConOwner::Window,
+    "snd_SpewSound",
+    kConsoleStartupSndSpewSoundDescription,
+    &moho::snd_SpewSound
+  );
 
   TConVar<bool> gTConVar_wld_RunWithTheWind(
+    EConOwner::Window,
     "wld_RunWithTheWind",
     kConsoleStartupWldRunWithTheWindDescription,
     &moho::wld_RunWithTheWind
   );
 
   TConVar<float> gTConVar_wld_SkewRateAdjustBase(
+    EConOwner::Window,
     "wld_SkewRateAdjustBase",
     kConsoleStartupWldSkewRateAdjustBaseDescription,
     &moho::wld_SkewRateAdjustBase
   );
 
   TConVar<float> gTConVar_wld_SkewRateAdjustMax(
+    EConOwner::Window,
     "wld_SkewRateAdjustMax",
     kConsoleStartupWldSkewRateAdjustMaxDescription,
     &moho::wld_SkewRateAdjustMax
@@ -2087,34 +2290,41 @@ namespace
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
-float moho::ui_BuildPlaceTarmacAlpha = 0.5f;
-float moho::ui_CommandClickScale = 1.0f;
-float moho::ui_fuelbarHeight = 0.25f;
+scfa::TSharedSetting<float> moho::ui_BuildPlaceTarmacAlpha{0.5f};
+scfa::TSharedSetting<float> moho::ui_CommandClickScale{1.0f};
+scfa::TSharedSetting<float> moho::ui_fuelbarHeight{0.25f};
 
 namespace moho
 {
-  extern bool UI_ShowControlUnderMouse;
+  extern scfa::TSharedSetting<bool> UI_ShowControlUnderMouse;
 
   TConVar<bool> gTConVar_UI_ShowControlUnderMouse(
+    EConOwner::Window,
     "UI_ShowControlUnderMouse",
     kConsoleStartupUIShowControlUnderMouseDescription,
     &moho::UI_ShowControlUnderMouse
   );
 
   TConVar<float> gTConVar_ui_BuildPlaceTarmacAlpha(
+    EConOwner::Window,
     "ui_BuildPlaceTarmacAlpha",
     kConsoleStartupUiBuildPlaceTarmacAlphaDescription,
     &moho::ui_BuildPlaceTarmacAlpha
   );
 
   TConVar<float> gTConVar_ui_CommandClickScale(
+    EConOwner::Window,
     "ui_CommandClickScale",
     kConsoleStartupUiCommandClickScaleDescription,
     &moho::ui_CommandClickScale
   );
 
-  TConVar<float>
-    gTConVar_ui_fuelbarHeight("ui_fuelbarHeight", kConsoleStartupUiFuelbarHeightDescription, &moho::ui_fuelbarHeight);
+  TConVar<float> gTConVar_ui_fuelbarHeight(
+    EConOwner::Window,
+    "ui_fuelbarHeight",
+    kConsoleStartupUiFuelbarHeightDescription,
+    &moho::ui_fuelbarHeight
+  );
 
 } // namespace moho
 
@@ -2197,331 +2407,462 @@ namespace
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
-bool moho::ren_Clutter = false;
-int moho::ren_FogIntensity = 100;
-bool moho::ren_HideSecondary = false;
-bool moho::ren_NewFogUpdate = true;
-bool moho::ren_NewPipeline = true;
-bool moho::ren_Refraction = true;
-bool moho::ren_RegenShore = false;
-bool moho::ren_ShowBoneNames = false;
+scfa::TSharedSetting<bool> moho::ren_Clutter{false};
+scfa::TSharedSetting<int> moho::ren_FogIntensity{100};
+scfa::TSharedSetting<bool> moho::ren_HideSecondary{false};
+scfa::TSharedSetting<bool> moho::ren_NewFogUpdate{true};
+scfa::TSharedSetting<bool> moho::ren_NewPipeline{true};
+scfa::TSharedSetting<bool> moho::ren_Refraction{true};
+scfa::TSharedSetting<bool> moho::ren_RegenShore{false};
+scfa::TSharedSetting<bool> moho::ren_ShowBoneNames{false};
 bool moho::ren_ShowSkeletons = false;
-bool moho::ren_TTerrainGlow = false;
-int moho::ren_TeamColorLookupCount = 32;
-bool moho::ren_Trees = false;
+scfa::TSharedSetting<bool> moho::ren_TTerrainGlow{false};
+scfa::TSharedSetting<int> moho::ren_TeamColorLookupCount{32};
+scfa::TSharedSetting<bool> moho::ren_Trees{false};
 /**
  * Added in our engine implementation: 0.004 (was 0.003) flickers less; FAF's interface sets the same in a game.
  */
-float moho::ren_ViewError = 0.004f;
+scfa::TSharedSetting<float> moho::ren_ViewError{0.004f};
 
 namespace moho
 {
-  extern float ren_BandwidthDisplayKernel;
-  extern float ren_BandwidthDisplaySeconds;
-  extern bool ren_Bloom;
-  extern int ren_BloomBlurCount;
-  extern float ren_BorderSize;
-  extern int ren_ClipDecalLevel;
-  extern bool ren_ClipDecals;
-  extern float ren_DecalAlbedoLodCutoff;
-  extern float ren_DecalFadeFraction;
-  extern int ren_DecalFidelity;
-  extern float ren_DecalFlatTol;
-  extern float ren_DecalNormalLodCutoff;
-  extern bool ren_DecalOverDraw;
-  extern bool ren_Decals;
-  extern bool ren_ErrorCache;
-  extern bool ren_FogOfWar;
-  extern bool ren_ForceUpdateMinimapTerrain;
-  extern float ren_FrameTimeSeconds;
-  extern bool ren_Fx;
-  extern bool ren_GenerateMesh;
-  extern bool ren_IgnoreDecalLOD;
-  extern bool ren_NormalDecals;
-  extern bool ren_Oblivion;
-  extern bool ren_OnlyFirstView;
-  extern bool ren_PlayableBoundary;
-  extern bool ren_Reflection;
-  extern bool ren_RenderNothing;
-  extern bool ren_Select;
-  extern bool ren_ShadowBlur;
-  extern float ren_ShadowCoeff;
-  extern float ren_ShadowLOD;
-  extern int ren_ShadowSize;
-  extern bool ren_Shadows;
-  extern float ren_ShoreErrorCoeff;
-  extern bool ren_ShowBandwidthUsage;
-  extern bool ren_ShowDirtyTerrain;
-  extern bool ren_ShowFrameTimes;
-  extern bool ren_ShowNetworkStats;
-  extern bool ren_ShowNormals;
-  extern bool ren_ShowWireframe;
-  extern bool ren_Skirt;
-  extern bool ren_SkyDome;
-  extern bool ren_Splats;
-  extern float ren_SyncTerrainLOD;
-  extern bool ren_Terrain;
-  extern bool ren_Ui;
-  extern bool ren_UnitSilhouette;
-  extern bool ren_Water;
-  extern bool ren_WorldBorder;
-  extern bool ren_bicubicnormals;
-  extern bool ren_fog;
-  extern bool ren_glowingDecals;
+  extern scfa::TSharedSetting<float> ren_BandwidthDisplayKernel;
+  extern scfa::TSharedSetting<float> ren_BandwidthDisplaySeconds;
+  extern scfa::TSharedSetting<bool> ren_Bloom;
+  extern scfa::TSharedSetting<int> ren_BloomBlurCount;
+  extern scfa::TSharedSetting<float> ren_BorderSize;
+  extern scfa::TSharedSetting<int> ren_ClipDecalLevel;
+  extern scfa::TSharedSetting<bool> ren_ClipDecals;
+  extern scfa::TSharedSetting<float> ren_DecalAlbedoLodCutoff;
+  extern scfa::TSharedSetting<float> ren_DecalFadeFraction;
+  extern scfa::TSharedSetting<int> ren_DecalFidelity;
+  extern scfa::TSharedSetting<float> ren_DecalFlatTol;
+  extern scfa::TSharedSetting<float> ren_DecalNormalLodCutoff;
+  extern scfa::TSharedSetting<bool> ren_DecalOverDraw;
+  extern scfa::TSharedSetting<bool> ren_Decals;
+  extern scfa::TSharedSetting<bool> ren_ErrorCache;
+  extern scfa::TSharedSetting<bool> ren_FogOfWar;
+  extern scfa::TSharedSetting<bool> ren_ForceUpdateMinimapTerrain;
+  extern scfa::TSharedSetting<float> ren_FrameTimeSeconds;
+  extern scfa::TSharedSetting<bool> ren_Fx;
+  extern scfa::TSharedSetting<bool> ren_GenerateMesh;
+  extern scfa::TSharedSetting<bool> ren_IgnoreDecalLOD;
+  extern scfa::TSharedSetting<bool> ren_NormalDecals;
+  extern scfa::TSharedSetting<bool> ren_Oblivion;
+  extern scfa::TSharedSetting<bool> ren_OnlyFirstView;
+  extern scfa::TSharedSetting<bool> ren_PlayableBoundary;
+  extern scfa::TSharedSetting<bool> ren_Reflection;
+  extern scfa::TSharedSetting<bool> ren_RenderNothing;
+  extern scfa::TSharedSetting<bool> ren_Select;
+  extern scfa::TSharedSetting<bool> ren_ShadowBlur;
+  extern scfa::TSharedSetting<float> ren_ShadowCoeff;
+  extern scfa::TSharedSetting<float> ren_ShadowLOD;
+  extern scfa::TSharedSetting<int> ren_ShadowSize;
+  extern scfa::TSharedSetting<bool> ren_Shadows;
+  extern scfa::TSharedSetting<float> ren_ShoreErrorCoeff;
+  extern scfa::TSharedSetting<bool> ren_ShowBandwidthUsage;
+  extern scfa::TSharedSetting<bool> ren_ShowDirtyTerrain;
+  extern scfa::TSharedSetting<bool> ren_ShowFrameTimes;
+  extern scfa::TSharedSetting<bool> ren_ShowNetworkStats;
+  extern scfa::TSharedSetting<bool> ren_ShowNormals;
+  extern scfa::TSharedSetting<bool> ren_ShowWireframe;
+  extern scfa::TSharedSetting<bool> ren_Skirt;
+  extern scfa::TSharedSetting<bool> ren_SkyDome;
+  extern scfa::TSharedSetting<bool> ren_Splats;
+  extern scfa::TSharedSetting<float> ren_SyncTerrainLOD;
+  extern scfa::TSharedSetting<bool> ren_Terrain;
+  extern scfa::TSharedSetting<bool> ren_Ui;
+  extern scfa::TSharedSetting<bool> ren_UnitSilhouette;
+  extern scfa::TSharedSetting<bool> ren_Water;
+  extern scfa::TSharedSetting<bool> ren_WorldBorder;
+  extern scfa::TSharedSetting<bool> ren_bicubicnormals;
+  extern scfa::TSharedSetting<bool> ren_fog;
+  extern scfa::TSharedSetting<bool> ren_glowingDecals;
 
   TConVar<float> gTConVar_ren_BandwidthDisplayKernel(
+    EConOwner::Window,
     "ren_BandwidthDisplayKernel",
     kConsoleStartupRenBandwidthDisplayKernelDescription,
     &moho::ren_BandwidthDisplayKernel
   );
 
   TConVar<float> gTConVar_ren_BandwidthDisplaySeconds(
+    EConOwner::Window,
     "ren_BandwidthDisplaySeconds",
     kConsoleStartupRenBandwidthDisplaySecondsDescription,
     &moho::ren_BandwidthDisplaySeconds
   );
 
-  TConVar<bool> gTConVar_ren_Bloom("ren_Bloom", kConsoleStartupRenBloomDescription, &moho::ren_Bloom);
+  TConVar<bool>
+    gTConVar_ren_Bloom(EConOwner::Window, "ren_Bloom", kConsoleStartupRenBloomDescription, &moho::ren_Bloom);
 
   TConVar<int> gTConVar_ren_BloomBlurCount(
+    EConOwner::Window,
     "ren_BloomBlurCount",
     kConsoleStartupRenBloomBlurCountDescription,
     &moho::ren_BloomBlurCount
   );
 
-  TConVar<float>
-    gTConVar_ren_BorderSize("ren_BorderSize", kConsoleStartupRenBorderSizeDescription, &moho::ren_BorderSize);
+  TConVar<float> gTConVar_ren_BorderSize(
+    EConOwner::Window,
+    "ren_BorderSize",
+    kConsoleStartupRenBorderSizeDescription,
+    &moho::ren_BorderSize
+  );
 
   TConVar<int> gTConVar_ren_ClipDecalLevel(
+    EConOwner::Window,
     "ren_ClipDecalLevel",
     kConsoleStartupRenClipDecalLevelDescription,
     &moho::ren_ClipDecalLevel
   );
 
-  TConVar<bool>
-    gTConVar_ren_ClipDecals("ren_ClipDecals", kConsoleStartupRenClipDecalsDescription, &moho::ren_ClipDecals);
+  TConVar<bool> gTConVar_ren_ClipDecals(
+    EConOwner::Window,
+    "ren_ClipDecals",
+    kConsoleStartupRenClipDecalsDescription,
+    &moho::ren_ClipDecals
+  );
 
-  TConVar<bool> gTConVar_ren_Clutter("ren_Clutter", kConsoleStartupRenClutterDescription, &moho::ren_Clutter);
+  TConVar<bool>
+    gTConVar_ren_Clutter(EConOwner::Window, "ren_Clutter", kConsoleStartupRenClutterDescription, &moho::ren_Clutter);
 
   TConVar<float> gTConVar_ren_DecalAlbedoLodCutoff(
+    EConOwner::Window,
     "ren_DecalAlbedoLodCutoff",
     kConsoleStartupRenDecalAlbedoLodCutoffDescription,
     &moho::ren_DecalAlbedoLodCutoff
   );
 
   TConVar<float> gTConVar_ren_DecalFadeFraction(
+    EConOwner::Window,
     "ren_DecalFadeFraction",
     kConsoleStartupRenDecalFadeFractionDescription,
     &moho::ren_DecalFadeFraction
   );
 
   TConVar<int> gTConVar_ren_DecalFidelity(
+    EConOwner::Window,
     "ren_DecalFidelity",
     kConsoleStartupRenDecalFidelityDescription,
     &moho::ren_DecalFidelity
   );
 
-  TConVar<float>
-    gTConVar_ren_DecalFlatTol("ren_DecalFlatTol", kConsoleStartupRenDecalFlatTolDescription, &moho::ren_DecalFlatTol);
+  TConVar<float> gTConVar_ren_DecalFlatTol(
+    EConOwner::Window,
+    "ren_DecalFlatTol",
+    kConsoleStartupRenDecalFlatTolDescription,
+    &moho::ren_DecalFlatTol
+  );
 
   TConVar<float> gTConVar_ren_DecalNormalLodCutoff(
+    EConOwner::Window,
     "ren_DecalNormalLodCutoff",
     kConsoleStartupRenDecalNormalLodCutoffDescription,
     &moho::ren_DecalNormalLodCutoff
   );
 
   TConVar<bool> gTConVar_ren_DecalOverDraw(
+    EConOwner::Window,
     "ren_DecalOverDraw",
     kConsoleStartupRenDecalOverDrawDescription,
     &moho::ren_DecalOverDraw
   );
 
-  TConVar<bool> gTConVar_ren_Decals("ren_Decals", kConsoleStartupRenDecalsDescription, &moho::ren_Decals);
-
   TConVar<bool>
-    gTConVar_ren_ErrorCache("ren_ErrorCache", kConsoleStartupRenErrorCacheDescription, &moho::ren_ErrorCache);
+    gTConVar_ren_Decals(EConOwner::Window, "ren_Decals", kConsoleStartupRenDecalsDescription, &moho::ren_Decals);
 
-  TConVar<int>
-    gTConVar_ren_FogIntensity("ren_FogIntensity", kConsoleStartupRenFogIntensityDescription, &moho::ren_FogIntensity);
+  TConVar<bool> gTConVar_ren_ErrorCache(
+    EConOwner::Window,
+    "ren_ErrorCache",
+    kConsoleStartupRenErrorCacheDescription,
+    &moho::ren_ErrorCache
+  );
 
-  TConVar<bool> gTConVar_ren_FogOfWar("ren_FogOfWar", kConsoleStartupRenFogOfWarDescription, &moho::ren_FogOfWar);
+  TConVar<int> gTConVar_ren_FogIntensity(
+    EConOwner::Window,
+    "ren_FogIntensity",
+    kConsoleStartupRenFogIntensityDescription,
+    &moho::ren_FogIntensity
+  );
+
+  TConVar<bool> gTConVar_ren_FogOfWar(
+    EConOwner::Window,
+    "ren_FogOfWar",
+    kConsoleStartupRenFogOfWarDescription,
+    &moho::ren_FogOfWar
+  );
 
   TConVar<bool> gTConVar_ren_ForceUpdateMinimapTerrain(
+    EConOwner::Window,
     "ren_ForceUpdateMinimapTerrain",
     kConsoleStartupRenForceUpdateMinimapTerrainDescription,
     &moho::ren_ForceUpdateMinimapTerrain
   );
 
   TConVar<float> gTConVar_ren_FrameTimeSeconds(
+    EConOwner::Window,
     "ren_FrameTimeSeconds",
     kConsoleStartupRenFrameTimeSecondsDescription,
     &moho::ren_FrameTimeSeconds
   );
 
-  TConVar<bool> gTConVar_ren_Fx("ren_Fx", kConsoleStartupRenFxDescription, &moho::ren_Fx);
+  TConVar<bool> gTConVar_ren_Fx(EConOwner::Window, "ren_Fx", kConsoleStartupRenFxDescription, &moho::ren_Fx);
 
-  TConVar<bool>
-    gTConVar_ren_GenerateMesh("ren_GenerateMesh", kConsoleStartupRenGenerateMeshDescription, &moho::ren_GenerateMesh);
+  TConVar<bool> gTConVar_ren_GenerateMesh(
+    EConOwner::Window,
+    "ren_GenerateMesh",
+    kConsoleStartupRenGenerateMeshDescription,
+    &moho::ren_GenerateMesh
+  );
 
   TConVar<bool> gTConVar_ren_HideSecondary(
+    EConOwner::Window,
     "ren_HideSecondary",
     kConsoleStartupRenHideSecondaryDescription,
     &moho::ren_HideSecondary
   );
 
   TConVar<bool> gTConVar_ren_IgnoreDecalLOD(
+    EConOwner::Window,
     "ren_IgnoreDecalLOD",
     kConsoleStartupRenIgnoreDecalLODDescription,
     &moho::ren_IgnoreDecalLOD
   );
 
-  TConVar<bool>
-    gTConVar_ren_NewFogUpdate("ren_NewFogUpdate", kConsoleStartupRenNewFogUpdateDescription, &moho::ren_NewFogUpdate);
+  TConVar<bool> gTConVar_ren_NewFogUpdate(
+    EConOwner::Window,
+    "ren_NewFogUpdate",
+    kConsoleStartupRenNewFogUpdateDescription,
+    &moho::ren_NewFogUpdate
+  );
 
-  TConVar<bool>
-    gTConVar_ren_NewPipeline("ren_NewPipeline", kConsoleStartupRenNewPipelineDescription, &moho::ren_NewPipeline);
+  TConVar<bool> gTConVar_ren_NewPipeline(
+    EConOwner::Window,
+    "ren_NewPipeline",
+    kConsoleStartupRenNewPipelineDescription,
+    &moho::ren_NewPipeline
+  );
 
-  TConVar<bool>
-    gTConVar_ren_NormalDecals("ren_NormalDecals", kConsoleStartupRenNormalDecalsDescription, &moho::ren_NormalDecals);
+  TConVar<bool> gTConVar_ren_NormalDecals(
+    EConOwner::Window,
+    "ren_NormalDecals",
+    kConsoleStartupRenNormalDecalsDescription,
+    &moho::ren_NormalDecals
+  );
 
-  TConVar<bool> gTConVar_ren_Oblivion("ren_Oblivion", kConsoleStartupRenOblivionDescription, &moho::ren_Oblivion);
+  TConVar<bool> gTConVar_ren_Oblivion(
+    EConOwner::Window,
+    "ren_Oblivion",
+    kConsoleStartupRenOblivionDescription,
+    &moho::ren_Oblivion
+  );
 
   TConVar<bool> gTConVar_ren_OnlyFirstView(
+    EConOwner::Window,
     "ren_OnlyFirstView",
     kConsoleStartupRenOnlyFirstViewDescription,
     &moho::ren_OnlyFirstView
   );
 
   TConVar<bool> gTConVar_ren_PlayableBoundary(
+    EConOwner::Window,
     "ren_PlayableBoundary",
     kConsoleStartupRenPlayableBoundaryDescription,
     &moho::ren_PlayableBoundary
   );
 
-  TConVar<bool>
-    gTConVar_ren_Reflection("ren_Reflection", kConsoleStartupRenReflectionDescription, &moho::ren_Reflection);
+  TConVar<bool> gTConVar_ren_Reflection(
+    EConOwner::Window,
+    "ren_Reflection",
+    kConsoleStartupRenReflectionDescription,
+    &moho::ren_Reflection
+  );
 
-  TConVar<bool>
-    gTConVar_ren_Refraction("ren_Refraction", kConsoleStartupRenRefractionDescription, &moho::ren_Refraction);
+  TConVar<bool> gTConVar_ren_Refraction(
+    EConOwner::Window,
+    "ren_Refraction",
+    kConsoleStartupRenRefractionDescription,
+    &moho::ren_Refraction
+  );
 
-  TConVar<bool>
-    gTConVar_ren_RegenShore("ren_RegenShore", kConsoleStartupRenRegenShoreDescription, &moho::ren_RegenShore);
+  TConVar<bool> gTConVar_ren_RegenShore(
+    EConOwner::Window,
+    "ren_RegenShore",
+    kConsoleStartupRenRegenShoreDescription,
+    &moho::ren_RegenShore
+  );
 
   TConVar<bool> gTConVar_ren_RenderNothing(
+    EConOwner::Window,
     "ren_RenderNothing",
     kConsoleStartupRenRenderNothingDescription,
     &moho::ren_RenderNothing
   );
 
-  TConVar<bool> gTConVar_ren_Select("ren_Select", kConsoleStartupRenSelectDescription, &moho::ren_Select);
+  TConVar<bool>
+    gTConVar_ren_Select(EConOwner::Window, "ren_Select", kConsoleStartupRenSelectDescription, &moho::ren_Select);
+
+  TConVar<bool> gTConVar_ren_ShadowBlur(
+    EConOwner::Window,
+    "ren_ShadowBlur",
+    kConsoleStartupRenShadowBlurDescription,
+    &moho::ren_ShadowBlur
+  );
+
+  TConVar<float> gTConVar_ren_ShadowCoeff(
+    EConOwner::Window,
+    "ren_ShadowCoeff",
+    kConsoleStartupRenShadowCoeffDescription,
+    &moho::ren_ShadowCoeff
+  );
+
+  TConVar<float> gTConVar_ren_ShadowLOD(
+    EConOwner::Window,
+    "ren_ShadowLOD",
+    kConsoleStartupRenShadowLODDescription,
+    &moho::ren_ShadowLOD
+  );
+
+  TConVar<int> gTConVar_ren_ShadowSize(
+    EConOwner::Window,
+    "ren_ShadowSize",
+    kConsoleStartupRenShadowSizeDescription,
+    &moho::ren_ShadowSize
+  );
 
   TConVar<bool>
-    gTConVar_ren_ShadowBlur("ren_ShadowBlur", kConsoleStartupRenShadowBlurDescription, &moho::ren_ShadowBlur);
-
-  TConVar<float>
-    gTConVar_ren_ShadowCoeff("ren_ShadowCoeff", kConsoleStartupRenShadowCoeffDescription, &moho::ren_ShadowCoeff);
-
-  TConVar<float> gTConVar_ren_ShadowLOD("ren_ShadowLOD", kConsoleStartupRenShadowLODDescription, &moho::ren_ShadowLOD);
-
-  TConVar<int>
-    gTConVar_ren_ShadowSize("ren_ShadowSize", kConsoleStartupRenShadowSizeDescription, &moho::ren_ShadowSize);
-
-  TConVar<bool> gTConVar_ren_Shadows("ren_Shadows", kConsoleStartupRenShadowsDescription, &moho::ren_Shadows);
+    gTConVar_ren_Shadows(EConOwner::Window, "ren_Shadows", kConsoleStartupRenShadowsDescription, &moho::ren_Shadows);
 
   TConVar<float> gTConVar_ren_ShoreErrorCoeff(
+    EConOwner::Window,
     "ren_ShoreErrorCoeff",
     kConsoleStartupRenShoreErrorCoeffDescription,
     &moho::ren_ShoreErrorCoeff
   );
 
   TConVar<bool> gTConVar_ren_ShowBandwidthUsage(
+    EConOwner::Window,
     "ren_ShowBandwidthUsage",
     kConsoleStartupRenShowBandwidthUsageDescription,
     &moho::ren_ShowBandwidthUsage
   );
 
   TConVar<bool> gTConVar_ren_ShowBoneNames(
+    EConOwner::Window,
     "ren_ShowBoneNames",
     kConsoleStartupRenShowBoneNamesDescription,
     &moho::ren_ShowBoneNames
   );
 
   TConVar<bool> gTConVar_ren_ShowDirtyTerrain(
+    EConOwner::Window,
     "ren_ShowDirtyTerrain",
     kConsoleStartupRenShowDirtyTerrainDescription,
     &moho::ren_ShowDirtyTerrain
   );
 
   TConVar<bool> gTConVar_ren_ShowFrameTimes(
+    EConOwner::Window,
     "ren_ShowFrameTimes",
     kConsoleStartupRenShowFrameTimesDescription,
     &moho::ren_ShowFrameTimes
   );
 
   TConVar<bool> gTConVar_ren_ShowNetworkStats(
+    EConOwner::Window,
     "ren_ShowNetworkStats",
     kConsoleStartupRenShowNetworkStatsDescription,
     &moho::ren_ShowNetworkStats
   );
 
-  TConVar<bool>
-    gTConVar_ren_ShowNormals("ren_ShowNormals", kConsoleStartupRenShowNormalsDescription, &moho::ren_ShowNormals);
+  TConVar<bool> gTConVar_ren_ShowNormals(
+    EConOwner::Window,
+    "ren_ShowNormals",
+    kConsoleStartupRenShowNormalsDescription,
+    &moho::ren_ShowNormals
+  );
 
   TConVar<bool> gTConVar_ren_ShowWireframe(
+    EConOwner::Window,
     "ren_ShowWireframe",
     kConsoleStartupRenShowWireframeDescription,
     &moho::ren_ShowWireframe
   );
 
-  TConVar<bool> gTConVar_ren_Skirt("ren_Skirt", kConsoleStartupRenSkirtDescription, &moho::ren_Skirt);
+  TConVar<bool>
+    gTConVar_ren_Skirt(EConOwner::Window, "ren_Skirt", kConsoleStartupRenSkirtDescription, &moho::ren_Skirt);
 
-  TConVar<bool> gTConVar_ren_SkyDome("ren_SkyDome", kConsoleStartupRenSkyDomeDescription, &moho::ren_SkyDome);
+  TConVar<bool>
+    gTConVar_ren_SkyDome(EConOwner::Window, "ren_SkyDome", kConsoleStartupRenSkyDomeDescription, &moho::ren_SkyDome);
 
-  TConVar<bool> gTConVar_ren_Splats("ren_Splats", kConsoleStartupRenSplatsDescription, &moho::ren_Splats);
+  TConVar<bool>
+    gTConVar_ren_Splats(EConOwner::Window, "ren_Splats", kConsoleStartupRenSplatsDescription, &moho::ren_Splats);
 
   TConVar<float> gTConVar_ren_SyncTerrainLOD(
+    EConOwner::Window,
     "ren_SyncTerrainLOD",
     kConsoleStartupRenSyncTerrainLODDescription,
     &moho::ren_SyncTerrainLOD
   );
 
-  TConVar<bool>
-    gTConVar_ren_TTerrainGlow("ren_TTerrainGlow", kConsoleStartupRenTTerrainGlowDescription, &moho::ren_TTerrainGlow);
+  TConVar<bool> gTConVar_ren_TTerrainGlow(
+    EConOwner::Window,
+    "ren_TTerrainGlow",
+    kConsoleStartupRenTTerrainGlowDescription,
+    &moho::ren_TTerrainGlow
+  );
 
   TConVar<int> gTConVar_ren_TeamColorLookupCount(
+    EConOwner::Window,
     "ren_TeamColorLookupCount",
     kConsoleStartupRenTeamColorLookupCountDescription,
     &moho::ren_TeamColorLookupCount
   );
 
-  TConVar<bool> gTConVar_ren_Terrain("ren_Terrain", kConsoleStartupRenTerrainDescription, &moho::ren_Terrain);
+  TConVar<bool>
+    gTConVar_ren_Terrain(EConOwner::Window, "ren_Terrain", kConsoleStartupRenTerrainDescription, &moho::ren_Terrain);
 
-  TConVar<bool> gTConVar_ren_Trees("ren_Trees", kConsoleStartupRenTreesDescription, &moho::ren_Trees);
+  TConVar<bool>
+    gTConVar_ren_Trees(EConOwner::Window, "ren_Trees", kConsoleStartupRenTreesDescription, &moho::ren_Trees);
 
-  TConVar<bool> gTConVar_ren_Ui("ren_Ui", kConsoleStartupRenUiDescription, &moho::ren_Ui);
+  TConVar<bool> gTConVar_ren_Ui(EConOwner::Window, "ren_Ui", kConsoleStartupRenUiDescription, &moho::ren_Ui);
 
   TConVar<bool> gTConVar_ren_UnitSilhouette(
+    EConOwner::Window,
     "ren_UnitSilhouette",
     kConsoleStartupRenUnitSilhouetteDescription,
     &moho::ren_UnitSilhouette
   );
 
-  TConVar<float> gTConVar_ren_ViewError("ren_ViewError", kConsoleStartupRenViewErrorDescription, &moho::ren_ViewError);
-
-  TConVar<bool> gTConVar_ren_Water("ren_Water", kConsoleStartupRenWaterDescription, &moho::ren_Water);
+  TConVar<float> gTConVar_ren_ViewError(
+    EConOwner::Window,
+    "ren_ViewError",
+    kConsoleStartupRenViewErrorDescription,
+    &moho::ren_ViewError
+  );
 
   TConVar<bool>
-    gTConVar_ren_WorldBorder("ren_WorldBorder", kConsoleStartupRenWorldBorderDescription, &moho::ren_WorldBorder);
+    gTConVar_ren_Water(EConOwner::Window, "ren_Water", kConsoleStartupRenWaterDescription, &moho::ren_Water);
+
+  TConVar<bool> gTConVar_ren_WorldBorder(
+    EConOwner::Window,
+    "ren_WorldBorder",
+    kConsoleStartupRenWorldBorderDescription,
+    &moho::ren_WorldBorder
+  );
 
   TConVar<bool> gTConVar_ren_bicubicnormals(
+    EConOwner::Window,
     "ren_bicubicnormals",
     kConsoleStartupRenBicubicnormalsDescription,
     &moho::ren_bicubicnormals
   );
 
-  TConVar<bool> gTConVar_ren_fog("ren_fog", kConsoleStartupRenFogDescription, &moho::ren_fog);
+  TConVar<bool> gTConVar_ren_fog(EConOwner::Window, "ren_fog", kConsoleStartupRenFogDescription, &moho::ren_fog);
 
   TConVar<bool> gTConVar_ren_glowingDecals(
+    EConOwner::Window,
     "ren_glowingDecals",
     kConsoleStartupRenGlowingDecalsDescription,
     &moho::ren_glowingDecals
@@ -2547,6 +2888,7 @@ namespace moho
 {
 
   CConFunc gCConFunc_SC_AntiAliasingSamples(
+    EConOwner::Window,
     "SC_AntiAliasingSamples",
     kConsoleStartupSCAntiAliasingSamplesDescription,
     &moho::CON_d3d_AntiAliasingSamplesSeedFromFirstToken
@@ -2573,12 +2915,14 @@ namespace moho
 {
 
   TConVar<float> gTConVar_ai_InitialMassCurrency(
+    EConOwner::Simulation,
     "ai_InitialMassCurrency",
     kConsoleStartupAiInitialMassCurrencyDescription,
     &moho::ai_InitialMassCurrency
   );
 
   TConVar<float> gTConVar_ai_InitialMassCurrencyMax(
+    EConOwner::Simulation,
     "ai_InitialMassCurrencyMax",
     kConsoleStartupAiInitialMassCurrencyMaxDescription,
     &moho::ai_InitialMassCurrencyMax

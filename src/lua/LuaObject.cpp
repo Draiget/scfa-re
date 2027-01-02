@@ -289,27 +289,27 @@ namespace
 
 namespace moho
 {
-  extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
-  extern bool lua_LeanHookTable;   // LuaObjectBaseLib.inl
-  extern bool lua_TailDispatch;    // LuaObjectBaseLib.inl
-  extern bool lua_JoinedOps;       // LuaObjectBaseLib.inl
-  extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
-  extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
-  extern bool lua_QuickCalls;      // LuaObjectBaseLib.inl
-  extern bool lua_QuickTables;     // LuaObjectBaseLib.inl
-  extern bool lua_QuickRehash;     // LuaObjectBaseLib.inl
-  extern bool lua_QuickRehashCheck;
-  extern bool lua_QuickReturns;    // LuaObjectBaseLib.inl
-  extern bool lua_TypeTests;       // LuaObjectBaseLib.inl
-  extern bool lua_LoopAhead;       // LuaObjectBaseLib.inl
-  extern bool lua_DeepIndex;       // LuaObjectBaseLib.inl
-  extern bool lua_NameRecords;     // LuaObjectBaseLib.inl
-  extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
-  extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
-  extern bool lua_GlobalCacheCheck;
-  extern bool lua_Profile;    // LuaObjectBaseLib.inl
-  extern bool lua_FastSort;   // LuaObjectBaseLib.inl
-  extern bool lua_SortByKeys; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreter; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LeanHookTable;   // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;    // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_JoinedOps;       // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_InlineNext;      // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_FastBuiltins;    // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_QuickCalls;      // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_QuickTables;     // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_QuickRehash;     // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_QuickRehashCheck;
+  extern scfa::TSharedSetting<bool> lua_QuickReturns;    // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_TypeTests;       // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LoopAhead;       // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_DeepIndex;       // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_NameRecords;     // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_FastTableLength; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_GlobalCache;     // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_GlobalCacheCheck;
+  extern scfa::TSharedSetting<bool> lua_Profile;    // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_FastSort;   // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_SortByKeys; // LuaObjectBaseLib.inl
   extern std::atomic<std::uint32_t> gLuaSortsByKeys;
 } // namespace moho
 

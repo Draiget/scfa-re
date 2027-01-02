@@ -22,19 +22,20 @@ namespace moho
    * Standard by default: on Direct3D 12 and Vulkan that is ren_Ao's own kernel, on, as it is without this file.
    * Direct3D 11 starts at Off (the feature's default there) and the player can pick a GTAO level.
    */
-  int ren_AmbientOcclusion = 1;
-  float ren_AORadius = 1.5f;
-  float ren_AOIntensity = 1.0f;
-  float ren_AOPower = 1.6f;
-  float ren_AOThin = 2.0f;
-  int ren_AOHalfRes = -1;
-  float ren_AOPlaneTolerance = 0.35f;
-  float ren_AOSmoothReach = 1.5f;
-  int ren_AOTapInterp = 1;
+  scfa::TSharedSetting<int> ren_AmbientOcclusion{1};
+  scfa::TSharedSetting<float> ren_AORadius{1.5f};
+  scfa::TSharedSetting<float> ren_AOIntensity{1.0f};
+  scfa::TSharedSetting<float> ren_AOPower{1.6f};
+  scfa::TSharedSetting<float> ren_AOThin{2.0f};
+  scfa::TSharedSetting<int> ren_AOHalfRes{-1};
+  scfa::TSharedSetting<float> ren_AOPlaneTolerance{0.35f};
+  scfa::TSharedSetting<float> ren_AOSmoothReach{1.5f};
+  scfa::TSharedSetting<int> ren_AOTapInterp{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_AmbientOcclusion(
+      EConOwner::Window,
       "ren_AmbientOcclusion",
       "Ambient occlusion of the 3D world: 0 off, 1 Standard (ren_Ao's kernel, Direct3D 12 and Vulkan; the default "
       "there), 2 Low, 3 Medium, "
@@ -44,17 +45,20 @@ namespace moho
       &ren_AmbientOcclusion
     );
     TConVar<float> gTConVar_ren_AORadius(
+      EConOwner::Window,
       "ren_AORadius",
       "GTAO ambient occlusion: how far (world units) the search for occluding geometry reaches. Default 1.5.",
       &ren_AORadius
     );
     TConVar<float> gTConVar_ren_AOIntensity(
+      EConOwner::Window,
       "ren_AOIntensity",
       "GTAO ambient occlusion: how strongly the occlusion darkens the picture; 1 is as computed (the default), 0 "
       "nothing.",
       &ren_AOIntensity
     );
     TConVar<float> gTConVar_ren_AOPower(
+      EConOwner::Window,
       "ren_AOPower",
       "GTAO ambient occlusion: contrast of the occlusion; more is darker in the creases and lighter on open ground. "
       "Default 1.6.",
@@ -65,12 +69,14 @@ namespace moho
      * the horizon search read as deep creases and turned forests black.
      */
     TConVar<float> gTConVar_ren_AOThin(
+      EConOwner::Window,
       "ren_AOThin",
       "GTAO ambient occlusion: how much sooner a neighbour far in front of or behind the point (in depth) stops "
       "counting, as for thin geometry like needles and leaves (2 the default, 0 as before).",
       &ren_AOThin
     );
     TConVar<int> gTConVar_ren_AOHalfRes(
+      EConOwner::Window,
       "ren_AOHalfRes",
       "GTAO ambient occlusion: -1 the level's choice (half resolution at every level, the default), 0 full "
       "resolution, 1 half resolution.",
@@ -78,6 +84,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_AOPlaneTolerance(
+      EConOwner::Window,
       "ren_AOPlaneTolerance",
       "GTAO ambient occlusion: how much the surface may bend (change of its slope) inside the span of the blur's wide "
       "taps before they stop counting: rolling ground and a coarse mesh's facets stay under it, creases, walls' feet "
@@ -85,12 +92,14 @@ namespace moho
       &ren_AOPlaneTolerance
     );
     TConVar<float> gTConVar_ren_AOSmoothReach(
+      EConOwner::Window,
       "ren_AOSmoothReach",
       "GTAO ambient occlusion: world units the last blur reaches over smooth ground, which averages away the pattern "
       "of a coarse terrain mesh's triangles (two extra draws; 0 turns it off). Default 1.5.",
       &ren_AOSmoothReach
     );
     TConVar<int> gTConVar_ren_AOTapInterp(
+      EConOwner::Window,
       "ren_AOTapInterp",
       "GTAO ambient occlusion: 1 (the default) reads the depth at each search tap's own position, interpolated; 0 "
       "reads the texel it rounds to (the old behaviour, which darkened open ground by up to 4 % at grazing view "
@@ -175,7 +184,7 @@ namespace moho
         scfa::Warnf(
           "/ao %s is not off, standard, low, medium or high; ambient occlusion stays at %d",
           value.c_str(),
-          ren_AmbientOcclusion
+          ren_AmbientOcclusion.Get()
         );
       }
     }

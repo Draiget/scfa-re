@@ -17,6 +17,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 #include <memory>
 
@@ -635,7 +636,7 @@ namespace moho
    * 1.0] for 3D sounds. When > 0.0, 3D sounds outside the camera LOD cutoff remain
    * audible (still gated by LOS/fog-of-war) with attenuation floored at this value.
    */
-  extern float snd_DistantSounds;
+  extern scfa::TSharedSetting<float> snd_DistantSounds;
 
   /**
    * Added in our engine implementation: computes the distance attenuation
