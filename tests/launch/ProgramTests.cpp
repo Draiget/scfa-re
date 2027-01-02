@@ -556,6 +556,23 @@ TEST(
 
 TEST(
   Programs,
+  CompareDryRunShowsHelpWithoutDumps
+)
+{
+  const std::string script = "-P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- compare";
+  const std::string preview = rules::Prints(script + " --dry-run");
+  EXPECT_TRUE(preview.contains("compare A.zip B.zip")) << preview;
+  EXPECT_FALSE(preview.contains("(it ended with a failure)")) << preview;
+  const std::string empty = rules::Prints(script);
+  EXPECT_TRUE(empty.contains("compare A.zip B.zip") && empty.contains("(it ended with a failure)")) << empty;
+  const std::string one = rules::Prints(script + " a.zip --dry-run");
+  EXPECT_TRUE(one.contains("compare needs two dumps or more") && one.contains("(it ended with a failure)")) << one;
+  const std::string two = rules::Prints(script + " a.zip b.tar.gz --dry-run");
+  EXPECT_TRUE(two.contains("scfa_desync_diff a.zip b.tar.gz") && !two.contains("(it ended with a failure)")) << two;
+}
+
+TEST(
+  Programs,
   ADryRunMayStandBehindTheKindOfBuild
 )
 {
