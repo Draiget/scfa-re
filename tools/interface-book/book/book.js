@@ -69,14 +69,65 @@ function side() {
 }
 
 // ---- a part, drawn ----
-function drawn(part, given, faction = at.set.faction) {
-  const { view, svg } = Stage.part(part.id, given, faction);
+function drawn(part, given, faction = at.set.faction, writing = null) {
+  const { view, svg } = Stage.part(part.id, given, faction, writing);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.join(' ')}" width="${view[2]}" height="${view[3]}" role="img" aria-label="${escape(part.name)}">${svg}</svg>`;
 }
 const given = part => Object.fromEntries((part.props || []).filter(p => at.set[p.id] !== undefined).map(p => [p.id, p.to ? +at.set[p.id] : typeof p.is === 'boolean' ? at.set[p.id] === 'true' : at.set[p.id]]));
 
 // A copy is opened without the book, so it takes the design's styles and fonts with it.
 const alone = svg => svg.replace('><defs>', () => `><style>${[...document.styleSheets].filter(s => !s.href || /design\/(fonts|design)\.css/.test(s.href)).flatMap(s => [...s.cssRules]).map(r => r.cssText).filter(r => !/^@font-face/.test(r)).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style><defs>`);
+
+// ---- a part, used ----
+// The part on its page works: a click, a slider and a field go to the code that the screens use, and what it is then is
+// drawn again. Its controls follow. What it keeps (a unit that was picked, a line in the chat) goes when the page does.
+const use = { touched: false, held: false, slide: null, field: null, box: null };
+const shown = () => parts.find(p => p.id === at.id);
+function redraw() { const part = shown(); if (at.page !== 'part' || !part) return; const made = drawn(part, given(part), at.set.faction, use.field), bare = s => s.replace(/p\d+-/g, ''); if (bare(made) !== use.last || !$('.show > svg')) { use.last = bare(made); $('.show').innerHTML = made; } over(); } // the same picture again would only blink
+function did(what) {
+  const part = shown(), { set, opens, says } = Stage.use(part.id, given(part), at.set.faction, what); use.touched ||= !Object.keys(set).length;
+  if (Object.keys(set).length) take(part, set); else redraw();
+  const to = opens && screenOf(opens); $('#led').innerHTML = to ? `On a screen this opens <a href="${address('screen', to.id)}">${escape(to.name)}</a>.` : '';
+  return says;
+}
+// Values that the part was given, from a control or from the part itself.
+function take(part, values) {
+  const set = own(); for (const id in values) { const p = part.props.find(q => q.id === id); if (!p) continue; if (String(values[id]) === String(p.is)) delete set[id]; else set[id] = values[id]; }
+  history.replaceState(null, '', address('part', at.id, set)); at = read(); const now = given(part);
+  for (const p of part.props) { const c = $(`[data-prop="${p.id}"]`), v = now[p.id] ?? p.is; if (!c) continue; if (c.type === 'checkbox') c.checked = v; else if (c !== document.activeElement) c.value = v; if (p.to) c.closest('label').querySelector('output').textContent = v; }
+  redraw(); $('#states').innerHTML = partStates(part, now);
+}
+// Where the pointer is, in the part's own measure.
+function within(e) { const m = $('.show > svg').getScreenCTM().inverse(); return [m.a * e.clientX + m.c * e.clientY + m.e, m.b * e.clientX + m.d * e.clientY + m.f]; }
+function slid(e) { const [x, w] = use.slide.r, v = Math.min(1, Math.max(0, (within(e)[0] - x) / w)); if (Math.abs(v - use.slide.v) < .004) return; use.slide.v = v; did({ slide: use.slide.key, v }); }
+// The browser's own input over the field that is written into: the caret, selecting and a phone's keyboard work as everywhere.
+function write(key, words) {
+  use.field = key; use.box = Object.assign(document.createElement('input'), { id: 'write', value: words, maxLength: 120, autocomplete: 'off', spellcheck: false }); use.box.setAttribute('aria-label', 'Text of this field');
+  document.body.append(use.box);
+  use.box.oninput = () => did({ field: key, words: use.box.value });
+  use.box.onblur = () => wrote();
+  use.box.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') wrote(); if (e.key === 'Enter') { const says = did({ field: key, words: use.box.value, enter: true }); says ? wrote() : use.box.value = ''; } };
+  redraw(); use.box.focus({ preventScroll: true }); use.box.select();
+}
+function wrote() { const box = use.box; if (!box) return; use.box = use.field = null; box.onblur = null; box.remove(); redraw(); }
+function over() {
+  const el = use.field && $(`.show [data-field="${use.field}"]`), r = el?.firstElementChild.getBoundingClientRect(); if (!r?.width) return use.field && wrote();
+  const k = r.width / el.firstElementChild.getBBox().width, [s, pad, mono, weight] = el.dataset.look.split(',').map(Number);
+  Object.assign(use.box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', padding: `0 ${4 * k}px 0 ${pad * k}px`, font: `${weight} ${s * k}px ${mono ? 'Consolas, monospace' : '"Exo 2", sans-serif'}` });
+}
+document.addEventListener('pointerdown', e => { use.held = true; const s = e.target.closest?.('.show [data-wsl]'); if (!s) return; e.preventDefault(); use.slide = { key: s.dataset.wsl, r: s.dataset.r.split(',').map(Number), v: -1 }; slid(e); });
+addEventListener('pointermove', e => { if (use.slide) slid(e); });
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { use.slide = null; setTimeout(() => { use.held = false; }); });
+document.addEventListener('click', e => {
+  const on = e.target.closest?.('.show'); if (!on || at.page !== 'part') return;
+  const button = e.target.closest('.b'), field = e.target.closest('[data-field]'), land = e.target.closest('[data-ground]');
+  if (button?.dataset.id) did({ id: button.dataset.id, data: { ...button.dataset } });
+  else if (field) write(field.dataset.field, field.dataset.words);
+  else if (land) { const [x, y] = within(e); did({ ground: land.dataset.ground, x, y }); }
+});
+addEventListener('scroll', over, true);
+// What goes on by itself: something that is being built, players who answer a vote.
+setInterval(() => { if (at.page === 'part' && use.touched && !use.held && !use.field && !document.hidden) redraw(); }, 900);
 
 // The one before and the one after, in the order of the list at the left.
 function beside(page, list, id) {
@@ -87,7 +138,7 @@ const links = (page, list) => list.map(x => `<a href="${address(page, x.id)}">${
 
 function library() {
   const of = [...new Set(parts.map(p => p.group))];
-  return `<h1>Library</h1><p>Every part of the interface, drawn by the code that the screens use. A part’s page has its switches and all of its states.</p>` +
+  return `<h1>Library</h1><p>Every part of the interface, drawn by the code that the screens use. On a part’s page you can use it, change what it shows, and see all of its states.</p>` +
     of.map(g => `<h2>${g}</h2><div class="parts">${parts.filter(p => p.group === g).map(p => `<a class="card" href="${address('part', p.id)}"><div class="drawn">${drawn(p, {})}</div><span>${escape(p.name)}</span></a>`).join('')}</div>`).join('');
 }
 function control(p, value) {
@@ -108,8 +159,8 @@ function partStates(part, now) {
 function partPage(part) {
   const now = given(part);
   return `<h1>${escape(part.name)}</h1><p>${escape(part.about)}</p><div class="part"><div class="show drawn">${drawn(part, now)}</div>` +
-    `<div class="controls">${(part.props || []).map(p => control(p, now[p.id] ?? p.is)).join('') || '<span>This part has no switches: it shows what its screen shows.</span>'}<button class="plain" data-do="first">As it comes</button><button class="plain" data-do="copy">Copy as SVG</button></div></div>` +
-    `<div id="states">${partStates(part, now)}</div><h2>Where it is</h2><p>${part.screens.length ? `On ${part.screens.length} of the screens: ${links('screen', part.screens.map(screenOf))}.` : 'On no screen as it opens, nor in one of its states.'}</p>` +
+    `<div class="controls">${(part.props || []).map(p => control(p, now[p.id] ?? p.is)).join('') || '<span>Use it here: it works as on its screens.</span>'}<button class="plain" data-do="first">As it comes</button><button class="plain" data-do="copy">Copy as SVG</button></div></div>` +
+    `<p id="led" aria-live="polite"></p><div id="states">${partStates(part, now)}</div><h2>Where it is</h2><p>${part.screens.length ? `On ${part.screens.length} of the screens: ${links('screen', part.screens.map(screenOf))}.` : 'On no screen as it opens, nor in one of its states.'}</p>` +
     `<h2>In code</h2><p><code>${escape(part.code)}</code></p>${beside('part', parts, part.id)}`;
 }
 
@@ -208,6 +259,7 @@ function checksPage() {
 function show() {
   const before = at; at = read(); turn++;
   const part = parts.find(p => p.id === at.id), moved = before.page !== at.page || before.id !== at.id;
+  wrote(); use.last = ''; if (moved && use.touched) { use.touched = false; stands ||= 'part'; } // the stage it leaves was clicked in
   if ((at.page === 'part' && !part) || (at.page === 'screen' && !nameOf(at.id)) || !['library', 'part', 'foundations', 'screens', 'screen', 'checks'].includes(at.page)) { location.replace('#/library'); return; }
   document.documentElement.dataset.faction = at.set.faction; document.documentElement.classList.toggle('still', !!at.set.still);
   document.body.classList.toggle('screen', at.page === 'screen'); document.body.classList.toggle('mapped', at.page === 'screens');
@@ -227,7 +279,7 @@ document.addEventListener('click', e => {
   if (act === 'still' || act === 'marks') change({ [act]: at.set[act] ? '' : '1' });
   else if (act === 'full') { document.body.classList.add('full'); document.documentElement.requestFullscreen?.().catch(() => 0); place(); }
   else if (act === 'check') checkAll();
-  else if (act === 'first') { history.replaceState(null, '', address('part', at.id)); show(); }
+  else if (act === 'first') { history.replaceState(null, '', address('part', at.id)); if (use.touched) { use.touched = false; stands = 'part'; } show(); }
   else if (act === 'copy') navigator.clipboard?.writeText(alone($('.show').innerHTML)).then(() => { const b = $('[data-do=copy]'); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy as SVG'; }, 1400); });
 });
 document.addEventListener('change', e => {
@@ -241,11 +293,8 @@ document.addEventListener('toggle', e => { if (e.target.matches?.('#note details
 document.addEventListener('input', e => {
   if (e.target.id === 'zoom') { history.replaceState(null, '', address(at.page, at.id, { ...own(), zoom: e.target.value })); at = read(); for (const b of document.querySelectorAll('button[data-set=zoom]')) b.setAttribute('aria-pressed', b.dataset.to === at.set.zoom); return place(); }
   const id = e.target.dataset.prop; if (!id) return;
-  const part = parts.find(p => p.id === at.id), p = part.props.find(q => q.id === id), value = e.target.type === 'checkbox' ? e.target.checked : e.target.value, set = own();
-  if (String(value) === String(p.is)) delete set[id]; else set[id] = value;
-  history.replaceState(null, '', address('part', at.id, set)); at = read();
-  if (p.to) e.target.closest('label').querySelector('output').textContent = value;
-  $('.show').innerHTML = drawn(part, given(part)); $('#states').innerHTML = partStates(part, given(part));
+  const part = parts.find(p => p.id === at.id), p = part.props.find(q => q.id === id), value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  take(part, { [p.id]: value });
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('full'); place(); });
 addEventListener('resize', place);

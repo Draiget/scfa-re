@@ -73,7 +73,7 @@ function hbKey(set, x, y, Rr) {
   const other = HB.sets.find(o => o !== set && o.key === set.key), taken = HBTAKEN[set.key], tx = x + 52 + w;
   if (HB.listen) s += txt(tx, y + 25, 'Esc keeps ' + set.key, { s: 13, f: T.soft });
   else if (taken || other) s += `<g transform="translate(${tx} ${y + 11})" fill="none" stroke="#ffb04a" stroke-width="1.8"><path d="M8 0L16 15H0Z" stroke-linejoin="round"/><path d="M8 5.5v4M8 11.5v1"/></g>` +
-    txt(tx + 24, y + 25, fitText(taken ? `Also ${taken}: this set takes it over` : `Also the key of “${other.name}”`, Rr - tx - 24, 13.5), { s: 13.5, w: 600, f: '#ffc07a' });
+    txt(tx + 24, y + 25, fitText(taken ? `Also ${taken}: this set takes it over` : `Also the key of “${plainWords(other.name)}”`, Rr - tx - 24, 13.5), { s: 13.5, w: 600, f: '#ffc07a' });
   else s += txt(tx, y + 25, 'Also listed in Key Bindings', { s: 13, f: T.dim });
   return s;
 }
@@ -86,7 +86,7 @@ function hotbuild() {
   s += secHead(lx, lx + lw, ly + 12, 'Sets');
   HB.sets.forEach((st, i) => { const y = ly + 28 + i * 48, on = i === HB.set;
     s += btn('hb_s' + i, 'Edit this set', `<path class="rim" d="${box(lx, y, lw, 40, 6)}" fill="${on ? T.glow : '#04080a'}" fill-opacity="${on ? .2 : .55}" stroke="${on ? T.core : T.dim}" stroke-opacity="${on ? .9 : .5}"/><path class="lit" d="${box(lx, y, lw, 40, 6)}" fill="${T.glow}"/>` +
-      txt(lx + 14, y + 26, fitText(st.name, lw - 60, 15), { s: 15, w: on ? 700 : 500, f: on ? '#f4fbfc' : '#d6e4e7' }) + key(lx + lw - 10, y + 28, st.key, on ? '#f4fbfc' : '#cfe6ea')); });
+      txt(lx + 14, y + 26, plainWords(fitText(st.name, lw - 60, 15)), { s: 15, w: on ? 700 : 500, f: on ? '#f4fbfc' : '#d6e4e7' }) + key(lx + lw - 10, y + 28, st.key, on ? '#f4fbfc' : '#cfe6ea')); });
   const ny = ly + 28 + HB.sets.length * 48;
   s += btn('hb_new', 'A new set', `<path class="rim" d="${box(lx, ny, lw, 38, 6)}" fill="#04080a" fill-opacity=".4" stroke="${T.dim}" stroke-opacity=".5" stroke-dasharray="5 4"/><path class="lit" d="${box(lx, ny, lw, 38, 6)}" fill="${T.glow}"/>` + txt(lx + lw / 2, ny + 25, '+  New set', { s: 15, w: 600, a: 'middle', f: T.soft }));
   // what the faction you play gets on each press, and how a set is used when there is room for it
@@ -103,7 +103,7 @@ function hotbuild() {
   // the set: its name and key, then the grid of presses and factory rows by faction, sharing the height there is
   const gx = lx + lw + 34, gw = Rr - gx, nw = Math.min(400, gw - 330);
   s += `<path d="M${gx - 17} ${ly}V${bot}" stroke="${T.dim}" opacity=".35"/>`;
-  s += txt(gx, ly + 12, 'Name', { s: 13, f: T.soft }) + `<path d="${box(gx + 52, ly - 10, nw, 34, 5)}" fill="#04080a" fill-opacity=".75" stroke="${T.dim}" stroke-opacity=".7"/>` + txt(gx + 66, ly + 13, fitText(set.name, nw - 30, 18), { s: 18, w: 700, f: '#f4fbfc' });
+  s += txt(gx, ly + 12, 'Name', { s: 13, f: T.soft }) + `<path d="${box(gx + 52, ly - 10, nw, 34, 5)}" fill="#04080a" fill-opacity=".75" stroke="${T.dim}" stroke-opacity=".7"/>` + typed('hb_name', gx + 52, ly - 10, nw, 34, { is: set.name, hint: 'Name of this set', s: 18, w: 700, f: '#f4fbfc', pad: 14, max: 30, change: words => { set.name = words; } });
   s += hbKey(set, gx + nw + 78, ly - 12, Rr);
   // the mod's custom action: a key action run with the set's press (a selection, a camera jump), or none
   const ay = ly + 36, aw = Math.min(460, gw - 150);
@@ -147,6 +147,7 @@ function hotbuild() {
 }
 
 function hbClick(id) {
+  if (/^hb_(s\d|new|del)/.test(id)) delete FIELD.said.hb_name; // the field shows the set that is open
   const set = HB.sets[HB.set];
   if (id === 'hb_key') HB.listen = !HB.listen;
   else if (/^hb_s\d/.test(id)) { HB.set = +id.slice(4); HB.picked = null; HB.listen = false; }

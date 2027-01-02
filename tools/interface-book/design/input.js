@@ -22,7 +22,12 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointercancel', () => drag = null);
 addEventListener('pointerup', () => {
-  const d = drag; drag = null; if (win().drag) { win().drag = false; dlgDraw(); } if (!d || d.k !== 'pan' || d.moved) return; const b = d.t.closest?.('.b'), id = b?.dataset.id; if (!id) { const field = d.t.closest?.('[data-field]')?.dataset.field, land = d.t.dataset?.ground; if (field) typeInto(field); else if (land && HUDS.has(V.scr)) { const [x, y] = pt({ clientX: d.x, clientY: d.y }); groundClick(...(land === 'mini' ? [10 + (x - 10) / B.mini, 160 + (y - 160) / B.mini, true] : [x, y])); } return; } if (flowClick(id)) return; if (HUDS.has(V.scr) && battleClick(id)) return;
+  const d = drag; drag = null; if (win().drag) { win().drag = false; dlgDraw(); } if (!d || d.k !== 'pan' || d.moved) return; const b = d.t.closest?.('.b'), id = b?.dataset.id; if (!id) { const field = d.t.closest?.('[data-field]')?.dataset.field, land = d.t.dataset?.ground; if (field) typeInto(field); else if (land && HUDS.has(V.scr)) { const [x, y] = pt({ clientX: d.x, clientY: d.y }); groundClick(...(land === 'mini' ? [10 + (x - 10) / B.mini, 160 + (y - 160) / B.mini, true] : [x, y])); } return; }
+  clicked(b, id);
+});
+// What a button does, by its name.
+function clicked(b, id) {
+  if (flowClick(id)) return; if (HUDS.has(V.scr) && battleClick(id)) return;
   if (b.dataset.ev) { const g = R.gs[+b.dataset.ev]; R.hov = null; return seek(g.ev[0].t - 5); } if (id === 'r_play') { R.play = !R.play; return tlDraw(); } if (id === 'r_prev') return step(-1); if (id === 'r_next') return step(1); if (id === 'r_eye') { R.ahead = !R.ahead; return tlDraw(); } if (id === 'r_exp') return setOpen(!R.pin, !R.pin); if (id === 'r_graph') { R.graph = !R.graph; return tlDraw(); } if (/^rf_/.test(id)) { const k = id[3]; R.off.has(k) ? R.off.delete(k) : R.off.add(k); return tlDraw(); }
   if (id === 'r_id' || id === 'es_id') { navigator.clipboard?.writeText('26928802'); const c = $(id === 'r_id' ? '#ridc' : '#esidc'); if (c) { c.textContent = 'Copied'; setTimeout(() => { if (c.isConnected) c.textContent = 'Copy'; }, 1400); } return; }
   if (/^r_f/.test(id)) { R.focus = +id.slice(3); return render(); }
@@ -39,7 +44,7 @@ addEventListener('pointerup', () => {
   else if (id === 'tab_menu') return go('menu'); else if (id === 'gm2') return go('options'); else if (id === 'gmc' || /^ob[123]$/.test(id)) return go('hud'); else if (/^(gm|ob|sc|os)/.test(id)) return;
   else { const g = b.dataset.group; if (g) { document.querySelectorAll(`[data-group="${g}"]`).forEach(x => S.sel.delete(x.dataset.id)); S.sel.add(id); } else S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); }
   render();
-});
+}
 addEventListener('keydown', e => { if (V.scr === 'hotbuild' && hbKeyDown(e)) return; if (battleKey(e)) { e.preventDefault(); return; } if (V.scr === 'save' && saveKey(e)) return; if (flowKey(e)) { e.preventDefault(); return; } if (V.scr === 'patchnotes' && pnKey(e)) return; typeAuto(e); });
 // The FPS meter runs on sample data: one frame time each tick.
 let tick = 0; function sample() { tick++; return 6.6 + Math.sin(tick / 9) * .35 + Math.random() * .6 + (tick % 47 === 0 ? 8 : 0); }

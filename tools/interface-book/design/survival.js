@@ -126,7 +126,7 @@ function survend() {
 }
 const svPhase = p => { SV.ph = p; SV.t = SVPH[p][1]; };
 function svClick(id) {
-  const k = +id.replace(/\D/g, ''); if (id === 'w_x' && V.scr === 'survend') { go('survset'); return true; } if (svPlaces(id)) return true; if (!/^sv_/.test(id)) return false;
+  const k = +id.replace(/\D/g, ''); if (id === 'w_x' && V.scr === 'survend') { go('survset'); return true; } if (svPlaces(id)) return true; if (!/^sv_/.test(id) || id === 'sv_yes' || id === 'sv_no') return false;
   if (id === 'sv_card') SV.open = !SV.open;
   else if (id === 'sv_again' || id === 'sv_retry') { svPhase('build'); go('survhud'); return true; }
   else if (id === 'sv_call') svPhase('wave'); else if (id === 'sv_recall') svPhase('build'); else if (id === 'sv_watch') { play('replay'); return true; } else if (id === 'sv_leave') { toFront('survset'); return true; }
@@ -174,7 +174,7 @@ lnHostDlg = function (K, M) {
   let s = `<rect width="1920" height="1080" fill="#000" opacity=".55"/>` + btn('ln_hclose', '', `<rect width="1920" height="1080" fill="transparent"/>`) + K.pop(x, y, w, h);
   s += K.title(LX, y + 44, 'Host a game', 22) + seg() + btn('ln_hclose', 'Close (Esc)', `<rect x="${x + w - 52}" y="${y + 20}" width="32" height="32" fill="transparent"/>` + lic('x', x + w - 46, y + 26, 20, SUB, 2.4));
   const lab = (yy, t) => txt(LX, yy, t, { s: 14, w: 700, f: SUB }); let yy = y + 78;
-  s += lab(yy + 24, 'Title') + lnField(CX, yy, w - 232, svTitle(r), { focus: 1 }); yy += 58;
+  s += lab(yy + 24, 'Title') + lnInput('sv_title', CX, yy, w - 232, svTitle(r), { max: 60, auto: 1, enter: () => lnHost() }); yy += 58;
   s += lab(yy + 24, 'Scenario') + `<image href="${IMG['mp_surv_' + r.map]}" x="${CX}" y="${yy}" width="92" height="92"/>` + (M ? `<path d="${box(CX, yy, 92, 92, 5)}" fill="none" stroke="${T.dim}"/>` : '');
   s += txt(CX + 110, yy + 18, m[0], { s: 17, w: 700, f: '#f4fbfc' }) + txt(CX + 110, yy + 38, fitW(m[1], w - 342, 13), { s: 13, f: TXT }) + txt(CX + 110, yy + 56, `${m[2]} players  ·  about ${m[3]} min${m[4] ? '  ·  this engine only' : ''}`, { s: 13, f: SUB });
   { const [a] = K.chip('sv_hnext', CX + 110, yy + 66, 'Next scenario', false, { ic: 'swap', w: mw('Next scenario', 13.5, 700) }); s += a; } yy += 114;
@@ -195,7 +195,7 @@ function svEnter(host, r, o = {}) { r = { ...SVNEW, ...r };
   LN.lobby.q = LN.lobby.q.filter(p => !(o.with ?? []).includes(p)); syncRoom();
 }
 const lnHost0 = lnHost, lnJoin0 = lnJoin;
-lnHost = function () { const d = LN.hd; if (!d.surv) return lnHost0(); svEnter(true, d.sv, { kind: d.kind }); LN.hostOpen = false; LN.toast = { t: 'Your lobby is open', sub: 'Players can join now. It stays open while you browse.', at: Date.now() }; };
+lnHost = function () { const d = LN.hd; if (!d.surv) return lnHost0(); svEnter(true, d.sv, { kind: d.kind, t: said('sv_title').trim() || undefined }); delete FIELD.said.sv_title; LN.hostOpen = false; LN.toast = { t: 'Your lobby is open', sub: 'Players can join now. It stays open while you browse.', at: Date.now() }; };
 lnJoin = function () { const j = lnJoin0(); if (j && svRoom()) LBP.forEach(p => p && (p[6] = 1)); return j; };
 
 // ---- The room. LN.lobby says what it is: local (Skirmish: nobody to talk to, wait for or measure), sv (a survival run), m (the map). ----
@@ -215,7 +215,8 @@ function svCloseLocal() { svAlone.slots = [...LBP]; SV.local = false; if (LN.lob
 // who has no place on the new map: a player watches, an AI goes
 function svSeat(seats, team) { const lb = LN.lobby, ps = LBP.filter(Boolean); LBP.length = 8; LBP.fill(null); ps.forEach((p, i) => { if (i < seats) { LBP[i] = p; p[6] = team ? 1 : 1 + i % 2; } else if (!p[10]) LBO.push([p[0], p[2], p[8] || 40, p[1]]); });
   lb.seats = seats; LB.ready.clear(); LB.menu = LB.pick = LB.swap = null; LB.me = LBP.findIndex(p => p?.[0] === 'Draiget'); syncRoom(); }
-function svRoomSet(r) { const lb = LN.lobby; lb.sv = { ...lb.sv, ...r }; lb.m = 'surv_' + lb.sv.map; if (!lb.local) lb.t = svTitle(lb.sv); if (lb.seats !== SVSEAT[lb.sv.map]) svSeat(SVSEAT[lb.sv.map], 1); }
+function svRoomSet(r) { // a name that somebody gave the room stays
+  const lb = LN.lobby, own = lb.local || lb.t !== svTitle(lb.sv); lb.sv = { ...lb.sv, ...r }; lb.m = 'surv_' + lb.sv.map; if (!own) lb.t = svTitle(lb.sv); if (lb.seats !== SVSEAT[lb.sv.map]) svSeat(SVSEAT[lb.sv.map], 1); }
 const svAuto = m => svInfo(m)[0] + ', all welcome'; // the name of a room that nobody named: it follows the map
 function svMapSet(k) { const lb = LN.lobby, c = Math.min(8, svPl(k)); if (lb.t === svAuto(lb.m)) lb.t = svAuto(k); lb.m = k; if (c !== lb.seats) svSeat(c); }
 function svTurn(surv) { // Battle or Survival, for the room that is open
@@ -253,8 +254,8 @@ lbObservers = function (x, y, w, h) {
   const r = svRoom(), d = box(x, y, w, h, 8); let yy = y + 26, s = `<path d="${d}" fill="#04080a" fill-opacity=".6" stroke="${T.dim}" stroke-opacity=".45"/>`;
   const head = t => { s += txt(x + 16, yy, t, { s: 17, t: 1, w: 400, f: '#f4fbfc' }); yy += 28; };
   if (r) { head(svRun(r) === 1 ? 'Best runs this week' : 'Best runs'); [['1', 'Kazbek_77', '19', '1 742'], ['2', 'northwind', '16', '1 588'], ['34', 'Draiget', '16', '1 184']].forEach(([a, b, c, e], i) => { const f = i === 2 ? '#ff9d2e' : '#eef4f5'; s += txt(x + 34, yy, a, { s: 14, a: 'end', f: T.soft }) + txt(x + 46, yy, b, { s: 14.5, w: i === 2 ? 700 : 500, f }) + txt(x + w - 74, yy, 'round ' + c, { s: 14, a: 'end', f }) + txt(x + w - 16, yy, e, { s: 14.5, w: 700, a: 'end', f }); yy += 25; }); yy += 18; }
-  if (yy + 60 < y + h - 40) { head('Mods'); s += txt(x + 16, yy, r ? 'None' : 'Advanced Target Priorities', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 20, r ? 'interface mods are always allowed' : 'changes the game', { s: 13, f: T.soft }); yy += 58; }
-  if (yy + 60 < y + h - 40) { head('Unit restrictions'); s += txt(x + 16, yy, 'None', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 20, 'every unit can be built', { s: 13, f: T.soft }); }
+  if (yy + 60 < y + h - 40) { head('Mods'); s += txt(x + 16, yy, fitText(lbMods().join(', ') || 'None', w - 32, 14.5), { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 20, lbMods().length ? 'changes the game' : 'interface mods are always allowed', { s: 13, f: T.soft }); yy += 58; }
+  if (yy + 60 < y + h - 40) { head('Unit restrictions'); s += txt(x + 16, yy, fitText(lbBans().join(', ') || 'None', w - 32, 14.5), { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 20, lbBans().length ? `${lbBans().length} banned` : 'every unit can be built', { s: 13, f: T.soft }); }
   return s + lbTools(x + 14, y + h - (lbT() ? 44 : 30) - 10, w - 28);
 };
 lbTools = function (x, y, w) { if (!svLocal()) return lbTools0(x, y, w); const s0 = lbT() ? 44 : 30; return lbIco('lb_rnd', n(x + w - 2 * s0 - 6), y, s0, svRoom() ? 'A random scenario' : 'A random map', LBI.dice) + lbIco('lb_def', n(x + w - s0), y, s0, 'Back to the default options', LBI.reset); };
@@ -293,7 +294,7 @@ const svSwitch = () => { const { W } = lbL(), k = svRoom() ? 1 : 0, o = ['Battle
 const lbTitle0 = LBTITLE, lbSub0 = LBSUB, lbChatN = LBCHAT.length, lbSpot0 = [...LBSPOT], lbMb0 = [...LBMB];
 lobby = function () {
   const lb = LN.lobby, r = lb?.sv, loc = svLocal(), m = lb?.m ?? 'scmp_009', seats = lb?.seats ?? 8, own = m === 'scmp_009', [nm, km] = svInfo(m), im = IMG.lobbymap, closed = [...LB.closed], ck = LBCOLS[LB.lay] ? LB.lay : 'compact', cols = LBCOLS[ck], pl = r ? SVMAPS[r.map][2] : svPl(m), said = ['I can take the east side', 'first time on this one, gl', 'ready, who has voice?'];
-  const sw = [[LBSPOT, r ? SVSPOT[r.map].slice(0, seats) : own ? lbSpot0 : svRing(seats)], [LBMB, [r ? 'Scenario' : 'Change Map', 'Game Options', r ? 'Mods' : 'Mods (1)', 'Unit Manager', 'Presets']]];
+  const sw = [[LBSPOT, r ? SVSPOT[r.map].slice(0, seats) : own ? lbSpot0 : svRing(seats)], [LBMB, [r ? 'Scenario' : 'Change Map', 'Game Options', lbMods().length ? `Mods (${lbMods().length})` : 'Mods', 'Unit Manager', 'Presets']]];
   if (r) sw.push([LBOPT, svOptRows(r).filter(o => !loc || o[0] !== 'Allow observers')], [LBCHAT, svTeam().slice(1).flatMap((p, i) => [[-1, `${p[0]} has joined the game.`], [p[0], said[i % 3]]]).concat(LBCHAT.slice(lbChatN))]);
   else if (loc) sw.push([LBOPT, LBOPT.filter(o => !/^(Allow observers|Timeouts|Disconnect delay|Wait for a Lost Player)$/.test(o[0]))]);
   if (loc) sw.push([LBO, []], [LBTABS, LBTABS.map((t, i) => i === 3 ? [r ? 'Scenarios' : 'Maps', LBTABS[1][1]] : i === 1 ? ['Preview', t[1]] : t)]);
@@ -303,9 +304,9 @@ lobby = function () {
   const hb = hbtn, ico = lbIco, hn = LB.hostName; if (loc) { LB.hostName = ''; LBCOLS[ck] = [cols[0].filter(c => SVLK.has(c[0])), cols[1], cols[2]]; hbtn = (id, ...a) => id === 'lb_obs' ? hb('sv_with', a[0], a[1], a[2], a[3], 'Play with others', { ...a[5], s: 14 }) : hb(id, ...a); lbIco = (id, ...a) => id === 'lb_ln' ? '' : ico(id, ...a); }
   let s; try { s = svSwap(sw, lobby0); } finally { LBTITLE = lbTitle0; LBSUB = lbSub0; IMG.lobbymap = im; LB.closed.clear(); closed.forEach(i => LB.closed.add(i)); LBCOLS[ck] = cols; hbtn = hb; lbIco = ico; LB.hostName = hn; }
   if (r || !own) s = s.replaceAll('Seton’s Clutch', nm).replaceAll('20 x 20 km  ·  8 players', `${km} x ${km} km  ·  ${pl} players`);
-  if (r) s = s.replace('FAF  ·  Rated  ·  Q 84 %', `${SVT[r.tier][0]}  ·  ${SVMODE[svRun(r)]}`).replace('Advanced Target Priorities', 'None').replace('sim mod: every player runs it', 'interface mods are always allowed').replace('No experimentals, no nukes', 'None').replace('2 build restrictions: see Unit Manager', 'every unit can be built').replace('starts the match when', 'starts the run when');
-  if (loc) s = s.replaceAll('>Nickname<', '>Player<').replaceAll('>Observers<', LB.lay === 'phone' ? `>Mods: ${r ? 'none' : 'Advanced Target Priorities'}. Unit restrictions: none.<` : '>Mods<').replace('FAF  ·  Rated  ·  Q 84 %', 'on this computer').replace(/Launch starts the (match|run) when every player is ready\./, svWhy()).replace(/<circle[^>]*r="9"[^>]*\/><text[^>]*>2<\/text>/, '');
-  return s + (LB.menu == null && LB.pick == null && !LB.steam ? svSwitch() : '');
+  if (r) s = s.replace('FAF  ·  Rated  ·  Q 84 %', `${SVT[r.tier][0]}  ·  ${SVMODE[svRun(r)]}`).replace('starts the match when', 'starts the run when');
+  if (loc) s = s.replaceAll('>Nickname<', '>Player<').replaceAll('>Observers<', LB.lay === 'phone' ? `>Mods: ${lbMods().join(', ') || 'none'}. Unit restrictions: ${lbBans().length || 'none'}.<` : '>Mods<').replace('FAF  ·  Rated  ·  Q 84 %', 'on this computer').replace(/Launch starts the (match|run) when every player is ready\./, svWhy()).replace(/<circle[^>]*r="9"[^>]*\/><text[^>]*>2<\/text>/, '');
+  return s + (LB.menu == null && LB.pick == null && !LB.steam && !LB.big && !LB.gear ? svSwitch() : '');
 };
 // the room's window: in a survival room its first tab shows the scenarios
 roomWin = function () {
@@ -327,6 +328,7 @@ const lnDetail0 = lnDetail;
 lnDetail = function (...a) { const v = LNG[LN.sel]?.sv, s = lnDetail0(...a); return v ? s.replace('>Victory<', '>Difficulty<').replace('>Mission<', `>${SVT[v.tier][0]}<`).replace('>Sim mods<', '>Run<').replace('>None<', `>${SVMODE[v.mode]}<`).replace('>1500<', '>1000<') : s; };
 
 function svPlaces(id) { // the clicks of all of the above; true when handled
+  if ((V.scr === 'lobby' && /^lb_(m0|rnd)$/.test(id)) || (V.scr === 'room' && FL.from === 'lobby' && id === 'w_ok')) roomNow();
   const k = +id.replace(/\D/g, ''), hd = LN.hd, r = svRoom(), lb = LN.lobby, loc = svLocal(), done = () => { LB.tip = null; render(); return true; };
   if (/^sv_hg_/.test(id)) { hd.surv = k === 1; return done(); } if (id === 'sv_hnext') { hd.sv.map = (hd.sv.map + 1) % 6; return done(); }
   if (/^sv_ht_/.test(id)) { hd.sv.tier = k; return done(); } if (/^sv_hr_/.test(id)) { hd.sv.mode = k; return done(); }

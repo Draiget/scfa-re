@@ -66,14 +66,14 @@ function miniTop() {
 const orderNow = k => { for (const o of Object.keys(ORDERS)) S.sel.delete('o_' + o); for (const p of ['alert', 'move', 'attack', 'marker']) S.sel.delete('m_' + p); B.order = B.ping = ''; if (k) { const [what, id] = k.split('_'); what === 'o' ? B.order = id : B.ping = id; S.sel.add(k); } };
 function pick(k) { B.sel = k; B.queue.length = 0; B.work = 0; B.doing = null; B.page = 0; B.pop = ''; orderNow(); for (const t of ['t1', 't2', 't3', 't4', 'tpl', 'tab0', 'tab1', 'tab2', 'pau', 'rep']) S.sel.delete(t); S.sel.add('tab0').add('t' + Math.min(3, PICK[k].tech)); }
 const fades = m => setTimeout(() => { const i = B.marks.indexOf(m); if (i >= 0) { B.marks.splice(i, 1); if (HUDS.has(V.scr)) render(); } }, 7000);
-const HUDS = new Set(['hud', 'score', 'objhud', 'tutor', 'survhud', 'replay', 'netgraph', 'modes', 'vet', 'tips', 'pings', 'priority']);
+const HUDS = new Set(['hud', 'score', 'objhud', 'tutor', 'survhud', 'replay', 'netgraph', 'modes', 'vet', 'tips', 'pings', 'priority', 'pause']);
 // The ground or the minimap was clicked at (x, y): the order or ping that waits goes there. True when the click is used.
 function groundClick(x, y, mini) {
   if (mini && !B.ping && !B.order) { B.view = [Math.min(.89, Math.max(.11, (x - 50) / 203)), Math.min(.93, Math.max(.07, (y - 199) / 203))]; render(); return true; }
   if (B.pop && !mini && !B.order && !B.ping) { B.pop = ''; render(); return true; }
   if (!B.order && !B.ping) return false;
   const m = mini ? { mini: 1, x: (x - 50) / 203, y: (y - 199) / 203 } : { x, y };
-  if (B.ping === 'marker') { orderNow(); B.named = mini ? { x: 960, y: 520 } : m; FIELD.said.in_name = ''; FL.from = 'hud'; go('rename'); return true; }
+  if (B.ping === 'marker') { orderNow(); nameLeft(); B.named = mini ? { x: 960, y: 520 } : m; FL.from = V.scr === 'replay' ? 'replay' : 'hud'; go('rename'); typeInto('in_name'); return true; }
   if (B.ping) { m.ping = B.ping; B.marks.push(m); fades(m); orderNow(); }
   else { if (mini) Object.assign(m, { x: 960, y: 300, mini: 0 }); m.order = B.order; if (B.order !== 'patrol' || B.doing !== 'patrol') B.marks = B.marks.filter(q => !q.order); B.marks.push(m); B.doing = B.order; B.queue.length = 0; if (B.order !== 'patrol') { orderNow(); fades(m); } }
   render(); return true;

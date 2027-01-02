@@ -58,7 +58,7 @@ function restrict() {
       if (nn === 4) ['Land', 'Air', 'Naval', 'Bases'].forEach((q, i) => 0); y += Math.ceil(ks.length / nn) * 49 + 10; }); s += sbox('rpre', LX - 2, py + 2, LWp + 4, bot - py - 4, y - py, b); }
   // middle: search and filters, the four factions side by side, what each can build
   const mx = LX + LWp + 18, dw = 336, mw0 = X + w - 36 - dw - 16 - mx, one = W.rv - 1; let cx = mx;
-  s += `<path d="${box(cx, top, 230, 30, 5)}" fill="#04080a" fill-opacity=".85" stroke="${W.rq ? T.core : T.glow}" stroke-opacity=".7"/>` + lic('search', cx + 10, top + 7, 16, T.soft) + (W.rq ? txt(cx + 34, top + 20.5, W.rq, { s: 14.5, w: 600, f: '#fff' }) + btn('w_rq0', 'Clear', `<rect x="${cx + 200}" y="${top}" width="28" height="30" fill="transparent"/>` + lic('x', cx + 207, top + 8, 14, T.soft)) : txt(cx + 34, top + 20.5, 'Type a name to search', { s: 14, f: T.dim })) + `<rect class="pulse" x="${n(cx + 36 + (W.rq ? mw(W.rq, 14.5, 600) : -4))}" y="${top + 7}" width="1.6" height="17" fill="${T.core}"/>`; cx += 242;
+  s += `<path d="${box(cx, top, 230, 30, 5)}" fill="#04080a" fill-opacity=".85" stroke="${W.rq ? T.core : T.glow}" stroke-opacity=".7"/>` + lic('search', cx + 10, top + 7, 16, T.soft) + typed('rs_q', cx + 28, top, 172, 30, { is: W.rq, hint: 'Type a name to search', s: 14.5, w: 600, f: '#fff', pad: 6, max: 20, auto: 1, change: words => { W.rq = words; SBS.runit = 0; } }) + (W.rq ? btn('w_rq0', 'Clear', `<rect x="${cx + 200}" y="${top}" width="28" height="30" fill="transparent"/>` + lic('x', cx + 207, top + 8, 14, T.soft)) : ''); cx += 242;
   ['Any tech', 'T1', 'T2', 'T3', 'T4'].forEach((t, i) => { const [g, cw] = rChip('w_rt' + i, cx, top + 1, t, W.rt === i); s += g; cx += cw + 5; }); cx += 10; ['All four', 'UEF', 'Cybran', 'Aeon', 'Seraphim'].forEach((t, i) => { const [g, cw] = rChip('w_rv' + i, cx, top + 1, t, W.rv === i); s += g; cx += cw + 5; });
   s += rChip('w_rb', mx + mw0 - mw('Only banned', 13.5, 700) - 24, top + 1, 'Only banned', W.rb, 1)[0];
   const hy = top + 42, fs = one >= 0 ? [one] : [0, 1, 2, 3], cw = mw0 / fs.length; s += wList(mx - 4, hy, mw0 + 8, bot - hy);
@@ -78,7 +78,7 @@ function restrict() {
 }
 function restrictClick(id, e) {
   const tg = k => W.restr.has(k) ? W.restr.delete(k) : W.restr.add(k), host = FL.from !== 'lobby' || LB.host; let m;
-  if (/^w_r[tv]\d$/.test(id)) { W['r' + id[3]] = +id[4]; SBS.runit = 0; return true; } if (id === 'w_rb') { W.rb = !W.rb; SBS.runit = 0; return true; } if (id === 'w_rq0') { W.rq = ''; return true; }
+  if (/^w_r[tv]\d$/.test(id)) { W['r' + id[3]] = +id[4]; SBS.runit = 0; return true; } if (id === 'w_rb') { W.rb = !W.rb; SBS.runit = 0; return true; } if (id === 'w_rq0') { W.rq = FIELD.said.rs_q = ''; return true; }
   if (!host) return /^w_(r_|u_|rs|rg|rx|rr)/.test(id);
   if ((m = id.match(/^w_r_(.+)/))) tg(m[1]); else if ((m = id.match(/^w_rx_(.+)/))) W.restr.delete(m[1]); else if (id === 'w_rr') W.restr.clear();
   else if ((m = id.match(/^w_rs(\d)/))) { const ks = RSET[m[1]][1], on = ks.every(k => W.restr.has(k)); ks.forEach(k => on ? W.restr.delete(k) : W.restr.add(k)); }
@@ -88,4 +88,4 @@ function restrictClick(id, e) {
   return true;
 }
 addEventListener('pointermove', e => { if (V.scr !== 'restrict') return; const u = e.target.closest?.('[data-ru]'), p = e.target.closest?.('[data-rp]'), key = u ? 'u' + u.dataset.ru : p ? 'p' + p.dataset.rp : null; if (!key || key === W.rhk) return; W.rhk = key; W.rh = u ? { u: +u.dataset.ru } : { p: p.dataset.rp }; if (u) W.rlast = UD.u[+u.dataset.ru][0]; const g = $('#rdet'); if (g) g.innerHTML = rDetail(); });
-addEventListener('keydown', e => { if (V.scr !== 'restrict' || e.ctrlKey || e.altKey) return; if (e.key === 'Backspace') W.rq = W.rq.slice(0, -1); else if (e.key.length === 1 && W.rq.length < 20) W.rq += e.key; else return; SBS.runit = 0; render(); });
+

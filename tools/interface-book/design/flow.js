@@ -2,7 +2,7 @@
 // FL.game: what is played (null in the front end). FL.from: the screen a window lies over and goes back to. FL.ask: the
 // question of the confirm dialog with what each answer does. Every screen stays reachable by itself as before.
 const FL = { game: null, from: 'hud', ask: null, home: 'launcher', tx: false, timer: 0 };
-const BASE = { hud: () => hud() + flowHud(), launcher: () => launcher(), lobby: () => lobby(), skirmish: () => skirmish(), briefing: () => briefing() };
+const BASE = { hud: () => hud() + flowHud(), replay: () => replay(), launcher: () => launcher(), lobby: () => lobby(), skirmish: () => skirmish(), briefing: () => briefing() };
 const under = () => over0((BASE[FL.from] ?? BASE.hud)());
 // what the battle shows on top of its panels, by what is played
 const flowHud = () => (FL.game === 'tutorial' ? tutorCard() : '') + (FL.game === 'mission' && FL.tx && V.scr === 'hud' ? txSmall() : '');
@@ -66,7 +66,7 @@ function flowClick(id) {
   if (/^lb_m\d/.test(id)) { if (k === 3) over('restrict'); else { W.room = ['map', 'opt', 'mod', '', 'pre'][k]; over('room'); } return true; }
   // skirmish, co-op, campaign
   if (id === 'sk_go') { play('skirmish'); return true; } if (id === 'sk_opts') { W.room = 'opt'; over('room'); return true; } if (id === 'sk_back') { go('launcher'); return true; }
-  if (id === 'bf_back') { LN.page = 'camp'; go('launcher'); return true; } if (id === 'bf_go' || id === 'bf_sk') { play('mission'); return true; } if (id === 'bf_pp') { W.play = !W.play; render(); return true; } if (id === 'bf_log') { W.log = !W.log; render(); return true; } if (/^bf_d\d/.test(id)) { W.diff = k; render(); return true; } if (/^bf_f\d/.test(id)) { W.fac = k; V.fac = ['uef', 'aeon', 'cybran'][k]; render(); return true; }
+  if (id === 'bf_back') { LN.page = 'camp'; go('launcher'); return true; } if (id === 'bf_go' || id === 'bf_sk') { play('mission'); return true; } if (id === 'bf_pp') { W.play = !W.play; if (W.film >= 108) W.film = 0; render(); return true; } if (id === 'bf_log') { W.log = !W.log; render(); return true; } if (/^bf_d\d/.test(id)) { W.diff = k; render(); return true; } if (/^bf_f\d/.test(id)) { W.fac = k; V.fac = ['uef', 'aeon', 'cybran'][k]; render(); return true; }
   if (id === 'w_ld') { startGame(); return true; }
   // the battle: the top menu, chat, the mission's list, the tutorial
   if (id === 'tab_menu') { over('menu'); return true; } if (id === 'tab_hands') { if (s === 'diplomacy') back(); else over('diplomacy'); return true; } if (id === 'tab_pause') { go(s === 'pause' ? 'hud' : 'pause'); return true; }
@@ -85,16 +85,25 @@ function flowClick(id) {
   }
   if (/^qd_b\d/.test(id) && FL.ask) { const f = FL.ask.act[k]; if (f === back) back(); else leave(f); return true; }
   if (/^ob[123]$/.test(id)) { if (id !== 'ob3') back(); return true; }
-  if (id === 'ds_ok' || id === 'ch_x' || id === 'nc_close' || id === 'in_ok' || id === 'in_cancel' || id === 'hb_close' || id === 'cn_quit') { FL.from = 'hud'; if (id === 'cn_quit') toFront(); else back(); return true; }
+  if (id === 'uv_name') { nameLeft(); over('rename'); typeInto('in_name'); return true; } if (id === 'in_ok') nameKept(); if (/^in_/.test(id)) setTimeout(nameLeft, 200); // the dialog keeps its words while it closes
+  if (id === 'bf_re') { W.film = 0; W.play = true; render(); return true; }
+  if (id === 'ds_ok' || id === 'ch_x' || id === 'nc_close' || id === 'in_ok' || id === 'in_cancel' || id === 'hb_close' || id === 'cn_quit') { if (!/^in_/.test(id)) FL.from = 'hud'; if (id === 'cn_quit') toFront(); else back(); return true; }
   if (id === 'es_exit') { toFront(FL.home); return true; }
   // the new windows
   if (/^w_/.test(id)) return winClick(id, k);
   return false;
 }
 function winClick(id, k) {
+  if (V.scr === 'room' && FL.from === 'lobby' && !LB.host && /^w_(op_|mp|ps|px)/.test(id)) return true; // the host decides
+  if (id === 'w_ok' && V.scr === 'room' && W.room === 'pre' && (FL.from !== 'lobby' || LB.host)) setupTaken();
   if (id === 'w_x' || id === 'w_x2' || id === 'w_ok' || id === 'w_go') { back(); return true; }
   if (V.scr === 'restrict' && restrictClick(id, { shiftKey: W.shift })) { render(); return true; }
-  if (/^w_f\d/.test(id)) { W.files = k; W.name = SAVES[k][0]; } else if (id === 'w_mine') W.mine = !W.mine;
+  if (/^w_f\d/.test(id)) { W.files = k; W.name = FIELD.said.sv_name = SAVES[k][0]; } else if (id === 'w_mine') W.mine = !W.mine;
+  else if (/^w_ne_/.test(id)) { typeInto(id.slice(5)); return true; }
+  else if (/^w_say/.test(id)) { clearTimeout(W.sayT); W.saying = W.saying === k ? null : k; if (W.saying != null) W.sayT = setTimeout(() => { W.saying = null; if (V.scr === 'objectives') render(); }, 3500); }
+  else if (id === 'w_ps') setupKept(); else if (/^w_px/.test(id)) { RMSET.splice(k, 1); W.pre = Math.min(W.pre, Math.max(0, RMSET.length - 1)); }
+  else if (id === 'w_save' && !W.name.trim()) return true; // a file needs a name
+  else if (id === 'w_save' && FL.game === 'mp') { votesNew(); VOTE.show = 'save'; VOTE.save = { can: false, left: 1, secs: 20, voters: [['FAF_Draiget', 1, 'yes'], ...SOC.allies.map(p => [armyName(p), 0, ''])] }; go('votes'); return true; }
   else if (id === 'w_save') { const at0 = SAVES.findIndex(f => f[0] === W.name); if (at0 >= 0) { ask2('Save Game', `\u201c${W.name}\u201d is there already. Replace it?`, ['Replace', 'Cancel'], [back, () => swap('save')]); return true; } SAVES.unshift([W.name, 'scmp_009', 'Seton\u2019s Clutch', '2026-12-24 18:30', 'Draiget']); W.files = 0; back(); return true; }
   else if (id === 'w_load') { leave(() => play(/^Mission/.test(SAVES[W.files]?.[2] ?? '') ? 'mission' : 'skirmish')); return true; }
   else if (id === 'w_del') { if (!SAVES[W.files]) return true; const here = V.scr; ask2('Delete', `Move \u201c${SAVES[W.files][0]}\u201d to the recycle bin?`, ['Delete', 'Keep it'], [() => { SAVES.splice(W.files, 1); W.files = 0; go(here); }, () => swap(here)]); return true; }
@@ -103,18 +112,20 @@ function winClick(id, k) {
   else if (/^w_ot/.test(id)) W.objTab = k; else if (/^w_o\d/.test(id)) W.obj = k;
   else if (/^w_nc_/.test(id)) W.nt[id.slice(5)] = !W.nt[id.slice(5)]; else if (/^w_nt_/.test(id)) tgSet(W.ntOff, id.slice(5)); else if (id === 'w_nr') W.ntOff.clear();
   else if (id === 'w_kh') { swap('hotbuild'); return true; } else if (V.scr === 'keys' && /^w_k/.test(id)) { if (!keysClick(id, { again: KB.last === id })) return false; KB.last = id; }
-  else if (/^w_op_/.test(id)) { const [i, q] = id.slice(5).split('_').map(Number), o = LBOPT[i], L = OPTV[i] ?? [o[1]]; o[1] = L[(L.indexOf(String(o[1])) + q + L.length * 2) % L.length]; o[2] = 1; if (o[0] === 'Crash Protection' && o[1] === 'On') { const old = LBP.filter(p => p && LBNOCP.has(p[0])).map(p => p[0]); if (old.length) lbSay(`Crash Protection is off in this game. These players’ games can’t run it: ${old.join(', ')}.`); } }
+  else if (/^w_op_/.test(id)) { const [i, q] = id.slice(5).split('_').map(Number), o = LBOPT[i], L = OPTV[i] ?? [o[1]]; optSet(i, L[(L.indexOf(String(o[1])) + q + L.length * 2) % L.length]); if (o[0] === 'Crash Protection' && o[1] === 'On') { const old = LBP.filter(p => p && LBNOCP.has(p[0])).map(p => p[0]); if (old.length) lbSay(`Crash Protection is off in this game. These players’ games can’t run it: ${old.join(', ')}.`); } }
   else if (/^w_rt_/.test(id)) W.room = id.slice(5); else if (/^w_mp/.test(id)) W.rmap = k; else if (id === 'w_none') return true; else if (/^w_md/.test(id)) tgSet(W.mods, k); else if (/^w_pr/.test(id)) W.pre = k;
   else if (/^w_fp/.test(id)) { W.fac = k; V.fac = ['uef', 'aeon', 'cybran'][k]; } else if (id === 'w_fgo') { back(); return true; }
   render(); return true;
 }
 const tgSet = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 function ask2(title, text, b, act) { FL.ask = { title, text, b, act }; swap('confirm'); } // a question over the same base
-function dragSlider(e, el) { const [x, w, a, b] = el.dataset.r.split(',').map(Number), v = Math.round(a + Math.min(1, Math.max(0, (pt(e)[0] - x) / w)) * (b - a)), key = el.dataset.wsl; if (W.chat[key] !== v) { W.chat[key] = v; render(); } }
+function dragSlider(e, el) { const [x, w, a, b] = el.dataset.r.split(',').map(Number), v = Math.round(a + Math.min(1, Math.max(0, (pt(e)[0] - x) / w)) * (b - a)), key = el.dataset.wsl; if (/^dp_/.test(key)) { const to = Math.round(v / 10) * 10; if (SOC[key.slice(3)] !== to) { SOC[key.slice(3)] = to; render(); } return; } if (W.chat[key] !== v) { W.chat[key] = v; render(); } }
 // Esc closes what is open, or opens the game menu in a battle; Enter opens the chat; F10 the menu.
 function flowKey(e) {
   if (e.target.closest?.('button,select')) return false; if (V.scr === 'keys' && keysKey(e)) return true; const s = V.scr, game = s === 'hud' || s === 'pause';
-  if (e.key === 'Escape') { if (s === 'launcher') { if (!LN.lobby || LN.menu || LN.fopen || LN.hostOpen || LN.cl != null || LN.bug.open) return false; go('lobby'); return true; } if (FL.ask && s === 'confirm') { const a = FL.ask.act; const f = a[a.length - 1]; f === back ? back() : f(); } else if (game) over('menu'); else if (s === 'loading') startGame(); else if (s === 'lobby') flowClick('lb_exit'); else if (s === 'skirmish') go('launcher'); else if (s === 'briefing') flowClick('bf_back'); else if (s === 'end') flowClick('es_exit'); else if (s === 'replay') over('menu'); else back(); return true; }
+  if (e.key === 'Escape') { if (s === 'rename') nameLeft(); if (s === 'lobby' && (LB.menu != null || LB.pick != null || LB.steam || LB.leg || LB.big || LB.gear)) { lobbyClick('lb_x'); return true; } if (s === 'launcher') { if (CM.play) { CM.play = false; render(); return true; } if (!LN.lobby || LN.menu || LN.fopen || LN.hostOpen || LN.cl != null || LN.bug.open) return false; go('lobby'); return true; } if (FL.ask && s === 'confirm') { const a = FL.ask.act; const f = a[a.length - 1]; f === back ? back() : f(); } else if (game) over('menu'); else if (s === 'loading') startGame(); else if (s === 'lobby') flowClick('lb_exit'); else if (s === 'skirmish') go('launcher'); else if (s === 'briefing') flowClick('bf_back'); else if (s === 'end') flowClick('es_exit'); else if (s === 'replay') over('menu'); else back(); return true; }
+  if (s === 'chat' && e.key === 'Enter') { chatSend() ? render() : back(); return true; } if (s === 'chat' && e.key === 'Tab') { SOC.to = 1 - SOC.to; render(); return true; }
+  if (s === 'rename' && e.key === 'Enter') return flowClick('in_ok'); if (s === 'lobby' && e.key === 'Enter' && said('lb_say', LB.draft).trim()) return lobbyClick('lb_send');
   if (e.key === 'Enter' && s === 'hud') { over('chat'); return true; } if (e.key === 'F10' && (game || s === 'replay')) { over('menu'); return true; }
   return false;
 }
@@ -125,7 +136,7 @@ const LISTG = [
   ['Windows in a game', [['menu', 'Game menu', 1], ['save', 'Save game', 1], ['load', 'Load game', 1], ['options', 'Options', 1], ['keys', 'Key bindings', 1], ['hotbuild', 'Hotbuild', 1], ['notify', 'Notify management', 1], ['chat', 'Chat', 1], ['chatset', 'Chat settings', 1], ['diplomacy', 'Diplomacy', 1], ['votes', 'Votes', 1], ['network', 'Network', 1], ['rename', 'Input dialog', 1], ['confirm', 'Question', 1], ['objectives', 'Mission log', 1], ['faction', 'Faction choice', 1], ['connection', 'Lost connection', 1], ['desync', 'Desync', 1]]],
   ['Survival', [['survhud', 'Survival battle', 0], ['survend', 'Survival result', 0]]],
   ['After', [['end', 'End of game', 1], ['replay', 'Replay bar', 1], ['effects', 'Show and hide effects', 1]]]];
-function jump(k) { FL.ask = null; FL.tx = false; if (k === 'coop' || k === 'campaign' || k === 'camp') { LN.page = 'camp'; k = 'launcher'; } if (FRONT.includes(k)) { FL.game = null; go(k); return; }
+function jump(k) { FL.ask = null; FL.tx = false; votesNew(); nameLeft(); if (k === 'coop' || k === 'campaign' || k === 'camp') { LN.page = 'camp'; k = 'launcher'; } if (FRONT.includes(k)) { FL.game = null; go(k); return; }
   if (k === 'room' || k === 'restrict') { FL.game = null; FL.from = 'lobby'; go(k); return; } if (k === 'loading') { play('skirmish'); return; }
   if (k === 'objhud' || k === 'objectives' || k === 'faction') { FL.game = 'mission'; FL.from = 'hud'; go(k === 'objhud' ? 'hud' : k); return; } if (k === 'tutor') { FL.game = 'tutorial'; W.tut = 0; go('hud'); return; }
   FL.from = 'hud'; FL.game = FL.game ?? 'skirmish'; go(k); }

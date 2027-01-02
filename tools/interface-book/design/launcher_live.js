@@ -1,5 +1,6 @@
 // ---- What the launcher's controls do: notices, dropdowns, downloads, chat channels, the party, News and Report a bug. ----
 // The pages themselves are in launcher.js and launcher_more.js. Everything here is sample data that changes as you use it.
+LNMODS.push(['Advanced Target Priorities', 'FAF', 'Sim', '12', '186k', 4.6, 1, 'More presets for what your units shoot at first.']);
 const lnSay = (t, sub = '') => { LN.toast = { t, sub, at: Date.now() }; };
 const lnCopy = (words, t) => { navigator.clipboard?.writeText(words)?.catch?.(() => {}); lnSay(t, words); };
 const lnWeb = url => { window.open?.(url, '_blank', 'noopener'); lnSay('Opens in your browser', url.replace(/^https:\/\//, '')); };

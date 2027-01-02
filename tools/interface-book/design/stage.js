@@ -86,12 +86,31 @@ const Stage = window.Stage = {
   },
   still(yes) { document.documentElement.classList.toggle('still', yes); },
   faction(faction) { V.fac = faction; render(); },
-  parts: () => PARTS.map(({ draw, ...rest }) => ({ ...rest, screens: LINKS.parts[rest.id] || [], code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
+  parts: () => PARTS.map(({ draw, use, ...rest }) => ({ ...rest, screens: LINKS.parts[rest.id] || [], code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
   values: () => designValues(),
-  // One part as markup that stands alone: its names are its own, so many can stand on a page.
-  part(id, given, faction) {
-    const part = PARTS.find(p => p.id === id), kept = [T, V.fac, LN.M, LN.K];
-    T = F[faction]; V.fac = faction;
+  // A part is used on its page in the book, outside of this page. `did` is what happened there: { id, data } a button,
+  // { slide, v } a slider at that part of its way, { ground, x, y } a click into the world or the minimap, { field, words }
+  // what is written, with `enter` once Enter was pressed. The answer: `set`, the values that it has then; `opens`, the
+  // screen that it led to; `says`, the field's words afterwards. Everything else it keeps, as on a screen.
+  use(id, given, faction, did) {
+    const part = PARTS.find(p => p.id === id), p = Object.fromEntries((part.props || []).map(q => [q.id, valueOf(q, given[q.id])])), on = part.on ?? 'hud';
+    const own = part.use?.(did, p); if (own) return { set: own, says: did.words };
+    if (did.slide === 'part') return { set: { v: Math.round(did.v * 100) } };
+    if (did.id?.startsWith('part')) { const at = /\d+$/.exec(did.id)?.[0]; return { set: p.ro ? {} : at && 'cur' in p ? { cur: at } : 'on' in p ? { on: !p.on } : {} }; }
+    V.fac = faction; opening = true;
+    try {
+      if (V.scr !== on) { if (on === 'votes') FL.game ??= 'mp'; go(on); }
+      if (did.field) { typeSays(did.field, did.words); if (did.enter) typeEnter(did.field); return { set: {}, says: said(did.field) }; }
+      if (did.ground) did.ground === 'mini' ? groundClick(10 + (did.x - 10) / B.mini, 160 + (did.y - 160) / B.mini, true) : groundClick(did.x, did.y);
+      else if (did.id) clicked({ dataset: did.data ?? { id: did.id }, closest: () => null }, did.id);
+      return { set: {}, opens: V.scr !== on ? V.scr : '' };
+    } finally { opening = false; }
+  },
+  // One part as markup that stands alone: its names are its own, so many can stand on a page. In the field that is being
+  // written into (`writing`) the book lays an input of the browser, so its words are left out.
+  part(id, given, faction, writing = null) {
+    const part = PARTS.find(p => p.id === id), kept = [T, V.fac, LN.M, LN.K, FIELD.on];
+    T = F[faction]; V.fac = faction; FIELD.on = writing;
     try {
       LN.M = true; LN.K = lnKit(true);
       const drawn = part.draw(Object.fromEntries((part.props || []).map(p => [p.id, valueOf(p, given[p.id])])));
@@ -101,7 +120,7 @@ const Stage = window.Stage = {
       press.innerHTML = '';
       const view = [x - pad, y - pad, w + 2 * pad, h + 2 * pad].map(v => Math.round(v * 10) / 10), name = `p${++partsMade}-`;
       const all = `<defs>${stageDefs().replaceAll('x="-200" y="-200" width="2400" height="1600"', `x="${view[0]}" y="${view[1]}" width="${view[2]}" height="${view[3]}"`)}</defs>${drawn}`;
-      return { view, svg: all.replace(/\bid="([^"]+)"/g, `id="${name}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${name}$1)`).replace(/href="#([^"]+)"/g, `href="#${name}$1"`) };
-    } finally { [T, V.fac, LN.M, LN.K] = kept; }
+      return { view, svg: all.replace(/(?<![-\w])id="([^"]+)"/g, `id="${name}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${name}$1)`).replace(/href="#([^"]+)"/g, `href="#${name}$1"`) };
+    } finally { [T, V.fac, LN.M, LN.K, FIELD.on] = kept; }
   },
 };

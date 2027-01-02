@@ -1,6 +1,6 @@
 // ---- Multiplayer: chat and diplomacy, in the metal design, where FAF has them today. ----
 // Chat sits at the lower left, above the unit view (FAF's window covers it). Diplomacy drops from the top menu.
-const SOC = { filter: 0, to: 1, share: true, mass: 50, energy: 30, offer: true, never: new Set(), sent: new Set() };
+const SOC = { filter: 0, to: 1, share: true, who: 1, mass: 50, energy: 30, have: [1450, 63900], offer: true, never: new Set(), sent: new Set(), allies: [1, 2, 3], foes: [4, 5, 6, 7], note: '' };
 const CHATL = [
   [62, 1, 0, 'hi all'], [66, 4, 0, 'gl'], [70, 6, 0, 'hf'], [95, 2, 1, 'who takes air?'], [101, 0, 1, 'I go air, you take the ridge'], [118, 1, 1, 'scouting the north'], [134, 1, 1, 'they went 3 land factories'], [156, 2, 1, 'engineers to the middle for reclaim'], [181, 6, 0, 'nice try'], [203, 0, 1, 'interceptors out'], [219, 2, 1, 'thx'],
   [238, 1, 1, 'mex on the left is mine'], [245, 4, 0, 'gl hf'], [271, 2, 1, 'need T2 air asap, their bombers are coming'],
@@ -22,6 +22,15 @@ function sqBtn(id, x, y, tip, ic, o = {}) {
   return btn(id, tip, `<path class="rim" d="${d}" fill="${o.on ? T.glow : '#04080a'}" fill-opacity="${o.on ? .22 : .6}" stroke="${o.on ? T.core : rim}" stroke-opacity="${o.red ? .8 : .7}"/><path class="lit" d="${d}" fill="${o.red ? '#ff5a4a' : T.glow}"/><g class="ic">${ic(x + 8, y + 6, o.red ? '#ff8a7c' : o.on ? T.core : T.arrow)}</g>`);
 }
 
+// A line of yours goes to the feed, and the feed shows a list that has it.
+const CHSAY = 'need a hand on the right?';
+function chatSay(words) { words = words.trim(); if (!words) return; CHATL.push([CHATL.at(-1)[0] + 6, 0, SOC.to, words]); if (SOC.filter === 2 || (SOC.filter && !SOC.to)) SOC.filter = 0; SBEND.add('chat' + SOC.filter); }
+function chatSend() { const words = said('ch_say', CHSAY); FIELD.said.ch_say = ''; chatSay(words); return !!words.trim(); }
+const armyName = p => ARMY1[p].name.replace(/ \[.*/, '');
+// What the diplomacy window has done: said under it for a while, and a notice in the chat.
+function socSay(words) { SOC.note = words; CHATL.push([CHATL.at(-1)[0] + 3, -1, 0, words]); clearTimeout(SOC.timer); SOC.timer = setTimeout(() => { SOC.note = ''; if (V.scr === 'diplomacy') render(); }, 4500); }
+function allyWith(p) { SOC.foes = SOC.foes.filter(q => q !== p); SOC.sent.delete(p); if (!SOC.allies.includes(p)) SOC.allies = [...SOC.allies, p].sort(); socSay(`${armyName(p)} is your ally now`); }
+
 function chat() {
   const x = 18, y = 498, w = 566, h = 292, d = box(x, y, w, h, 10), L = x + 16, Rr = x + w - 16;
   let s = glass(d, { a: .92 }) + `${coat(d, .42)}` + wash(d, 18, .18) + tube(d, 1.3, .8);
@@ -41,19 +50,19 @@ function chat() {
     if (p < 0) { rows.push(`<circle cx="${L + 52}" cy="${yy - 4}" r="3" fill="${T.glow}"/>` + txt(L, yy, mmssS(t), { s: 12.500, f: T.soft }) + txt(L + 62, yy, m, { s: 14, f: T.glow, x: 'font-style="italic"' })); yy -= 26; continue; }
     const a = ARMY1[p];
     rows.push(txt(L, yy - 20, mmssS(t), { s: 12.500, f: T.soft }) + flag(a.f, a.c, L + 44, yy - 33, 15) + txt(L + 64, yy - 20, a.name.replace(/ \[.*/, '') + (a.me ? ' (you)' : ''), { s: 14.500, w: 700, f: a.c }) +
-      txt(L + 64 + a.name.replace(/ \[.*/, '').length * 8.3 + (a.me ? 44 : 0) + 8, yy - 20, ch === 2 ? 'taunt' : ch ? 'to allies' : 'to all', { s: 12.500, w: 600, f: ch === 2 ? '#ffcf3a' : ch ? T.glow : T.soft }) + txt(L + 64, yy, m, { s: 15, f: ch === 2 ? '#ffe7a8' : '#eef4f5' }));
+      txt(L + 64 + a.name.replace(/ \[.*/, '').length * 8.3 + (a.me ? 44 : 0) + 8, yy - 20, ch === 2 ? 'taunt' : ch ? 'to allies' : 'to all', { s: 12.500, w: 600, f: ch === 2 ? '#ffcf3a' : ch ? T.glow : T.soft }) + txt(L + 64, yy, plainWords(fitText(m, w - 110, 13.5)), { s: 15, f: ch === 2 ? '#ffe7a8' : '#eef4f5' }));
     yy -= 46; }
   s += sbox('chat' + SOC.filter, x + 6, y + 44, w - 12, fh, tall, rows.reverse().join(''), { end: 1 });
   // the line being written: whom it goes to (a click switches), the words, send
   const iy = y + h - 42, to = SOC.to ? 'To allies' : 'To all';
   s += btn('ch_to', 'Send to allies or to everyone (Tab)', `<path class="rim" d="${box(L - 4, iy, 96, 30, 5)}" fill="${SOC.to ? T.glow : '#04080a'}" fill-opacity="${SOC.to ? .24 : .6}" stroke="${SOC.to ? T.core : T.dim}"/>` + txt(L + 44, iy + 20, to, { s: 13.500, w: 700, a: 'middle', f: SOC.to ? '#fff' : T.text }));
-  s += `<path d="${box(L + 100, iy, Rr - L - 146, 30, 5)}" fill="#04080a" fill-opacity=".75" stroke="${T.glow}" stroke-opacity=".7"/>` + txt(L + 112, iy + 20, 'need a hand on the right?', { s: 15, f: '#f1f6f7' }) + `<rect x="${L + 112 + 25 * 7.3}" y="${iy + 7}" width="1.600" height="17" fill="${T.core}"/>`;
+  s += `<path d="${box(L + 100, iy, Rr - L - 146, 30, 5)}" fill="#04080a" fill-opacity=".75" stroke="${T.glow}" stroke-opacity=".7"/>` + typed('ch_say', L + 100, iy, Rr - L - 146, 30, { is: CHSAY, hint: 'Write a message', s: 15, auto: 1, clear: 1, max: 160, enter: chatSay, tab: () => { SOC.to = 1 - SOC.to; } });
   s += btn('ch_send', 'Send (Enter)', `<path class="rim" d="${box(Rr - 38, iy, 38, 30, 5)}" fill="#04080a" fill-opacity=".6" stroke="${T.dim}"/><path class="lit" d="${box(Rr - 38, iy, 38, 30, 5)}" fill="${T.glow}"/><g class="ic">${socIc.send(Rr - 27, iy + 7, T.arrow)}</g>`);
   return s;
 }
 
 function diplomacy() {
-  const x = 742, y = 126, w = 436, rh = 40, allies = [1, 2, 3], enemies = [4, 5, 6, 7], free = SOC.free !== false;
+  const x = 742, y = 126, w = 436, rh = 40, allies = SOC.allies, enemies = SOC.foes, free = SOC.free !== false;
   const h = 96 + (allies.length + enemies.length) * rh + 2 * 34 + 52 + 2 * 28 + 36, d = box(x, y, w, h, 10), L = x + 16, Rr = x + w - 16;
   let s = glass(d, { a: .92 }) + `${coat(d, .42)}` + wash(d, 18, .18) + tube(d, 1.3, .8);
   s += holoTitle(x + w / 2, y + 34, w - 60, 'Diplomacy', 21);
@@ -61,7 +70,7 @@ function diplomacy() {
   const row = (p, ally) => { const a = ARMY1[p], dead = a.dead, cy = yy + rh / 2;
     let r = `<g class="row"><rect class="hov" x="${x + 8}" y="${yy}" width="${w - 16}" height="${rh}" fill="${T.glow}"/>` + flag(a.f, dead ? '#5a6468' : a.c, L, cy - 9, 18) + txt(L + 28, cy + 5, a.name.replace(/ \[.*/, ''), { s: 15, w: 700, f: dead ? '#7d8a8e' : '#f1f6f7' });
     if (dead) r += txt(Rr, cy + 5, 'Defeated', { s: 13, a: 'end', f: '#8a9599' });
-    else if (ally) r += sqBtn('dp_r' + p, Rr - 108, cy - 14, 'Send mass and energy', (x2, y2, c) => `<g transform="translate(${x2 - 2} ${y2 - 1}) scale(.375)" color="${c}">${I.mass}</g>`, { on: SOC.share && p === 1 }) +
+    else if (ally) r += sqBtn('dp_r' + p, Rr - 108, cy - 14, 'Send mass and energy', (x2, y2, c) => `<g transform="translate(${x2 - 2} ${y2 - 1}) scale(.375)" color="${c}">${I.mass}</g>`, { on: SOC.share && p === SOC.who }) +
       sqBtn('dp_u' + p, Rr - 72, cy - 14, 'Give the selected units', socIc.units) + (free ? sqBtn('dp_b' + p, Rr - 36, cy - 14, 'Break the alliance', socIc.cut, { red: 1 }) : '');
     else if (free) r += SOC.sent.has(p) ? txt(Rr, cy + 5, 'Offer sent', { s: 13, w: 700, a: 'end', f: T.glow }) : sqBtn('dp_o' + p, Rr - 36, cy - 14, 'Offer an alliance', socIc.link);
     yy += rh; return r + '</g>'; };
@@ -73,15 +82,16 @@ function diplomacy() {
   // recall: asks the team to leave the battle together
   s += hbtn('dp_recall', x + w / 2 - 110, yy + 112, 220, 42, 'Recall from battle', { s: 17, in: 6, c: 8, f: '#eef8fa' });
   // sending resources: how much of what is stored now, in tenths
-  if (SOC.share) { const sx = x + w + 18, sy = y + 100, sw = 380, sh = 222, sd = box(sx, sy, sw, sh, 10), a = ARMY1[1], SL = sx + 18, SR = sx + sw - 18;
+  if (SOC.share) { const sx = x + w + 18, sy = y + 100, sw = 380, sh = 222, sd = box(sx, sy, sw, sh, 10), a = ARMY1[SOC.who], SL = sx + 18, SR = sx + sw - 18;
     s += glass(sd, { a: .94 }) + `${coat(sd, .5)}` + tube(sd, 1.2, .8);
     s += txt(SL, sy + 30, 'Send to', { s: 15, f: T.soft }) + flag(a.f, a.c, SL + 62, sy + 16, 17) + txt(SL + 86, sy + 30, a.name.replace(/ \[.*/, ''), { s: 16, w: 700, f: a.c });
     const slider = (k, label, ic, col, v, have, yy2) => { const tx = SL + 96, tw = SR - tx - 92, kx = tx + tw * v / 100;
-      return at(SL, yy2 - 11, 22, `<g color="${col}">${ic}</g>`) + txt(SL + 30, yy2 + 5, label, { s: 14.500, f: '#e6f0f2' }) + btn('dp_s' + k, '', `<rect x="${tx - 8}" y="${yy2 - 14}" width="${tw + 16}" height="28" fill="transparent"/><path d="M${tx} ${yy2}H${tx + tw}" stroke="${T.dim}" stroke-width="1.600" opacity=".7"/>` +
-        Array.from({ length: 11 }, (_, j) => `<path d="M${n(tx + tw * j / 10)} ${yy2 + 5}v${j % 5 ? 3 : 6}" stroke="${T.dim}" opacity=".8"/>`).join('') + (v ? tube(`M${tx} ${yy2}H${n(kx)}`, 2.200, 1) : '') + `<g class="ic"><path d="M${n(kx - 5)} ${yy2 - 10}h10l3 4v12l-3 4h-10l-3 -4v-12z" fill="#0b1113" stroke="${T.core}" stroke-width="1.500"/></g>`) +
+      return at(SL, yy2 - 11, 22, `<g color="${col}">${ic}</g>`) + txt(SL + 30, yy2 + 5, label, { s: 14.500, f: '#e6f0f2' }) + `<g class="b" data-wsl="dp_${k}" data-r="${tx},${tw},0,100"><rect x="${tx - 8}" y="${yy2 - 14}" width="${tw + 16}" height="28" fill="transparent"/><path d="M${tx} ${yy2}H${tx + tw}" stroke="${T.dim}" stroke-width="1.600" opacity=".7"/>` +
+        Array.from({ length: 11 }, (_, j) => `<path d="M${n(tx + tw * j / 10)} ${yy2 + 5}v${j % 5 ? 3 : 6}" stroke="${T.dim}" opacity=".8"/>`).join('') + (v ? tube(`M${tx} ${yy2}H${n(kx)}`, 2.200, 1) : '') + `<g class="ic"><path d="M${n(kx - 5)} ${yy2 - 10}h10l3 4v12l-3 4h-10l-3 -4v-12z" fill="#0b1113" stroke="${T.core}" stroke-width="1.500"/></g></g>` +
         txt(SR, yy2 + 5, `${v}%`, { s: 15, w: 700, a: 'end', f: '#fff' }) + txt(SR, yy2 + 23, fmtK(have * v / 100), { s: 12.500, a: 'end', f: col }); };
-    s += slider('m', 'Mass', I.mass, MASS, SOC.mass, 1450, sy + 70) + slider('e', 'Energy', I.energy, ENERGY, SOC.energy, 63900, sy + 118);
+    s += slider('mass', 'Mass', I.mass, MASS, SOC.mass, SOC.have[0], sy + 70) + slider('energy', 'Energy', I.energy, ENERGY, SOC.energy, SOC.have[1], sy + 118);
     s += hbtn('dp_send', SR - 200, sy + sh - 62, 96, 42, 'Send', { s: 17, in: 6, c: 8, f: '#eef8fa' }) + hbtn('dp_cancel', SR - 96, sy + sh - 62, 96, 42, 'Cancel', { s: 17, in: 6, c: 8, f: '#eef8fa' }); }
+  if (SOC.note) { const nw = mw(SOC.note, 15, 700) + 56, ny = y + h + (SOC.offer ? 88 : 18), nd = box(960 - nw / 2, ny, nw, 40, 8); s += glass(nd, { a: .94 }) + `${coat(nd, .5)}` + tube(nd, 1.1, .8) + txt(960, ny + 25.5, SOC.note, { s: 15, w: 700, a: 'middle', f: '#f1f6f7' }); }
   // an alliance offered to you: under the top menu, until answered
   if (SOC.offer) { const a = ARMY1[5], ow = 556, ox = 960 - ow / 2, oy = y + h + 18, od = box(ox, oy, ow, 58, 9);
     s += glass(od, { a: .94 }) + `${coat(od, .5)}` + tube(od, 1.2, .9) + socIc.link(ox + 16, oy + 21, T.core) + flag(a.f, a.c, ox + 46, oy + 20, 17) +
@@ -94,8 +104,15 @@ function diplomacy() {
 function socialClick(id) {
   const k = +id.slice(4);
   if (/^ch_f/.test(id)) SOC.filter = k; else if (id === 'ch_pin') SOC.pin = !SOC.pin; else if (id === 'ch_to') SOC.to = 1 - SOC.to; else if (id === 'ch_x') { go('hud'); return true; }
-  else if (/^dp_r/.test(id)) SOC.share = !SOC.share; else if (id === 'dp_send' || id === 'dp_cancel') SOC.share = false; else if (/^dp_o/.test(id)) SOC.sent.add(k);
-  else if (id === 'dp_yes' || id === 'dp_no' || id === 'dp_never') SOC.offer = false; else if (id === 'dp_av' || id === 'dp_sr' || id === 'dp_dr') { S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); } else if (id === 'dp_recall') { }
+  else if (id === 'ch_send') chatSend();
+  else if (id === 'dp_recall') { votesNew(); VOTE.show = 'recall'; VOTE.recall = { blocks: SOC.allies.length + 1, yes: 1, no: 0, can: false, left: 1 }; go('votes'); return true; }
+  else if (/^dp_r/.test(id)) { SOC.share = !(SOC.share && SOC.who === k); SOC.who = k; } else if (id === 'dp_cancel') SOC.share = false;
+  else if (id === 'dp_send') { const [m, e] = [SOC.have[0] * SOC.mass / 100, SOC.have[1] * SOC.energy / 100]; SOC.have = [SOC.have[0] - m, SOC.have[1] - e]; SOC.share = false; if (m || e) socSay(`You sent ${[m && fmtK(m) + ' mass', e && fmtK(e) + ' energy'].filter(Boolean).join(' and ')} to ${armyName(SOC.who)}`); }
+  else if (/^dp_u/.test(id)) socSay(`${armyName(k)} has your ${plainWords(picked().name)} now`);
+  else if (/^dp_b/.test(id)) { SOC.allies = SOC.allies.filter(q => q !== k); SOC.foes = [...SOC.foes, k].sort(); if (SOC.who === k) SOC.share = false; socSay(`You left the alliance with ${armyName(k)}`); }
+  else if (/^dp_o/.test(id)) { SOC.sent.add(k); setTimeout(() => { if (!SOC.sent.delete(k)) return; k % 2 ? allyWith(k) : socSay(`${armyName(k)} refused your offer`); if (V.scr === 'diplomacy') render(); }, 2600); } // the other player takes a moment to answer
+  else if (id === 'dp_yes') { SOC.offer = false; allyWith(5); } else if (id === 'dp_no' || id === 'dp_never') { SOC.offer = false; socSay(id === 'dp_no' ? `You refused ${armyName(5)}` : `Offers of ${armyName(5)} no longer reach you`); }
+  else if (id === 'dp_av' || id === 'dp_sr' || id === 'dp_dr') S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
   else return false;
   render(); return true;
 }
@@ -103,8 +120,10 @@ function socialClick(id) {
 // Votes under the top menu: the recall (the team leaves the battle together; the game sends how many voted yes and
 // no, not who) and the save (every player has to agree; names with their answers). One shows at a time in the game;
 // the design shows both, the recall at the top and the save below it.
-const VOTE = { recall: { blocks: 4, yes: 1, no: 1, can: true, left: .62 }, save: { can: true, left: .45, secs: 17,
-  voters: [['FAF_Draiget', 1, ''], ['Player 2', 0, 'yes'], ['Player 5', 0, 'no'], ['Player 6', 0, '']] } };
+// VOTE.show: the one that is asked now; without it both are on the screen.
+const VOTE0 = () => ({ show: null, recall: { blocks: 4, yes: 1, no: 1, can: true, left: .62 }, save: { can: true, left: .45, secs: 17,
+  voters: [['FAF_Draiget', 1, ''], ['Player 2', 0, 'yes'], ['Player 5', 0, 'no'], ['Player 6', 0, '']] } });
+const VOTE = VOTE0(), votesNew = () => Object.assign(VOTE, VOTE0());
 function voteFrame(cx, y, w, h, title) {
   const x = cx - w / 2, d = box(x, y, w, h, 10);
   return glass(d, { a: .92 }) + `${coat(d, .42)}` + wash(d, 18, .18) + tube(d, 1.3, .8) + holoTitle(cx, y + 34, w - 60, title, 21);
@@ -117,7 +136,7 @@ function voteTimer(x0, x1, y, left) {
 function recallVote(cx, y) {
   const R = VOTE.recall, w = 420, x = cx - w / 2, L = x + 22, Rr = x + w - 22, h = 66 + 30 + 22 + 22 + (R.can ? 56 : 0) + 30;
   let s = voteFrame(cx, y, w, h, 'Recall');
-  s += txt(cx, y + 70, R.can ? 'Your team asks to leave the battle together' : 'Waiting for your team to answer', { s: 14, a: 'middle', f: T.text });
+  s += txt(cx, y + 70, R.can ? 'Your team asks to leave the battle together' : R.end ?? 'Waiting for your team to answer', { s: 14, a: 'middle', f: T.text });
   // one block a voter: yes in the light, no in red, the rest still to answer
   const gap = 6, bw = (Rr - L - (R.blocks - 1) * gap) / R.blocks;
   for (let i = 0; i < R.blocks; i++) { const k = i < R.yes ? 'y' : i < R.yes + R.no ? 'n' : '', bx = L + i * (bw + gap);
@@ -130,7 +149,7 @@ function recallVote(cx, y) {
 function saveVote(cx, y) {
   const V2 = VOTE.save, w = 420, x = cx - w / 2, L = x + 22, Rr = x + w - 22, rows = V2.voters.length, h = 66 + 30 + rows * 28 + 8 + (V2.can ? 56 : 0) + 30;
   let s = voteFrame(cx, y, w, h, 'Save the game');
-  s += txt(cx, y + 70, `Every player has to agree · ${V2.secs} s`, { s: 14, a: 'middle', f: T.text });
+  s += txt(cx, y + 70, V2.end ?? `Every player has to agree · ${V2.secs} s`, { s: 14, a: 'middle', f: T.text });
   let yy = y + 100;
   for (const [name, me, a] of V2.voters) {
     s += txt(L, yy + 4, name + (me ? ' (you)' : ''), { s: 14.500, w: 700, f: '#f1f6f7' }) + txt(Rr, yy + 4, a === 'yes' ? 'agreed' : a === 'no' ? 'said no' : 'waiting', { s: 13, w: 700, a: 'end', f: a === 'yes' ? T.glow : a === 'no' ? '#ff7a6a' : T.soft });
@@ -139,7 +158,15 @@ function saveVote(cx, y) {
   if (V2.can) { s += hbtn('sv_yes', cx - 130, yy, 120, 40, 'Save', { s: 17, in: 6, c: 8, f: '#eef8fa' }) + hbtn('sv_no', cx + 10, yy, 120, 40, 'No', { s: 17, in: 6, c: 8, rim: '#ff5a4a', f: '#ffd2cb' }); yy += 56; }
   return s + voteTimer(L, Rr, yy + 12, V2.left);
 }
-function votes() { return recallVote(960, 126) + saveVote(960, 470); }
+function votes() { const k = VOTE.show; return (k === 'save' ? '' : recallVote(960, 126)) + (k === 'recall' ? '' : saveVote(960, k ? 126 : 470)); }
+// Once you have answered, the others do, one after the other; then the vote says how it ended.
+setInterval(() => {
+  if (V.scr !== 'votes' || document.hidden || document.documentElement.classList.contains('still')) return;
+  const q = VOTE.recall, v = VOTE.save, one = VOTE.show; let moved = false;
+  if (one !== 'save' && !q.can && !q.end) { moved = true; if (q.yes + q.no < q.blocks) { q.yes++; q.left = Math.max(.1, q.left - .2); } else { const won = q.yes > q.blocks / 2; q.end = won ? 'The vote passed: your team leaves the battle' : 'The vote did not pass'; if (one) setTimeout(() => { if (V.scr === 'votes') won ? endGame() : go('hud'); }, 1800); } }
+  if (one !== 'recall' && !v.can && !v.end) { moved = true; const next = v.voters.find(p => !p[2]); v.secs = Math.max(0, v.secs - 1); if (next) next[2] = 'yes'; else { const no = v.voters.find(p => p[2] === 'no'); v.end = no ? `Not saved: ${no[0]} said no` : 'The game is saved'; if (one) setTimeout(() => { if (V.scr !== 'votes') return; if (!no) SAVES.unshift([W.name, 'scmp_009', 'Seton’s Clutch', '2026-12-24 18:30', 'Draiget']); go('hud'); }, 1800); } }
+  if (moved) render();
+}, 900);
 function voteClick(id) {
   if (id === 'rv_yes' || id === 'rv_no') { VOTE.recall.can = false; VOTE.recall[id === 'rv_yes' ? 'yes' : 'no']++; }
   else if (id === 'sv_yes' || id === 'sv_no') { VOTE.save.can = false; VOTE.save.voters[0][2] = id === 'sv_yes' ? 'yes' : 'no'; }
@@ -221,10 +248,10 @@ function pauseEdge(side) {
     `<rect width="20" height="20" fill="url(#${id})"/><path d="${edge}" stroke="${T.core}" stroke-width="1.600"/>`;
 }
 function paused() {
-  let s = `<rect width="1920" height="1080" fill="#000" opacity=".33"/><g opacity=".8">`;
+  let s = `<g pointer-events="none"><rect width="1920" height="1080" fill="#000" opacity=".33"/><g opacity=".8">`; // the panels under it still take clicks
   s += `<g transform="scale(96 1)">${pauseEdge('top')}</g><g transform="translate(0 1060) scale(96 1)">${pauseEdge('bottom')}</g>`;
   s += `<g transform="scale(1 54)">${pauseEdge('left')}</g><g transform="translate(1900 0) scale(1 54)">${pauseEdge('right')}</g></g>`;
-  return s + notice(960, 126, 'Game Paused', 'By Player 2');
+  return s + notice(960, 126, 'Game Paused', 'By Player 2') + '</g>';
 }
 
 // Connectivity (FAF's network window, with what the engine's network panel knows): the game's mode and how its links
@@ -267,13 +294,16 @@ function connectivity() {
 
 // A line to write (FAF's input dialog, in a game: a unit's new name, a marker's name): the title, the field with the
 // words and the caret, how to leave it, Cancel and Ok. Opens over the world; Enter is Ok, Esc or a click outside Cancel.
-function inputDialog(title, value) {
+function inputDialog(title, value, raw) {
   const w = 460, h = 202, x = 960 - w / 2, y = 470 - h / 2, d = box(x, y, w, h, 12), L = x + 24, Rr = x + w - 24;
   let s = `<rect width="1920" height="1080" fill="#000" opacity=".35"/>` + glass(d, { a: .92 }) + `${coat(d, .42)}` + wash(d, 18, .18) + tube(d, 1.3, .8);
   s += holoTitle(960, y + 34, w - 60, title, 21);
-  s += `<path d="${box(L, y + 60, Rr - L, 36, 5)}" fill="#04080a" fill-opacity=".75" stroke="${T.glow}" stroke-opacity=".7"/>` + txt(L + 12, y + 84, value, { s: 16, f: '#f1f6f7' }) + `<rect x="${n(L + 12 + value.length * 8.75)}" y="${y + 69}" width="1.600" height="19" fill="${T.core}"/>`;
+  s += `<path d="${box(L, y + 60, Rr - L, 36, 5)}" fill="#04080a" fill-opacity=".75" stroke="${T.glow}" stroke-opacity=".7"/>` + typed('in_name', L, y + 60, Rr - L, 36, { is: value, raw, hint: 'Write a name', s: 16, max: 40, auto: 1, enter: () => setTimeout(() => flowClick('in_ok')) });
   s += txt(960, y + 122, 'Enter keeps it, Esc leaves it', { s: 13, a: 'middle', f: T.soft });
   s += hbtn('in_cancel', L, y + 140, 150, 44, 'Cancel', { s: 18, in: 6, c: 8, f: '#eef8fa' });
   return s + hbtn('in_ok', Rr - 150, y + 140, 150, 44, 'Ok', { s: 18, in: 6, c: 8, f: '#eef8fa' });
 }
-function rename() { return inputDialog('Enter New Name', 'Thunder Two'); }
+function rename() { return B.named ? inputDialog('Name of the Marker', '') : inputDialog('Enter New Name', picked().name); }
+// Ok: a marker stands where the click was, or the selected unit has its new name.
+function nameKept() { const name = said('in_name', B.named ? '' : picked().name).trim(); if (name && B.named) B.marks.push({ x: B.named.x, y: B.named.y, name }); else if (name) picked().name = name; }
+function nameLeft() { B.named = null; delete FIELD.said.in_name; }
