@@ -992,7 +992,8 @@ namespace
     EXPECT_TRUE(worker.contains("ended badly") && worker.contains("The logs are in")) << worker;
     EXPECT_TRUE(worker.ends_with("left: 3 folders, 1 logs, 0 builds\n")) << worker;
     const std::string path = CheckedPresets("path", "deleted");
-    EXPECT_TRUE(path.contains("is no name for a preset")) << path;
+    // CMake breaks a long message into lines, and where depends on the length of the name.
+    EXPECT_TRUE(std::regex_search(path, std::regex(R"(is\s+no\s+name\s+for\s+a\s+preset)"))) << path;
     EXPECT_TRUE(path.ends_with("left: 2 folders, 0 logs, 0 builds\n")) << path;
     for (const std::string& one : {right, wrong, worker, path}) {
       EXPECT_FALSE(one.contains("IS GONE")) << one;
