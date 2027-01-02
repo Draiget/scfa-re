@@ -51,6 +51,7 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/misc/GameFilesUpdate.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CClientManagerImpl.h"
@@ -418,40 +419,6 @@ namespace
       return std::string();
     }();
     return init;
-  }
-
-  /**
-   * The FAF init file a start without /init ran. The game then runs its default data-path script, SupComDataPath.lua;
-   * FAF's copy of it only runs init_faf.lua from its own folder.
-   */
-  std::string InitFromDataPathScript()
-  {
-    const std::filesystem::path script = moho::DISK_GetDataPathScriptFile();
-    if (script.empty()) {
-      return {};
-    }
-    const std::string name = Lower(moho::PathToUtf8(script.filename()));
-    if (name.starts_with("init_") && name.ends_with(".lua")) {
-      return moho::PathToUtf8(script);
-    }
-    std::ifstream in(script, std::ios::binary);
-    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    text = Lower(text);
-    for (std::size_t at = text.find("init_"); at != std::string::npos; at = text.find("init_", at + 1)) {
-      std::size_t end = at + 5;
-      while (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) != 0 || text[end] == '_')) {
-        ++end;
-      }
-      if (end == at + 5 || text.compare(end, 4, ".lua") != 0) {
-        continue;
-      }
-      const std::filesystem::path named = script.parent_path() / text.substr(at, end + 4 - at);
-      std::error_code missing;
-      if (std::filesystem::exists(named, missing)) {
-        return moho::PathToUtf8(named);
-      }
-    }
-    return {};
   }
 
   /**
@@ -3544,7 +3511,8 @@ namespace
       std::ofstream(DataFolder() / "server.txt", std::ios::binary | std::ios::trunc) << name << "\n";
       LogLine((std::string("server: ") + CurrentServer().name + " -> " + name).c_str());
       moho::LIBRARY_Shutdown(); // its searches and downloads sign in to the old server
-      gService.reset();         // the next call makes it again, on the new server
+      moho::UPDATES_ForgetGameFiles();
+      gService.reset(); // the next call makes it again, on the new server
       gServerName = name;
     }
     lua_pushboolean(L, 1);
@@ -7231,7 +7199,7 @@ std::string moho::ONLINE_LoadedInitFile()
   fa::vector<fa::string> init;
   if (!moho::CFG_GetArgOption("/init", 1, &init) || init.empty()) {
     // Started without /init (the exe run directly): the init file the default data-path script ran.
-    return InitFromDataPathScript();
+    return moho::PathToUtf8(moho::GAMEFILES_InitFile(moho::DISK_GetDataPathScriptFile()));
   }
   // The file the game loaded, not the bare name: the x64 exe in bin_x64 finds `/init init_faf.lua` in FAF's bin folder
   // beside it (DISK_SetupDataAndSearchPaths), and every featured mod's init file, fa_path.lua and the replays folder

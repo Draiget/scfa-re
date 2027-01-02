@@ -38,6 +38,8 @@ namespace
             return { GetVersion = function() return '3840' end }
           elseif path == '/scfa/modules/lua/ui/launcher/battle.lua' then
             return battle
+          elseif path == '/scfa/modules/lua/ui/launcher/servers.lua' then
+            return { Base = function(name) return string.find(name or '', '^test') and 'test' or 'main' end }
           elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Clicks = function(text) return text end }
           elseif path == '/scfa/modules/lua/ui/launcher/lang.lua' then
@@ -437,10 +439,12 @@ namespace
         files = { state = 'idle' }
         function FafGameFiles_UpdateState() return files end
         applies = 0
-        applyOk, applyWhy = true, ''
+        applyOk, applyWhy, inUse, dropped = true, '', true, false
         function FafGameFiles_ApplyNow()
           applies = applies + 1
-          if applyOk then files = { state = 'ready', result = 'current 3842' } end
+          if applyOk then files = { state = 'ready', result = 'current 3842' }
+          elseif dropped then files = { state = 'idle' }
+          else files.applyRefused = inUse and applyWhy or '' end
           return applyOk, applyWhy
         end
         rebuilds = 0
@@ -563,6 +567,67 @@ namespace
     Run("now = 31 applyOk = true updates:PollGameFiles() RunForked()");
     EXPECT_EQ(Num("return applies"), 2.0);
     EXPECT_EQ(Num("return rebuilds"), 1.0);
+  }
+
+  /**
+   * Only a file that a program holds goes in by itself later: any other reason is shown as it is.
+   */
+  TEST_F(
+    LuaLauncherGameFiles,
+    AnotherReasonIsNotCalledAFileInUse
+  )
+  {
+    Run(R"(
+      Staged()
+      inUse, applyOk, applyWhy = false, false, 'the folder is read-only'
+      go, why = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } }))");
+    EXPECT_TRUE(Bool("return go == nil"));
+    EXPECT_EQ(Str("return why"), "FAF game version 3842 not installed yet: the folder is read-only");
+  }
+
+  /**
+   * The folder changed after the download, so the engine dropped it: the game waits for one new check, not for ever.
+   */
+  TEST_F(
+    LuaLauncherGameFiles,
+    ADroppedDownloadIsCheckedAgainOnce
+  )
+  {
+    Run(R"(
+      Staged()
+      dropped, applyOk, applyWhy = true, false, 'lua.nx2 changed after they were staged'
+      go = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } }))");
+    EXPECT_EQ(Str("return go"), "later");
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_TRUE(Bool("return updates.stagedGameVersion == nil and updates:HoldsAction()"));
+    Run("files = { state = 'ready', result = 'staged 3842' } updates:PollGameFiles()");
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "Game not started");
+    // The next try doesn't host on the files known to be wrong: it checks again.
+    Run("go = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } })");
+    EXPECT_EQ(Str("return go"), "later");
+    EXPECT_EQ(Num("return checks"), 3.0);
+  }
+
+  /**
+   * Hours later another download can be dropped: it is no second one in a row, and the game waits for a check again.
+   */
+  TEST_F(
+    LuaLauncherGameFiles,
+    ALaterDropIsCheckedAgainToo
+  )
+  {
+    Run(R"(
+      function Host() go = updates:BeforeMatch({ method = 'HostRequest', args = { { title = 'z' } } }) end
+      Staged()
+      dropped, applyOk, applyWhy = true, false, 'lua.nx2 changed after they were staged'
+      Host()
+      files = { state = 'ready', result = 'current 3842' } updates:PollGameFiles()
+      now = now + 7200
+      busy = true Staged() busy = false
+      go = nil Host())");
+    EXPECT_EQ(Str("return go"), "later");
+    EXPECT_TRUE(Bool("return updates:HoldsAction()"));
   }
 
   TEST_F(
@@ -704,6 +769,78 @@ namespace
     Run("files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()");
     EXPECT_EQ(Str("return hosted"), "v");
     EXPECT_EQ(Num("return checks"), 2.0); // the host after the check finds the files fresh
+  }
+
+  /**
+   * FAF's test server can play another game version: a check on the main server a moment ago says nothing about it, nor
+   * does what that check downloaded. And the other way round after it.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AnotherServersFilesAreCheckedBeforeTheGame
+  )
+  {
+    Run("status.server = 'main' Checked('current 3841') status.server = 'test' updates:ServerChanged()");
+    Run("ok = launcher:HostRequest({ title = 't' })");
+    EXPECT_TRUE(Bool("return ok"));
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    Run("files = { state = 'ready', result = 'current 3838' } updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Str("return hosted"), "t");
+    Run("status.server = 'main' updates:ServerChanged() launcher:HostRequest({ title = 'm' })");
+    EXPECT_EQ(Num("return checks"), 3.0);
+    EXPECT_EQ(Str("return hosted"), "t");
+  }
+
+  /**
+   * FAF's test server had a game version years behind, which this engine can't run: nothing is installed, the player is
+   * told once, and the lobby opens on the files there are.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AServerTooFarBehindLeavesTheFilesAlone
+  )
+  {
+    Run("function GetEngineInfo() return { LatestGameVersion = 3841, OldestGameVersion = 3835 } end");
+    Run("status.server = 'test' launcher:HostRequest({ title = 't' })");
+    Run("files = { state = 'ready', result = 'unsupported 3769' } updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Str("return hosted"), "t");
+    EXPECT_EQ(Num("return applies"), 0.0);
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "FAF game version 3769 not installed");
+    Run("said = table.getn(notes) updates:SayUnsupported('unsupported 3769')");
+    EXPECT_TRUE(Bool("return table.getn(notes) == said"));
+  }
+
+  /**
+   * Another way to the same server drops what was downloaded too, so the last check no longer says the files are fine.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AnotherWayToTheServerChecksAgain
+  )
+  {
+    Run("status.server = 'main' busy = true Checked('staged 3842') busy = false");
+    Run("status.server = 'main-ru' files = { state = 'idle' } updates:ServerChanged()");
+    Run("launcher:HostRequest({ title = 't' })");
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+  }
+
+  /**
+   * Signed in on the other server, the check runs at once: not an hour after the last one, and not first when a lobby
+   * was left. What the last server's check had downloaded isn't put in place.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    TheCheckRunsAtOnceOnAnotherServer
+  )
+  {
+    Run("busy = true Staged() busy = false status.server = 'test' files = { state = 'idle' } updates:ServerChanged()");
+    Run("status.signIn = 'signedout' updates:PollGameFiles()");
+    EXPECT_EQ(Num("return checks"), 1.0);
+    Run("status.signIn = 'signedin' updates:PollGameFiles()");
+    EXPECT_EQ(Num("return checks"), 2.0);
+    EXPECT_EQ(Num("return applies"), 0.0);
   }
 
   /**

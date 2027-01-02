@@ -1575,6 +1575,9 @@ Strings = {
     ["FAF game version %s is downloaded but can't be installed yet (%s): close the other game or FAF's client, then try again."] =
         'Версия игры FAF %s загружена, но пока не может быть установлена (%s): закройте другую игру или клиент FAF и попробуйте снова.',
     ['FAF game version %s installed'] = 'Версия игры FAF %s установлена',
+    ['its files changed after the download; try again'] = 'файлы изменились после загрузки; попробуйте ещё раз',
+    ['FAF game version %s not installed'] = 'Версия игры FAF %s не установлена',
+    ['This FAF server has an older game version than this build runs (%s or newer). Your game files stay as they are; only players with the same files can play with you here.'] = 'На этом сервере FAF версия игры старее, чем поддерживает эта сборка (нужна %s или новее). Ваши файлы игры остаются как есть; играть с вами здесь смогут только игроки с такими же файлами.',
     ['No restart was needed.'] = 'Перезапуск не понадобился.',
     ["GitHub didn't answer"] = 'GitHub не ответил',
     ["What's new in %s"] = 'Что нового в %s',

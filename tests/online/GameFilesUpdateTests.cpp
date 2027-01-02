@@ -153,15 +153,109 @@ TEST(
 {
   // FAF's client brought the folder to 3843 after the launcher staged 3842: the start keeps 3843.
   const std::filesystem::path faf = Staged("older");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
   Write(faf / "fa_path.lua", "fa_path = \"G:/FA\"\nGameType = \"faf\"\nGameVersion = \"3843\"\n");
   Write(faf / "gamedata" / "lua.nx2", "lua 3843");
-  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
   const std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua");
-  EXPECT_NE(log.find("dropped"), std::string::npos) << log;
+  EXPECT_NE(log.find("dropped: the folder has 3843"), std::string::npos) << log;
   EXPECT_FALSE(moho::GAMEFILES_LastApply().tried);
   EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3843");
   EXPECT_NE(Read(faf / "fa_path.lua").find("GameVersion = \"3843\""), std::string::npos);
   EXPECT_FALSE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf)));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  AnOlderVersionGoesInWhenItsServerPlaysIt
+)
+{
+  // FAF's test server can play an older game version than the folder has from the main one.
+  const std::filesystem::path faf = Staged("testserver");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3838, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
+  // A start may be FAF's client's, for a game on the main server: it leaves the folder as it is.
+  std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua");
+  EXPECT_NE(log.find("stay staged"), std::string::npos) << log;
+  EXPECT_FALSE(moho::GAMEFILES_LastApply().tried);
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3841");
+  // The launcher on the test server puts it in.
+  log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua", moho::GameFilesApplyWait::None);
+  EXPECT_TRUE(moho::GAMEFILES_LastApply().ok) << log;
+  EXPECT_NE(Read(faf / "fa_path.lua").find("GameVersion = \"3838\""), std::string::npos);
+
+  // Back on the main server. FAF's client bringing the folder on meanwhile still wins over an older stage.
+  const std::filesystem::path staging = moho::GAMEFILES_StagingFolder(faf);
+  Write(staging / "gamedata" / "lua.nx2", "lua 3841");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3841, {"gamedata/lua.nx2"}}));
+  log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua");
+  EXPECT_TRUE(moho::GAMEFILES_LastApply().ok) << log;
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3841");
+  Write(staging / "gamedata" / "lua.nx2", "lua 3838");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3838, {"gamedata/lua.nx2"}}));
+  Write(faf / "fa_path.lua", "fa_path = \"G:/FA\"\nGameType = \"faf\"\nGameVersion = \"3843\"\n");
+  log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua", moho::GameFilesApplyWait::None);
+  EXPECT_NE(log.find("dropped: the folder has 3843"), std::string::npos) << log;
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  AVersionTooOldForThisEngineNeverGoesIn
+)
+{
+  // FAF's test server had version 3769 of 2023, whose scripts the launcher doesn't start on.
+  const std::filesystem::path faf = Staged("tooold");
+  for (const auto wait : {moho::GameFilesApplyWait::GameBefore, moho::GameFilesApplyWait::None}) {
+    Write(moho::GAMEFILES_StagingFolder(faf) / "gamedata" / "lua.nx2", "lua 3769");
+    ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3769, {"gamedata/lua.nx2"}}));
+    const std::string log = moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua", wait);
+    EXPECT_NE(log.find("dropped: this engine runs version"), std::string::npos) << log;
+    EXPECT_FALSE(moho::GAMEFILES_LastApply().ok);
+    EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3841");
+    EXPECT_FALSE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf)));
+  }
+  EXPECT_TRUE(moho::GAMEFILES_Runs("faf", 3841));
+  EXPECT_FALSE(moho::GAMEFILES_Runs("fafdevelop", 3769));
+  // Other featured mods count on their own: co-op's version 66 isn't an old one of FAF's game.
+  EXPECT_TRUE(moho::GAMEFILES_Runs("coop", 66));
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  AStartWithoutInitIsTheInitFileItsScriptRuns
+)
+{
+  // The exe run directly runs SupComDataPath.lua, which FAF's folder has as one line that runs init_faf.lua.
+  const std::filesystem::path faf = Staged("noinit");
+  const std::filesystem::path script = faf / "bin" / "SupComDataPath.lua";
+  Write(script, "-- bin/\r\n-- init_other.lua isn't here\r\ndofile(InitFileDir .. '\\\\init_faf.lua')\r\n");
+  EXPECT_EQ(moho::GAMEFILES_InitFile(script), faf / "bin" / "init_faf.lua");
+  EXPECT_EQ(moho::GAMEFILES_InitFile(faf / "bin" / "init_faf.lua"), faf / "bin" / "init_faf.lua");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
+  const std::string log = moho::GAMEFILES_ApplyStaged(script);
+  EXPECT_TRUE(moho::GAMEFILES_LastApply().ok) << log;
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3842");
+
+  // The original game's own script runs none of FAF's.
+  Write(script, "path = {}\nmount_dir(SHGetFolderPath('LOCAL_APPDATA'), '/')\n");
+  EXPECT_TRUE(moho::GAMEFILES_InitFile(script).empty());
+  EXPECT_TRUE(moho::GAMEFILES_InitFile({}).empty());
+  std::filesystem::remove_all(faf);
+}
+
+TEST(
+  GameFilesUpdate,
+  AStageTakenBackIsNotApplied
+)
+{
+  const std::filesystem::path faf = Staged("takenback");
+  ASSERT_TRUE(moho::GAMEFILES_WriteStage(faf, {"faf", 3842, {"bin/init_faf.lua", "gamedata/lua.nx2"}}));
+  moho::GAMEFILES_DropStage(faf);
+  EXPECT_EQ(moho::GAMEFILES_ApplyStaged(faf / "bin" / "init_faf.lua"), "");
+  EXPECT_EQ(Read(faf / "gamedata" / "lua.nx2"), "lua 3841");
+  // Its files wait for the next check, which needs no second download of those that still fit.
+  EXPECT_TRUE(std::filesystem::exists(moho::GAMEFILES_StagingFolder(faf) / "gamedata" / "lua.nx2"));
   std::filesystem::remove_all(faf);
 }
 

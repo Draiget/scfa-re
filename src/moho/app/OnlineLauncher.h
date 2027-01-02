@@ -233,6 +233,12 @@ namespace moho
   void UPDATES_Shutdown();
 
   /**
+   * Ends the downloads of FAF's game files and takes back the staged update: FAF's other server can play another
+   * version.
+   */
+  void UPDATES_ForgetGameFiles();
+
+  /**
    * The init file whose game files this game has: UTF-8 path; empty when it ran none of FAF's.
    */
   [[nodiscard]] std::string ONLINE_LoadedInitFile();

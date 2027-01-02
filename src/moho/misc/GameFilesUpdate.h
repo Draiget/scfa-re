@@ -22,6 +22,18 @@ namespace moho
   [[nodiscard]] std::filesystem::path GAMEFILES_DataFolder(const std::filesystem::path& initScript);
 
   /**
+   * The FAF init file a start on `script` runs: `script` itself when it is one. A start without /init runs
+   * SupComDataPath.lua, and FAF's copy of that only runs an init file of its own folder. Empty for any other script.
+   */
+  [[nodiscard]] std::filesystem::path GAMEFILES_InitFile(const std::filesystem::path& script);
+
+  /**
+   * Whether this engine runs `version` of FAF's own game (`mod` faf, fafbeta or fafdevelop): not one older than it
+   * supports, as the launcher doesn't start on its scripts. Other featured mods count their versions on their own.
+   */
+  [[nodiscard]] bool GAMEFILES_Runs(const std::string& mod, int version);
+
+  /**
    * The staging folder in FAF's data folder `fafData` (the folder bin/ and gamedata/ are in).
    */
   [[nodiscard]] std::filesystem::path GAMEFILES_StagingFolder(const std::filesystem::path& fafData);
@@ -34,6 +46,10 @@ namespace moho
     std::string mod;
     int version = 0;
     std::vector<std::string> files;
+    /**
+     * The newer version the folder had when an older one was staged, which FAF's test server can play; else 0.
+     */
+    int replacesNewer = 0;
   };
 
   /**
@@ -45,6 +61,11 @@ namespace moho
    * The staged update in `fafData`, if a complete one is there.
    */
   [[nodiscard]] bool GAMEFILES_ReadStage(const std::filesystem::path& fafData, GameFilesStage& stage);
+
+  /**
+   * Takes back a staged update: no start applies it. Its files stay for the next check, which takes what still fits.
+   */
+  void GAMEFILES_DropStage(const std::filesystem::path& fafData);
 
   /**
    * What this start's apply came to: none tried, done, or refused (a file in use), with the log line.
@@ -66,8 +87,8 @@ namespace moho
   };
 
   /**
-   * With the init file the game runs on (FAF's bin/init_<mod>.lua): moves a complete staged update of that featured mod
-   * into FAF's data folder and sets fa_path.lua's GameType and GameVersion.
+   * With the script the game runs on (FAF's bin/init_<mod>.lua, or one that runs it): moves a complete staged update
+   * of that featured mod into FAF's data folder and sets fa_path.lua's GameType and GameVersion.
    */
   std::string GAMEFILES_ApplyStaged(
     const std::filesystem::path& initScript,
