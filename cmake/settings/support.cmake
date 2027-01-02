@@ -4,7 +4,7 @@
 
 scfa_support(WINDOWS X86 CLANG_CL LEGACY)
 scfa_support(WINDOWS X64 CLANG_CL)
-scfa_support(WINDOWS ARM64 "-- the port has not begun: the assembler files and the software x87 are not tried there")
+scfa_support(WINDOWS ARM64 CLANG_CL)
 
 scfa_support(LINUX X86 "-- no distribution that has the libraries of the client is 32-bit any more")
 scfa_support(LINUX X64 CLANG)

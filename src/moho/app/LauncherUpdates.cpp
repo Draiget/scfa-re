@@ -398,7 +398,9 @@ namespace
    */
   const char* PackageSystem()
   {
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
+#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_ARM64 // no release carries this package yet (issue #1159)
+    return "";
+#elif SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
     return "windows-x64";
 #elif SCFA_PLATFORM_WINDOWS
     return "windows-x86";

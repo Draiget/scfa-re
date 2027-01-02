@@ -329,7 +329,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 
 ### Windows
 
-CMake and clang-cl build the game for x64 and x86. The C/C++ runtime is linked statically, so the executables need no MSVC runtime DLLs.
+CMake and clang-cl build the game for x64, x86 and ARM64. The C/C++ runtime is linked statically, so the executables need no MSVC runtime DLLs.
 
 #### Requirements
 
@@ -371,7 +371,7 @@ scfa health
 scfa play release
 ```
 
-`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
+`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. On a computer with an ARM64 processor the same commands build for ARM64; that Visual Studio needs its component "MSVC ... C++ ARM64 build tools", and there is [no package](https://github.com/Draiget/scfa-re/issues/1159) of that build yet. `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
 
 | From PowerShell | Works? |
 |---|---|

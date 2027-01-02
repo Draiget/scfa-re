@@ -626,13 +626,32 @@ else()
   add_test(NAME x87_integer COMMAND scfa_x87_integer_tests)
   set_tests_properties(x87_integer PROPERTIES LABELS "Existing")
 
-  # sim_FmaMath: the fast paths that X87Math.cpp takes on a processor with a fused multiply-add, with Intel's bits of
-  # the hard cases and with the model on a sample of every set (cmake/ScfaX87.cmake has the same test for the other
-  # systems). The hard cases go into the program, as there.
+  # The hard cases with Intel's bits go into the programs below, as cmake/ScfaX87.cmake has it for the other systems.
   file(READ "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt" _scfa_x87_hard_cases)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt")
   file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-generated/x87-hard-cases.inc"
     CONTENT "R\"x87(${_scfa_x87_hard_cases})x87\"\n" @ONLY)
+endif()
+if(SCFA_ARCH_ARM64)
+  # The software that the simulation computes with there. cmake/ScfaX87.cmake has the same two programs.
+  add_executable(scfa_x87_soft_tests EXCLUDE_FROM_ALL x87_soft/X87SoftTests.cpp x87_soft/X87HardCaseTests.cpp
+    x87_soft/X87SoftTesting.cpp "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp")
+  add_executable(scfa_x87_fast_tests EXCLUDE_FROM_ALL x87_soft/X87FastTests.cpp x87_soft/X87SoftDivisionTests.cpp
+    x87_soft/HeightInterpolationTests.cpp x87_soft/X87RoundingTests.cpp x87_soft/X87DoubleTests.cpp
+    x87_soft/X87MicroOpsTests.cpp x87_soft/X87RegisterTests.cpp x87_soft/X87SoftTesting.cpp)
+  foreach(_tests IN ITEMS scfa_x87_soft_tests scfa_x87_fast_tests)
+    target_include_directories(${_tests} PRIVATE "${PROJECT_SOURCE_DIR}"
+      "${PROJECT_SOURCE_DIR}/tools/x87-oracle" "${CMAKE_BINARY_DIR}/x87-generated")
+    target_link_libraries(${_tests} PRIVATE scfa_engine gtest_main)
+    set_target_properties(${_tests} PROPERTIES FOLDER "Tests/Existing")
+  endforeach()
+  add_test(NAME x87_soft COMMAND scfa_x87_soft_tests)
+  add_test(NAME x87_fast COMMAND scfa_x87_fast_tests)
+  set_tests_properties(x87_soft x87_fast PROPERTIES LABELS "Existing")
+elseif(SCFA_ARCH_X64)
+  # sim_FmaMath: the fast paths that X87Math.cpp takes on a processor with a fused multiply-add, with Intel's bits of
+  # the hard cases and with the model on a sample of every set (cmake/ScfaX87.cmake has the same test for the other
+  # systems).
   add_executable(scfa_x87_fma_tests EXCLUDE_FROM_ALL x87_soft/X87FmaTests.cpp x87_soft/X87SoftTesting.cpp
     "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp")
   target_include_directories(scfa_x87_fma_tests PRIVATE "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tools/x87-oracle"
