@@ -105,6 +105,45 @@ namespace moho::groundmarks
     return kind == Kind::Wheel ? 2.f : 1.75f;
   }
 
+  // Source-over already carries the local ground colour and lighting. Use
+  // nearly neutral RGB565 endpoints. On light terrain the recess supplies
+  // most of the contrast. On dark terrain the opposite edge does.
+  constexpr std::uint16_t kSoil = 0x1082;
+  constexpr std::uint16_t kRim = 0xB5B6;
+
+  // A shoulder just above one BC3 alpha step after filtering still
+  // picks up light on dark rock. Preserve breaks in the tread.
+  constexpr int Shoulder(
+    int grain,
+    bool wheel
+  )
+  {
+    return grain ? (wheel ? 48 : 36) + grain * 3 / 5 : 0;
+  }
+
+  /** Keep terrain grain visible at close range. Put contrast back only
+   * as the minimum screen width begins to enlarge a small contact. */
+  inline float Ink(
+    Kind kind,
+    float scale,
+    bool fractured
+  )
+  {
+    const float nearAlpha = fractured ? .45f : kind == Kind::Foot ? .51f : kind == Kind::Wheel ? .49f : .44f;
+    return nearAlpha + std::min(.13f, .22f * (scale - 1.f));
+  }
+
+  /** Soften the outside edges only. Never fade the ends of a strip,
+   * including the join between two partial repeats. */
+  inline int StripCoverage(
+    int u,
+    int coverage
+  )
+  {
+    const int edge = std::min(u, kResolution - 1 - u);
+    return coverage * std::min(edge, 4) / 4;
+  }
+
   /** Keep a few pixels of contrast at gameplay zoom without changing
    * the measured footprint, spacing or the lifetime in the history. */
   inline float DisplayScale(

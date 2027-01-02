@@ -642,6 +642,65 @@ namespace moho::groundmarks
 
     TEST(
       GroundMarks,
+      SmallDetailsKeepContrastWithoutHidingTheOriginalSurface
+    )
+    {
+      for (auto kind : {Kind::Foot, Kind::Track, Kind::Wheel}) {
+        const auto close = Ink(kind, 1.f, false);
+        const auto far = Ink(kind, WidthLimit(kind, false), false);
+        EXPECT_LE(close, .52f);
+        EXPECT_GT(far, close);
+        EXPECT_LE(far, .64f);
+        EXPECT_GT(close, .32f);
+      }
+      EXPECT_LT(Ink(Kind::Foot, 1.f, true), Ink(Kind::Foot, 1.f, false));
+      EXPECT_GT(Ink(Kind::Foot, 3.2f, true), Ink(Kind::Foot, 1.f, true));
+      EXPECT_LE(Ink(Kind::Foot, 3.2f, true), .64f);
+    }
+
+    TEST(
+      GroundMarks,
+      TwoSidedReliefTracksTheColourUnderIt
+    )
+    {
+      for (float ground : {0.f, .05f, .24f, .45f, .68f, .87f, 1.f}) {
+        const float cut = std::lerp(ground, (kSoil >> 11) / 31.f, Ink(Kind::Track, 1.f, false));
+        const float lip =
+          std::lerp(ground, (kRim >> 11) / 31.f, Ink(Kind::Track, 1.f, false) * Shoulder(255, false) * .75f / 255.f);
+        EXPECT_GT(lip - cut, .11f);
+        EXPECT_LT(std::abs(cut - ground), .44f);
+        EXPECT_LT(std::abs(lip - ground), .18f);
+      }
+    }
+
+    TEST(
+      GroundMarks,
+      ShoulderPicksUpThePatternOnDarkGround
+    )
+    {
+      for (bool wheel : {false, true}) {
+        EXPECT_EQ(Shoulder(0, wheel), 0);
+        EXPECT_GT(StripCoverage(28, Shoulder(72, wheel)) * 3 / 4, 36);
+        EXPECT_GT(Shoulder(255, wheel), Shoulder(72, wheel) * 2);
+        EXPECT_LT(Shoulder(255, wheel), 220);
+      }
+    }
+
+    TEST(
+      GroundMarks,
+      StripFeatherIsSymmetricAndKeepsTheGrooves
+    )
+    {
+      EXPECT_EQ(StripCoverage(0, 255), 0);
+      EXPECT_EQ(StripCoverage(31, 255), 0);
+      EXPECT_LT(StripCoverage(1, 220), StripCoverage(3, 220));
+      EXPECT_EQ(StripCoverage(10, 137), 137);
+      for (int x = 0; x < 32; ++x)
+        EXPECT_EQ(StripCoverage(x, 215), StripCoverage(31 - x, 215));
+    }
+
+    TEST(
+      GroundMarks,
       RequiresLiftBetweenStrikes
     )
     {

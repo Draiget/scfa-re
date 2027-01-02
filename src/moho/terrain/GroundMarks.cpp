@@ -58,11 +58,10 @@ namespace moho::groundmarks
         for (int x = 0; x < w; x += 4) {
           auto* block = &blocks[z * w + 4 * x];
           block[0] = 255;
-          // RGB565 endpoints, soil and the sunlit rim.
-          block[8] = 0x61;
-          block[9] = 0x10;
-          block[10] = 0x98;
-          block[11] = 0xde;
+          block[8] = static_cast<std::uint8_t>(kSoil);
+          block[9] = static_cast<std::uint8_t>(kSoil >> 8);
+          block[10] = static_cast<std::uint8_t>(kRim);
+          block[11] = static_cast<std::uint8_t>(kRim >> 8);
           std::uint64_t alpha = 0;
           std::uint32_t colours = 0;
           for (int i = 0; i < 16; ++i) {
@@ -78,12 +77,15 @@ namespace moho::groundmarks
               if (u == Width - 1 || v == Height - 1)
                 lip = 0;
             if constexpr (Height != Width) {
-              // A narrow raised edge remains readable when the tread pattern
-              // is smaller than a screen pixel on dark ground.
-              if (u >= 27 && u < (wheel ? 31 : 30))
-                lip = std::max(lip, (wheel ? 112 : 60) + sample(24, v) / 2);
+              // Follow the grain at the outer shoulder. A constant bright
+              // line here would turn a narrow track into a pair of rails.
+              if (u >= 26 && u <= 30)
+                lip = std::max(lip, Shoulder(sample(24, v), wheel));
+              depth = StripCoverage(u, depth);
+              lip = StripCoverage(u, lip);
             }
-            const int coverage = std::max(depth, lip * 4 / 5);
+            lip = Reduced ? lip * 4 / 5 : lip * 3 / 4;
+            const int coverage = std::max(depth, lip);
             const unsigned opacity = std::min(7, (coverage + 18) / 36);
             const unsigned code = opacity == 0 ? 1 : opacity == 7 ? 0 : 8 - opacity;
             alpha |= static_cast<std::uint64_t>(code) << (3 * i);
@@ -109,7 +111,9 @@ namespace moho::groundmarks
       return Relief<32>([&](int u, int v) -> int {
         if (!sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
           return 0;
-        return 84 + source->GetAlphaAt(u + 16, v + 16) * 2 / 3;
+        const int grain = 84 + source->GetAlphaAt(u + 16, v + 16) * 2 / 3;
+        const int neighbours = sole[v][u - 1] + sole[v][u + 1] + sole[v - 1][u] + sole[v + 1][u];
+        return grain * (4 + neighbours) / 8;
       });
     }
 
@@ -1030,8 +1034,9 @@ namespace moho::groundmarks
       }
       const auto& r = *brush.rect;
       const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
-      const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .97f : .90f);
-      const float extra = (DisplayScale(brush.kind, mark.width, pixel, brush.fractured) - 1.f) * .5f;
+      const float scale = DisplayScale(brush.kind, mark.width, pixel, brush.fractured);
+      const float alpha = Opacity(age, mark.life) * fade * Ink(brush.kind, scale, brush.fractured);
+      const float extra = (scale - 1.f) * .5f;
       const int opposite = brush.kind == Kind::Foot ? 2 : 1;
       const float endV = r.z0 + (r.z1 - r.z0) * mark.filled;
       for (int j = 0; j < 4; ++j) {
