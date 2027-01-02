@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 680" width="880" height="680" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Simulation speed of release 2027.01.001 against the 10/12 baseline on 69 vault replays"><style>.bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#2c2c2a;stroke-width:1}.axis{stroke:#383835;stroke-width:1}.f1{fill:#3987e5}.f2{fill:#d95926}.f3{fill:#199e70}.s1{stroke:#3987e5}.s2{stroke:#d95926}.s3{stroke:#199e70}.ref{stroke:#c3c2b7;stroke-width:1.5;stroke-dasharray:4 3} text{font-size:12px}.sm{font-size:11px}.h{font-size:15px;font-weight:600}.h2{font-size:13px;font-weight:600}</style>
+<rect class="bg" width="880" height="680" rx="8"/>
+<text class="t1 h" x="20.0" y="30.0">Headless: 69 vault replays, one sim thread, one Linux server, 02/01/2027</text>
+<text class="t2" x="20.0" y="50.0">Both builds played each replay at the same moment on neighbouring cores; every one matched every recorded checksum.</text>
+<text class="t1 h2" x="20.0" y="84.0">Simulation speed, release 2027.01.001 against the build of 10/12</text>
+<text class="t2" x="20.0" y="102.0">Speed as a multiple of the 10/12 build's (higher is faster): 69 of 69 replays faster</text>
+<line class="grid" x1="70.0" x2="850.0" y1="330.0" y2="330.0"/>
+<text class="t2" x="62.0" y="334.0" text-anchor="end">1.0x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="293.3" y2="293.3"/>
+<text class="t2" x="62.0" y="297.3" text-anchor="end">1.2x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="256.7" y2="256.7"/>
+<text class="t2" x="62.0" y="260.7" text-anchor="end">1.4x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="220.0" y2="220.0"/>
+<text class="t2" x="62.0" y="224.0" text-anchor="end">1.6x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="183.3" y2="183.3"/>
+<text class="t2" x="62.0" y="187.3" text-anchor="end">1.8x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="146.7" y2="146.7"/>
+<text class="t2" x="62.0" y="150.7" text-anchor="end">2.0x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="110.0" y2="110.0"/>
+<text class="t2" x="62.0" y="114.0" text-anchor="end">2.2x</text>
+<line class="ref" x1="70.0" x2="850.0" y1="330.0" y2="330.0"/>
+<text class="t2" x="850.0" y="325.0" text-anchor="end">same as 10/12</text>
+<circle class="f1" cx="75.7" cy="251.6" r="4"/>
+<circle class="f1" cx="87.0" cy="249.3" r="4"/>
+<circle class="f1" cx="98.3" cy="248.3" r="4"/>
+<circle class="f1" cx="109.6" cy="242.5" r="4"/>
+<circle class="f1" cx="120.9" cy="242.0" r="4"/>
+<circle class="f1" cx="132.2" cy="241.5" r="4"/>
+<circle class="f1" cx="143.5" cy="241.3" r="4"/>
+<circle class="f1" cx="154.8" cy="237.8" r="4"/>
+<circle class="f1" cx="166.1" cy="235.6" r="4"/>
+<circle class="f1" cx="177.4" cy="234.9" r="4"/>
+<circle class="f1" cx="188.7" cy="234.5" r="4"/>
+<circle class="f1" cx="200.0" cy="233.1" r="4"/>
+<circle class="f1" cx="211.3" cy="232.7" r="4"/>
+<circle class="f1" cx="222.6" cy="231.6" r="4"/>
+<circle class="f1" cx="233.9" cy="231.6" r="4"/>
+<circle class="f1" cx="245.2" cy="229.4" r="4"/>
+<circle class="f1" cx="256.5" cy="229.0" r="4"/>
+<circle class="f1" cx="267.9" cy="226.6" r="4"/>
+<circle class="f1" cx="279.2" cy="226.6" r="4"/>
+<circle class="f1" cx="290.5" cy="226.1" r="4"/>
+<circle class="f1" cx="301.8" cy="224.8" r="4"/>
+<circle class="f1" cx="313.1" cy="223.6" r="4"/>
+<circle class="f1" cx="324.4" cy="223.0" r="4"/>
+<circle class="f1" cx="335.7" cy="222.9" r="4"/>
+<circle class="f1" cx="347.0" cy="222.7" r="4"/>
+<circle class="f1" cx="358.3" cy="221.7" r="4"/>
+<circle class="f1" cx="369.6" cy="221.4" r="4"/>
+<circle class="f1" cx="380.9" cy="220.5" r="4"/>
+<circle class="f1" cx="392.2" cy="219.4" r="4"/>
+<circle class="f1" cx="403.5" cy="218.8" r="4"/>
+<circle class="f1" cx="414.8" cy="218.3" r="4"/>
+<circle class="f1" cx="426.1" cy="215.6" r="4"/>
+<circle class="f1" cx="437.4" cy="214.3" r="4"/>
+<circle class="f1" cx="448.7" cy="214.2" r="4"/>
+<circle class="f1" cx="460.0" cy="213.2" r="4"/>
+<circle class="f1" cx="471.3" cy="212.5" r="4"/>
+<circle class="f1" cx="482.6" cy="209.9" r="4"/>
+<circle class="f1" cx="493.9" cy="205.2" r="4"/>
+<circle class="f1" cx="505.2" cy="203.7" r="4"/>
+<circle class="f1" cx="516.5" cy="203.6" r="4"/>
+<circle class="f1" cx="527.8" cy="203.4" r="4"/>
+<circle class="f1" cx="539.1" cy="203.0" r="4"/>
+<circle class="f1" cx="550.4" cy="201.0" r="4"/>
+<circle class="f1" cx="561.7" cy="199.5" r="4"/>
+<circle class="f1" cx="573.0" cy="198.2" r="4"/>
+<circle class="f1" cx="584.3" cy="198.0" r="4"/>
+<circle class="f1" cx="595.6" cy="196.6" r="4"/>
+<circle class="f1" cx="606.9" cy="195.7" r="4"/>
+<circle class="f1" cx="618.2" cy="195.3" r="4"/>
+<circle class="f1" cx="629.5" cy="193.0" r="4"/>
+<circle class="f1" cx="640.8" cy="178.9" r="4"/>
+<circle class="f1" cx="652.1" cy="178.1" r="4"/>
+<circle class="f1" cx="663.5" cy="177.2" r="4"/>
+<circle class="f1" cx="674.8" cy="174.2" r="4"/>
+<circle class="f1" cx="686.1" cy="173.6" r="4"/>
+<circle class="f1" cx="697.4" cy="170.3" r="4"/>
+<circle class="f1" cx="708.7" cy="165.5" r="4"/>
+<circle class="f1" cx="720.0" cy="164.0" r="4"/>
+<circle class="f1" cx="731.3" cy="163.8" r="4"/>
+<circle class="f1" cx="742.6" cy="159.3" r="4"/>
+<circle class="f1" cx="753.9" cy="157.8" r="4"/>
+<circle class="f1" cx="765.2" cy="154.2" r="4"/>
+<circle class="f1" cx="776.5" cy="151.2" r="4"/>
+<circle class="f1" cx="787.8" cy="150.4" r="4"/>
+<circle class="f1" cx="799.1" cy="136.3" r="4"/>
+<circle class="f1" cx="810.4" cy="125.5" r="4"/>
+<circle class="f1" cx="821.7" cy="122.1" r="4"/>
+<circle class="f1" cx="833.0" cy="120.6" r="4"/>
+<circle class="f1" cx="844.3" cy="119.3" r="4"/>
+<line class="s1" x1="70" x2="850" y1="213.2" y2="213.2" stroke-width="1.5"/>
+<text class="t1" x="76.0" y="207.2">median 1.64x</text>
+<text class="t1 h2" x="20.0" y="374.0">Slowest 1 % of beats (p99), release 2027.01.001 against the build of 10/12</text>
+<text class="t2" x="20.0" y="392.0">How many times shorter than the 10/12 build's (higher is better): shorter on 69 of 69 replays</text>
+<line class="grid" x1="70.0" x2="850.0" y1="620.0" y2="620.0"/>
+<text class="t2" x="62.0" y="624.0" text-anchor="end">0x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="576.0" y2="576.0"/>
+<text class="t2" x="62.0" y="580.0" text-anchor="end">5x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="532.0" y2="532.0"/>
+<text class="t2" x="62.0" y="536.0" text-anchor="end">10x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="488.0" y2="488.0"/>
+<text class="t2" x="62.0" y="492.0" text-anchor="end">15x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="444.0" y2="444.0"/>
+<text class="t2" x="62.0" y="448.0" text-anchor="end">20x</text>
+<line class="grid" x1="70.0" x2="850.0" y1="400.0" y2="400.0"/>
+<text class="t2" x="62.0" y="404.0" text-anchor="end">25x</text>
+<line class="ref" x1="70.0" x2="850.0" y1="611.2" y2="611.2"/>
+<text class="t2" x="850.0" y="606.2" text-anchor="end">same as 10/12</text>
+<circle class="f2" cx="75.7" cy="601.5" r="4"/>
+<circle class="f2" cx="87.0" cy="598.8" r="4"/>
+<circle class="f2" cx="98.3" cy="596.1" r="4"/>
+<circle class="f2" cx="109.6" cy="595.3" r="4"/>
+<circle class="f2" cx="120.9" cy="595.3" r="4"/>
+<circle class="f2" cx="132.2" cy="594.7" r="4"/>
+<circle class="f2" cx="143.5" cy="594.4" r="4"/>
+<circle class="f2" cx="154.8" cy="594.0" r="4"/>
+<circle class="f2" cx="166.1" cy="593.0" r="4"/>
+<circle class="f2" cx="177.4" cy="592.7" r="4"/>
+<circle class="f2" cx="188.7" cy="591.9" r="4"/>
+<circle class="f2" cx="200.0" cy="591.5" r="4"/>
+<circle class="f2" cx="211.3" cy="591.5" r="4"/>
+<circle class="f2" cx="222.6" cy="591.5" r="4"/>
+<circle class="f2" cx="233.9" cy="591.2" r="4"/>
+<circle class="f2" cx="245.2" cy="589.8" r="4"/>
+<circle class="f2" cx="256.5" cy="589.6" r="4"/>
+<circle class="f2" cx="267.9" cy="589.5" r="4"/>
+<circle class="f2" cx="279.2" cy="589.4" r="4"/>
+<circle class="f2" cx="290.5" cy="588.5" r="4"/>
+<circle class="f2" cx="301.8" cy="587.3" r="4"/>
+<circle class="f2" cx="313.1" cy="585.6" r="4"/>
+<circle class="f2" cx="324.4" cy="585.5" r="4"/>
+<circle class="f2" cx="335.7" cy="585.1" r="4"/>
+<circle class="f2" cx="347.0" cy="583.2" r="4"/>
+<circle class="f2" cx="358.3" cy="583.1" r="4"/>
+<circle class="f2" cx="369.6" cy="581.9" r="4"/>
+<circle class="f2" cx="380.9" cy="580.0" r="4"/>
+<circle class="f2" cx="392.2" cy="578.3" r="4"/>
+<circle class="f2" cx="403.5" cy="578.0" r="4"/>
+<circle class="f2" cx="414.8" cy="577.7" r="4"/>
+<circle class="f2" cx="426.1" cy="577.5" r="4"/>
+<circle class="f2" cx="437.4" cy="577.0" r="4"/>
+<circle class="f2" cx="448.7" cy="576.5" r="4"/>
+<circle class="f2" cx="460.0" cy="575.9" r="4"/>
+<circle class="f2" cx="471.3" cy="575.0" r="4"/>
+<circle class="f2" cx="482.6" cy="573.0" r="4"/>
+<circle class="f2" cx="493.9" cy="572.9" r="4"/>
+<circle class="f2" cx="505.2" cy="572.6" r="4"/>
+<circle class="f2" cx="516.5" cy="568.4" r="4"/>
+<circle class="f2" cx="527.8" cy="567.9" r="4"/>
+<circle class="f2" cx="539.1" cy="565.7" r="4"/>
+<circle class="f2" cx="550.4" cy="565.1" r="4"/>
+<circle class="f2" cx="561.7" cy="563.5" r="4"/>
+<circle class="f2" cx="573.0" cy="561.8" r="4"/>
+<circle class="f2" cx="584.3" cy="558.9" r="4"/>
+<circle class="f2" cx="595.6" cy="557.3" r="4"/>
+<circle class="f2" cx="606.9" cy="556.1" r="4"/>
+<circle class="f2" cx="618.2" cy="551.2" r="4"/>
+<circle class="f2" cx="629.5" cy="549.5" r="4"/>
+<circle class="f2" cx="640.8" cy="548.3" r="4"/>
+<circle class="f2" cx="652.1" cy="544.6" r="4"/>
+<circle class="f2" cx="663.5" cy="540.9" r="4"/>
+<circle class="f2" cx="674.8" cy="539.5" r="4"/>
+<circle class="f2" cx="686.1" cy="531.8" r="4"/>
+<circle class="f2" cx="697.4" cy="531.5" r="4"/>
+<circle class="f2" cx="708.7" cy="530.6" r="4"/>
+<circle class="f2" cx="720.0" cy="522.9" r="4"/>
+<circle class="f2" cx="731.3" cy="521.0" r="4"/>
+<circle class="f2" cx="742.6" cy="512.6" r="4"/>
+<circle class="f2" cx="753.9" cy="512.4" r="4"/>
+<circle class="f2" cx="765.2" cy="512.4" r="4"/>
+<circle class="f2" cx="776.5" cy="504.2" r="4"/>
+<circle class="f2" cx="787.8" cy="483.6" r="4"/>
+<circle class="f2" cx="799.1" cy="483.1" r="4"/>
+<circle class="f2" cx="810.4" cy="482.6" r="4"/>
+<circle class="f2" cx="821.7" cy="477.8" r="4"/>
+<circle class="f2" cx="833.0" cy="434.4" r="4"/>
+<circle class="f2" cx="844.3" cy="431.1" r="4"/>
+<line class="s2" x1="70" x2="850" y1="575.9" y2="575.9" stroke-width="1.5"/>
+<text class="t1" x="76.0" y="569.9">median 5.01x</text>
+<text class="t2" x="20.0" y="662.0">Each dot is one replay, sorted from the smallest to the largest gain.</text>
+</svg>

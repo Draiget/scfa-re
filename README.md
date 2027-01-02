@@ -58,11 +58,11 @@ FAF's sign-in, FAF's game files and the project's page go through Cloudflare, an
   <img alt="Game ticks done against real seconds from process start, for 8,000 units spawned at once and then 400 ticks of them marching and firing. Ours with 4 sim worker threads: 31 s. Ours on one thread: 33 s. Retail: 71 s." src="docs/images/spawn-fight-8k-light.svg">
 </picture>
 
-**Headless, against our own build of 10/12: 1.12× faster, slowest beats 1.63× shorter** (68 replays, one sim thread, GitHub's Linux runners).
+**Headless, against our own build of 10/12: 1.64× faster, slowest beats 5.01× shorter** (69 replays, one sim thread, one Linux server, 02/01/2027).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gh-speed-vs-baseline-dark.svg">
-  <img alt="Headless, 68 vault replays on GitHub's Linux runners, one sim thread: master's speed as a multiple of the 10/12 build's per replay, median 1.12x; and the 10/12 build's p99 beat time divided by master's, median 1.63x." src="docs/images/gh-speed-vs-baseline-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-december-2027-01-02-dark.svg">
+  <img alt="Headless, 69 vault replays on one Linux server, one sim thread, 02/01/2027: the release's speed as a multiple of the 10/12 build's per replay, median 1.64x; and the 10/12 build's p99 beat time divided by the release's, median 5.01x." src="docs/images/speed-vs-december-2027-01-02-light.svg">
 </picture>
 
 Measured with FAF's game files, retail included; numbers taken with other game files can't be set against these. Every speed-up has a switch that restores the original code ([docs/reference/SWITCHES.md](docs/reference/SWITCHES.md)). Tables and method: [docs/measurements/PERFORMANCE.md](docs/measurements/PERFORMANCE.md).
