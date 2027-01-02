@@ -16,6 +16,8 @@
 #include <string_view>
 #include <utility>
 
+#include "platform/PlatformDefines.h"
+
 namespace
 {
   using namespace rules;
@@ -1007,8 +1009,8 @@ namespace
   )
   {
     const std::string right = CheckedPresets("right", "taken");
-#if defined(__linux__)
-#if defined(__aarch64__)
+#if SCFA_PLATFORM_LINUX // its presets alone name a processor
+#if SCFA_ARCH_ARM64
     const std::string mine = "arm64";
     const std::string theirs = "x64";
 #else
