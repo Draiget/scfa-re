@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "71c1cb0ad0ad37a82bd52a9b238a1e86cf77f44e",
+  "commit": "8a19877d3458a9a46a18cf431b29ad5149cf89d4",
   "areas": [
     {
       "name": "Interface",
@@ -143,10 +143,23 @@
           "made": "lua"
         }
       ]
+    },
+    {
+      "name": "Other changes",
+      "entries": [
+        {
+          "type": "new",
+          "text": "There is a download for Linux on ARM64 computers, with a setup of its own.",
+          "commits": [
+            "8a19877d3"
+          ]
+        }
+      ]
     }
   ],
   "no_entry": [
     "d645fb1d7",
-    "2360ab648"
+    "2360ab648",
+    "e24c395ef"
   ]
 }
