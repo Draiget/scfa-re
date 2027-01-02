@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "7d04228d368a5e6da1de9dd3a4ece12aff101e71",
+  "commit": "91885d3241a14565d476e58afe305f4bd4c90135",
   "areas": [
     {
       "name": "Interface",
@@ -178,6 +178,13 @@
           "text": "There is a download for Linux on ARM64 computers, with a setup of its own.",
           "commits": [
             "8a19877d3"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After an update, graphics settings you never changed now move to the new version's, as in a new install.",
+          "commits": [
+            "91885d324"
           ]
         }
       ]
