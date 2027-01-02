@@ -26,7 +26,10 @@ code { font: 13px Consolas, ui-monospace, monospace; }
 .choice i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
 .field { display: flex; align-items: center; gap: 8px; color: var(--soft); white-space: nowrap; }
 select, input[type="text"], input[type="search"] { background: var(--ground); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; min-width: 0; }
-#bar select { width: 176px; }
+#bar select { width: 150px; }
+#bar input[type="range"] { width: 84px; accent-color: var(--light); }
+#bar input[type="number"] { width: 68px; background: var(--ground); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+#bar output { min-width: 46px; color: var(--text); font-variant-numeric: tabular-nums; }
 .plain { background: var(--ground); border: 1px solid var(--line); border-radius: 6px; padding: 6px 13px; white-space: nowrap; }
 .plain:hover { border-color: var(--light); }
 
@@ -92,6 +95,23 @@ figcaption { padding: 7px 2px; color: var(--soft); font-size: 14px; }
 .sum { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 16px 0 4px; }
 .sum b { font-size: 24px; margin-right: 7px; font-variant-numeric: tabular-nums; }
 
+.views { width: max-content; margin: 18px 0; }
+.beside { display: flex; justify-content: space-between; gap: 20px; margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* What leads where: a tree that grows to the right, its lines drawn by the items themselves. */
+.leads { overflow-x: auto; padding-bottom: 14px; }
+.leads ul { list-style: none; margin: 0; padding: 0; }
+.leads li { display: flex; align-items: center; position: relative; padding: 4px 0; }
+.leads li > a { display: grid; width: 212px; flex: none; padding: 7px 12px; border-radius: 7px; background: var(--raised); color: var(--text); text-decoration: none; line-height: 1.35; }
+.leads li > a:hover { box-shadow: 0 0 0 1px var(--light); }
+.leads small { color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leads li > ul { margin-left: 44px; position: relative; }
+.leads li > ul::before { content: ""; position: absolute; left: -44px; top: 50%; width: 22px; border-top: 1px solid #46545b; }
+.leads ul ul > li::before { content: ""; position: absolute; left: -22px; top: 50%; width: 22px; border-top: 1px solid #46545b; }
+.leads ul ul > li::after { content: ""; position: absolute; left: -22px; top: 0; bottom: 0; border-left: 1px solid #46545b; }
+.leads ul ul > li:first-child::after { top: 50%; }
+.leads ul ul > li:last-child::after { bottom: 50%; }
+.leads ul ul > li:only-child::after { display: none; }
+
 /* ---- a screen on its display ---- */
 /* Under the page while no screen is shown, never without a size: the parts are measured on the stage. */
 #floor { grid-area: 2 / 2; position: relative; overflow: auto; background: #06080a; visibility: hidden; }
@@ -102,6 +122,11 @@ body.screen #page { display: none; }
 body.waiting #stage, #stage.coming { visibility: hidden; }
 #note { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 18px; background: #0c0f11f2; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; max-height: 40%; overflow: auto; }
 #note b { color: var(--text); }
+#note details { margin-top: 5px; }
+#note summary { cursor: pointer; color: var(--light); width: max-content; }
+#note details div { margin-top: 5px; max-width: 120ch; }
+#hole { position: absolute; pointer-events: none; transform-origin: 0 0; }
+#hole i { position: absolute; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #2a3034; }
 #marks { position: absolute; pointer-events: none; transform-origin: 0 0; }
 #marks i { position: absolute; outline: 2px solid var(--bad); outline-offset: 1px; background: #ff5a4a22; }
 body.full { grid: 0 minmax(0, 1fr) / 0 minmax(0, 1fr); }
@@ -112,6 +137,11 @@ th { text-align: left; color: var(--soft); font-weight: 600; font-size: 13.5px; 
 th, td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 td.number { font-variant-numeric: tabular-nums; }
 
+@media (max-width: 1750px) {
+  #bar { gap: 8px; padding: 0 10px; }
+  #bar .tools { gap: 8px; }
+  #bar .choice button, #bar .plain { padding-inline: 8px; }
+}
 @media (max-width: 900px) {
   body { grid: 52px 42vh minmax(0, 1fr) / 1fr; }
   #side { border-right: 0; border-bottom: 1px solid var(--line); }

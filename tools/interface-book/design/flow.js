@@ -25,7 +25,7 @@ function toFront(s) { FL.game = null; FL.ask = null; FL.tx = false; LN.lobby = n
 // shows it, Esc and Return go back to it, and what would start another game first says so, as the engine does. ----
 const LBP0 = LBP.map(p => p && [...p]);
 function enterRoom(host, o = {}) {
-  LBP0.forEach((p, i) => { LBP[i] = o.empty && i ? null : p && [...p]; }); LB.host = host; LB.me = 0; LB.hostName = host ? 'Draiget' : 'Kazbek_77'; LB.menu = LB.pick = LB.swap = null;
+  LBP.length = 8; LB.away = null; LBP0.forEach((p, i) => { LBP[i] = o.empty && i ? null : p && [...p]; }); LB.host = host; LB.me = 0; LB.hostName = host ? 'Draiget' : 'Kazbek_77'; LB.menu = LB.pick = LB.swap = null;
   LB.ready.clear(); if (!o.empty) [2, 4, 5, 6].forEach(i => LB.ready.add(i));
   LN.lobby = { t: o.t ?? LBTITLE, m: o.m ?? 'scmp_009', kind: o.kind ?? 0, seats: LNPLY[o.m ?? 'scmp_009'], host, joined: [], ready: 0, q: LNPL.map((p, i) => i).filter(i => i !== ME && !LBP.some(q => q?.[0] === LNPL[i][0])).slice(0, 7) };
   LN.menu = null; LN.toast = null; syncRoom();

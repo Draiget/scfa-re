@@ -57,7 +57,7 @@ const valueOf = (p, v) => v === undefined ? (typeof p.is === 'string' && !p.of ?
 
 let partsMade = 0;
 const Stage = window.Stage = {
-  screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: SCREEN_STATES[id] || [], file: IN_GAME[id] })) })),
+  screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: SCREEN_STATES[id] || [], file: IN_GAME[id], leads: LINKS.leads[id] || {} })) })),
   missing: () => NOT_DRAWN,
   // Opens a screen as it starts in the game, or as the words of the stage's address have set it. What was clicked before
   // stays in the page, so the book loads the stage again for each screen that it opens.
@@ -80,7 +80,7 @@ const Stage = window.Stage = {
   },
   still(yes) { document.documentElement.classList.toggle('still', yes); },
   faction(faction) { V.fac = faction; render(); },
-  parts: () => PARTS.map(({ draw, ...rest }) => ({ ...rest, code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
+  parts: () => PARTS.map(({ draw, ...rest }) => ({ ...rest, screens: LINKS.parts[rest.id] || [], code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
   values: () => designValues(),
   // One part as markup that stands alone: its names are its own, so many can stand on a page.
   part(id, given, faction) {

@@ -5,7 +5,7 @@ const SCREEN_STATES = {
   launcher: [['list', 'Games as a list'], ['filters', 'Filters open'], ['sort', 'Sorting open'], ['hov2', 'A game under the pointer'], ['host', 'Hosting a game'], ['hosted', 'In a room of your own'], ['watch', 'The battle alone'],
     ['mm', 'Matchmaking'], ['tr', 'Training'], ['lan', 'LAN'], ['chat', 'Chat'], ['lb', 'Leaderboards'], ['rp', 'Replays'], ['vault', 'Vault: maps'], ['vault/vt1', 'Vault: mods'], ['units', 'Units'], ['set', 'Settings'],
     ['acct', 'Account menu'], ['bell', 'Notifications'], ['srv', 'Server menu'], ['paused', 'Away from FAF’s lobby'], ['modern', 'The modern look'], ['modern/list', 'The modern look, as a list']],
-  lobby: [['guest', 'As a guest'], ['guest/rdy', 'As a guest who is ready'], ['observer', 'As an observer'], ['empty', 'Alone in a new room'], ['menu3', 'A player’s menu open'], ['pick0', 'Choosing a colour'], ['swap1', 'Swapping two players'], ['hot3', 'A player under the pointer'],
+  lobby: [['guest', 'As a guest'], ['guest/rdy', 'As a guest who is ready'], ['observer', 'As an observer'], ['sixteen', 'Sixteen places'], ['empty', 'Alone in a new room'], ['menu3', 'A player’s menu open'], ['pick0', 'Choosing a colour'], ['swap1', 'Swapping two players'], ['hot3', 'A player under the pointer'],
     ['tipr2', 'A rating explained'], ['legend', 'What the name colours mean'], ['steam', 'Inviting Steam friends'], ['surv', 'A survival game']],
   room: [['opt', 'Game options'], ['mod', 'Mods'], ['pre', 'Presets']],
   skirmish: [['surv', 'A survival game']],

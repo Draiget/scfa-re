@@ -1,20 +1,27 @@
 // The book: pages around the stage. What is shown is all in the address, so a link opens exactly the same thing:
 //   #/library   #/part/<id>?w=300   #/foundations   #/screens   #/screen/<id>   #/checks
-//   and for each of them faction, display, zoom, still, marks; for a screen also state, one of those it can be opened in.
+//   and for each of them faction, display, zoom, still, marks; for a screen also state, one of those it can be opened in;
+//   for the screen map view=leads.
 // What is clicked inside a screen afterwards isn't in the address, only the screen that it led to.
 const $ = s => document.querySelector(s), frame = $('#stage');
 const escape = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const FACTIONS = { uef: 'UEF', cybran: 'Cybran', aeon: 'Aeon', seraphim: 'Seraphim' };
 const STATES = ['Not in the game yet', 'In the game', 'Partly in the game', 'In review for the FAF client'];
-// What people play on. `px` is how many real pixels one of the interface's pixels takes there, `far` that people sit away from it.
+// What people play on. `inches` is its diagonal, as usual for its kind; `px` how many real pixels one of the interface's pixels
+// takes there, `far` that people sit away from it, `hole` where its camera is in the screen.
 const DISPLAYS = [
-  ['1080p', 'Full HD monitor', 1920, 1080], ['1440p', '1440p monitor', 2560, 1440], ['4k', '4K monitor', 3840, 2160], ['4k150', '4K monitor, Windows at 150 %', 2560, 1440, 0, 1.5],
-  ['900p', '900p monitor', 1600, 900], ['768p', 'Small laptop', 1366, 768], ['720p', 'Smallest window', 1280, 720],
-  ['1200p', '16:10 monitor', 1920, 1200], ['1600p', '16:10 laptop', 2560, 1600], ['macbook', 'MacBook Pro 14', 1512, 982, 0, 2], ['5x4', 'Old 5:4 monitor', 1280, 1024],
-  ['ultrawide', 'Ultrawide monitor', 2560, 1080], ['ultrawide1440', 'Ultrawide 1440p', 3440, 1440], ['superwide', 'Super ultrawide', 5120, 1440],
-  ['tv', 'Television', 1920, 1080, 0, 1, 1], ['deck', 'Steam Deck', 1280, 800, 1], ['tablet', 'Tablet', 1280, 800, 1, 2], ['phone', 'Phone', 1067, 480, 1, 2.25],
-].map(([id, name, w, h, touch = 0, px = 1, far = 0]) => ({ id, name, w, h, touch, px, far }));
-const ZOOMS = [['fit', 'Fit'], ['50', '50 %'], ['100', '100 %'], ['200', '200 %']];
+  ['Monitors', '1080p', 'Full HD monitor', 1920, 1080, 24], ['Monitors', '1440p', '1440p monitor', 2560, 1440, 27], ['Monitors', '4k', '4K monitor', 3840, 2160, 27],
+  ['Monitors', '4k150', '4K monitor, Windows at 150 %', 2560, 1440, 27, 0, 1.5], ['Monitors', '900p', '900p monitor', 1600, 900, 20], ['Monitors', '1200p', '16:10 monitor', 1920, 1200, 24],
+  ['Monitors', '5x4', 'Old 5:4 monitor', 1280, 1024, 19], ['Monitors', 'ultrawide', 'Ultrawide monitor', 2560, 1080, 29], ['Monitors', 'ultrawide1440', 'Ultrawide 1440p', 3440, 1440, 34],
+  ['Monitors', 'superwide', 'Super ultrawide', 5120, 1440, 49], ['Monitors', '720p', 'Smallest window', 1280, 720, 16],
+  ['Laptops', '768p', 'Small laptop', 1366, 768, 15.6], ['Laptops', '1600p', '16:10 laptop', 2560, 1600, 16], ['Laptops', 'macbook', 'MacBook Pro 14', 1512, 982, 14.2, 0, 2],
+  ['Television', 'tv', 'Television', 1920, 1080, 55, 0, 1, 1],
+  ['In the hand', 'deck', 'Steam Deck', 1280, 800, 7, 1], ['In the hand', 'tablet', 'Tablet', 1280, 800, 11, 1, 2], ['In the hand', 'phone', 'Phone', 1067, 480, 6.7, 1, 2.25, 0, [12, 223, 34, 34]],
+].map(([kind, id, name, w, h, inches, touch = 0, px = 1, far = 0, hole]) => ({ kind, id, name, w, h, inches, touch, px, far, hole }));
+const ZOOMS = [['fit', 'Fit'], ['100', '100 %'], ['real', 'Real size']], ZOOM = [25, 300];
+// How large the viewer's own screen is, which no browser says: asked once, kept in this browser.
+const MINE = 'interface-book-inches';
+const mine = () => { try { return Math.min(120, Math.max(4, +localStorage.getItem(MINE) || 24)); } catch { return 24; } };
 const FIRST = { faction: 'uef', display: '1080p', zoom: 'fit', still: '', marks: '' };
 
 let Stage, parts = [], groups = [], at = { page: 'library', id: '', set: { ...FIRST } };
@@ -24,7 +31,7 @@ function read() {
   const [path, query] = location.hash.replace(/^#\/?/, '').split('?'), [page, id] = path.split('/');
   const set = { ...FIRST, ...Object.fromEntries(new URLSearchParams(query)) };
   if (!Object.hasOwn(FACTIONS, set.faction)) set.faction = FIRST.faction;
-  if (!ZOOMS.some(([z]) => z === set.zoom)) set.zoom = FIRST.zoom;
+  if (!ZOOMS.some(([z]) => z === set.zoom)) set.zoom = +set.zoom ? String(Math.min(ZOOM[1], Math.max(ZOOM[0], Math.round(+set.zoom)))) : FIRST.zoom;
   if (!DISPLAYS.some(d => d.id === set.display)) set.display = FIRST.display;
   return { page: page || 'library', id: id || '', set };
 }
@@ -43,8 +50,8 @@ const state = () => screenOf(at.id)?.states.find(([words]) => words === at.set.s
 function bar() {
   const d = display(), screen = at.page === 'screen', pick = (key, items) => `<div class="choice" role="group">${items.map(([v, t]) => `<button data-set="${key}" data-to="${v}" aria-pressed="${at.set[key] === v}">${t}</button>`).join('')}</div>`;
   $('#bar').innerHTML = `<b>Interface book</b>` + pick('faction', Object.entries(FACTIONS).map(([k, t]) => [k, `<i style="background:${{ uef: '#8ed3de', cybran: '#ff2a1c', aeon: '#86e62a', seraphim: '#eebf3a' }[k]}"></i>${t}`])) +
-    `<div class="tools">` + (screen && screenOf(at.id).states.length ? `<label class="field">State <select data-set="state"><option value="">As it opens</option>${screenOf(at.id).states.map(([words, name]) => `<option value="${words}" ${words === state() ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select></label>` : '') + (screen || at.page === 'checks' ? `<label class="field">Display <select data-set="display">${DISPLAYS.map(q => `<option value="${q.id}" ${q === d ? 'selected' : ''}>${q.name}, ${q.w} x ${q.h}</option>`).join('')}</select></label>` : '') +
-    (screen ? pick('zoom', ZOOMS) + `<button class="plain" data-do="marks" aria-pressed="${!!at.set.marks}">${at.set.marks ? 'Hide checks' : 'Check'}</button><button class="plain" data-do="full">Full screen</button>` : '') +
+    `<div class="tools">` + (screen && screenOf(at.id).states.length ? `<label class="field">State <select data-set="state"><option value="">As it opens</option>${screenOf(at.id).states.map(([words, name]) => `<option value="${words}" ${words === state() ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select></label>` : '') + (screen || at.page === 'checks' ? `<label class="field">Display <select data-set="display">${[...new Set(DISPLAYS.map(q => q.kind))].map(kind => `<optgroup label="${kind}">${DISPLAYS.filter(q => q.kind === kind).map(q => `<option value="${q.id}" ${q === d ? 'selected' : ''}>${q.name}, ${q.w} x ${q.h}</option>`).join('')}</optgroup>`).join('')}</select></label>` : '') +
+    (screen ? pick('zoom', ZOOMS) + (at.set.zoom === 'real' ? `<label class="field">Your screen <input type="number" id="inches" min="4" max="120" step="0.1" value="${mine()}"> inches</label>` : `<label class="field" title="Zoom"><input type="range" id="zoom" aria-label="Zoom" min="${ZOOM[0]}" max="${ZOOM[1]}" step="5"><output></output></label>`) + `<button class="plain" data-do="marks" aria-pressed="${!!at.set.marks}">${at.set.marks ? 'Hide checks' : 'Check'}</button><button class="plain" data-do="full">Full screen</button>` : '') +
     `<button class="plain" data-do="still">${at.set.still ? 'Play motion' : 'Stop motion'}</button></div>`;
 }
 let sought = '';
@@ -56,7 +63,7 @@ function side() {
   const shown = groups.map(g => [g.name, g.screens.filter(s => hit(s.name, g.name, s.id))]).filter(([, l]) => l.length);
   const list = pages.map(([p, n]) => link(p, '', n)).join('') + shown.map(([g, l]) => `<h2>Screens: ${escape(g)}</h2>` + l.map(s => link('screen', s.id, s.name, ['<small>planned</small>', '', '<small>partly</small>', '<small>in review</small>'][s.state])).join('')).join('') +
     of.map(([g, l]) => `<h2>Parts: ${escape(g)}</h2>` + l.map(p => link('part', p.id, p.name)).join('')).join('');
-  if (!$('#side input')) { $('#side').innerHTML = '<input type="search" placeholder="Find a part or screen" aria-label="Find a part or screen"><div></div>'; $('#side input').oninput = e => { sought = e.target.value.trim(); side(); }; }
+  if (!$('#side input')) { $('#side').innerHTML = '<input type="search" placeholder="Find a part or screen  ( / )" aria-label="Find a part or screen"><div></div>'; $('#side input').oninput = e => { sought = e.target.value.trim(); side(); }; }
   $('#side div').innerHTML = list || `<p>Nothing is called “${escape(sought)}”.</p>`;
   $('#side [aria-current]')?.scrollIntoView({ block: 'nearest' });
 }
@@ -70,6 +77,13 @@ const given = part => Object.fromEntries((part.props || []).filter(p => at.set[p
 
 // A copy is opened without the book, so it takes the design's styles and fonts with it.
 const alone = svg => svg.replace('><defs>', () => `><style>${[...document.styleSheets].filter(s => !s.href || /design\/(fonts|design)\.css/.test(s.href)).flatMap(s => [...s.cssRules]).map(r => r.cssText).filter(r => !/^@font-face/.test(r)).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style><defs>`);
+
+// The one before and the one after, in the order of the list at the left.
+function beside(page, list, id) {
+  const i = list.findIndex(x => x.id === id), link = (x, words) => x ? `<a href="${address(page, x.id)}">${words}: ${escape(x.name)}</a>` : '<span></span>';
+  return `<nav class="beside" aria-label="Neighbours">${link(list[i - 1], 'Before')}${link(list[i + 1], 'Next')}</nav>`;
+}
+const links = (page, list) => list.map(x => `<a href="${address(page, x.id)}">${escape(x.name)}</a>`).join(', ');
 
 function library() {
   const of = [...new Set(parts.map(p => p.group))];
@@ -95,7 +109,8 @@ function partPage(part) {
   const now = given(part);
   return `<h1>${escape(part.name)}</h1><p>${escape(part.about)}</p><div class="part"><div class="show drawn">${drawn(part, now)}</div>` +
     `<div class="controls">${(part.props || []).map(p => control(p, now[p.id] ?? p.is)).join('') || '<span>This part has no switches: it shows what its screen shows.</span>'}<button class="plain" data-do="first">As it comes</button><button class="plain" data-do="copy">Copy as SVG</button></div></div>` +
-    `<div id="states">${partStates(part, now)}</div><h2>In code</h2><p><code>${escape(part.code)}</code></p>`;
+    `<div id="states">${partStates(part, now)}</div><h2>Where it is</h2><p>${part.screens.length ? `On ${part.screens.length} of the screens: ${links('screen', part.screens.map(screenOf))}.` : 'On no screen as it opens, nor in one of its states.'}</p>` +
+    `<h2>In code</h2><p><code>${escape(part.code)}</code></p>${beside('part', parts, part.id)}`;
 }
 
 function foundations() {
@@ -109,21 +124,39 @@ function foundations() {
     `<h2>Motion</h2><p>How a thing comes and goes, in milliseconds. <a href="${address('screen', 'effects')}">See each of them play</a>.</p>${v.motion.map(m => `<h2>${m.name}: opens in ${m.open}, closes in ${m.close}</h2><div class="time">${m.parts.map(([p, , end, gone]) => `<span>${p}</span><div><i style="width:${end / 9.35}%"></i></div><em>${end} / ${gone}</em>`).join('')}</div>`).join('')}` +
     v.signs.map(([name, list]) => `<h2>Signs: ${name}</h2><div class="signs">${list.map(s => `<div><svg viewBox="${s.view}">${s.svg}</svg><span>${escape(s.name)}</span></div>`).join('')}</div>`).join('');
 }
+// What leads where, from the launcher on. Each screen stands once, under the one from which the fewest clicks lead to it.
+function leading() {
+  const all = groups.flatMap(g => g.screens), under = {}, met = new Set(['launcher']), queue = ['launcher'];
+  while (queue.length) { const id = queue.shift(); under[id] = Object.entries(screenOf(id).leads).filter(([to]) => screenOf(to) && !met.has(to) && met.add(to)); queue.push(...under[id].map(([to]) => to)); }
+  const card = (id, words) => { const s = screenOf(id); return `<a href="${address('screen', id)}"><span>${escape(s.name)}</span>${words ? `<small>${escape(words)}</small>` : ''}<span class="state" data-state="${s.state}">${STATES[s.state]}</span></a>`; };
+  const branch = ([id, words]) => `<li>${card(id, words)}${under[id].length ? `<ul>${under[id].map(branch).join('')}</ul>` : ''}</li>`;
+  const rest = all.filter(s => !met.has(s.id));
+  return `<p>From the launcher to the right, by the fewest clicks. The small words are the button that leads there; without them it comes by itself. A screen can be reached in more ways than the one shown: its page names them all.</p><div class="leads"><ul>${branch(['launcher', ''])}</ul></div>` +
+    (rest.length ? `<h2>What no button leads to</h2><p>These come when something happens in the game, or by a key.</p><div class="screens">${rest.map(s => card(s.id, '')).join('')}</div>` : '');
+}
 function map() {
-  const all = groups.flatMap(g => g.screens), count = s => all.filter(x => x.state === s).length;
+  const tree = at.set.view === 'leads', all = groups.flatMap(g => g.screens), count = s => all.filter(x => x.state === s).length;
   const missing = Stage.missing(), source = file => `https://github.com/Draiget/scfa-re/blob/master/${file}`;
   return `<h1>Screen map</h1><p>Every screen of the design and how far the game has it. Click one to open it: its buttons work, and lead on as they do in the game. A screen that is in the game can have other rows and words there by now; its page links the game’s file.</p>` +
     `<div class="sum">${STATES.map((t, i) => count(i) ? `<span><b>${count(i)}</b><span class="state" data-state="${i}">${t}</span></span>` : '').join('')}<span><b>${missing.length}</b><span class="state">In the game, not drawn here</span></span></div>` +
+    `<div class="choice views" role="group"><button data-set="view" data-to="" aria-pressed="${!tree}">By part of the game</button><button data-set="view" data-to="leads" aria-pressed="${tree}">What leads where</button></div>` + (tree ? leading() :
     groups.map(g => `<h2>${escape(g.name)}</h2><div class="screens">${g.screens.map(s => `<a href="${address('screen', s.id)}"><span>${escape(s.name)}</span><span class="state" data-state="${s.state}">${STATES[s.state]}</span></a>`).join('')}</div>`).join('') +
-    `<h2>In the game, and not drawn here yet</h2><div class="screens">${missing.map(m => `<a href="${source(m.file)}"><span>${escape(m.name)}</span><span class="state">${m.file.split('/').pop()}</span></a>`).join('')}</div>`;
+    `<h2>In the game, and not drawn here yet</h2><div class="screens">${missing.map(m => `<a href="${source(m.file)}"><span>${escape(m.name)}</span><span class="state">${m.file.split('/').pop()}</span></a>`).join('')}</div>`);
 }
 
 // ---- a screen on its display ----
+// What one of the interface's pixels is on this page. Real size: as large as on a display of its kind, measured against the
+// viewer's own screen.
+function scaleFor(d, W, H) {
+  if (at.set.zoom === 'fit' || document.body.classList.contains('full')) return Math.min(W / d.w, H / d.h);
+  return at.set.zoom === 'real' ? d.inches / Math.hypot(d.w, d.h) * Math.hypot(screen.width, screen.height) / mine() : at.set.zoom / 100;
+}
 function place() {
   if (at.page !== 'screen') return;
   const d = display(), floor = $('#floor'), full = document.body.classList.contains('full'), pad = full ? 0 : 24, W = floor.clientWidth - 2 * pad, H = floor.clientHeight - 2 * pad - (full ? 0 : $('#note')?.offsetHeight ?? 46);
-  const scale = at.set.zoom === 'fit' || full ? Math.min(W / d.w, H / d.h) : at.set.zoom / 100;
-  for (const el of [frame, $('#marks')]) if (el) Object.assign(el.style, { width: d.w + 'px', height: d.h + 'px', transform: `scale(${scale})`, left: Math.max(pad, pad + (W - d.w * scale) / 2) + 'px', top: Math.max(pad, pad + (H - d.h * scale) / 2) + 'px' });
+  const scale = scaleFor(d, W, H), slider = $('#zoom');
+  if (slider) { if (document.activeElement !== slider || at.set.zoom === 'fit') slider.value = scale * 100; slider.nextElementSibling.textContent = `${Math.round(scale * 100)} %`; }
+  for (const el of [frame, $('#marks'), $('#hole')]) if (el) Object.assign(el.style, { width: d.w + 'px', height: d.h + 'px', transform: `scale(${scale})`, left: Math.max(pad, pad + (W - d.w * scale) / 2) + 'px', top: Math.max(pad, pad + (H - d.h * scale) / 2) + 'px' });
 }
 // After the next picture. A page in the background gets none, so it doesn't wait for one longer than a moment.
 const settled = () => new Promise(done => { setTimeout(done, 150); requestAnimationFrame(() => requestAnimationFrame(done)); });
@@ -133,6 +166,12 @@ const fresh = (id, faction, words = '') => new Promise(done => {
   frame.addEventListener('load', () => { Stage = frame.contentWindow.Stage; done(); }, { once: true });
   frame.contentWindow.location.replace(new URL(`stage.html?${++loads}#${[id, faction, ...words.split('/')].filter(Boolean).join('/')}`, location.href));
 });
+// Under a screen: its parts, and how one comes to it and goes on.
+function about(screen) {
+  const on = parts.filter(p => p.screens.includes(screen.id)), to = Object.keys(screen.leads).map(screenOf).filter(Boolean), from = groups.flatMap(g => g.screens).filter(s => screen.id in s.leads);
+  return `<details ${noteOpen ? 'open' : ''}><summary>Made of ${on.length} parts, leads to ${to.length} screens</summary>${on.length ? `<div><b>Parts</b> ${links('part', on)}</div>` : ''}${to.length ? `<div><b>Leads to</b> ${links('screen', to)}</div>` : ''}${from.length ? `<div><b>Comes from</b> ${links('screen', from)}</div>` : ''}</details>`;
+}
+let noteOpen = false;
 let stands = '', lit = '', turn = 0; // the screen in the stage, and its faction and display
 async function screenPage() {
   const d = display(), words = state(), want = [at.id, words].join(), light = [at.set.faction, d.id].join(), mine = ++turn;
@@ -144,10 +183,11 @@ async function screenPage() {
   } else if (lit !== light) { Stage.display(d.w, d.h, d.touch); Stage.faction(at.set.faction); }
   lit = light; place();
   const note = screenOf(at.id);
-  $('#note')?.remove(); $('#marks')?.remove();
+  $('#note')?.remove(); $('#marks')?.remove(); $('#hole')?.remove();
+  if (d.hole) $('#floor').insertAdjacentHTML('beforeend', `<div id="hole"><i style="left:${d.hole[0]}px;top:${d.hole[1]}px;width:${d.hole[2]}px;height:${d.hole[3]}px"></i></div>`);
   let found = [];
   if (at.set.marks) { Stage.still(true); await settled(); if (mine !== turn) return; $('#note')?.remove(); $('#marks')?.remove(); found = Checks.run(frame, d); Stage.still(!!at.set.still); $('#floor').insertAdjacentHTML('beforeend', `<div id="marks">${found.map(f => `<i style="left:${f.box[0]}px;top:${f.box[1]}px;width:${f.box[2]}px;height:${f.box[3]}px"></i>`).join('')}</div>`); place(); }
-  $('#floor').insertAdjacentHTML('beforeend', `<div id="note"><b>${escape(note.name)}</b> ${escape(note.note)}${note.file ? ` <a href="https://github.com/Draiget/scfa-re/blob/master/${note.file}">In the game: ${note.file.split('/').pop()}</a>` : ''}${at.set.marks ? `<br>${fontSaid()}<b>${found.length ? `${found.length} found` : 'The checks found nothing'}</b> ${found.map(f => escape(`${Checks.names[f.kind]}: ${f.what}`)).join('. ')}` : ''}</div>`);
+  $('#floor').insertAdjacentHTML('beforeend', `<div id="note"><b>${escape(note.name)}</b> ${escape(note.note)}${note.file ? ` <a href="https://github.com/Draiget/scfa-re/blob/master/${note.file}">In the game: ${note.file.split('/').pop()}</a>` : ''}${at.set.marks ? `<br>${fontSaid()}<b>${found.length ? `${found.length} found` : 'The checks found nothing'}</b> ${found.map(f => escape(`${Checks.names[f.kind]}: ${f.what}`)).join('. ')}` : ''}${about(note)}</div>`);
   place(); // once more, now that the note has its height
 }
 
@@ -208,9 +248,16 @@ document.addEventListener('click', e => {
   else if (act === 'first') { history.replaceState(null, '', address('part', at.id)); show(); }
   else if (act === 'copy') navigator.clipboard?.writeText(alone($('.show').innerHTML)).then(() => { const b = $('[data-do=copy]'); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy as SVG'; }, 1400); });
 });
-document.addEventListener('change', e => { if (e.target.dataset.set) change({ [e.target.dataset.set]: e.target.value }); });
+document.addEventListener('change', e => {
+  if (e.target.dataset.set) change({ [e.target.dataset.set]: e.target.value });
+  else if (e.target.id === 'inches') { try { localStorage.setItem(MINE, e.target.value); } catch { /* a browser that keeps nothing asks again */ } place(); }
+});
+// "/" goes to the search, as on many sites; not while something else is typed in.
+document.addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest?.('input, select, textarea')) { e.preventDefault(); $('#side input').select(); } });
+document.addEventListener('toggle', e => { if (e.target.matches?.('#note details')) { noteOpen = e.target.open; place(); } }, true);
 // While a control is used only the pictures are drawn again, so that it keeps the focus and the slider its grip.
 document.addEventListener('input', e => {
+  if (e.target.id === 'zoom') { history.replaceState(null, '', address(at.page, at.id, { ...own(), zoom: e.target.value })); at = read(); for (const b of document.querySelectorAll('button[data-set=zoom]')) b.setAttribute('aria-pressed', b.dataset.to === at.set.zoom); return place(); }
   const id = e.target.dataset.prop; if (!id) return;
   const part = parts.find(p => p.id === at.id), p = part.props.find(q => q.id === id), value = e.target.type === 'checkbox' ? e.target.checked : e.target.value, set = own();
   if (String(value) === String(p.is)) delete set[id]; else set[id] = value;

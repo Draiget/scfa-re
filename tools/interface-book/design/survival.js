@@ -213,7 +213,7 @@ function svOpenLocal(surv) {
 }
 function svCloseLocal() { svAlone.slots = [...LBP]; SV.local = false; if (LN.lobby?.local) LN.lobby = null; LBP0.forEach((p, i) => { LBP[i] = p && [...p]; }); LB.ready.clear(); [1, 2, 4, 5, 6].forEach(i => LB.ready.add(i)); }
 // who has no place on the new map: a player watches, an AI goes
-function svSeat(seats, team) { const lb = LN.lobby, ps = LBP.filter(Boolean); LBP.fill(null); ps.forEach((p, i) => { if (i < seats) { LBP[i] = p; p[6] = team ? 1 : 1 + i % 2; } else if (!p[10]) LBO.push([p[0], p[2], p[8] || 40, p[1]]); });
+function svSeat(seats, team) { const lb = LN.lobby, ps = LBP.filter(Boolean); LBP.length = 8; LBP.fill(null); ps.forEach((p, i) => { if (i < seats) { LBP[i] = p; p[6] = team ? 1 : 1 + i % 2; } else if (!p[10]) LBO.push([p[0], p[2], p[8] || 40, p[1]]); });
   lb.seats = seats; LB.ready.clear(); LB.menu = LB.pick = LB.swap = null; LB.me = LBP.findIndex(p => p?.[0] === 'Draiget'); syncRoom(); }
 function svRoomSet(r) { const lb = LN.lobby; lb.sv = { ...lb.sv, ...r }; lb.m = 'surv_' + lb.sv.map; if (!lb.local) lb.t = svTitle(lb.sv); if (lb.seats !== SVSEAT[lb.sv.map]) svSeat(SVSEAT[lb.sv.map], 1); }
 const svAuto = m => svInfo(m)[0] + ', all welcome'; // the name of a room that nobody named: it follows the map
@@ -231,7 +231,7 @@ const svMap2 = (i, x, y, s) => `<image href="${IMG['mp_surv_' + i]}" x="${x}" y=
 const lbCell0 = lbCell, lbLegBtn0 = lbLegBtn; // alone, a name needs no second line and no key of name colours
 lbCell = function (k, i, x, w, y, rh, cols) { return lbCell0(k, i, x, w, y, rh, k === 'name' && svLocal() ? [...cols, ['rating', 0]] : cols); };
 lbLegBtn = (x, y) => svLocal() ? '' : lbLegBtn0(x, y);
-const lbSlots0 = lbSlots; lbSlots = function (x, y, w, lay, from = 0, to = 8) { const s = lbSlots0(x, y, w, lay, from, to); return svRoom() && from >= LN.lobby.seats ? s.slice(svHeadEnd(s)) : s; };
+const lbSlots0 = lbSlots; lbSlots = function (x, y, w, lay, from = 0, to, rows) { const s = lbSlots0(x, y, w, lay, from, to, rows); return svRoom() && from >= LN.lobby.seats ? s.slice(svHeadEnd(s)) : s; };
 const svHeadEnd = s => { let i = 0; while (/^<text/.test(s.slice(i))) i = s.indexOf('</text>', i) + 7; return i; };
 // alone, the place of the chat holds the maps or the scenarios
 const lbChat0 = lbChat, lbObservers0 = lbObservers, lbTools0 = lbTools, lbStatus0 = lbStatus, lbBar0 = lbBar, lbGoButton0 = lbGoButton, lbMenuItems0 = lbMenuItems, lbRow0 = lbRow, lobby0 = lobby, roomWin0 = roomWin;
