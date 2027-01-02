@@ -335,6 +335,20 @@ namespace moho::movementdust
 
   TEST(
     MovementDust,
+    RaisingTheWorldLimitKeepsTheSameDustBudgetAtEachOccupancy
+  )
+  {
+    // Keep the same intake on both sides of half full, at the reserve and once the old pool would be full.
+    constexpr unsigned before = 16384;
+    constexpr unsigned after = 32768;
+    for (unsigned busy = 0; busy <= after; ++busy) {
+      const int expected = busy < before ? Budget(before - busy, before, 1912) : 0;
+      ASSERT_EQ(Budget(after - busy, after, 1912), expected) << busy;
+    }
+  }
+
+  TEST(
+    MovementDust,
     OneBusyStrideStillFitsWithoutTakingTheWorldReserve
   )
   {

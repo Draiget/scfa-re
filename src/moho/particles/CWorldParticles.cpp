@@ -366,7 +366,7 @@ namespace moho
   bool ren_LargeParticlePools = true;
   TConVar<bool> gTConVar_ren_LargeParticlePools(
     "ren_LargeParticlePools",
-    "Start with 4096 particle buffers (up to 16384 on demand) and 400 trail-segment buffers. "
+    "Start with 4096 particle buffers (up to 32768 on demand) and 400 trail-segment buffers. "
     "0 keeps the original fixed 400 and 100. Read once, when the first "
     "world particle is drawn, so set it at startup (/con ren_LargeParticlePools=0).",
     &ren_LargeParticlePools

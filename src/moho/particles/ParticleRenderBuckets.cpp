@@ -1235,8 +1235,11 @@ namespace moho
         while (wanted / 4U < count && wanted < kNormal) {
           wanted *= 2U;
         }
+        // A large burst can add more than 65,536 particles on every beat. Above a million, grow by a normal
+        // block to avoid replacing a buffer of hundreds of MiB on each of those beats.
         while (wanted < live) {
-          wanted = std::min(wanted + kSmallest, kLargest);
+          const auto step = wanted < 4U * kNormal ? kSmallest : kNormal;
+          wanted = std::min(wanted + step, kLargest);
         }
         if (wanted > capacity) {
           wanted = LimitGrowth(wanted);
