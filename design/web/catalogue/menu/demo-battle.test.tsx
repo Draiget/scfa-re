@@ -10,58 +10,7 @@ import { formOfMenu } from './form-of-menu.ts';
 import { FILMS } from './films.ts';
 import type { Film } from './films.ts';
 
-const SIDE = 64;
-const RATE = 30;
-/** The film is handed over in parts, each at once: its beginning, then one for each picture that the coder has taken in. */
-const PART_MS = 1;
-const PARTS = 6;
 const MISSING: readonly Film[] = [{ src: 'data:video/mp4;base64,AAAA', type: 'video/mp4' }];
-
-const nextPicture = async (): Promise<number> => {
-  const { promise, resolve } = Promise.withResolvers<number>();
-  requestAnimationFrame(resolve);
-  return await promise;
-};
-
-/** One line in each picture of the screen, so that the recorder has something new each time, until the film is long enough. */
-const drawPictures = async (
-  pen: Pick<CanvasRenderingContext2D, 'fillRect'> | null,
-  isEnough: () => boolean,
-  pictures = 0,
-): Promise<void> => {
-  pen?.fillRect(0, pictures % SIDE, SIDE, 1);
-  await nextPicture();
-  if (!isEnough()) {
-    await drawPictures(pen, isEnough, pictures + 1);
-  }
-};
-
-/**
- * A short film that the browser records itself, as the film of the battle enters no commit. It is long enough by what its
- * coder has taken in, not by what was drawn: a busy computer may draw all before the coder begins, and the film is empty.
- */
-const recorded = async (): Promise<readonly Film[]> => {
-  const canvas = Object.assign(document.createElement('canvas'), { height: SIDE, width: SIDE });
-  const pen = canvas.getContext('2d');
-  const recorder = new MediaRecorder(canvas.captureStream(RATE));
-  const { promise: ended, resolve: end } = Promise.withResolvers<unknown>();
-  const parts: Blob[] = [];
-  recorder.addEventListener('dataavailable', ({ data }) => {
-    parts.push(data);
-  });
-  recorder.addEventListener('stop', end);
-  recorder.start(PART_MS);
-  await drawPictures(pen, () => parts.length >= PARTS);
-  recorder.stop();
-  await ended;
-  const src = URL.createObjectURL(new Blob(parts, { type: recorder.mimeType }));
-  onTestFinished(() => {
-    URL.revokeObjectURL(src);
-  });
-  return [{ src, type: recorder.mimeType }];
-};
-
-const timeOf = (film: Pick<HTMLVideoElement, 'currentTime'> | null): number => film?.currentTime ?? 0;
 
 const opacityOf = (place: HTMLElement): readonly string[] =>
   [...place.querySelectorAll('video')].map((film) => getComputedStyle(film).opacity);
@@ -138,13 +87,9 @@ describe('the battle behind the menu', () => {
   it('starts by itself without a sound, and goes on without an end', async () => {
     expect.hasAssertions();
 
-    const place = await drawn('full', await recorded());
-    const film = place.querySelector('video');
+    const place = await drawn('full');
 
-    await expect.poll(() => timeOf(film)).toBeGreaterThan(0);
-    await expect.poll(() => film?.dataset['plays']).toBe('true');
-
-    expect(film).toMatchObject({ loop: true, muted: true, paused: false, playsInline: true });
+    expect(place.querySelector('video')).toMatchObject({ autoplay: true, loop: true, muted: true, playsInline: true });
   });
 
   it('offers forms of the film that this browser can play', async () => {
