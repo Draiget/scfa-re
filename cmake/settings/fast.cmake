@@ -34,6 +34,17 @@ scfa_setting(inline compile "any function may be inlined, not only those that as
   MACOS "-- part of -O3 (https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)"
   ANDROID "-- part of -O3 (https://clang.llvm.org/docs/ClangCommandLineReference.html#optimization-level)")
 
+# Microsoft's <atomic> says of each of its functions that it may use CMPXCHG16B, and the compiler puts no such function
+# into code that may not: each read or write of an atomic was a call. Windows starts on no 64-bit processor without that
+# instruction since 8.1, and with the option no other code than before has it.
+scfa_setting(atomic-inline compile "an atomic read is one instruction, not a call" FOR everything WHEN OPTIMIZED
+  WINDOWS /clang:-mcx16
+  WINDOWS+X86 "-- its header asks for no instruction (https://github.com/microsoft/STL/blob/main/stl/inc/atomic)"
+  WINDOWS+ARM64 "-- its header asks for no instruction (https://github.com/microsoft/STL/blob/main/stl/inc/atomic)"
+  LINUX "-- its header asks for no instruction (https://github.com/gcc-mirror/gcc/blob/master/libstdc%2B%2B-v3/include/bits/atomic_base.h)"
+  MACOS "-- its header asks for no instruction (https://github.com/llvm/llvm-project/tree/main/libcxx/include/__atomic)"
+  ANDROID "-- its header asks for no instruction (https://github.com/llvm/llvm-project/tree/main/libcxx/include/__atomic)")
+
 scfa_setting(no-assert compile "no assert" FOR everything WHEN OPTIMIZED
   WINDOWS /DNDEBUG
   LINUX -DNDEBUG

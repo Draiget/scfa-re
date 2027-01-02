@@ -403,8 +403,8 @@ namespace gc_update
 
   // ---- the side tables
 
-  // The compiler's own atomics where every object passes: Microsoft's <atomic> gives its functions a processor feature
-  // that our x64 build does not name (cmpxchg16b), so LLVM 23 inlines none of them and each access would be a call.
+  // The compiler's own atomics where every object passes: one instruction each in every build, also in one without the
+  // option that gets Microsoft's <atomic> inlined (`atomic-inline` in cmake/settings/fast.cmake).
 
   /**
    * Zeroed memory for the tables and lists beside the heap; null when there is none.
