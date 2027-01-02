@@ -10,6 +10,7 @@
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/sim/UserArmy.h"
 #include "platform/NanSign.h"
+#include <algorithm>
 #include <utility>
 #include <chrono>
 #include <unordered_map>
@@ -2811,8 +2812,14 @@ void moho::CUIWorldView::UpdateSelection(
       }
       return nearest;
     };
-    bestCandidate = nearestWithin(ui_SelectTolerance, false);
-    if (!mIsMiniMap && sCursorPull.reach > ui_SelectTolerance) {
+    // Changed in our engine implementation: the distance is in the interface's units, as its pointer and its icons grow
+    // with the interface and the same distance in pixels is then a smaller part of them. A finger's is in pixels
+    // already.
+    const float tolerance = platform::window::touch::TakesFingers()
+      ? ui_SelectTolerance
+      : ui_SelectTolerance * std::max(1.0f, UI_PixelsPerUnit());
+    bestCandidate = nearestWithin(tolerance, false);
+    if (!mIsMiniMap && sCursorPull.reach > tolerance) {
       if (bestCandidate == nullptr) {
         bestCandidate = nearestWithin(sCursorPull.reach, true);
       } else if (
