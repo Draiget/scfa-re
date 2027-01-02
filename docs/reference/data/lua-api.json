@@ -16357,14 +16357,14 @@
    "state": "user",
    "class": null,
    "name": "FafGameFiles_UpdateState",
-   "help": "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result ('current <version>' or 'staged <version>'), and this start's apply: applied, applyRefused (log lines).",
+   "help": "table FafGameFiles_UpdateState() - the latest game files check: state, step, message, result ('current <version>', 'staged <version>' or 'unsupported <version>', an older one than this engine runs), and this start's apply: applied, applyRefused (log lines).",
    "origin": "scfa-re",
    "since": "2026.12.001",
    "arguments": [],
    "returns": [
     {
      "type": "table",
-     "text": "`state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`"
+     "text": "`state`, `step`, `message`, `result` (`'current <version>'`, `'staged <version>'` or `'unsupported <version>'`, an older one than this engine runs), and what this start applied: `applied`, `applyRefused`"
     }
    ],
    "signature": "notes",

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "42fdb3773752a584f0626bb4ff47e48ac398f4ce",
+  "commit": "6bb8db4881de9bd1aa80eb922059fcb616777ced",
   "areas": [
     {
       "name": "Interface",
@@ -171,6 +171,13 @@
           "text": "Joining a game that has already started ends at once with the reason, instead of after the check of the game files.",
           "commits": [
             "7d04228d3"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Signing in to FAF's test server no longer ends in a game update that can't be installed, and the game files are checked before a lobby opens there.",
+          "commits": [
+            "6bb8db488"
           ]
         }
       ]
