@@ -324,7 +324,15 @@ local battleCreateWldUIProvider = CreateWldUIProvider
 function CreateWldUIProvider()
     local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
     import('/scfa/modules/lua/ui/uiscale.lua').BeginScreen(Battle.Loading() or Battle.InBattle())
-    battleCreateWldUIProvider()
+    -- Nobody can leave the battle without its interface, and the window stays black (issue #517): it ends then.
+    local began, problem = pcall(battleCreateWldUIProvider)
+    if not began then
+        if Battle.InBattle() then
+            Battle.OnGameUIFailed(problem)
+            return
+        end
+        error(problem, 0)
+    end
     local made = provider
     if not made then
         return
@@ -345,6 +353,13 @@ function CreateWldUIProvider()
     if ok and battle then
         made.StopLoadingDialog = function(self)
             GetCursor():Show()
+        end
+        local fafInterface = made.CreateGameInterface
+        made.CreateGameInterface = function(self, isReplay)
+            local built, why = pcall(fafInterface, self, isReplay)
+            if not built then
+                Battle.OnGameUIFailed(why)
+            end
         end
     else
         import('/scfa/modules/lua/ui/windowedmenu.lua').RestoreForGame()

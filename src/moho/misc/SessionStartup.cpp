@@ -433,6 +433,8 @@ namespace moho
     sessionInfo->mMapName = mapName != nullptr ? mapName : "";
     sessionInfo->mLaunchInfo = std::static_pointer_cast<LaunchInfoBase>(launchInfo);
     sessionInfo->mReplayWanted = launchData["createReplay"].GetBoolean();
+    const LuaPlus::LuaObject withoutInterfaceMods = launchData["scfaWithoutInterfaceMods"];
+    sessionInfo->mWithoutInterfaceMods = withoutInterfaceMods.IsBoolean() && withoutInterfaceMods.GetBoolean();
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mClientManager = nullptr;

@@ -385,8 +385,10 @@ function Start()
     if keep then
         keep(true)
     end
+    -- No mods: nobody plays this game, and one that was chosen for another game or a mod of FAF that isn't loaded now
+    -- can stop its units or its interface.
     local ok, err = pcall(LaunchSinglePlayerSession, { playerName = playerName, createReplay = false, scenarioInfo = scenario,
-        teamInfo = teamInfo, scenarioMods = import('/lua/mods.lua').GetCampaignMods(scenario) })
+        teamInfo = teamInfo, scenarioMods = {}, scfaWithoutInterfaceMods = true })
     if not ok then
         if keep then
             keep(false)
@@ -1063,6 +1065,16 @@ function RebuildLauncher()
         end
     end)
     return true
+end
+
+--- The battle's game UI couldn't be built (the gamemain hook): without it there is no launcher over the battle either,
+--- only its black window, so the battle ends and the front end comes back. It isn't tried again in this run of the game.
+function OnGameUIFailed(why)
+    WARN('MENU BATTLE: its interface failed: ' .. tostring(why))
+    local starts = Starts()
+    starts.failed = 2
+    SetFrontEndData(kStartsKey, starts)
+    ExitGame()
 end
 
 --- In the battle's game UI (the gamemain hook): the HUD goes, the launcher comes over the world as it was, the
