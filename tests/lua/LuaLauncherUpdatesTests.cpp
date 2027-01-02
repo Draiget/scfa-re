@@ -1725,9 +1725,14 @@ namespace
     Run("profile = { scfa_target_priority = true, scfa_ui_remaster = 'replay' }");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(profile) == true"));
     EXPECT_TRUE(Bool(
-      "return profile.scfa_target_priority == 'auto' and profile.scfa_ui_remaster == false "
+      "return profile.scfa_target_priority == 'auto' and profile.scfa_ui_remaster == 'auto' "
       "and profile.scfa_defaults_712 == true"
     ));
+    Run("classic = { scfa_defaults_712 = true, scfa_ui_remaster = false }");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(classic) == true and classic.scfa_ui_remaster == 'auto'"));
+    Run("classic.scfa_ui_remaster = false");
+    EXPECT_TRUE(Bool("return MigrateSavedDefaults(classic) == false and classic.scfa_ui_remaster == false"))
+      << "a later Off is the player's";
     // Once: a later true is the player's choice.
     Run("profile.scfa_target_priority = true");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(profile) == false and profile.scfa_target_priority == true"));

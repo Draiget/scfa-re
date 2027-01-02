@@ -1031,6 +1031,10 @@ namespace
     EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = 'replay' }) == nil"));
     EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = false }) == nil"));
     EXPECT_TRUE(Bool("return text.Locked(nil) == nil"));
+    Run("everywhere = true text.RemasterOnEverywhere = function() return everywhere end");
+    EXPECT_TRUE(Bool("local why, value = text.Locked({ scfa_ui_remaster = 'auto' }) return value == 2")) << "Auto, on";
+    Run("everywhere = false");
+    EXPECT_TRUE(Bool("return text.Locked({ scfa_ui_remaster = 'auto' }) == nil")) << "Auto, FAF's client's game";
   }
 
   /**

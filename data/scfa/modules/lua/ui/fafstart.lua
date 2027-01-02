@@ -129,6 +129,15 @@ function MigrateSavedDefaults(options)
         options.scfa_defaults_android_remaster = true
         changed = true
     end
+    -- Remastered UI look is Auto by default (remaster.lua), on except where FAF's client started the game. Nearly every
+    -- profile holds the default from before, Off, which turns Auto once; a later Off is the player's.
+    if not options.scfa_defaults_remaster_auto then
+        if options.scfa_ui_remaster == false then
+            options.scfa_ui_remaster = 'auto'
+        end
+        options.scfa_defaults_remaster_auto = true
+        changed = true
+    end
     -- Issue #1186: FAF's Frametime is gone. With vertical sync off it was the limit in a match while Frame rate limit
     -- was Off, its default 8 too, so Off becomes that limit once. A profile without a Frame rate limit starts at the
     -- display's rate, unless its Frametime was changed.
