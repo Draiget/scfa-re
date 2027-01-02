@@ -70,7 +70,7 @@ scfa_processor(arm64 ARCH ARM64 WHAT "every 64-bit ARM processor of a phone, of 
   MACOS "-- each Mac has at least the next row"
   # An atomic operation looks at run time whether the processor has the fast instruction, the NDK's default.
   ANDROID "-- the NDK's default"
-  RELEASE_WINDOWS "-- there is no package of it yet (https://github.com/Draiget/scfa-re/issues/1159)"
+  RELEASE_WINDOWS yes
   RELEASE_LINUX yes
   RELEASE_ANDROID yes
   PROVED yes)

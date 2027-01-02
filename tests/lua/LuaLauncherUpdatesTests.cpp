@@ -349,8 +349,8 @@ namespace
   }
 
   /**
-   * A release goes out without the package for Linux on ARM64 when its job failed. There the newest release that has it
-   * is the update, and the other one is not offered, as it could only fail.
+   * A release goes out without the package for Linux or Windows on ARM64 when its job failed. There the newest release
+   * that has it is the update, and the other one is not offered, as it could only fail.
    */
   TEST_F(
     LuaLauncherUpdates,
@@ -372,6 +372,14 @@ namespace
     EXPECT_EQ(Str("return started[1]"), "2026.11.017");
     Run("system = { canInstall = true, why = '' } updates = Create(launcher) updates:Check() updates:Poll()");
     EXPECT_EQ(Str("return started[2]"), "2026.11.018");
+    Run(R"(
+      table.insert(releases[1].assets, { name = 'scfa-engine-2026.11.018-macos-arm64.zip' })
+      table.insert(releases[2].assets, { name = 'scfa-engine-2026.11.017-windows-arm64.zip' })
+      system = { canInstall = true, why = '', mayLack = '-windows-arm64.zip' }
+      updates = Create(launcher)
+      updates:Check()
+      updates:Poll())");
+    EXPECT_EQ(Str("return started[3]"), "2026.11.017");
   }
 
   /**

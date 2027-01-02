@@ -8,7 +8,7 @@
 
 [![Replay parity](https://img.shields.io/badge/replay%20parity-99.9%25%20pass%20on%203841-brightgreen)](#same-game-as-retail)
 [![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.77%C3%97%20one%20thread%2C%202.01%C3%97%204%20threads-blue)](#performance)
-[![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
+[![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86%20%7C%20ARM64-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
@@ -229,6 +229,7 @@ A new release downloads while you're in the launcher and installs when you close
 
   This leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it. If FAF's client starts this engine, clear its setting "Command Line Format for Executable" first.
 - **Windows x86:** unzip `scfa-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
+- **Windows on ARM64:** the x64 game runs there through Windows' emulation, and releases after 2027.01.001 have one for the processor itself: unzip `scfa-engine-<version>-windows-arm64.zip` into `C:\ProgramData\FAForever\bin_arm64` and start `main_arm64.exe` the same way, or run setup with `--arm64`. It is new, so please [tell us](https://github.com/Draiget/scfa-re/issues) how the game runs there.
 - **Linux:** extract `scfa-engine-<version>-linux-x64.tar.gz`, or `-linux-arm64.tar.gz` on an ARM64 computer, into a folder of its own and start `./scfa-launch`.
 
 Each package carries an `INSTALL.txt` with the steps.
@@ -371,7 +372,7 @@ scfa health
 scfa play release
 ```
 
-`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. On a computer with an ARM64 processor the same commands build for ARM64; that Visual Studio needs its component "MSVC ... C++ ARM64 build tools", and there is [no package](https://github.com/Draiget/scfa-re/issues/1159) of that build yet. `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
+`health` says what is missing and how to install it. `play` starts the x64 game from its build folder on the files of [FAF's client](https://faforever.com), which has to have started a game or a replay once. On a computer with an ARM64 processor the same commands build for ARM64; that Visual Studio needs its component "MSVC ... C++ ARM64 build tools". `test races` runs in [WSL](docs/development/COMMANDS.md#test-races-on-windows), with the build of Linux, and `debug` opens LLDB in a window of its own.
 
 | From PowerShell | Works? |
 |---|---|
