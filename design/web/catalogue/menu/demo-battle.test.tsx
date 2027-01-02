@@ -11,8 +11,10 @@ import { FILMS } from './films.ts';
 import type { Film } from './films.ts';
 
 const SIDE = 64;
-const PICTURES = 12;
 const RATE = 30;
+/** The film is handed over in parts, each at once: its beginning, then one for each picture that the coder has taken in. */
+const PART_MS = 1;
+const PARTS = 6;
 const MISSING: readonly Film[] = [{ src: 'data:video/mp4;base64,AAAA', type: 'video/mp4' }];
 
 const nextPicture = async (): Promise<number> => {
@@ -21,28 +23,38 @@ const nextPicture = async (): Promise<number> => {
   return await promise;
 };
 
-/** One line in each picture of the screen, so that the recorder has something new each time. */
-const drawPictures = async (pen: Pick<CanvasRenderingContext2D, 'fillRect'> | null, left: number): Promise<void> => {
-  pen?.fillRect(0, left, SIDE, 1);
+/** One line in each picture of the screen, so that the recorder has something new each time, until the film is long enough. */
+const drawPictures = async (
+  pen: Pick<CanvasRenderingContext2D, 'fillRect'> | null,
+  isEnough: () => boolean,
+  pictures = 0,
+): Promise<void> => {
+  pen?.fillRect(0, pictures % SIDE, SIDE, 1);
   await nextPicture();
-  if (left > 1) {
-    await drawPictures(pen, left - 1);
+  if (!isEnough()) {
+    await drawPictures(pen, isEnough, pictures + 1);
   }
 };
 
-/** A short film that the browser records itself, as the film of the battle enters no commit. */
+/**
+ * A short film that the browser records itself, as the film of the battle enters no commit. It is long enough by what its
+ * coder has taken in, not by what was drawn: a busy computer may draw all before the coder begins, and the film is empty.
+ */
 const recorded = async (): Promise<readonly Film[]> => {
   const canvas = Object.assign(document.createElement('canvas'), { height: SIDE, width: SIDE });
   const pen = canvas.getContext('2d');
   const recorder = new MediaRecorder(canvas.captureStream(RATE));
-  const { promise, resolve } = Promise.withResolvers<Blob>();
+  const { promise: ended, resolve: end } = Promise.withResolvers<unknown>();
+  const parts: Blob[] = [];
   recorder.addEventListener('dataavailable', ({ data }) => {
-    resolve(data);
+    parts.push(data);
   });
-  recorder.start();
-  await drawPictures(pen, PICTURES);
+  recorder.addEventListener('stop', end);
+  recorder.start(PART_MS);
+  await drawPictures(pen, () => parts.length >= PARTS);
   recorder.stop();
-  const src = URL.createObjectURL(await promise);
+  await ended;
+  const src = URL.createObjectURL(new Blob(parts, { type: recorder.mimeType }));
   onTestFinished(() => {
     URL.revokeObjectURL(src);
   });
