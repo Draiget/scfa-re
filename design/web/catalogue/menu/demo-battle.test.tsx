@@ -65,6 +65,9 @@ const battleOn = async ({ high, wide }: Readonly<Record<'high' | 'wide', number>
   await page.viewport(wide, high);
   const place = await drawn('reduced', undefined, formOfMenu(wide, high).battle);
   place.className = stage['screen'] ?? '';
+  // The sides take their size from the still in the middle: until it has come, all three stand in one point.
+  await place.querySelector('img')?.decode();
+  await vi.waitUntil(() => [...place.querySelectorAll('canvas')].every((side) => side.width > 0));
   const { left, right } = place.getBoundingClientRect();
   const pictures = [...place.querySelectorAll('canvas, img')].map((one) => one.getBoundingClientRect());
   return { left, pictures, right, sides: [...place.querySelectorAll('canvas')] };
