@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Extension",
+  "$description": "What the standard has no word for: a colour that is mixed or lets something through, and degrees",
+  "description": "one of mix, opacity and unit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["io.github.draiget.scfa-re"],
+  "properties": {
+    "io.github.draiget.scfa-re": {
+      "description": "one of mix, opacity and unit",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "opacity": { "description": "a number without quotes", "type": "number" },
+        "unit": { "description": "deg", "const": "deg" },
+        "mix": {
+          "description": "with: a colour, share: how much of it",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["with", "share"],
+          "properties": {
+            "with": { "$ref": "common.schema.json#/$defs/reference" },
+            "share": { "description": "a number without quotes", "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}

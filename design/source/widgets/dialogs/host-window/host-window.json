@@ -1,0 +1,132 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "HostWindow: the window that opens a room, with only what must be known before it opens",
+  "where": "Over the list of games of the menu, until the room is opened or the window is closed",
+  "anatomy": {
+    "frame": "The window. Its width is the window's, whatever stands in it",
+    "body": "The form beside the map, in two columns that keep their places",
+    "form": "The fields, one under another, in a column that scrolls where the window ends",
+    "where": "Where the room runs, with the one sentence that says what the chosen place means",
+    "note": "That sentence, in a place of two lines, so that a longer one moves nothing below it",
+    "fields": "The names of the fields in their column, each beside its field",
+    "label": "The name of a field, in one line",
+    "map": "The picture of the map, given by whoever places the window",
+    "map-words": "The name of the map over its size and its places, and the button that changes it"
+  },
+  "words": [
+    "menu-games/host-title",
+    "menu-games/where",
+    "menu-games/game-title",
+    "menu-games/game-title-hint",
+    "games/password",
+    "menu-games/password-hint",
+    "menu-games/game",
+    "menu-games/who-sees-it",
+    "players/rating",
+    "menu-games/refuse-outside",
+    "menu-games/from",
+    "menu-games/to",
+    "players/title",
+    "menu-games/region",
+    "menu-games/join-code",
+    "menu-games/join-code-hint",
+    "menu-games/map-size",
+    "menu-games/host-foot-note",
+    "menu-games/cancel",
+    "menu-games/open-room",
+    "menu-games/change-map",
+    "samples/everyone",
+    "samples/friends-only",
+    "samples/mod-faf-beta",
+    "samples/mod-faf-develop",
+    "samples/mod-nomads",
+    "samples/region-america",
+    "samples/region-asia",
+    "samples/region-europe",
+    "samples/region-nearest",
+    "samples/where-client-server",
+    "samples/where-client-server-note",
+    "samples/where-faf",
+    "samples/where-faf-note",
+    "samples/where-faf-steam",
+    "samples/where-my-pc",
+    "samples/where-room"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/input/field",
+    "components/overlays/window",
+    "components/selection/segments",
+    "components/selection/tick"
+  ],
+  "properties": {
+    "room": {
+      "says": "How much room the window has",
+      "type": "choice",
+      "one-of": {
+        "wide": "The form beside the map, each in its column",
+        "narrow": "A phone: one column that scrolls inside the window, the map under the form"
+      },
+      "default": "wide"
+    },
+    "faf": {
+      "says": "The room runs on FAF: the game, who sees it and the rating stand here. Else the players, the region and the join code stand here",
+      "type": "flag",
+      "default": true
+    },
+    "enforce": {
+      "says": "Players outside the rating range are refused",
+      "type": "flag",
+      "default": false
+    },
+    "leaving": {
+      "says": "The window is closing now",
+      "type": "flag",
+      "default": false
+    },
+    "map-name": {
+      "says": "The name of the map that stands beside the form",
+      "type": "text",
+      "samples": ["samples/map"]
+    },
+    "map-km": {
+      "says": "The side of the map, in kilometres",
+      "type": "number",
+      "samples": [10]
+    },
+    "map-places": {
+      "says": "How many places the map has",
+      "type": "number",
+      "samples": [8]
+    }
+  },
+  "events": {
+    "close": "The player wants the window closed, without opening a room",
+    "submit": "The player wants the room opened with what stands in the form. Whoever placed the window checks first whether it may be opened",
+    "map": "The player wants another map",
+    "where": "The player wants the room to run elsewhere. Whoever placed the window hears which place it is and says what it means",
+    "game": "The player wants another game. Whoever placed the window hears which one it is",
+    "who": "The player wants another answer to who sees the room. Whoever placed the window hears which one it is",
+    "players": "The player wants another number of places. Whoever placed the window hears which one it is",
+    "region": "The player wants the room in another region. Whoever placed the window hears which one it is",
+    "enforce": "The player wants players outside the rating range refused, or taken back"
+  },
+  "rules": {
+    "one-column-on-a-phone": {
+      "when": "The window is narrow or low",
+      "holds": "Every field and the map are as wide as the window or narrower, and all of them are reached by scrolling inside it"
+    },
+    "one-window": {
+      "when": "The chosen place changes between FAF and a server, or the sentence under it changes length",
+      "holds": "The window keeps its size and its place. The other fields take the room of the first ones, and the sentence keeps its two lines"
+    },
+    "no-room-without-title": {
+      "when": "The title of the game is empty",
+      "holds": "The button that opens the room cannot be pressed, and stands in its place still"
+    },
+    "long-words": {
+      "when": "A name, a sentence or the name of the map is longer than its place",
+      "holds": "It stays on one line, ends with three dots, and its whole text is its title. Nothing stands over another thing"
+    }
+  }
+}

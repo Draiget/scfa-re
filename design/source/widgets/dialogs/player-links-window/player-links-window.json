@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlayerLinksWindow: how this computer reaches every other player, and linking one again",
+  "where": "Over the room of a multiplayer game, from the ping of a player, until it is closed",
+  "anatomy": {
+    "frame": "The window. Its height is its own, so a link being made again moves nothing outside it",
+    "list": "Every other player, in their order. It scrolls inside the window",
+    "entry": "One player: the name over how they are linked and how long a message takes, and the button that links them again",
+    "words": "The name over the link, each cut on one line with its whole text as its title"
+  },
+  "words": [
+    "people/links-title",
+    "people/link-direct",
+    "people/link-relay",
+    "people/link-steam",
+    "people/link-joining",
+    "people/link-failed",
+    "people/link-ms",
+    "people/relink",
+    "people/links-note"
+  ],
+  "made-of": ["components/actions/button", "components/overlays/window"],
+  "properties": {},
+  "events": {
+    "relink": "The player wants this player linked again",
+    "close": "The player wants the window closed, and no link remade"
+  },
+  "rules": {
+    "same-size": {
+      "when": "A player is linked again, and while linking the ping under their name is gone",
+      "holds": "The window keeps its size. The line keeps its place in the list"
+    },
+    "long-words": {
+      "when": "The name of a player is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The first screen, over a running battle: everything else is reached from here",
+  "name": "Main menu",
+  "kind": "screen",
+  "designed": true,
+  "modes": {
+    "opened": {
+      "says": "What is opened",
+      "one-of": {
+        "nothing": "The console in front of the battle",
+        "games": "The open games, and what is known of the chosen one"
+      }
+    }
+  },
+  "parts": [
+    "screens/scenes/menu-page",
+    "screens/scenes/home-console",
+    "widgets/bars/menu-bar",
+    "widgets/bars/menu-foot",
+    "components/data-display/game-row",
+    "widgets/details/game-detail"
+  ],
+  "missing": ["Watch the battle does nothing yet", "The back button does nothing yet"],
+  "leads-to": { "room": "Back to the room, while one is open" }
+}

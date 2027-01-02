@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema/fonts.schema.json",
+  "$description": "The typeface files, where each came from and what it is for",
+  "family": "Exo 2",
+  "origin": "The library exo2 in cmake/settings/tools.cmake, which names its release and its digest",
+  "licence": "SIL Open Font License 1.1, in OFL.txt beside the files",
+  "files": [
+    {
+      "name": "Exo2-SemiBold.ttf",
+      "role": "The running words",
+      "weight": 600
+    },
+    {
+      "name": "Exo2-SemiBoldItalic.ttf",
+      "role": "The running words, leaning",
+      "weight": 600,
+      "style": "italic"
+    },
+    {
+      "name": "Exo2-Bold.ttf",
+      "role": "Names and titles",
+      "weight": 700
+    },
+    {
+      "name": "OFL.txt",
+      "role": "The licence"
+    }
+  ]
+}

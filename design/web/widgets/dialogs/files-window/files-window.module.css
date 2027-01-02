@@ -1,0 +1,48 @@
+/* FilesWindow: as high as every step of joining, one line for each missing thing, and one bar for all of them. */
+@layer parts {
+  .frame {
+    block-size: var(--window-join-height);
+  }
+
+  .list {
+    display: grid;
+    row-gap: var(--space-tight);
+    margin: 0;
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    min-inline-size: 0;
+    column-gap: var(--space-medium);
+  }
+
+  .kind {
+    color: var(--text-subtle);
+  }
+
+  .name {
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .track {
+    margin-block-start: var(--space-medium);
+  }
+
+  .note {
+    margin-block-start: var(--space-small);
+    margin-block-end: 0;
+    margin-inline: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

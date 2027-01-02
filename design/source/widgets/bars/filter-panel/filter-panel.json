@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FilterPanel: the filters of the list of games, with how many games they let through",
+  "where": "Over the list of games, from its Filters button, where the list beside it has no room for the kinds",
+  "anatomy": {
+    "frame": "The window, as wide as a question",
+    "kinds": "The kinds of games, only where the list has no room for them beside the search",
+    "choices": "One line for each filter",
+    "choice": "The box of one filter and its words"
+  },
+  "words": [
+    "menu/filters",
+    "menu/games-kind",
+    "menu-games/kind-all",
+    "menu-games/kind-faf",
+    "menu-games/kind-client-server",
+    "menu-games/filter-open",
+    "menu-games/filter-fits",
+    "menu-games/filter-unlocked",
+    "menu-games/filter-friends",
+    "menu-games/filter-have",
+    "menu-games/filter-plain",
+    "menu/games-shown",
+    "menu/clear-all"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/overlays/window",
+    "components/selection/segments",
+    "components/selection/tick"
+  ],
+  "properties": {
+    "shown": {
+      "says": "How many games the filters let through",
+      "type": "number",
+      "samples": [0, 3, 8]
+    },
+    "total": {
+      "says": "How many games there are before filtering",
+      "type": "number",
+      "samples": [8, 20]
+    },
+    "show-kinds": {
+      "says": "The kinds stand in this window, because the list has no room for them beside the search",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "toggle": "The player wants one filter changed: in force, or out of force",
+    "kind": "The player wants another kind of games",
+    "clear": "The player wants every filter taken out of force",
+    "close": "The player wants the filters window closed"
+  },
+  "rules": {
+    "long-words": {
+      "when": "The words of a filter are longer than their line",
+      "holds": "They stay on one line and end with three dots, and their whole text is the title of the line"
+    },
+    "foot-stays": {
+      "when": "A filter is changed, and the count changes with it",
+      "holds": "The count and the button to clear all stay at the foot, and nothing else moves"
+    }
+  }
+}

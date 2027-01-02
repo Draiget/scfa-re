@@ -1,0 +1,4 @@
+/node_modules/
+/dist/
+# Made on each computer by `npm run generate`; the file of the game is committed, as its build has no Node.
+/generated/web/

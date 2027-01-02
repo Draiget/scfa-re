@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ChoiceList: a list of choices that opens from a button",
+  "where": "Over the page, under the button that opened it: the sorts of a list, a server, an account",
+  "anatomy": {
+    "frame": "The plate of the list, with one width whoever opens it",
+    "item": "One choice of the list, pressed as a whole",
+    "words": "The label of the choice, and where it has one, a note under it"
+  },
+  "made-of": ["primitives/interaction/pressable"],
+  "properties": {
+    "width": {
+      "says": "How wide the list is",
+      "type": "choice",
+      "one-of": {
+        "one": "The same width whatever stands in it",
+        "words": "As wide as its longest choice, and its choices closer: a list of short values over a row",
+        "pairs": "As wide as the panel or the window that it stands in, which is its plate: two choices beside each other"
+      },
+      "default": "one"
+    },
+    "label": {
+      "says": "What the choices are choices of, for a screen reader",
+      "type": "text",
+      "optional": true,
+      "samples": ["players/title"]
+    }
+  },
+  "spoken-name": "label",
+  "input": {
+    "click": {
+      "input": "mouse",
+      "does": ["press", "release"],
+      "emits": ["choose"]
+    },
+    "click-taken-back": {
+      "input": "mouse",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "tap": {
+      "input": "finger",
+      "does": ["press", "release"],
+      "emits": ["choose"]
+    },
+    "tap-taken-back": {
+      "input": "finger",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    }
+  },
+  "events": {
+    "choose": "The player wants this choice in force. Whoever placed the list hears which one it is"
+  },
+  "rules": {
+    "long-words": {
+      "when": "A label or a note is longer than the room for it",
+      "holds": "It stays on one line, ends with three dots, and its whole text is its title"
+    }
+  }
+}

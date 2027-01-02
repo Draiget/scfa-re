@@ -1,0 +1,25 @@
+/* GamesEmpty: in the place of the list. Its room stands, so that nothing beside it moves. */
+@layer parts {
+  .frame {
+    display: grid;
+    justify-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    gap: var(--space-medium);
+    padding-block: var(--games-empty-inset-block);
+    padding-inline: var(--games-empty-inset-inline);
+    color: var(--text-muted);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-align: center;
+  }
+
+  .text {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

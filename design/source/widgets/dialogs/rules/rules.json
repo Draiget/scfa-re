@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Rules: every option of the game the room is set up with, grouped, searched and changed",
+  "where": "Over the room, from the row of the game options, until it is closed. A guest reads it only",
+  "anatomy": {
+    "frame": "The page over the room, with the number of changed options beside its title",
+    "tools": "The groups, only changed, the search, and at the end all to defaults",
+    "list": "The options in two columns, one row for each, scrolling inside the page",
+    "option": "The name of an option, and under it what it does",
+    "control": "The values of an option: beside each other for a few short ones, in a list that opens for more, the value alone where it cannot change"
+  },
+  "words": [
+    "rules/game-options",
+    "rules/group-game",
+    "rules/group-teams",
+    "rules/group-ai",
+    "rules/only-changed",
+    "rules/search-options",
+    "rules/search",
+    "rules/host-sets",
+    "rules/changed-from-defaults",
+    "rules/nothing-here",
+    "rules/defaults"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/input/field",
+    "components/overlays/full-page",
+    "components/selection/choice-button",
+    "components/selection/segments",
+    "primitives/interaction/pressable"
+  ],
+  "properties": {
+    "form": {
+      "says": "The form of the screen, by which the options are laid out",
+      "type": "choice",
+      "one-of": {
+        "wide": "A screen with room for two columns, and the help under each name",
+        "flat": "A phone sideways, or a window as low: two columns with the names alone, and a press on a name tells its help",
+        "tall": "A narrow window, higher than wide: one column, and the help under each name"
+      },
+      "default": "wide"
+    },
+    "only": { "says": "Only what was changed is shown, out of every group", "type": "flag", "default": false },
+    "still": {
+      "says": "The player is a guest and reads the options only. The host sets these",
+      "type": "flag",
+      "default": false
+    },
+    "leaving": { "says": "It is closing now, and goes back to what opened it", "type": "flag", "default": false }
+  },
+  "events": {
+    "group": "The player wants the options of this group shown, no search any more and unchanged ones too. Whoever placed the page hears which group it is",
+    "close": "The player wants to go back to the room, and the options kept as they stand",
+    "option": "The player wants this value for this option",
+    "only": "The player wants only what was changed, or everything again",
+    "help": "The player presses the name of an option on a low screen, to read what it does or to close that. Whoever placed the page hears which one it is",
+    "defaults": "The player wants every option back at its usual value"
+  },
+  "rules": {
+    "search-goes-everywhere": {
+      "when": "Something stands in the search",
+      "holds": "The options of every group are searched by name and help, and no group is lit. With only changed, the changed ones alone are searched. A group that is chosen empties the search and ends only changed"
+    },
+    "guest-reads": {
+      "when": "The player is a guest",
+      "holds": "Every option shows its value alone, and all to defaults is not shown"
+    },
+    "changed-known": {
+      "when": "An option stands from its usual value",
+      "holds": "Its name is lit, and the number beside the title counts it"
+    }
+  }
+}

@@ -1,0 +1,272 @@
+/* RoomPage: only says where the blocks stand. On a very wide screen they stay together in its middle, and only the ground goes on. The map stands at the edge of the screen over its whole height, and all
+   that is set stands beside it. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, var(--room-page-set-most));
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: hidden;
+    background-color: var(--surface-page);
+    padding-block: var(--inset-top) var(--inset-bottom);
+    padding-inline: var(--inset-left) var(--inset-right);
+    color: var(--text-main);
+  }
+
+  /* The blocks keep clear of a camera and of round corners. The ground below them goes to the edge of the glass. */
+  .frame:is([data-form="flat"], [data-form="square"], [data-form="tall"]) {
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: var(--space-large);
+    row-gap: var(--space-small);
+    padding-block: calc(var(--inset-top) + var(--space-medium)) calc(var(--inset-bottom) + var(--space-small));
+    padding-inline: calc(var(--inset-left) + var(--space-medium)) calc(var(--inset-right) + var(--space-medium));
+  }
+
+  .ground {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-image:
+      linear-gradient(
+        var(--room-page-light),
+        var(--room-page-light-far),
+        var(--ground-none),
+        var(--ground-none),
+        var(--ground-none),
+        var(--ground-none)
+      ),
+      linear-gradient(var(--ground-none), var(--ground-none), var(--room-page-shade));
+    pointer-events: none;
+  }
+
+  .motif {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    scale: var(--room-page-motif-scale);
+    transform-origin: 0 0;
+    color: var(--room-page-motif);
+  }
+
+  .motif path {
+    stroke-width: var(--room-page-motif-stroke);
+  }
+
+  .emblem {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 0;
+    inline-size: var(--room-page-emblem-size);
+    block-size: var(--room-page-emblem-size);
+    color: var(--room-page-emblem);
+  }
+
+  /* Over the ground. */
+  .side,
+  .set,
+  .bar {
+    position: relative;
+  }
+
+  /* As wide as the map may be high: the line below it has what is left of the height, and lies in the middle of it. */
+  .side {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-block-size: 0;
+    block-size: 100%;
+    aspect-ratio: var(--room-page-side);
+    padding-block-start: var(--space-large);
+    padding-inline-start: var(--space-large);
+  }
+
+  /* The map gives way before a message of the chat needs a second line. */
+  .frame[data-form="small"] {
+    grid-template-columns: minmax(0, auto) minmax(var(--room-page-set-least), 1fr);
+  }
+
+  .frame[data-form="small"] .side {
+    max-inline-size: 100%;
+  }
+
+  .frame[data-form="square"] {
+    row-gap: var(--space-medium);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .frame[data-form="square"] .side {
+    row-gap: var(--space-small);
+    aspect-ratio: auto;
+    padding: 0;
+  }
+
+  /* A phone is so low that the lines of eight players take all that its bar leaves. */
+  .frame[data-form="flat"] {
+    row-gap: var(--space-tight);
+    padding-block: calc(var(--inset-top) + var(--space-tight)) calc(var(--inset-bottom) + var(--space-tight));
+  }
+
+  .frame[data-form="flat"] .side {
+    row-gap: var(--space-small);
+    aspect-ratio: var(--room-page-side-flat);
+    padding: 0;
+  }
+
+  /* The map and the part below it have half of the height each, until the part has no room for its lines. */
+  .frame[data-form="tall"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(var(--room-page-part-least), 1fr) auto;
+  }
+
+  .frame[data-form="tall"] .side {
+    row-gap: var(--space-small);
+    aspect-ratio: auto;
+    padding: 0;
+  }
+
+  .frame:not([data-form="square"], [data-form="tall"]) .picture {
+    flex: none;
+  }
+
+  /* As wide as its column, until the line and the rules below it leave less height than that. */
+  .frame:is([data-form="square"], [data-form="tall"]) .picture {
+    min-block-size: 0;
+    aspect-ratio: var(--room-page-map-form);
+  }
+
+  .frame:is([data-form="square"], [data-form="tall"]) .fitted {
+    block-size: 100%;
+    aspect-ratio: var(--room-page-map-form);
+    margin-inline: auto;
+  }
+
+  /* The frame of the map reaches over its edge: the gap above this line begins where the frame ends. */
+  .below {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    column-gap: var(--space-medium);
+    min-block-size: 0;
+    padding-block-start: var(--map-picture-reach);
+  }
+
+  .frame:is([data-form="square"], [data-form="tall"]) .below {
+    flex: none;
+  }
+
+  .about {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .set {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-medium);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding-block: var(--space-large);
+    padding-inline: var(--space-huge);
+  }
+
+  .frame:is([data-form="small"], [data-form="square"]) .set {
+    row-gap: var(--space-close);
+    padding-block: var(--space-close);
+    padding-inline: var(--space-large);
+  }
+
+  .frame:is([data-form="flat"], [data-form="square"], [data-form="tall"]) .set {
+    padding: 0;
+  }
+
+  .head,
+  .foot {
+    flex: none;
+  }
+
+  .players {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+
+  .chat {
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: var(--room-page-talk);
+  }
+
+  .frame:is([data-form="small"], [data-form="square"]) .chat {
+    min-block-size: var(--room-page-talk-low);
+  }
+
+  .rest {
+    flex: 1;
+  }
+
+  .frame:is([data-form="flat"], [data-form="tall"]) .rest {
+    display: none;
+  }
+
+  .rules {
+    display: grid;
+    flex: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-small);
+  }
+
+  .frame:is([data-form="flat"], [data-form="square"], [data-form="tall"]) .rules {
+    grid-auto-flow: row;
+  }
+
+  /* They end where the chat beside them ends. */
+  .frame[data-form="square"] .rules {
+    margin-block-start: auto;
+  }
+
+  .frame:is([data-form="flat"], [data-form="tall"]) .chat {
+    flex: 1;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  .frame:is([data-form="small"], [data-form="square"])[data-talk="high"] .chat {
+    min-block-size: var(--room-page-talk-high);
+  }
+
+  .frame:is([data-form="flat"], [data-form="tall"]):is([data-part="rules"], [data-part="chat"]) .players,
+  .frame:is([data-form="flat"], [data-form="tall"]):not([data-part="rules"]) .rules,
+  .frame:is([data-form="flat"], [data-form="tall"]):not([data-part="chat"]) .chat {
+    display: none;
+  }
+
+  .bar {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .frame[data-form="flat"] .bar {
+    column-gap: var(--space-tight);
+  }
+
+  .frame[data-form="tall"] .bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-small);
+  }
+
+  .frame[data-form="tall"] .bar .about {
+    grid-column: 1 / -1;
+  }
+}

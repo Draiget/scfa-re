@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Picture, sound, keys and the game itself",
+  "name": "Settings",
+  "kind": "screen",
+  "designed": true,
+  "from": "main-menu",
+  "opened-by": "The sliders",
+  "missing": ["The menu demo shows only its name yet"]
+}

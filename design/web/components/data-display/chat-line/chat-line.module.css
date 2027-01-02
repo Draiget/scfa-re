@@ -1,0 +1,19 @@
+/* ChatLine: a player's line, or the room's own words in the colour of writing read last. */
+@layer parts {
+  .frame {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-text);
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    color: var(--chat-line-name);
+    font-weight: var(--weight-bold);
+  }
+
+  .room {
+    color: var(--text-subtle);
+  }
+}

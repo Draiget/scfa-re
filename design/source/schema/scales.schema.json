@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScalesFile",
+  "$description": "Which values have to rise",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "scales"],
+  "properties": {
+    "$schema": { "description": "../../schema/scales.schema.json", "const": "../../schema/scales.schema.json" },
+    "$description": { "$ref": "common.schema.json#/$defs/prose" },
+    "scales": {
+      "description": "lists of names of tokens",
+      "type": "array",
+      "items": {
+        "description": "two names or more",
+        "type": "array",
+        "minItems": 2,
+        "uniqueItems": true,
+        "items": { "$ref": "common.schema.json#/$defs/name" }
+      }
+    }
+  }
+}

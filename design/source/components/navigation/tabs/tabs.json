@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Tabs: the pages of a screen side by side, the page that is shown lit",
+  "where": "The pages of a screen that take turns, because they do not fit beside each other: the players, the rules and the chat of the room. Never to hide what fits",
+  "anatomy": {
+    "frame": "The row of pages",
+    "tab": "One page. The shown one is lit"
+  },
+  "made-of": ["primitives/interaction/pressable"],
+  "properties": {
+    "label": {
+      "says": "What the pages are pages of, for a screen reader",
+      "type": "text",
+      "optional": true,
+      "samples": ["players/title"]
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "choose": "The player wants another page. Whoever placed it hears which one and shows it"
+  },
+  "input": {
+    "click": {
+      "input": "mouse",
+      "does": ["press", "release"],
+      "emits": ["choose"]
+    },
+    "click-taken-back": {
+      "input": "mouse",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "tap": {
+      "input": "finger",
+      "does": ["press", "release"],
+      "emits": ["choose"]
+    },
+    "tap-taken-back": {
+      "input": "finger",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "wheel": {
+      "input": "wheel",
+      "does": ["turn-wheel"],
+      "emits": [],
+      "passes-on": true
+    }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ColoursFile",
+  "$description": "How colours have to stand to each other",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "contrast", "apart"],
+  "properties": {
+    "$schema": {
+      "description": "../../schema/colours.schema.json",
+      "const": "../../schema/colours.schema.json"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "contrast": {
+      "description": "the least contrast of writing",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "text", "sign", "pairs"],
+      "properties": {
+        "says": {
+          "$ref": "common.schema.json#/$defs/prose"
+        },
+        "text": {
+          "description": "a number from 1 to 21",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 21
+        },
+        "sign": {
+          "description": "a number from 1 to 21",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 21
+        },
+        "pairs": {
+          "description": "writing or signs, and the grounds that they stand on",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "text or sign, and on, and what lies between them",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["on"],
+            "oneOf": [{ "required": ["text"] }, { "required": ["sign"] }],
+            "dependentRequired": { "strength": ["veils"] },
+            "properties": {
+              "text": {
+                "description": "names of tokens",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "sign": {
+                "description": "names of tokens",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "on": {
+                "description": "names of tokens",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "behind": {
+                "description": "names of tokens, what shows through a ground that is not whole",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "veils": {
+                "description": "names of tokens, colours laid over the ground",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "brightness": {
+                "description": "names of tokens, how much brighter the whole becomes",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "strength": {
+                "description": "the name of one token, how much of each veil is seen",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "apart": {
+      "description": "the least distance between the answers of a choice",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "for", "least"],
+      "properties": {
+        "says": {
+          "$ref": "common.schema.json#/$defs/prose"
+        },
+        "for": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "least": {
+          "description": "a number above 0",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+/* The list of the pages. Every row is as high as the others, and all of it is the link. */
+@layer preview {
+  /* The name of the area, and the sign that closes the list. */
+  .preview-side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-small);
+    padding-inline: var(--space-large) var(--space-small);
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+  }
+
+  .preview-pages {
+    overflow: auto;
+    min-block-size: 0;
+    padding-block: var(--space-medium) var(--space-huge);
+    padding-inline: var(--space-small);
+
+    & > section {
+      padding-block-end: var(--space-medium);
+    }
+
+    & h2 {
+      padding-block: var(--space-small);
+      padding-inline: var(--space-medium);
+      color: var(--text-muted);
+      font-size: var(--font-size-strong);
+      font-weight: var(--weight-bold);
+    }
+
+    & > [data-within] > h2 {
+      font-size: var(--font-size-small);
+      font-weight: var(--weight-medium);
+    }
+  }
+
+  .preview-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-small);
+    padding-inline: var(--space-medium);
+    border-radius: var(--corner-row);
+    color: var(--text-main);
+    line-height: var(--control-small-height);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--hover-ground);
+    }
+
+    &[aria-current] {
+      background: var(--selected-ground);
+      color: var(--lit-edge);
+      font-weight: var(--weight-medium);
+    }
+
+    & > span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}

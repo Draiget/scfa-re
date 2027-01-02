@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MenuNumbersFile",
+  "$description": "What a number may be, for each kind of value",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "kinds", "inside"],
+  "properties": {
+    "$schema": {
+      "description": "../../schema/menu-numbers.schema.json",
+      "const": "../../schema/menu-numbers.schema.json"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "kinds": {
+      "description": "a name and its limit",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/kind"
+      }
+    },
+    "inside": {
+      "description": "the limits of what stands inside a value",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colour", "share", "shadow", "blur", "curve"],
+      "properties": {
+        "colour": {
+          "$ref": "#/$defs/range"
+        },
+        "share": {
+          "$ref": "#/$defs/range"
+        },
+        "shadow": {
+          "$ref": "#/$defs/range"
+        },
+        "curve": {
+          "$ref": "#/$defs/range"
+        },
+        "blur": {
+          "$ref": "#/$defs/range"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "description": "a number above 0",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "range": {
+      "description": "says, least, most and step",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "least", "most", "step"],
+      "properties": {
+        "says": {
+          "$ref": "common.schema.json#/$defs/prose"
+        },
+        "least": {
+          "description": "a number without quotes",
+          "type": "number"
+        },
+        "most": {
+          "description": "a number without quotes",
+          "type": "number"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        }
+      }
+    },
+    "kind": {
+      "description": "says, for, type, least, most and step",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "for", "type", "least", "most", "step"],
+      "properties": {
+        "says": {
+          "$ref": "common.schema.json#/$defs/prose"
+        },
+        "for": {
+          "description": "names of tokens, or the beginning of names with -*",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "common.schema.json#/$defs/names"
+          }
+        },
+        "type": {
+          "enum": ["dimension", "duration", "number", "fontWeight"]
+        },
+        "unit": {
+          "enum": ["px", "ms", "deg"]
+        },
+        "least": {
+          "description": "a number without quotes",
+          "type": "number"
+        },
+        "most": {
+          "description": "a number without quotes",
+          "type": "number"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        },
+        "least-in": {
+          "description": "a higher least for an answer to a choice",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "additionalProperties": {
+            "description": "an answer and its least",
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "additionalProperties": {
+              "description": "a number without quotes",
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

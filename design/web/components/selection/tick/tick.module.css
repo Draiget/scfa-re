@@ -1,0 +1,48 @@
+/* Tick: a small box. A finger reaches it from further away than it is drawn. */
+@layer parts {
+  .frame {
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+    flex: none;
+    inline-size: var(--tick-size);
+    block-size: var(--tick-size);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--tick-corner);
+    color: var(--state-good);
+  }
+
+  /* Where it is pressed it is a button: larger, with the light of what is chosen. */
+  .frame:is(button) {
+    inline-size: var(--tick-pressed-size);
+    block-size: var(--tick-pressed-size);
+    background-color: var(--surface-field);
+    color: var(--text-main);
+  }
+
+  .frame:is(button)[data-on] {
+    border-color: var(--lit-line);
+    background-color: var(--selected-ground);
+  }
+
+  .frame[data-asked] {
+    border-color: var(--state-call);
+  }
+
+  /* In a button: the colour of its words, and as wide as in a line, so that the hook moves nothing. */
+  .frame:is([data-look="dark"], [data-look="lit"]) {
+    border-width: var(--stroke-strong);
+    border-color: currentColor;
+    background-color: var(--surface-field);
+    color: inherit;
+  }
+
+  .frame[data-look="lit"] {
+    background-color: var(--tick-lit-ground);
+  }
+
+  .hook {
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+  }
+}

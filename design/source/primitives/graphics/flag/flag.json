@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Flag: the country of a player, in three stripes",
+  "where": "At the name of a player in the list of players",
+  "anatomy": {
+    "frame": "Three stripes of one height, in the colours of the country",
+    "first": "The upper stripe",
+    "middle": "The stripe in the middle",
+    "last": "The lower stripe"
+  },
+  "properties": {
+    "land": {
+      "says": "The country of the player. Without it nothing is drawn",
+      "type": "choice",
+      "one-of": {
+        "se": "Sweden",
+        "de": "Germany",
+        "nl": "The Netherlands"
+      },
+      "default": "se"
+    }
+  },
+  "rules": {
+    "keeps-its-place": {
+      "when": "The flag is missing, or its owner is not a player",
+      "holds": "Whoever places the part leaves it out, and the name stands where it stood"
+    }
+  }
+}

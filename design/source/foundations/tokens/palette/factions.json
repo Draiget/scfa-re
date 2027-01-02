@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The colours of the signs of the four factions",
+  "sign-uef": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.2196, 0.6627, 0.8392]
+    },
+    "$description": "The sign of the UEF"
+  },
+  "sign-aeon": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.4471, 0.7608, 0.3059]
+    },
+    "$description": "The sign of the Aeon"
+  },
+  "sign-cybran": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.2902, 0.2275]
+    },
+    "$description": "The sign of the Cybran"
+  },
+  "sign-seraphim": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.7608, 0.2275]
+    },
+    "$description": "The sign of the Seraphim"
+  }
+}

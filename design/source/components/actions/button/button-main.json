@@ -1,0 +1,143 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The main button, which is as armour: its light, its words and the stripes at its ends",
+  "button-main-line": {
+    "$type": "color",
+    "$value": "{lit-line}",
+    "$description": "Border of the main button"
+  },
+  "button-main-ground-top": {
+    "$type": "color",
+    "$value": "{tone-steel}",
+    "$description": "Upper end of the main button",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.78
+        }
+      }
+    }
+  },
+  "button-main-ground-bottom": {
+    "$type": "color",
+    "$value": "{tone-steel}",
+    "$description": "Lower end of the main button",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.48
+        }
+      }
+    }
+  },
+  "button-main-text": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "Writing on the main button"
+  },
+  "button-main-text-weight": {
+    "$type": "fontWeight",
+    "$value": "{weight-bold}",
+    "$description": "The same on the main button"
+  },
+  "button-main-brightness-hover": {
+    "$type": "number",
+    "$value": 1.1,
+    "$description": "How much brighter the main button is under the pointer"
+  },
+  "button-main-brightness-pressed": {
+    "$type": "number",
+    "$value": 1.2,
+    "$description": "How much brighter it is while it is pressed"
+  },
+  "button-main-text-size": {
+    "$type": "dimension",
+    "$value": "{font-size-strong}",
+    "$description": "Words of the main button where it is wide"
+  },
+  "button-main-stripes": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "The stripes at both ends of the wide main button",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.28
+      }
+    }
+  },
+  "button-main-stripes-off": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "The same while it is closed",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.07
+      }
+    }
+  },
+  "button-main-letter-space": {
+    "$type": "dimension",
+    "$value": {
+      "value": 1.2,
+      "unit": "px"
+    },
+    "$description": "Room between its letters, which are capitals"
+  },
+  "button-main-stripes-width": {
+    "$type": "dimension",
+    "$value": "{icon-medium}",
+    "$description": "How far they reach into it"
+  },
+  "button-main-shadow": {
+    "$type": "shadow",
+    "$value": [
+      {
+        "color": "{lamp-glint}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 1,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        },
+        "inset": true
+      },
+      {
+        "color": "{tone-shade}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 6,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 16,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    ],
+    "$description": "The main one lies higher than the others"
+  },
+  "button-main-off-opacity": {
+    "$type": "number",
+    "$value": 1,
+    "$description": "How much of it is seen while it is closed: all, as its place is where the eye looks"
+  }
+}

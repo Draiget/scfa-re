@@ -1,0 +1,41 @@
+/* NoticeItem: a line of the bell list. Its height stands also without a second line or a button. */
+@layer parts {
+  .frame {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--control-row);
+    padding-block: var(--space-small);
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--ground-none);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    column-gap: var(--space-medium);
+  }
+
+  .words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .title {
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .text {
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

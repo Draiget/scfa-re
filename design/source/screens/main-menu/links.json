@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Places outside of the game that help a player",
+  "name": "Links",
+  "kind": "screen",
+  "designed": false,
+  "from": "news",
+  "opened-by": "Links in the strip"
+}

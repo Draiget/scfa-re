@@ -1,0 +1,38 @@
+/* Count: a sign, a number and a word, in one line under the name of a map. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    column-gap: var(--space-tight);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+    border-radius: 100%;
+    background-color: var(--count-sign-ground);
+    color: var(--count-mass-sign);
+  }
+
+  .number {
+    color: var(--text-main);
+  }
+
+  /* Heard, not seen: the sign says it to the eye. */
+  .word {
+    position: absolute;
+    inline-size: 0;
+    overflow: hidden;
+  }
+
+  .frame[data-kind="hydrocarbon"] .sign {
+    color: var(--count-hydrocarbon-sign);
+  }
+}

@@ -1,0 +1,99 @@
+/* The fields for the real size, and the dialog in which a card tells the size of the viewer's screen. */
+@layer preview {
+  .preview-inch-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-small) var(--space-large);
+    padding-block-start: var(--space-small);
+  }
+
+  .preview-inches {
+    inline-size: 5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-unit {
+    margin-inline-start: calc(-1 * var(--space-tight));
+    font-size: var(--font-size-note);
+    color: var(--text-muted);
+  }
+
+  .preview-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: var(--space-tight);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-main);
+    }
+  }
+
+  .preview-dialog {
+    box-sizing: border-box;
+    inline-size: min(50rem, 100%);
+    padding: var(--space-huge);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    background: var(--surface-panel);
+    color: var(--text-main);
+
+    &::backdrop {
+      background: var(--base-black);
+      opacity: 0.6;
+    }
+
+    & > p {
+      margin-block: var(--space-small) var(--space-large);
+      color: var(--text-muted);
+    }
+  }
+
+  /* As high as the largest card, so that nothing below it moves while it is dragged. */
+  .preview-card-place {
+    overflow: hidden;
+    block-size: 29rem;
+  }
+
+  .preview-card {
+    display: block;
+  }
+
+  .preview-card-edge {
+    fill: var(--surface-raised);
+    stroke: var(--lit-line);
+    stroke-width: 0.3;
+  }
+
+  .preview-card-chip {
+    fill: var(--line-strong);
+  }
+
+  .preview-card-lines {
+    stroke: var(--line-strong);
+    stroke-width: 3;
+  }
+
+  .preview-drag {
+    inline-size: 100%;
+    margin-block: var(--space-medium);
+    margin-inline: 0;
+  }
+
+  .preview-dialog-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+
+    & > output {
+      margin-inline-end: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}

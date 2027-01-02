@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Presets: rooms kept with all their rules, the one in use among them",
+  "where": "Over the room, from its Presets button, until a preset is taken or the window is closed",
+  "anatomy": {
+    "frame": "The window, as wide as a question and as high as its list, so that taking a preset moves nothing",
+    "list": "The kept presets, one line for each, in a column that scrolls where the window ends",
+    "preset": "One kept preset: the picture of its map, its name, its map, how many places it has and its mods, and whether it is in use or kept by itself",
+    "actions": "At the foot: what is done with the preset in use, and keeping the present setup under a new name"
+  },
+  "words": [
+    "presets/title",
+    "presets/save-as-new",
+    "presets/in-use",
+    "presets/by-itself",
+    "presets/preset-line",
+    "presets/duplicate",
+    "save-preset/rename",
+    "load-game/delete",
+    "actions/save",
+    "menu-games/cancel"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/overlays/window",
+    "components/status/tag",
+    "primitives/interaction/pressable"
+  ],
+  "properties": {
+    "in-use": {
+      "says": "The name of the preset the room uses now. With no preset in use, nothing is renamed, duplicated or deleted",
+      "type": "text",
+      "samples": ["presets/sample"]
+    },
+    "changed": {
+      "says": "The room differs from the preset in use since it was kept",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "in-use",
+  "events": {
+    "choose": "The player wants the preset that was pressed taken into use. Whoever placed the window hears which one it is",
+    "save": "The player wants the present room kept in the preset in use",
+    "save-as": "The player wants the present room kept under a new name",
+    "rename": "The player wants the preset in use given another name",
+    "duplicate": "The player wants a copy of the preset in use",
+    "remove": "The player wants the preset in use thrown away",
+    "close": "The player wants to stay with the room as it stands"
+  },
+  "rules": {
+    "one-size": {
+      "when": "A preset is duplicated or thrown away, or the room changes since the preset in use was kept",
+      "holds": "The window keeps its size and every line keeps its place. The buttons that cannot act stand in their places still"
+    },
+    "long-words": {
+      "when": "The name of a preset, its map or its mods are longer than their line",
+      "holds": "Each goes on in the next line, so that nothing of it is cut"
+    }
+  },
+  "states": {
+    "instead": [],
+    "together": ["lit"],
+    "says": {
+      "lit": "What stands out: the line or head that is in force now"
+    }
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "What is said of a map",
+  "missing": {
+    "english": "The picture did not come",
+    "where": "In the place of the picture of a map, when it did not come",
+    "most-letters": 24
+  },
+  "size": {
+    "english": "{size} x {size} km, {places} places",
+    "where": "The size of a map and how many places it has, under its name",
+    "most-letters": 40,
+    "placeholders": {
+      "size": { "says": "The side of the map in kilometres", "most-letters": 3 },
+      "places": { "says": "How many places the map has", "most-letters": 3 }
+    }
+  },
+  "spawn": {
+    "english": "Spawn",
+    "where": "On the button that changes where players begin, before the value",
+    "most-letters": 12
+  },
+  "about": {
+    "english": "All that is known of this map",
+    "where": "Said when the pointer rests on the name of the map",
+    "most-letters": 60
+  },
+  "change": { "english": "Change map", "where": "On the button that changes the map", "most-letters": 16 },
+  "title": { "english": "Maps", "where": "Over the window of the maps", "most-letters": 8 },
+  "places": { "english": "Places", "where": "Over how many places a map has", "most-letters": 12 },
+  "version": { "english": "Version", "where": "Over which version of a map is used", "most-letters": 12 },
+  "newest": { "english": "the newest", "where": "Which version of a map is used, the newest", "most-letters": 16 },
+  "kind": { "english": "Kind", "where": "Over whether a map is official or made by players", "most-letters": 8 },
+  "official": {
+    "english": "Official",
+    "where": "A map that comes with the game",
+    "most-letters": 12
+  },
+  "custom": {
+    "english": "Custom",
+    "where": "A map that players made",
+    "most-letters": 12
+  },
+  "weather": { "english": "Weather", "where": "Over the weather of the game on a map", "most-letters": 12 },
+  "time-of-day": {
+    "english": "Time of day",
+    "where": "Over the light of the day on a map",
+    "most-letters": 16
+  },
+  "each-own": {
+    "english": "Each player's own",
+    "where": "Weather or light as each player set it",
+    "most-letters": 24
+  },
+  "missing-at": {
+    "english": "Missing at",
+    "where": "Over who has not got this map on their computer",
+    "most-letters": 16
+  },
+  "mass": { "english": "Mass", "where": "Over how many mass deposits a map has", "most-letters": 12 },
+  "hydrocarbon": {
+    "english": "Hydrocarbon",
+    "where": "Over how many hydrocarbon deposits a map has",
+    "most-letters": 16
+  },
+  "nobody": {
+    "english": "nobody",
+    "where": "Where nobody is missing the map",
+    "most-letters": 12
+  },
+  "show-finds": {
+    "english": "Show mass and hydrocarbon",
+    "where": "On the tick of the deposits on the picture",
+    "most-letters": 32
+  },
+  "weather-and-time": {
+    "english": "Weather and time",
+    "where": "On the button of the weather and the time of day",
+    "most-letters": 24
+  },
+  "about-setons-clutch": {
+    "english": "Two land bridges, one sea between them. Whoever holds the middle holds the wrecks.",
+    "where": "What Seton's Clutch is, to show its window with",
+    "most-letters": 96
+  },
+  "shown": {
+    "english": "{shown} of {total}",
+    "where": "Beside the title of the maps, how many the search leaves",
+    "most-letters": 24,
+    "placeholders": {
+      "shown": { "says": "How many maps the search leaves", "most-letters": 3 },
+      "total": { "says": "How many maps there are", "most-letters": 3 }
+    }
+  },
+  "last-played-first": {
+    "english": "{shown} of {total}, the last played ones first",
+    "where": "Beside the title of the page of the maps: how many the search and the filters leave, and their order",
+    "most-letters": 54,
+    "placeholders": {
+      "shown": { "says": "How many maps are shown", "most-letters": 4 },
+      "total": { "says": "How many maps there are", "most-letters": 4 }
+    }
+  },
+  "search": {
+    "english": "Search",
+    "where": "In the field that searches the maps, on a low screen",
+    "most-letters": 10
+  },
+  "with-places": {
+    "english": "{places} places",
+    "where": "Narrows the maps to those with so many places",
+    "most-letters": 16,
+    "placeholders": { "places": { "says": "How many places the maps have", "most-letters": 2 } }
+  },
+  "every-size": { "english": "Every size", "where": "The maps are not narrowed by their size", "most-letters": 16 },
+  "for-ai": { "english": "For AI", "where": "Leaves only maps with the marks that an AI goes by", "most-letters": 12 },
+  "older-versions": {
+    "english": "Older versions",
+    "where": "Shows versions of maps that a newer one has replaced",
+    "most-letters": 20
+  },
+  "random-map": {
+    "english": "Random map",
+    "where": "Draws one of the maps that are shown by lot",
+    "most-letters": 16
+  },
+  "no-map-fits": {
+    "english": "No map fits this search",
+    "where": "Where no map fits the search and the filters",
+    "most-letters": 28
+  },
+  "show-all": {
+    "english": "Show all",
+    "where": "On the button that clears the search of the maps",
+    "most-letters": 16
+  },
+  "clear": { "english": "Clear", "where": "On the button that takes the filters of the maps back", "most-letters": 8 },
+  "random": {
+    "english": "Random",
+    "where": "On the short button that draws one of the maps shown",
+    "most-letters": 10
+  },
+  "filters-title": {
+    "english": "Filters of the maps",
+    "where": "Over the window of the filters of the maps",
+    "most-letters": 24
+  },
+  "side": {
+    "english": "{size} x {size} km",
+    "where": "Under the name of a map, where the places have no room beside it",
+    "most-letters": 24,
+    "placeholders": {
+      "size": { "says": "The side of the map in kilometres", "most-letters": 3 }
+    }
+  },
+  "size-caption": { "english": "Size, km", "where": "Over the size of the maps in the filters", "most-letters": 12 },
+  "only-ai": {
+    "english": "Only maps with marks for AI",
+    "where": "On the tick of maps with marks for AI",
+    "most-letters": 32
+  },
+  "older": {
+    "english": "Older versions too",
+    "where": "On the tick of older versions of the maps",
+    "most-letters": 24
+  },
+  "chosen": {
+    "english": "Chosen maps",
+    "where": "On the button of the chosen maps of the players",
+    "most-letters": 16
+  }
+}

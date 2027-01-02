@@ -1,0 +1,34 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The cloths of the flags, which only the flags name",
+  "paint-flag-sea": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0, 0.3569, 0.6] },
+    "$description": "The blue of a flag"
+  },
+  "paint-flag-sun": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.9961, 0.8, 0] },
+    "$description": "The yellow of a flag"
+  },
+  "paint-flag-coal": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0667, 0.0667, 0.0667] },
+    "$description": "The black of a flag"
+  },
+  "paint-flag-crimson": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.8667, 0, 0] },
+    "$description": "The light red of a flag"
+  },
+  "paint-flag-wine": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.6824, 0.1098, 0.1569] },
+    "$description": "The dark red of a flag"
+  },
+  "paint-flag-royal": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.1294, 0.2745, 0.5451] },
+    "$description": "The dark blue of a flag"
+  }
+}

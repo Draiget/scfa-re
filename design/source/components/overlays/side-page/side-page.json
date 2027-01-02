@@ -1,0 +1,34 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "SidePage: a page in the place of one side of the screen, while all beside it stays in use",
+  "where": "Over the map of the room, where a screen has the room for it, until the player closes it",
+  "anatomy": {
+    "frame": "The page. It covers the side that it is placed in, and nothing beside it",
+    "head": "The title and the note, what belongs to the whole page, and the cross that closes it",
+    "tools": "What narrows the content: one row under the head",
+    "body": "The content, which has all the height that is left, and scrolls inside itself"
+  },
+  "made-of": ["components/data-display/title"],
+  "properties": {
+    "title": { "says": "What the page is about", "type": "text", "samples": ["maps/title"] },
+    "note": {
+      "says": "What is counted in it, beside the title",
+      "type": "text",
+      "optional": true,
+      "samples": ["players/title-count"]
+    },
+    "leaving": { "says": "It is closing now", "type": "flag", "default": false }
+  },
+  "spoken-name": "title",
+  "events": { "close": "The player wants the side back as it was" },
+  "rules": {
+    "one-side": {
+      "when": "It is open, whatever stands in it",
+      "holds": "It is as large as the side that it lies over, and nothing beside it moves or stops to take a press"
+    },
+    "two-ways-back": {
+      "when": "The cross or Escape is pressed",
+      "holds": "Both ask for the same, and the keys go back to what opened it"
+    }
+  }
+}

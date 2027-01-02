@@ -161,6 +161,7 @@ namespace
       {R"(android/gradle/wrapper/gradle-wrapper\.properties)", {kAddress, kDigest}, "Dependabot raises it", "gradle"},
       {R"(cmake/launch/(linters|replays)/requirements\.txt)", {kDigest}, "Dependabot raises it", "pip"},
       {R"(tools/dashboard/package-lock\.json)", {kAddress}, "Dependabot raises it", "npm"},
+      {R"(design/package-lock\.json)", {kAddress}, "Dependabot raises it", "npm"},
       {R"(tests/launch/VersionRules\.cpp)",
        {"a package in a version, installed by hand"},
        "the faults that this file plants",

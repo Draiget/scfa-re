@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "What a rule can be, and what each value means",
+  "name": "Values of a rule",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "A rule"
+}

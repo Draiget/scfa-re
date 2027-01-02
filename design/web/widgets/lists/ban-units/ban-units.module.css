@@ -1,0 +1,215 @@
+/* BanUnits: the tools and the heads stand still, and the units scroll below them. Every row has the same columns. */
+@layer parts {
+  .frame {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+    color: var(--text-main);
+  }
+
+  .under {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--restrictions-page-block);
+    block-size: 100%;
+  }
+
+  .tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-small);
+  }
+
+  .frame[data-room="narrow"] .tools {
+    flex-wrap: wrap;
+    row-gap: var(--space-small);
+  }
+
+  .search {
+    flex: 1;
+    min-inline-size: var(--restrictions-page-search);
+  }
+
+  .columns {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    column-gap: var(--space-page-line);
+  }
+
+  /* The corners are those of the side of the player, for every faction. */
+  .heads {
+    border-radius: var(--corner-button);
+    corner-shape: superellipse(var(--corner-form));
+    flex: none;
+    padding-inline-end: var(--space-medium);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    column-gap: var(--restrictions-page-block);
+    min-inline-size: 0;
+    padding-block: var(--restrictions-page-slim);
+    padding-inline: var(--restrictions-page-block);
+    border: var(--stroke-line) solid var(--restrictions-page-head-line);
+    border-radius: inherit;
+    corner-shape: inherit;
+    background-color: var(--restrictions-page-head-ground);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    text-align: start;
+  }
+
+  .head[data-lit] {
+    border-color: var(--state-bad);
+    background-color: var(--restrictions-page-head-on);
+  }
+
+  .head[data-lit]::before {
+    background-color: var(--ground-none);
+  }
+
+  /* Brighter where the head begins: the box stands below its beginning and is turned into it. */
+  .light {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    corner-shape: inherit;
+  }
+
+  .light::before {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--unit-picture-big);
+    block-size: var(--restrictions-page-head-reach);
+    background-image: linear-gradient(var(--restrictions-page-head-light), var(--ground-none));
+    content: "";
+    rotate: var(--turn-upright);
+    transform-origin: 0 0;
+  }
+
+  .head[data-lit] .light {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .head:not([data-lit]):hover {
+      border-color: var(--faction-sign);
+    }
+  }
+
+  .sign {
+    display: block;
+    flex: none;
+    inline-size: var(--restrictions-page-sign);
+    block-size: var(--restrictions-page-sign);
+  }
+
+  .words {
+    min-inline-size: 0;
+  }
+
+  .name,
+  .says {
+    display: block;
+    overflow: hidden;
+    line-height: var(--line-height-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-bold);
+  }
+
+  .says {
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .list {
+    flex: 1;
+    min-block-size: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-inline-end: var(--restrictions-page-near);
+  }
+
+  .group {
+    margin-block-end: var(--space-page-line);
+  }
+
+  .cap {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    margin: 0;
+    margin-block-end: var(--restrictions-page-row);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-text);
+  }
+
+  .count {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-bold);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: var(--space-tight);
+    min-inline-size: 0;
+  }
+
+  .nothing {
+    margin: 0;
+    padding-block: var(--unit-picture-big);
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    text-align: center;
+  }
+
+  .over {
+    position: absolute;
+    z-index: var(--layer-lifted);
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--restrictions-page-near);
+    padding-inline: var(--restrictions-page-block);
+    background-color: var(--surface-page);
+  }
+
+  /* A phone: the sign alone stands for a faction, and each finger has room. */
+  .frame[data-room="flat"] :is(.sides, .only, .words) {
+    display: none;
+  }
+
+  .frame[data-room="flat"] .columns {
+    column-gap: var(--space-small);
+  }
+
+  .frame[data-room="flat"] .head {
+    justify-content: center;
+    padding-block: var(--stroke-strong);
+  }
+
+  .frame[data-room="flat"] .sign {
+    inline-size: var(--restrictions-page-set);
+    block-size: var(--restrictions-page-set);
+  }
+}

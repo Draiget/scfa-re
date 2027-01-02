@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Button: does one thing at once, and says in words what it is",
+  "where": "Launch, Leave the room, Add AI and every other action before a game",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole button. It can be pressed everywhere on it, not on the words alone",
+    "label": "The words that name the action",
+    "count": "A number after the words, in the colour of the faction",
+    "note": "Below them, smaller: why it cannot be done now",
+    "sign": "A drawing of the action, before its words or in place of them",
+    "stripes": "At both ends of the one wide button that the screen is made for"
+  },
+  "properties": {
+    "kind": {
+      "says": "How much the action weighs against the others beside it",
+      "type": "choice",
+      "one-of": {
+        "plain": "One action among others",
+        "main": "The one action that the screen is made for. There is one at most",
+        "quiet": "An action that is seldom needed and must not draw the eye. With words it has a thin border, as a control",
+        "leave": "Leaves, removes or throws away",
+        "clear": "Takes back every choice that was made. It looks as a quiet one with bright words, in the border of one that throws away"
+      },
+      "default": "plain"
+    },
+    "size": {
+      "says": "How much room it takes",
+      "type": "choice",
+      "one-of": {
+        "normal": "In a bar or below a panel",
+        "small": "Inside a line of a list, or in the head of a panel",
+        "wide": "As high as the normal ones beside it, and wider, so that it is found first",
+        "small-wide": "The same beside small ones"
+      },
+      "default": "normal"
+    },
+    "label": {
+      "says": "The words that name the action, beginning with a verb",
+      "type": "text",
+      "samples": ["actions/add-ai", "actions/launch", "actions/leave-room"]
+    },
+    "note": {
+      "says": "A second, smaller line: why the action cannot be done now. It is said after the label",
+      "type": "text",
+      "optional": true,
+      "samples": ["room/not-ready-yet"]
+    },
+    "count": {
+      "says": "A number that belongs to the words, after them and quieter: how many there are of what the button shows",
+      "type": "number",
+      "optional": true,
+      "samples": [2, 10]
+    },
+    "sign": {
+      "says": "A drawing of the action, before its words",
+      "type": "sign",
+      "set": "action",
+      "optional": true
+    },
+    "words": {
+      "says": "Whether its words are seen. A screen reader says them always, and without a sign they are always seen",
+      "type": "choice",
+      "one-of": {
+        "shown": "Beside the sign",
+        "spoken": "The sign stands alone, or with its count, and the words come when the pointer rests on it"
+      },
+      "default": "shown"
+    },
+    "lit": {
+      "says": "It stands out: the action that is proposed, or one that is in force already",
+      "type": "flag",
+      "default": false
+    },
+    "disabled": {
+      "says": "The action cannot be done now",
+      "type": "flag",
+      "default": false
+    },
+    "asked": {
+      "says": "The screen waits for this action of the player, so it stands out from all others",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "activate": "The player asks for the action. Whoever placed the button does it, and checks first whether it may be done"
+  },
+  "rules": {
+    "capitals": {
+      "when": "The button is the main one",
+      "holds": "Its label is shown in capitals with more room between the letters, and the note is not. The text keeps its own letters for whoever reads it aloud"
+    },
+    "kept-count": {
+      "when": "Its number changes between one and two digits",
+      "holds": "The button is as wide as before, so nothing beside it moves. The number is read aloud after the words"
+    },
+    "same-height": {
+      "when": "Buttons of any kind stand beside each other in one row, each normal or wide",
+      "holds": "All have the same height, and their middles are on one line"
+    },
+    "sign-alone": {
+      "when": "The words are only spoken",
+      "holds": "The button is as wide as it is high. A count stays beside the sign. Without a sign its words are seen, as it would be empty"
+    },
+    "long-words": {
+      "when": "The words are longer than the room for them",
+      "holds": "They stay on one line and end with three dots. Nothing stands over the border"
+    },
+    "note-in-title": {
+      "when": "It has a note",
+      "holds": "The words and the whole note are in its title and are said to a screen reader, also where the note ends with three dots"
+    }
+  }
+}

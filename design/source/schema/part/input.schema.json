@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InputCases",
+  "$description": "What a person does with a part, and the events that follow. The tests of everything that draws the part are made from these cases",
+  "type": "object",
+  "minProperties": 1,
+  "propertyNames": { "$ref": "../common.schema.json#/$defs/name" },
+  "additionalProperties": {
+    "description": "input, does and emits",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["input", "does", "emits"],
+    "properties": {
+      "input": { "enum": ["mouse", "wheel", "finger", "keyboard"] },
+      "given": {
+        "description": "a property and its answer",
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": { "$ref": "../common.schema.json#/$defs/name" },
+        "additionalProperties": { "anyOf": [{ "$ref": "../common.schema.json#/$defs/name" }, { "type": "boolean" }] }
+      },
+      "does": {
+        "description": "the steps in their order",
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "enum": [
+            "press",
+            "release",
+            "move-away",
+            "turn-wheel",
+            "focus",
+            "move-focus-away",
+            "press-enter",
+            "repeat-enter",
+            "release-enter",
+            "press-space",
+            "release-space"
+          ]
+        }
+      },
+      "emits": {
+        "description": "each event as often as it comes, in the order; none is an empty list",
+        "type": "array",
+        "items": { "$ref": "../common.schema.json#/$defs/name" }
+      },
+      "passes-on": { "description": "true when what lies around the part gets the input too", "const": true }
+    }
+  }
+}

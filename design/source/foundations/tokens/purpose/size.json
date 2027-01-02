@@ -1,0 +1,183 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Widths of lines, and sizes that no theme changes",
+  "stroke-line": {
+    "$type": "dimension",
+    "$value": {
+      "value": 1,
+      "unit": "px"
+    },
+    "$description": "A border"
+  },
+  "stroke-strong": {
+    "$type": "dimension",
+    "$value": {
+      "value": 2,
+      "unit": "px"
+    },
+    "$description": "A border that has to be seen on a picture"
+  },
+  "page-search-width": {
+    "$type": "dimension",
+    "$value": { "value": 300, "unit": "px" },
+    "$description": "Width of the search in the tools of a page over the room"
+  },
+  "map-start-number": {
+    "$type": "dimension",
+    "$value": { "value": 42, "unit": "px" },
+    "$description": "The number of a place on a map that is only looked at, in thousandths of the map"
+  },
+  "map-start-line": {
+    "$type": "number",
+    "$value": 7,
+    "$description": "The edge of the sign of a place on such a map, in thousandths of the map"
+  },
+  "about-map-detail-least": {
+    "$type": "dimension",
+    "$value": { "value": 260, "unit": "px" },
+    "$description": "The least width of what is known of a map, beside its large picture"
+  },
+  "map-tile-least": {
+    "$type": "dimension",
+    "$value": { "value": 160, "unit": "px" },
+    "$description": "The least width of the tile of a map on one side of the screen"
+  },
+  "map-tile-least-low": {
+    "$type": "dimension",
+    "$value": { "value": 150, "unit": "px" },
+    "$description": "The least width of the tile of a map on a low page"
+  },
+  "size-slider-rail": {
+    "$type": "dimension",
+    "$value": {
+      "value": 4,
+      "unit": "px"
+    },
+    "$description": "Height of the rail of a slider"
+  },
+  "size-slider-grip": {
+    "$type": "dimension",
+    "$value": {
+      "value": 12,
+      "unit": "px"
+    },
+    "$description": "Width of the grip of a slider"
+  },
+  "icon-stroke-line": {
+    "$type": "number",
+    "$value": 1.8,
+    "$description": "Width of the line of a sign, on its own grid of 24"
+  },
+  "window-invite-height": {
+    "$type": "dimension",
+    "$value": {
+      "value": 480,
+      "unit": "px"
+    },
+    "$description": "Height of the invite window, so that searching it moves nothing. Its list scrolls inside it"
+  },
+  "window-observers-height": {
+    "$type": "dimension",
+    "$value": {
+      "value": 400,
+      "unit": "px"
+    },
+    "$description": "Height of the observers window, so that an observer leaving moves nothing. Its list scrolls inside it"
+  },
+  "window-links-height": {
+    "$type": "dimension",
+    "$value": {
+      "value": 400,
+      "unit": "px"
+    },
+    "$description": "Height of the links window, so that a link being made again moves nothing. Its list scrolls inside it"
+  },
+  "window-teams-height": {
+    "$type": "dimension",
+    "$value": {
+      "value": 600,
+      "unit": "px"
+    },
+    "$description": "Height of the teams window, so that balancing the teams moves nothing. Its choices scroll inside it"
+  },
+  "player-list-title-width": {
+    "$type": "dimension",
+    "$value": {
+      "value": 196,
+      "unit": "px"
+    },
+    "$description": "Width that the heading of the players and its longest numbers need. With less beside the buttons, the buttons stand under it"
+  },
+  "unit-picture-big": {
+    "$type": "dimension",
+    "$value": {
+      "value": 64,
+      "unit": "px"
+    },
+    "$description": "The unit that a page tells about"
+  },
+  "unit-picture-large": {
+    "$type": "dimension",
+    "$value": {
+      "value": 52,
+      "unit": "px"
+    },
+    "$description": "A unit in a list on a large screen"
+  },
+  "unit-picture-middle": {
+    "$type": "dimension",
+    "$value": {
+      "value": 44,
+      "unit": "px"
+    },
+    "$description": "A unit in a list on a smaller screen, and on a phone"
+  },
+  "unit-picture-small": {
+    "$type": "dimension",
+    "$value": {
+      "value": 38,
+      "unit": "px"
+    },
+    "$description": "A unit in a list on a laptop"
+  },
+  "unit-picture-line": {
+    "$type": "dimension",
+    "$value": {
+      "value": 36,
+      "unit": "px"
+    },
+    "$description": "A unit in a line of words"
+  },
+  "unit-picture-strip": {
+    "$type": "dimension",
+    "$value": {
+      "value": 27,
+      "unit": "px"
+    },
+    "$description": "A unit among those of its kind"
+  },
+  "unit-picture-face": {
+    "$type": "dimension",
+    "$value": {
+      "value": 22,
+      "unit": "px"
+    },
+    "$description": "The unit that stands for a kind"
+  },
+  "unit-mark-size": {
+    "$type": "dimension",
+    "$value": {
+      "value": 15,
+      "unit": "px"
+    },
+    "$description": "The sign on a banned unit"
+  },
+  "unit-mark-inset": {
+    "$type": "dimension",
+    "$value": {
+      "value": 3,
+      "unit": "px"
+    },
+    "$description": "From the corner of a unit to its sign"
+  }
+}

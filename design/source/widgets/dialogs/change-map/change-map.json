@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ChangeMap: the maps to choose from, each by its picture, over the map of the room",
+  "where": "Over the map of the room, from Change map, until a map is chosen or the page is closed",
+  "anatomy": {
+    "frame": "The page over the map. The players and the talk beside it stay in use",
+    "tools": "The search and the filters, in one row",
+    "maps": "The maps that are left, or that none fits"
+  },
+  "words": ["maps/title", "maps/shown", "maps/random", "menu/filters", "samples/search-map"],
+  "made-of": [
+    "components/actions/button",
+    "components/input/field",
+    "components/overlays/side-page",
+    "components/selection/map-grid"
+  ],
+  "properties": {
+    "total": { "says": "How many maps there are", "type": "number", "samples": [12] },
+    "leaving": { "says": "It is closing now", "type": "flag", "default": false }
+  },
+  "events": {
+    "choose": "The player wants one of the maps. Whoever placed the page hears which one it is",
+    "close": "The player wants the map of the room back as it was",
+    "filters": "The player wants the filters of the maps",
+    "random": "The player wants one of the maps shown, drawn by lot",
+    "show-all": "No map fits, and the player wants the search and the filters cleared"
+  },
+  "rules": {
+    "one-press": {
+      "when": "A map is pressed",
+      "holds": "It is the map of the room from then on, without a second question"
+    },
+    "keeps-its-place": {
+      "when": "The search writes, or the filters change",
+      "holds": "The page keeps its size and its place. The maps scroll inside it"
+    }
+  }
+}

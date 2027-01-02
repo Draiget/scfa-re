@@ -1,0 +1,9 @@
+{
+  "$schema": "schema/planned.schema.json",
+  "$description": "Values that wait for their part",
+  "parts": {
+    "components/selection/slider": ["size-slider-grip"],
+    "components/data-display/setting-line": ["control-tick"],
+    "components/data-display/list-item": ["control-picture"]
+  }
+}

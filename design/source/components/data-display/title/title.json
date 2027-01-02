@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Title: the first line of a panel, which says what stands in it",
+  "where": "At the top of every panel that has a name to show",
+  "anatomy": {
+    "frame": "The line",
+    "badge": "Before the words, whatever shows at once whose panel it is, such as the mark of a place",
+    "lamp": "Before the words of a heading that stands on the page: a small light",
+    "text": "The name of the panel, in one line",
+    "note": "After the name, in smaller writing, a number that belongs to it",
+    "beside": "After the words, what belongs to the whole panel",
+    "close": "A quiet button at the end, where the panel can be closed"
+  },
+  "words": ["actions/close"],
+  "made-of": ["components/actions/button"],
+  "properties": {
+    "text": {
+      "says": "The name of the panel",
+      "type": "text",
+      "samples": ["players/title"]
+    },
+    "closable": {
+      "says": "The panel can be closed here",
+      "type": "flag",
+      "default": false
+    },
+    "note": {
+      "says": "What is counted in the panel, right after its name",
+      "type": "text",
+      "samples": ["players/title-count"],
+      "optional": true
+    },
+    "lamp": {
+      "says": "A light stands before the name, as the panel has no frame that would set it apart",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "close": "The player wants the panel closed"
+  }
+}

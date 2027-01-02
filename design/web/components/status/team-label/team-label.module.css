@@ -1,0 +1,27 @@
+/* TeamLabel: a plate of metal, or only its border where nothing can be chosen. */
+@layer parts {
+  .frame {
+    inline-size: var(--team-label-width);
+    max-inline-size: 100%;
+    block-size: var(--team-label-height);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-image: linear-gradient(var(--metal-top), var(--surface-raised));
+    box-shadow: var(--team-label-shadow);
+    color: var(--text-main);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  .frame[data-lit] {
+    border-color: var(--lit-line);
+  }
+
+  .frame[data-still] {
+    background-image: none;
+    box-shadow: none;
+  }
+}

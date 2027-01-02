@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Which server the account uses",
+  "name": "FAF server",
+  "kind": "window",
+  "designed": true,
+  "from": "account",
+  "opened-by": "FAF server",
+  "missing": ["No part draws it yet, and the menu shows only its name"]
+}

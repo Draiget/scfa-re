@@ -1,0 +1,78 @@
+/* SidePage: as large as the side that it lies over. It is drawn from its upper edge down, and goes the same way. */
+@layer parts {
+  .frame {
+    position: absolute;
+    inset: 0;
+    z-index: var(--layer-lifted);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    overflow: hidden;
+    outline: none;
+    border: var(--stroke-line) solid var(--lit-line);
+    border-radius: var(--corner-pop);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-float);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    animation-name: side-page-open;
+    animation-duration: var(--time-page-open);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  .frame[data-leaving] {
+    pointer-events: none;
+    animation-name: side-page-leave;
+    animation-duration: var(--time-page-leave);
+  }
+
+  /* The light falls on what stands at the head, and ends with it. */
+  .top {
+    flex: none;
+    background-image: linear-gradient(var(--room-page-light-far), var(--ground-none));
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+    padding-block: 0 var(--space-tight);
+    padding-inline: var(--space-page-line);
+  }
+
+  /* One cell with all the height that is left: what stands in it scrolls inside itself. */
+  .body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+}
+
+@keyframes side-page-open {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes side-page-leave {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+
+  to {
+    visibility: hidden;
+    clip-path: inset(100% 0 0 0);
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FillWindow: puts a chosen AI on every open place of the room",
+  "where": "Over the room of a multiplayer game, from its Fill with AI button, until an AI is chosen or it is closed",
+  "anatomy": {
+    "frame": "The window, as high as its AIs, so nothing in it stands empty",
+    "list": "The AIs that can be put on the open places, two beside each other. It scrolls where the screen is too low for them"
+  },
+  "words": ["players/fill"],
+  "made-of": ["components/overlays/window", "components/selection/choice-list"],
+  "properties": {},
+  "events": {
+    "fill": "The player wants this AI put on every open place",
+    "close": "The player wants the window closed, and the open places left open"
+  },
+  "rules": {
+    "same-size": {
+      "when": "An AI is chosen, and every open place is filled",
+      "holds": "The window keeps its size until it closes. The list keeps its place under the title"
+    },
+    "long-words": {
+      "when": "The name of an AI is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

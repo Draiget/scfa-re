@@ -1,0 +1,221 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Metal, the lamps in it and their light, and the armour that a large plate is made of",
+  "metal-top": {
+    "$type": "color",
+    "$value": "{light-tint}",
+    "$description": "Upper end of what is made of metal, where light falls on it. Its lower end is the raised ground",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{base-plate}",
+          "share": 0.69
+        }
+      }
+    }
+  },
+  "metal-gap": {
+    "$type": "color",
+    "$value": "{base-black}",
+    "$description": "The dark between metal and what lies beside it",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.65 } }
+  },
+  "metal-glint": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "The light on the upper edge of metal",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.26
+      }
+    }
+  },
+  "metal-frame": {
+    "$type": "color",
+    "$value": "{base-steel}",
+    "$description": "Metal that something lies in",
+    "$extensions": { "io.github.draiget.scfa-re": { "mix": { "with": "{light-tint}", "share": 0.3 } } }
+  },
+  "lamp-top": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "Upper end of what glows from inside",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{shade-raised}",
+          "share": 0.62
+        }
+      }
+    }
+  },
+  "lamp-bottom": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "Lower end of what glows from inside",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{shade-raised}",
+          "share": 0.74
+        }
+      }
+    }
+  },
+  "lamp-glint": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "The light on the upper edge of a lamp and of armour",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.5
+      }
+    }
+  },
+  "lamp-halo": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "What a lamp throws on the page",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.26
+      }
+    }
+  },
+  "asked-halo": {
+    "$type": "color",
+    "$value": "{light-call}",
+    "$description": "What a lamp throws on the page when the player is asked for something",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.65
+      }
+    }
+  },
+  "good-halo": {
+    "$type": "color",
+    "$value": "{signal-good}",
+    "$description": "What a green light throws around it",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.6 } }
+  },
+  "plating-light": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The light of the faction on the upper end of the plate",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.16 } }
+  },
+  "plating-motif": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The lines of the armour",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.07 } }
+  },
+  "plating-motif-scale": {
+    "$type": "number",
+    "$value": 2.65,
+    "$description": "The plates of the armour are as large as a hand, and few"
+  },
+  "plating-motif-stroke": {
+    "$type": "number",
+    "$value": 0.4,
+    "$description": "Their lines stay as thin as a hair"
+  },
+  "plating-emblem": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The sign of the faction, far behind the content",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.14 } }
+  },
+  "plating-emblem-size": {
+    "$type": "dimension",
+    "$value": { "value": 460, "unit": "px" },
+    "$description": "The sign is larger than the corner that it stands in"
+  },
+  "plating-emblem-beyond": {
+    "$type": "dimension",
+    "$value": { "value": -120, "unit": "px" },
+    "$description": "How far the sign goes beyond the edge"
+  },
+  "plating-line": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The brackets in the corners",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.75 } }
+  },
+  "plating-corner": {
+    "$type": "dimension",
+    "$value": { "value": 26, "unit": "px" },
+    "$description": "How long the arms of a bracket are"
+  },
+  "plating-inset": {
+    "$type": "dimension",
+    "$value": { "value": 7, "unit": "px" },
+    "$description": "How far the brackets stand from the edge of the plate"
+  },
+  "plating-hatch-width": {
+    "$type": "dimension",
+    "$value": { "value": 132, "unit": "px" },
+    "$description": "How far the slashes reach"
+  },
+  "plating-hatch-height": {
+    "$type": "dimension",
+    "$value": { "value": 5, "unit": "px" },
+    "$description": "How high the slashes are"
+  },
+  "plating-hatch-start": {
+    "$type": "dimension",
+    "$value": { "value": 46, "unit": "px" },
+    "$description": "Where the slashes begin, after the bracket of the corner"
+  },
+  "plating-gauge-width": {
+    "$type": "dimension",
+    "$value": { "value": 9, "unit": "px" },
+    "$description": "How long the longer lines of the scale are"
+  },
+  "plating-gauge-room": {
+    "$type": "dimension",
+    "$value": { "value": 54, "unit": "px" },
+    "$description": "How far the scale keeps from both ends of the plate"
+  },
+  "plating-gauge-line": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The lines of the scale",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.45 } }
+  },
+  "plating-mark-height": {
+    "$type": "dimension",
+    "$value": { "value": 3, "unit": "px" },
+    "$description": "How high the mark on the scale is"
+  },
+  "plating-mark-light": {
+    "$type": "shadow",
+    "$value": [
+      {
+        "color": "{light-glow}",
+        "offsetX": { "value": 0, "unit": "px" },
+        "offsetY": { "value": 0, "unit": "px" },
+        "blur": { "value": 9, "unit": "px" },
+        "spread": { "value": 0, "unit": "px" }
+      }
+    ],
+    "$description": "The mark on the scale glows"
+  },
+  "plating-beam-height": {
+    "$type": "dimension",
+    "$value": { "value": 160, "unit": "px" },
+    "$description": "How high the faint light is that goes down the plate"
+  },
+  "plating-beam": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The faint light that goes down the plate, where it is strongest",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.18 } }
+  },
+  "plating-beam-edge": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "The line that the faint light ends with",
+    "$extensions": { "io.github.draiget.scfa-re": { "opacity": 0.55 } }
+  }
+}

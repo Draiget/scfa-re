@@ -1,0 +1,148 @@
+{
+  "$schema": "../../schema/menu-numbers.schema.json",
+  "$description": "What a number may be: the sizes of the menu and its windows",
+  "kinds": {
+    "menu-frame": {
+      "says": "Sizes in the frame of the menu, its bar, its foot and the lines of the home console",
+      "for": [
+        "menu-bar-height",
+        "menu-bar-side",
+        "menu-bar-sign-size",
+        "menu-bar-sign-margin",
+        "menu-bar-words-width",
+        "menu-bar-tab-space",
+        "menu-bar-tab-marker",
+        "menu-bar-back-width",
+        "menu-bar-bell-width",
+        "menu-bar-profile-height",
+        "menu-bar-profile-words",
+        "menu-bar-face-size",
+        "menu-bar-badge-height",
+        "menu-bar-badge-corner",
+        "menu-foot-height",
+        "menu-foot-side",
+        "menu-foot-gap",
+        "menu-foot-link-width",
+        "menu-foot-online-width",
+        "menu-foot-dot-size",
+        "menu-foot-dress-width",
+        "menu-foot-dress-height",
+        "menu-foot-dress-sign",
+        "menu-foot-watch-width",
+        "mode-line-height",
+        "mode-line-side",
+        "mode-line-edge",
+        "mode-line-hatch-width",
+        "home-console-lamp"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": 2,
+      "most": 224,
+      "step": 1
+    },
+    "home-console-place": {
+      "says": "The least width of the console, and how high a way to play grows with the screen",
+      "for": ["home-console-least", "home-console-most", "home-console-line-most"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 54,
+      "most": 512,
+      "step": 1
+    },
+    "window": {
+      "says": "A size or run of a window and its brackets, from the middle",
+      "for": ["window-*", "presets-window-height", "load-game-window-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": -1200,
+      "most": 1200,
+      "step": 1
+    },
+    "page": {
+      "says": "A size of a page over the room and what stands in it",
+      "for": ["mods-thumb", "mods-detail-wide"],
+      "type": "dimension",
+      "unit": "px",
+      "least": -1200,
+      "most": 1200,
+      "step": 1
+    },
+    "ratio": {
+      "says": "Width over height, 1 as drawn square",
+      "for": ["game-card-picture-ratio", "game-detail-picture-ratio"],
+      "type": "number",
+      "least": 1,
+      "most": 2,
+      "step": 0.05
+    },
+    "facts-height": {
+      "says": "The height of the facts of the chosen game, also before they have come",
+      "for": ["game-detail-facts-height"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 108,
+      "most": 108,
+      "step": 1
+    },
+    "games-column": {
+      "says": "The width of a column of words in the games windows, and the height of a list that opens",
+      "for": [
+        "games-tools-search-width",
+        "page-search-width",
+        "about-map-detail-least",
+        "map-tile-least",
+        "map-tile-least-low",
+        "games-tools-search-least",
+        "news-aside-width",
+        "game-card-width",
+        "game-detail-picture-width",
+        "game-detail-width-small",
+        "choice-list-width",
+        "choice-list-button-width",
+        "choice-list-most-height",
+        "game-captions-tags",
+        "host-window-map-width",
+        "progress-bar-piece",
+        "profile-chip-words-width"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": 80,
+      "most": 320,
+      "step": 1
+    }
+  },
+  "inside": {
+    "colour": {
+      "says": "Red, green and blue of a colour, and how much of it can be seen",
+      "least": 0,
+      "most": 1,
+      "step": 0.0001
+    },
+    "share": {
+      "says": "A share that is mixed in or left visible",
+      "least": 0.01,
+      "most": 0.99,
+      "step": 0.01
+    },
+    "shadow": {
+      "says": "The place and width of a shadow, in px",
+      "least": -32,
+      "most": 64,
+      "step": 1
+    },
+    "blur": {
+      "says": "The softness of a shadow, in px",
+      "least": 0,
+      "most": 64,
+      "step": 1
+    },
+    "curve": {
+      "says": "The points that bend a curve",
+      "least": -1,
+      "most": 2,
+      "step": 0.005
+    }
+  }
+}

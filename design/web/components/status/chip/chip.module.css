@@ -1,0 +1,31 @@
+/* Chip: a filter in force, in the colours of what is chosen. Pressed, it goes out of force. */
+@layer parts {
+  .frame {
+    column-gap: var(--space-tight);
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    block-size: var(--chip-height);
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--selected-ground);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+  }
+
+  .label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+    color: var(--text-muted);
+  }
+}

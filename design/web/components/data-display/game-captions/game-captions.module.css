@@ -1,0 +1,94 @@
+/* GameCaptions and GameColumns: one grid for the captions and for each line of the custom games. Every width is a
+   Token or the rest of the line, never what a cell holds, so that each line has the same columns. */
+@layer parts {
+  .line {
+    block-size: var(--game-captions-height);
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+  }
+
+  .frame {
+    display: grid;
+    grid-template-columns:
+      var(--game-captions-thumb) minmax(0, 1fr) var(--game-captions-tags) var(--game-captions-rating)
+      var(--game-captions-mean) var(--game-captions-players) var(--game-captions-age);
+    align-items: center;
+    column-gap: var(--space-medium);
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    padding-inline: var(--space-medium);
+    white-space: nowrap;
+  }
+
+  .frame > * {
+    display: grid;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .frame > .picture {
+    justify-items: center;
+  }
+
+  .frame > .name {
+    justify-items: start;
+  }
+
+  .frame > :is(.rating, .mean, .players, .age) {
+    justify-items: end;
+  }
+
+  .frame[data-room="middle"] {
+    grid-template-columns:
+      var(--game-captions-thumb-middle) minmax(0, 1fr) var(--game-captions-rating-middle)
+      var(--game-captions-mean-middle) var(--game-captions-players-middle) var(--game-captions-age-middle);
+    column-gap: var(--space-small);
+  }
+
+  .frame[data-room="middle"] > .tags {
+    display: none;
+  }
+
+  .frame[data-room="narrow"] {
+    grid-template-columns:
+      var(--game-captions-thumb-narrow) minmax(0, 1fr) var(--game-captions-players-narrow)
+      var(--game-captions-age-narrow);
+    column-gap: var(--game-captions-gap);
+  }
+
+  .frame[data-room="narrow"] > :is(.tags, .rating, .mean) {
+    display: none;
+  }
+
+  .pressed {
+    column-gap: var(--space-tight);
+  }
+
+  .word {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Outside the name, in a place that stands from the start: seen only on the column the list is sorted by. */
+  .arrow {
+    display: grid;
+    flex: none;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+    opacity: 0;
+  }
+
+  .down {
+    opacity: var(--game-captions-arrow-shown);
+  }
+
+  .up {
+    opacity: var(--game-captions-arrow-shown);
+    rotate: var(--game-captions-turn-arrow-up);
+  }
+}

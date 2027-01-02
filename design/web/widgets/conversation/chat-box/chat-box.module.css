@@ -1,0 +1,96 @@
+/* ChatBox: one box for the talk: the lines scroll inside it, and under them stands the field with its send button. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .talk {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--chat-box-ground);
+    color: var(--text-main);
+  }
+
+  /* As many whole lines as there is room for, so that no line is cut. What is left stands above them. */
+  .lines {
+    display: grid;
+    flex: 1;
+    grid-template-rows: repeat(auto-fill, var(--text-line-body));
+    align-content: end;
+    box-sizing: border-box;
+    min-block-size: 0;
+    padding-block: var(--space-tight);
+  }
+
+  .log {
+    grid-row: 1 / -1;
+    min-block-size: 0;
+    padding-inline: var(--space-medium);
+    overflow-y: auto;
+  }
+
+  /* The bar is always seen where there is more to read: a system that hides its bars would hide that too. */
+  .log::-webkit-scrollbar {
+    inline-size: var(--space-small);
+  }
+
+  .log::-webkit-scrollbar-thumb {
+    border-radius: var(--corner-tag);
+    background-color: var(--line-strong);
+  }
+
+  .newest {
+    position: absolute;
+    inset-inline-end: var(--space-medium);
+    inset-block-end: calc(var(--control-height) + var(--space-small));
+    z-index: var(--layer-lifted);
+    display: none;
+  }
+
+  .shown {
+    display: block;
+  }
+
+  .form {
+    display: flex;
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+
+  .field {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: var(--control-height);
+    border: 0;
+    background-color: transparent;
+    padding-inline: var(--space-medium);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+  }
+
+  .field::placeholder {
+    color: var(--text-subtle);
+  }
+
+  .send {
+    flex: none;
+    block-size: var(--control-height);
+    padding-inline: var(--space-medium);
+    border-inline-start: var(--stroke-line) solid var(--line-soft);
+    background-color: var(--surface-raised);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+  }
+}

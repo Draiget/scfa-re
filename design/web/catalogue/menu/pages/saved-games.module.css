@@ -1,0 +1,47 @@
+/* A saved game: its picture and what is known of it. It stands on the Pressable of the kit, so it shares its layer. */
+@layer parts {
+  .saved {
+    display: grid;
+    align-content: start;
+    row-gap: var(--space-small);
+  }
+
+  .save {
+    display: grid;
+    grid-template-columns: var(--game-row-picture) minmax(0, 1fr);
+    align-items: center;
+    justify-content: stretch;
+    column-gap: var(--space-medium);
+    padding: var(--space-small);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    text-align: start;
+  }
+
+  .picture {
+    display: grid;
+    block-size: var(--game-row-picture);
+  }
+
+  .note {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picture > * {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .words {
+    display: grid;
+    min-inline-size: 0;
+    row-gap: var(--space-tight);
+  }
+}

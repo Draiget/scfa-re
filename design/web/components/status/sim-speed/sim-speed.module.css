@@ -1,0 +1,75 @@
+/* SimSpeed: four bars like those of a network, in the colour of what they say. */
+@layer parts {
+  .frame {
+    display: inline-flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  .bars {
+    display: flex;
+    align-items: end;
+    column-gap: var(--sim-speed-bar-gap);
+  }
+
+  .bars > * {
+    inline-size: var(--sim-speed-bar-width);
+    background-color: var(--line-strong);
+  }
+
+  .bars > .lit {
+    background-color: currentColor;
+  }
+
+  .first {
+    block-size: var(--sim-speed-bar-first);
+  }
+
+  .second {
+    block-size: var(--sim-speed-bar-second);
+  }
+
+  .third {
+    block-size: var(--sim-speed-bar-third);
+  }
+
+  .last {
+    block-size: var(--sim-speed-bar-last);
+  }
+
+  .word {
+    min-inline-size: var(--sim-speed-word);
+  }
+
+  .frame[data-speed="slow"] {
+    color: var(--state-bad);
+  }
+
+  .frame[data-speed="dips"] {
+    color: var(--state-warn);
+  }
+
+  .frame:is([data-speed="good"], [data-speed="fast"]) {
+    color: var(--state-good);
+  }
+
+  /* What is well is said calmly. */
+  .frame:is([data-speed="good"], [data-speed="fast"]) .word {
+    color: var(--text-main);
+  }
+
+  .frame:is([data-speed="testing"], [data-speed="carried"]) {
+    color: var(--text-main);
+  }
+
+  /* Out of sight, and still read aloud. */
+  .frame[data-words="spoken"] .word {
+    position: absolute;
+    opacity: 0;
+  }
+}

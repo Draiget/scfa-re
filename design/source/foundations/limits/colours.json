@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schema/colours.schema.json",
+  "$description": "How well writing can be read on its ground, and how far the colours of players lie apart",
+  "contrast": {
+    "says": "How much brighter than its ground writing or a sign is, or darker, by WCAG 2.2 AA. Veils and brightness are laid over the ground one at a time, and left out once",
+    "text": 4.5,
+    "sign": 3,
+    "pairs": [
+      {
+        "text": ["text-main", "text-muted", "text-subtle", "state-good", "state-warn", "state-bad"],
+        "on": ["surface-page", "surface-panel", "surface-field", "surface-raised", "surface-float"]
+      },
+      {
+        "text": ["player-ink"],
+        "on": ["player-fill"]
+      },
+      {
+        "text": ["text-main", "text-muted", "text-subtle"],
+        "on": ["surface-panel"],
+        "veils": ["room-page-light"]
+      },
+      {
+        "text": ["text-main", "text-muted", "state-warn"],
+        "on": ["surface-panel"],
+        "veils": ["player-fill"],
+        "strength": ["player-row-tint"]
+      },
+      {
+        "text": ["text-main", "text-muted"],
+        "on": ["player-row-own-ground"],
+        "behind": ["surface-panel"],
+        "veils": ["player-fill"],
+        "strength": ["player-row-tint"]
+      },
+      {
+        "text": ["button-text", "button-count-text"],
+        "on": ["button-ground", "metal-top"],
+        "veils": ["button-veil-hover", "button-veil-pressed"]
+      },
+      {
+        "text": ["lit-edge"],
+        "on": ["lamp-top", "lamp-bottom"],
+        "veils": ["button-veil-hover", "button-veil-pressed"]
+      },
+      {
+        "text": ["button-quiet-text"],
+        "on": ["button-quiet-ground"],
+        "behind": ["surface-page", "surface-panel", "surface-raised", "surface-float"],
+        "veils": ["button-veil-hover", "button-veil-pressed"]
+      },
+      {
+        "text": ["button-main-text"],
+        "on": ["button-main-ground-top", "button-main-ground-bottom"],
+        "brightness": ["button-main-brightness-hover", "button-main-brightness-pressed"]
+      },
+      {
+        "text": ["button-asked-text"],
+        "on": ["button-asked-ground-top", "button-asked-ground-bottom"],
+        "veils": ["button-veil-hover", "button-veil-pressed"]
+      },
+      {
+        "text": ["button-leave-text"],
+        "on": ["button-ground"],
+        "veils": ["button-leave-veil", "button-leave-veil-hover", "button-leave-veil-pressed"]
+      },
+      {
+        "text": ["field-text", "field-hint"],
+        "on": ["field-ground"]
+      },
+      {
+        "text": ["segments-text", "segments-text-chosen", "tabs-text", "tabs-text-chosen"],
+        "on": ["surface-page", "surface-panel", "surface-raised", "surface-float"],
+        "veils": ["button-veil-hover", "button-veil-pressed"]
+      },
+      {
+        "text": ["menu-bar-badge-text"],
+        "on": ["menu-bar-badge-ground"]
+      },
+      {
+        "text": ["profile-chip-face-text"],
+        "on": ["profile-chip-face-ground"],
+        "behind": ["surface-page"]
+      },
+      { "text": ["state-call"], "on": ["ready-button-call-ground"], "brightness": ["ready-button-brightness-hover"] },
+      { "text": ["state-call-ink"], "on": ["state-call"], "brightness": ["ready-button-brightness-hover"] },
+      {
+        "text": ["surface-field"],
+        "on": ["state-good"],
+        "brightness": ["ready-button-brightness-hover"]
+      },
+      { "sign": ["player-sign"], "on": ["player-fill"] },
+      { "sign": ["map-picture-mass-sign", "map-picture-hydrocarbon-sign"], "on": ["map-picture-sign-ground"] },
+      { "sign": ["count-mass-sign", "count-hydrocarbon-sign"], "on": ["count-sign-ground"] },
+      { "sign": ["field-sign"], "on": ["field-ground"] },
+      { "sign": ["faction-sign"], "on": ["surface-raised", "surface-float"] },
+      {
+        "sign": ["faction-sign"],
+        "on": ["surface-panel"],
+        "veils": ["player-fill"],
+        "strength": ["player-row-tint"]
+      },
+      {
+        "sign": ["faction-sign"],
+        "on": ["player-row-own-ground"],
+        "behind": ["surface-panel"],
+        "veils": ["player-fill"],
+        "strength": ["player-row-tint"]
+      }
+    ]
+  },
+  "apart": {
+    "says": "How far two colours of players lie from each other, by CIEDE2000",
+    "for": "player-fill",
+    "least": 5
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FontsFile",
+  "$description": "The typeface files, where each came from and what it is for",
+  "type": "object",
+  "required": ["$schema", "$description", "family", "origin", "licence", "files"],
+  "properties": {
+    "$schema": { "description": "../../schema/fonts.schema.json", "const": "../../schema/fonts.schema.json" },
+    "$description": { "$ref": "common.schema.json#/$defs/prose" },
+    "family": { "type": "string", "minLength": 1 },
+    "origin": { "type": "string", "minLength": 1 },
+    "licence": { "type": "string", "minLength": 1 },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9.-]+$" },
+          "role": { "type": "string", "minLength": 1 },
+          "weight": { "type": "number" },
+          "style": { "type": "string", "enum": ["italic"] }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

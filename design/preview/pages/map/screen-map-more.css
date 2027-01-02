@@ -1,0 +1,97 @@
+/* What opens over a screen on the map: its parts and what it opens, below its node. */
+@layer preview {
+  /* What opens over a screen, unfolded downwards from the closed node, over the screens below it. */
+  .preview-map-more {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-rows: 0fr;
+    align-self: start;
+    margin-inline: -1px;
+    visibility: hidden;
+    border: var(--stroke-line) solid transparent;
+    border-radius: 0 0 var(--corner-row) var(--corner-row);
+    background: var(--surface-raised);
+    transition:
+      grid-template-rows 0.22s cubic-bezier(0.3, 0.1, 0.15, 1),
+      border-color 0.15s,
+      visibility 0s 0.22s;
+  }
+
+  .preview-map-node.is-open > .preview-map-more {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    border-color: var(--lit-line);
+    box-shadow: 0 var(--space-large) var(--space-huge) var(--base-black);
+    transition-delay: 0s;
+  }
+
+  .preview-map-more-inner {
+    display: grid;
+    align-content: start;
+    gap: var(--space-small);
+    min-block-size: 0;
+    overflow: hidden;
+    padding: var(--space-medium);
+
+    & > p {
+      font-size: var(--font-size-small);
+    }
+
+    & > h4 {
+      margin: 0;
+      color: var(--lit-line);
+      font-size: var(--font-size-small);
+    }
+  }
+
+  .preview-map-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+  }
+
+  .preview-main .preview-map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-small);
+    min-block-size: calc(var(--control-small-height) - var(--space-small));
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: calc(var(--control-small-height) / 2);
+    color: var(--text-main);
+    font-size: var(--font-size-small);
+    white-space: nowrap;
+
+    &:is(:hover, :focus-visible) {
+      border-color: var(--lit-line);
+      text-decoration: none;
+    }
+  }
+
+  /* A phone: the map has the room, and what stands above it stands in rows of its own. */
+  @media (width < 60rem), (height < 34rem) {
+    .preview-groups.preview-map-page {
+      padding: var(--space-large);
+    }
+
+    .preview-map {
+      grid-template-rows: auto auto minmax(0, 1fr);
+      row-gap: var(--space-medium);
+    }
+
+    .preview-map > .preview-map-hint {
+      grid-area: 2 / 1;
+      justify-self: start;
+    }
+
+    .preview-map > .preview-map-board {
+      grid-area: 3 / 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preview-map-more {
+      transition: none;
+    }
+  }
+}

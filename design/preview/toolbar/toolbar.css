@@ -1,0 +1,128 @@
+/* The toolbar: one row, in which every choice has its own place, so that none ever moves. What has no room
+   goes into a second row: nothing is cut off, and nothing has to be scrolled to. */
+@layer preview {
+  .preview-tools {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-small) var(--space-medium);
+    min-inline-size: 0;
+  }
+
+  .preview-tool {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: var(--space-medium);
+    min-inline-size: 0;
+
+    & > select {
+      min-inline-size: 0;
+      inline-size: 13rem;
+    }
+  }
+
+  .preview-choice {
+    display: flex;
+    white-space: nowrap;
+    align-items: center;
+    gap: var(--space-small);
+    color: var(--text-subtle);
+
+    & select {
+      color: var(--text-main);
+    }
+  }
+
+  .preview-choice-name {
+    text-transform: capitalize;
+  }
+
+  .preview-sign {
+    flex: none;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+  }
+
+  .preview-sign-area {
+    fill: currentcolor;
+  }
+
+  .preview-sign-line {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: var(--icon-stroke-line);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .preview-face {
+    display: flex;
+    align-items: center;
+    gap: var(--space-tight);
+  }
+
+  /* One of several: the buttons stand in one frame, and the picked one is lit. */
+  .preview-segments {
+    display: flex;
+    box-sizing: border-box;
+    block-size: var(--control-small-height);
+    gap: var(--stroke-strong);
+    margin: 0;
+    padding: var(--stroke-strong);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    background: var(--surface-field);
+
+    & > button,
+    & > span > button {
+      block-size: 100%;
+      padding-block: 0;
+      padding-inline: var(--space-small);
+      border: 0;
+      border-radius: var(--corner-tag);
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--hover-ground);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--surface-raised);
+      }
+
+      &:focus-visible {
+        outline: var(--stroke-strong) solid var(--lit-edge);
+      }
+    }
+  }
+
+  /* The design gives each answer its colour, and its sign bears it. */
+  .preview-answers {
+    & .preview-name {
+      color: var(--text-muted);
+    }
+
+    & :is(:hover, [aria-pressed="true"]) > .preview-face > .preview-name {
+      color: var(--text-main);
+    }
+  }
+
+  /* The bar itself says how much room there is: on a television the tools are larger, and the window is not wider for them.
+     Without room the signs stand alone; a screen reader and the pointer still find the names. */
+  @container bar (width < 140rem) {
+    .preview-segments .preview-name {
+      display: none;
+    }
+  }
+
+  @container bar (width < 108rem) {
+    .preview-choice-name {
+      display: none;
+    }
+  }
+}

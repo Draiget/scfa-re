@@ -1,0 +1,180 @@
+/* MapPicture: a square that keeps its size, whatever comes later, and what lies over it. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: var(--map-picture-ratio);
+    background-color: var(--map-picture-ground);
+    box-shadow: var(--map-picture-frame);
+  }
+
+  /* It comes over the ground when all of it is there. */
+  .picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .soft {
+    transition-property: opacity;
+    transition-duration: var(--time-rise);
+  }
+
+  .waiting {
+    opacity: 0;
+  }
+
+  /* Where the picture did not come, it is not seen either. */
+  .frame[data-state="missing"] .picture {
+    visibility: hidden;
+  }
+
+  .ground,
+  .edge {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .edge {
+    overflow: visible;
+    box-shadow: var(--map-picture-inner);
+  }
+
+  /* On a dark disc, a sign is read on light sand as on deep water. */
+  .mass,
+  .hydrocarbon {
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+    border-radius: 100%;
+    background-color: var(--map-picture-sign-ground);
+    color: var(--map-picture-mass-sign);
+  }
+
+  .hydrocarbon {
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+    color: var(--map-picture-hydrocarbon-sign);
+  }
+
+  .corner {
+    overflow: visible;
+    color: var(--map-picture-metal);
+  }
+
+  /* A small map has a thinner frame. */
+  .corner > g {
+    scale: var(--map-picture-corner-size);
+  }
+
+  .lamp {
+    color: var(--lit-line);
+  }
+
+  .scale {
+    stroke: var(--map-picture-scale);
+  }
+
+  .marks {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .mark,
+  .near {
+    overflow: visible;
+  }
+
+  /* A mark at the edge is whole while the whole map is seen; what lies beside the part that is seen is not. */
+  .ground,
+  .frame[data-zoomed] .marks {
+    overflow: hidden;
+  }
+
+  .frame[data-zoomed] {
+    cursor: grab;
+  }
+
+  /* The middle of the mark stands on its point, and the picture can be taken everywhere beside the marks. */
+  .point {
+    display: grid;
+    place-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* As large as the layer that grows. */
+  .land {
+    display: block;
+    overflow: visible;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .marks .point > * {
+    pointer-events: auto;
+  }
+
+  .fail {
+    position: absolute;
+    inset: 0;
+    z-index: var(--layer-float);
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-medium);
+    padding: var(--space-large);
+    background-color: var(--map-picture-fail-ground);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* Its corner is kept from the start, so that coming and going moves nothing. */
+  .whole {
+    position: absolute;
+    inset-block-end: var(--space-medium);
+    inset-inline-end: var(--space-medium);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .frame[data-zoomed] .whole {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* As high as the square, so that its light goes from its upper edge to its lower one, once, when the picture comes. */
+  .sweep {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    animation-name: map-sweep;
+    animation-duration: var(--time-map-sweep);
+    animation-timing-function: var(--curve-even);
+  }
+
+  .sweep::before {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline: 0;
+    block-size: var(--plating-beam-height);
+    border-block-end: var(--stroke-strong) solid var(--plating-beam-edge);
+    background-image: linear-gradient(var(--ground-none), var(--plating-beam));
+    content: "";
+  }
+}
+
+@keyframes map-sweep {
+  to {
+    translate: 0 100%;
+  }
+}

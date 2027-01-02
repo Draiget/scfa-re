@@ -1,0 +1,4 @@
+{
+  "$description": "How far a page can be zoomed by the steps of Chrome, Edge and Safari, in hundredths",
+  "steps": [25, 33.3333, 50, 66.6667, 75, 80, 85, 90, 100, 110, 115, 125, 150, 175, 200, 250, 300, 400, 500]
+}

@@ -1,0 +1,35 @@
+{
+  "$description": "The areas of the tool, in the order of the bar at the top. What lies in them comes from the design.",
+  "areas": [
+    {
+      "key": "overview",
+      "name": "Overview",
+      "path": "",
+      "says": "What this design is, and where each thing of it is found"
+    },
+    {
+      "key": "screens",
+      "name": "Screens",
+      "path": "screens",
+      "says": "Every screen of the game and every window over it, and how far each one is"
+    },
+    {
+      "key": "screen-map",
+      "name": "Screen map",
+      "path": "screen-map",
+      "says": "How the screens lead to each other, from the main menu on"
+    },
+    {
+      "key": "library",
+      "name": "Library",
+      "path": "library",
+      "says": "Every part of the interface, live, with its states, its settings and where it is used"
+    },
+    {
+      "key": "foundations",
+      "name": "Foundations",
+      "path": "foundations",
+      "says": "Colours, sizes, icons and words: the values that everything else is made from"
+    }
+  ]
+}

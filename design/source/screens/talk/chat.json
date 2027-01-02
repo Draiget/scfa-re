@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The rooms and private talks of all players",
+  "name": "Chat",
+  "kind": "screen",
+  "designed": false,
+  "from": "talk",
+  "opened-by": "Chat in the strip"
+}

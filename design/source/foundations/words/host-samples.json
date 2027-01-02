@@ -1,0 +1,6 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Names that a host gives, at their longest, to show a part with",
+  "title": { "english": "All welcome, no rush 20 m", "where": "The title of a room", "most-letters": 32 },
+  "preset": { "english": "Phantom 8 hidden", "where": "The name of a preset", "most-letters": 16 }
+}

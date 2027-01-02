@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Property",
+  "$description": "A property of a part: one of several, on or off, words, or a sign",
+  "description": "says and type",
+  "type": "object",
+  "required": ["says", "type"],
+  "discriminator": { "propertyName": "type" },
+  "oneOf": [
+    {
+      "title": "ChoiceProperty",
+      "description": "says, type, one-of and default",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "type", "one-of", "default"],
+      "properties": {
+        "says": { "$ref": "../common.schema.json#/$defs/prose" },
+        "type": { "const": "choice" },
+        "one-of": {
+          "description": "two answers or more",
+          "type": "object",
+          "minProperties": 2,
+          "propertyNames": { "$ref": "../common.schema.json#/$defs/name" },
+          "additionalProperties": { "$ref": "../common.schema.json#/$defs/prose" }
+        },
+        "default": { "$ref": "../common.schema.json#/$defs/name" }
+      }
+    },
+    {
+      "title": "SharedChoiceProperty",
+      "description": "says, type and of",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "type", "of"],
+      "properties": {
+        "says": { "$ref": "../common.schema.json#/$defs/prose" },
+        "type": { "const": "shared-choice" },
+        "of": {
+          "description": "a choice of the whole design, such as the colours of the players, or one of another part as level/group/part/choice",
+          "type": "string",
+          "pattern": "^(([a-z-]+/){2}[a-z][a-z0-9-]*/)?[a-z][a-z0-9-]*$"
+        },
+        "optional": { "description": "true when the part is whole without it", "const": true }
+      }
+    },
+    {
+      "title": "NumberProperty",
+      "description": "says, type and samples",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "type", "samples"],
+      "properties": {
+        "says": { "$ref": "../common.schema.json#/$defs/prose" },
+        "type": { "const": "number" },
+        "optional": { "description": "true when the part is whole without it", "const": true },
+        "samples": {
+          "description": "numbers that it can be, one or more",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "description": "a number without quotes", "type": "number" }
+        }
+      }
+    },
+    {
+      "title": "FlagProperty",
+      "description": "says, type and default",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "type", "default"],
+      "properties": {
+        "says": { "$ref": "../common.schema.json#/$defs/prose" },
+        "type": { "const": "flag" },
+        "default": { "description": "true or false", "type": "boolean" }
+      }
+    },
+    {
+      "title": "TextProperty",
+      "description": "says, type and samples",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "type", "samples"],
+      "properties": {
+        "says": { "$ref": "../common.schema.json#/$defs/prose" },
+        "type": { "const": "text" },
+        "optional": { "description": "true when the part is whole without it", "const": true },
+        "samples": {
+          "description": "names of texts, a file and an id with a slash between",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "description": "a file and an id with a slash between",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+          }
+        }
+      }
+    },
+    {
+      "title": "SignProperty",
+      "description": "says, type and set",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["says", "type", "set"],
+      "properties": {
+        "says": { "$ref": "../common.schema.json#/$defs/prose" },
+        "type": { "const": "sign" },
+        "optional": { "description": "true when the part is whole without it", "const": true },
+        "set": { "$ref": "../common.schema.json#/$defs/name" }
+      }
+    }
+  ]
+}

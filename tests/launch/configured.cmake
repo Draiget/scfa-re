@@ -78,11 +78,10 @@ function(git)
   endif()
 endfunction()
 
-cmake_host_system_information(RESULT arch QUERY OS_PLATFORM) # as cmake/launch/scfa.cmake names this machine
+include("${SOURCE}/cmake/ScfaHostProcessor.cmake")
+scfa_host_processor(arch) # as cmake/launch/scfa.cmake names this machine
 string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}-${arch}" host)
 string(REPLACE "darwin-" "macos-" host "${host}")
-string(REGEX REPLACE "-(x86_64|amd64)$" "-x64" host "${host}")
-string(REGEX REPLACE "-aarch64$" "-arm64" host "${host}")
 
 file(COPY "${SOURCE}/cmake" DESTINATION "${CHECKOUT}")
 set(presets "")

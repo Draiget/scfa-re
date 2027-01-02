@@ -1,0 +1,16 @@
+/* How wide a list of cells is beside what was pressed: the colours as wide as the panel of a place, that shows the same cells. */
+@layer page {
+  .colours {
+    box-sizing: border-box;
+    inline-size: var(--seat-panel-width);
+    max-inline-size: 100%;
+  }
+
+  /* One row of cells, each as wide as it is high; narrower only where the screen has no room. */
+  .row {
+    display: grid;
+    grid-auto-columns: minmax(0, var(--control-cell));
+    grid-auto-flow: column;
+    gap: var(--space-tight);
+  }
+}

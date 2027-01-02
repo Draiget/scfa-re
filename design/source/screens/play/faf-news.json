@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The changes of the game that the room uses",
+  "name": "What is new in FAF",
+  "kind": "window",
+  "designed": true,
+  "from": "room-look",
+  "opened-by": "What is new",
+  "missing": ["Nothing opens it in the room demo yet, and no part draws it on its own"]
+}

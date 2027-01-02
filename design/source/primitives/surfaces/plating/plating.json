@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Plating: what a large plate is made of, drawn behind its content and never in the way of a press",
+  "where": "Behind the console of the first page, and behind each window over a page",
+  "anatomy": {
+    "frame": "The whole plate, lit from above by the light of the faction",
+    "motif": "The armour of the faction, as thin lines that fade towards the foot",
+    "emblem": "The sign of the faction, far behind and partly beyond the edge",
+    "upper-start": "The bracket in the upper corner at the start",
+    "upper-end": "The bracket in the upper corner at the end",
+    "lower-start": "The bracket in the lower corner at the start",
+    "lower-end": "The bracket in the lower corner at the end",
+    "hatch": "Slashes at the upper edge, where the plate begins",
+    "gauge": "The place of the scale at the end edge",
+    "scale": "The lines of the scale",
+    "mark": "The mark that wanders along the scale",
+    "beam": "A faint light that goes down the plate again and again"
+  },
+  "properties": {
+    "faction": {
+      "says": "Whose armour it is. Without it the plate bears plain plates with rivets, and no sign",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    }
+  },
+  "rules": {
+    "never-in-the-way": {
+      "when": "The pointer or a finger presses a place where the armour is drawn",
+      "holds": "The press goes to what stands there, or to the plate, as if the armour were not there"
+    },
+    "stands-still": {
+      "when": "The player's system asks for less motion",
+      "holds": "The mark stands at the beginning of its scale, and the faint light is not seen"
+    }
+  }
+}

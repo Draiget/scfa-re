@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Every way into a game",
+  "name": "Play",
+  "kind": "section",
+  "from": "main-menu",
+  "opened-by": "Play in the bar"
+}

@@ -1,0 +1,337 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words in the list of players and on the map",
+  "title": {
+    "english": "Players",
+    "where": "Over the list of players",
+    "most-letters": 20
+  },
+  "ready": {
+    "english": "Ready",
+    "where": "Over the boxes of the players, and for each of them",
+    "most-letters": 12
+  },
+  "no-team": {
+    "english": "No team",
+    "where": "On the plate of a player's team",
+    "most-letters": 12
+  },
+  "no-team-short": {
+    "english": "–",
+    "where": "In the cell of no team, beside the numbers of the teams",
+    "most-letters": 2
+  },
+  "team": {
+    "english": "Team {team}",
+    "where": "On the plate of a player's team",
+    "most-letters": 12,
+    "placeholders": {
+      "team": {
+        "says": "The number of the team",
+        "most-letters": 2
+      }
+    }
+  },
+  "place": {
+    "english": "Place {place}",
+    "where": "For a screen reader, a place that nobody has",
+    "most-letters": 20,
+    "placeholders": {
+      "place": {
+        "says": "The number of the place",
+        "most-letters": 2
+      }
+    }
+  },
+  "title-count": {
+    "english": "{taken} of {places}",
+    "where": "Over the list of players",
+    "most-letters": 28,
+    "placeholders": {
+      "taken": {
+        "says": "How many places somebody has",
+        "most-letters": 2
+      },
+      "places": {
+        "says": "How many places there are",
+        "most-letters": 2
+      }
+    }
+  },
+  "teams": {
+    "english": "Teams",
+    "where": "On the button over the list of players that opens the window about the teams and the places",
+    "most-letters": 10
+  },
+  "observers": {
+    "english": "Observers",
+    "where": "On the button that shows who only looks on, before their number",
+    "most-letters": 20
+  },
+  "observe": {
+    "english": "Observe",
+    "where": "On the button for looking on only",
+    "most-letters": 12
+  },
+  "fill": {
+    "english": "Fill with AI",
+    "where": "On the button over the list of players",
+    "most-letters": 16
+  },
+  "rating": {
+    "english": "Rating",
+    "where": "Over the ratings of the players",
+    "most-letters": 7
+  },
+  "name": {
+    "english": "Player",
+    "where": "Over the names of the players",
+    "most-letters": 12
+  },
+  "ping": {
+    "english": "Ping",
+    "where": "Over the pings of the players",
+    "most-letters": 8
+  },
+  "sim-speed": {
+    "english": "Sim speed",
+    "where": "Over the bars that say how fast a computer is, and for each of them",
+    "most-letters": 10
+  },
+  "team-caption": {
+    "english": "Team",
+    "where": "Over the teams of the players",
+    "most-letters": 8
+  },
+  "milliseconds": {
+    "english": "{ping} ms",
+    "where": "In the line of a player",
+    "most-letters": 9,
+    "placeholders": {
+      "ping": {
+        "says": "How long a message takes",
+        "most-letters": 4
+      }
+    }
+  },
+  "linking": {
+    "english": "Linking",
+    "where": "For the ping, while there is none",
+    "most-letters": 8
+  },
+  "no-link": {
+    "english": "No link",
+    "where": "For the ping, when there will be none",
+    "most-letters": 8
+  },
+  "you": {
+    "english": "You",
+    "where": "After the player's own name",
+    "most-letters": 8
+  },
+  "host": {
+    "english": "Host",
+    "where": "After the name of whose room it is",
+    "most-letters": 8
+  },
+  "open": {
+    "english": "Open",
+    "where": "In the line of a place that nobody has",
+    "most-letters": 12
+  },
+  "closed": {
+    "english": "Closed",
+    "where": "In the line of a place that nobody can take",
+    "most-letters": 12
+  },
+  "take": {
+    "english": "Take this place",
+    "where": "In the line of an open place, after that word",
+    "most-letters": 24
+  },
+  "open-again": {
+    "english": "Open it again",
+    "where": "In the line of a closed place, after that word",
+    "most-letters": 24
+  },
+  "colour": {
+    "english": "Place {place}: colour",
+    "where": "For a screen reader, the mark of a place",
+    "most-letters": 24,
+    "placeholders": {
+      "place": {
+        "says": "The number of the place",
+        "most-letters": 2
+      }
+    }
+  },
+  "close": {
+    "english": "Close the place",
+    "where": "On the lock of an open place",
+    "most-letters": 24
+  },
+  "remove": {
+    "english": "Remove",
+    "where": "On the cross in the line of a player",
+    "most-letters": 16
+  },
+  "chat": {
+    "english": "Chat",
+    "where": "Over the lines of the room chat",
+    "most-letters": 20
+  },
+  "newest-messages": {
+    "english": "Newest messages",
+    "where": "On the button that leads back to the newest lines",
+    "most-letters": 20
+  },
+  "write-to-room": {
+    "english": "Write to the room",
+    "where": "In the field under the lines of the chat",
+    "most-letters": 20
+  },
+  "send": {
+    "english": "Send",
+    "where": "On the button that sends a line of the chat",
+    "most-letters": 12
+  },
+  "colour-to-choose": {
+    "english": "Colour {colour}",
+    "where": "For a screen reader, one colour that can be chosen",
+    "most-letters": 16,
+    "placeholders": {
+      "colour": {
+        "says": "The number of the colour",
+        "most-letters": 2
+      }
+    }
+  },
+  "taken": {
+    "english": "Taken",
+    "where": "Over a colour that another player has",
+    "most-letters": 12
+  },
+  "mass": {
+    "english": "mass",
+    "where": "Beside the number of mass deposits on a map",
+    "most-letters": 12
+  },
+  "hydrocarbon": {
+    "english": "hydrocarbon",
+    "where": "Beside the number of hydrocarbon deposits on a map",
+    "most-letters": 12
+  },
+  "mass-deposits": {
+    "english": "Mass deposits",
+    "where": "Over the sign of mass deposits on a map",
+    "most-letters": 20
+  },
+  "hydrocarbon-deposits": {
+    "english": "Hydrocarbon deposits",
+    "where": "Over the sign of hydrocarbon deposits on a map",
+    "most-letters": 20
+  },
+  "sides": {
+    "english": "{one} v {other}",
+    "where": "Beside the number of players: how many stand against how many",
+    "most-letters": 24,
+    "placeholders": {
+      "one": {
+        "says": "How many are in the first team",
+        "most-letters": 2
+      },
+      "other": {
+        "says": "How many are in the next team",
+        "most-letters": 20
+      }
+    }
+  },
+  "games-on-faf": {
+    "english": "Games on FAF",
+    "where": "Over the number of games a player has played on FAF, in the window about them",
+    "most-letters": 16
+  },
+  "ping-direct": {
+    "english": "{ping} ms, direct",
+    "where": "For the ping of a player, linked without a relay",
+    "most-letters": 18,
+    "placeholders": {
+      "ping": {
+        "says": "How long a message takes",
+        "most-letters": 4
+      }
+    }
+  },
+  "ping-relay": {
+    "english": "{ping} ms, through a relay",
+    "where": "For the ping of a player, linked through a relay",
+    "most-letters": 28,
+    "placeholders": {
+      "ping": {
+        "says": "How long a message takes",
+        "most-letters": 4
+      }
+    }
+  },
+  "rating-value": {
+    "english": "{rating} +/- {deviation}",
+    "where": "The rating of a player with how far it may be off",
+    "most-letters": 24,
+    "placeholders": {
+      "rating": {
+        "says": "How strong the player is rated",
+        "most-letters": 4
+      },
+      "deviation": {
+        "says": "How far the rating may be off",
+        "most-letters": 3
+      }
+    }
+  },
+  "private-message": {
+    "english": "Private message",
+    "where": "On the button that writes to one player alone, in the window about them",
+    "most-letters": 20
+  },
+  "add-friend": {
+    "english": "Add to friends",
+    "where": "On the button that makes this player a friend, in the window about them",
+    "most-letters": 20
+  },
+  "reconnect": {
+    "english": "Reconnect",
+    "where": "On the button that links this player again, in the window about them",
+    "most-letters": 12
+  },
+  "move-observers": {
+    "english": "Move to the observers",
+    "where": "On the button that takes this player out of the places to only look on",
+    "most-letters": 28
+  },
+  "kick": {
+    "english": "Kick",
+    "where": "On the button that asks to remove this player from the room",
+    "most-letters": 8
+  },
+  "swap-places": {
+    "english": "Move or swap places",
+    "where": "On the button that moves or swaps this player between places",
+    "most-letters": 24
+  },
+  "income-bonus": {
+    "english": "Income bonus",
+    "where": "On the button that gives this player extra income, without one yet",
+    "most-letters": 16
+  },
+  "income-bonus-value": {
+    "english": "Income bonus: +{bonus} %",
+    "where": "On the button that gives this player extra income, with the percent they have",
+    "most-letters": 26,
+    "placeholders": {
+      "bonus": {
+        "says": "Extra income in percent",
+        "most-letters": 3
+      }
+    }
+  }
+}

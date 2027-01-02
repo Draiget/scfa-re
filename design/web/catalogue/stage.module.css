@@ -1,0 +1,66 @@
+/* The ground on which the catalogue shows a part, made of the design's own values. */
+@layer page {
+  .page {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    padding: var(--space-large);
+    background-color: var(--surface-page);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+  }
+
+  /* A page that is a whole screen. */
+  .screen {
+    position: fixed;
+    inset: 0;
+    font-family: var(--font-face);
+  }
+
+  .scene {
+    margin-block-end: var(--space-large);
+  }
+
+  .caption {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+  }
+
+  .rules {
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-small);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-medium);
+    padding-block: var(--space-small);
+  }
+
+  /* Marks of places with room for what hangs below them. */
+  .marks {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--control-setting-name);
+    row-gap: var(--control-cell);
+    padding-block-end: var(--control-cell);
+    padding-inline: var(--control-cell);
+  }
+
+  /* The place that the line of a player has for a sign. */
+  .sign {
+    display: flex;
+    inline-size: var(--icon-large);
+    block-size: var(--icon-large);
+  }
+}

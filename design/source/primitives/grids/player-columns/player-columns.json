@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlayerColumns: the columns of the list of players, one grid for its captions and for each of its lines",
+  "where": "Inside every line of the list, whatever stands in it. No line has a grid of its own",
+  "anatomy": {
+    "frame": "The line, with the same space at its ends for everybody",
+    "cells": "Nine in one order: place, faction, rating, name, ready, ping, sim speed, team, remove. An empty one keeps its room",
+    "name": "Takes all the room that the others leave"
+  },
+  "properties": {
+    "room": {
+      "says": "How much room a line has. What is left out stands in the panel about the player",
+      "type": "choice",
+      "one-of": {
+        "wide": "All nine columns",
+        "middle": "Without the rating, and the bars of the sim speed without their word",
+        "narrow": "Without the ping and the sim speed too",
+        "bare": "Without the cross too, so that a name can still be read",
+        "least": "As bare, with a team as its number alone, so that two halves stand beside each other on a phone"
+      },
+      "default": "wide"
+    }
+  },
+  "rules": {
+    "never-moved": {
+      "when": "A cell is empty, or holds more than it has room for",
+      "holds": "Every other cell stays where it is"
+    }
+  }
+}

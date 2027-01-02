@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The rooms that are open now, and what is known of the chosen one",
+  "name": "Custom games",
+  "kind": "screen",
+  "designed": true,
+  "from": "play",
+  "opened-by": "Custom games in the strip",
+  "missing": ["It has no screen of its own yet, the menu demo shows it instead"]
+}

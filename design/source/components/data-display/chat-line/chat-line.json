@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ChatLine: one line of the chat, said by a player or by the room itself",
+  "where": "In the chat of the room, under the lines before it",
+  "anatomy": {
+    "frame": "The line",
+    "name": "Who said it, in the colour of that player",
+    "text": "What was said. Where the room itself speaks, it stands here alone"
+  },
+  "properties": {
+    "name": {
+      "says": "Who said it. Left out where the room itself speaks",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "colour": {
+      "says": "The colour of who said it",
+      "type": "shared-choice",
+      "of": "player",
+      "optional": true
+    },
+    "text": {
+      "says": "What was said",
+      "type": "text",
+      "samples": ["samples/chat-line", "samples/room-line"]
+    }
+  }
+}

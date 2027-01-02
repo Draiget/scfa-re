@@ -1,0 +1,21 @@
+/* PlayerCaptions: one low line of small words. Where each stands is the grid's. */
+@layer parts {
+  .frame {
+    block-size: var(--player-captions-height);
+    color: var(--text-muted);
+  }
+
+  .frame span {
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+  }
+
+  .frame .name {
+    align-self: center;
+  }
+
+  .frame .pressed {
+    column-gap: var(--space-tight);
+  }
+}

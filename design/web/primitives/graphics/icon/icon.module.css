@@ -1,0 +1,24 @@
+/* Icon: as large as the words that it stands beside. */
+@layer parts {
+  .frame {
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+  }
+
+  .frame[data-size="small"] {
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+  }
+
+  .frame[data-size="large"] {
+    inline-size: var(--icon-large);
+    block-size: var(--icon-large);
+  }
+
+  .drawing {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}

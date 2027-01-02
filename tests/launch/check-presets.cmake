@@ -1,11 +1,11 @@
 # cmake/ScfaCheckPresets.cmake with a made-up project of a few lines: cmake -DCASE=<name> -DSCRATCH=<folder> -P
-# check-presets.cmake. For the test CheckRules.TheCheckOfThePresetsDeletesItsOwnFolderAlone.
+# check-presets.cmake. For the tests CheckRules.TheCheckOfThePresets*.
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 set(root "${SCRATCH}/checkout")
 set(work "${SCRATCH}/work")
 file(REMOVE_RECURSE "${SCRATCH}")
 foreach(file IN ITEMS ScfaCheckPresets.cmake ScfaCheckPlanPaths.cmake ScfaGlob.cmake
-    ScfaPolicy.cmake settings/tools.cmake)
+    ScfaHostProcessor.cmake ScfaPolicy.cmake settings/tools.cmake)
   configure_file("${CMAKE_CURRENT_LIST_DIR}/../../cmake/${file}" "${root}/cmake/${file}" COPYONLY)
 endforeach()
 file(WRITE "${root}/cmake/ScfaDependencies.cmake" "")
@@ -20,10 +20,36 @@ endfunction()
 
 string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}" system)
 string(REPLACE "darwin" "macos" system "${system}")
-set(name b)
+set(name "${system}-b")
+set(outside "${system}-x/../../2026-notes") # beside the folder of a start
+set(other "")
+if(NOT system STREQUAL "macos") # its presets are for one processor each, and one for another is none of this computer
+  set(processor "$ENV{PROCESSOR_ARCHITEW6432}$ENV{PROCESSOR_ARCHITECTURE}") # not from what is tested
+  if(system STREQUAL "linux")
+    execute_process(COMMAND uname -m OUTPUT_VARIABLE processor OUTPUT_STRIP_TRAILING_WHITESPACE)
+  endif()
+  set(mine x64)
+  set(theirs arm64)
+  if(processor MATCHES "^(aarch64|ARM64)")
+    set(mine arm64)
+    set(theirs x64)
+  endif()
+  set(name "release-${system}-clang-${mine}")
+  set(outside "${system}-${mine}-x/../../2026-notes")
+  foreach(one IN ITEMS ${system}-${theirs}-a ${system}-clang-${theirs}-release release-${system}-${theirs})
+    string(APPEND other ",\n  {\"name\": \"${one}\", \"cacheVariables\": {\"OF_ANOTHER_PROCESSOR\": \"ON\"}}")
+  endforeach()
+  if(system STREQUAL "windows" AND mine STREQUAL "x64" AND CASE STREQUAL "right") # the compiler for x64 brings what x86 needs too
+    string(APPEND other ",\n  {\"name\": \"windows-x86-c\"}")
+  endif()
+  if(CASE STREQUAL "unnamed")
+    string(APPEND other ",\n  {\"name\": \"${system}-gcc-release\"}")
+  endif()
+  string(APPEND system "-${mine}")
+endif()
 set(check "")
 if(CASE STREQUAL "path")
-  set(name "x/../../../2026-notes")
+  set(name "${outside}")
 elseif(CASE STREQUAL "worker") # the program that looks at the presets ends badly behind the last of them
   set(name "") # one preset, so one such program: a second one could come too late to find the file at all
   set(check [[COMMAND "${CMAKE_COMMAND}" -E rm -f "${CMAKE_BINARY_DIR}/../next.txt"]])
@@ -32,6 +58,9 @@ elseif(CASE STREQUAL "wrong")
 endif()
 file(WRITE "${root}/CMakeLists.txt" "cmake_minimum_required(VERSION ${CMAKE_VERSION})
 project(made_up LANGUAGES NONE)
+if(OF_ANOTHER_PROCESSOR)
+  message(FATAL_ERROR \"a preset for another processor is configured\")
+endif()
 if(PLANTED)
   message(WARNING \"a warning; with [a] bracket\")
 endif()
@@ -42,10 +71,10 @@ if(ninja)
   set(ENV{CMAKE_GENERATOR} Ninja)
 endif()
 if(name)
-  set(name ",\n  {\"name\": \"${system}-${name}\"}")
+  set(name ",\n  {\"name\": \"${name}\"}")
 endif()
 file(WRITE "${root}/CMakePresets.json" "{\"version\": 6, \"configurePresets\": [
-  {\"name\": \"${system}-a\", \"cacheVariables\": {\"PLANTED\": \"ON\"}}${name}]}
+  {\"name\": \"${system}-a\", \"cacheVariables\": {\"PLANTED\": \"ON\"}}${name}${other}]}
 ")
 file(WRITE "${work}/2026-notes/mine.txt" "")
 file(WRITE "${work}/start-earlier1/next.txt" "")

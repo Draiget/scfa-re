@@ -1,0 +1,59 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of giving a preset a name",
+  "save-preset-title": {
+    "english": "Save as a preset",
+    "where": "Over the window that gives the present setup a name",
+    "most-letters": 16
+  },
+  "rename-preset-title": {
+    "english": "Rename the preset",
+    "where": "Over the window that gives a preset another name",
+    "most-letters": 18
+  },
+  "save-preset-keeps": {
+    "english": "It keeps the map, the players, the rules and the mods. {map}, {players} players.",
+    "where": "Under the title of saving the present setup as a preset",
+    "most-letters": 82,
+    "placeholders": {
+      "map": {
+        "says": "The name of the map in the setup",
+        "most-letters": 40
+      },
+      "players": {
+        "says": "How many players the setup has",
+        "most-letters": 2
+      }
+    }
+  },
+  "rename-note": {
+    "english": "Only the name changes.",
+    "where": "Under the title of renaming a preset",
+    "most-letters": 22
+  },
+  "preset-name-hint": {
+    "english": "Name of the preset",
+    "where": "In the field of the name of a preset",
+    "most-letters": 18
+  },
+  "name-taken-rename": {
+    "english": "Another preset has this name",
+    "where": "Under the field of a name that another preset already has, while renaming",
+    "most-letters": 28
+  },
+  "name-taken-save": {
+    "english": "It takes the place of the one with this name",
+    "where": "Under the field of a name that a preset already has, while saving",
+    "most-letters": 44
+  },
+  "replace": {
+    "english": "Replace",
+    "where": "On the button that saves a preset over one with the same name",
+    "most-letters": 7
+  },
+  "rename": {
+    "english": "Rename",
+    "where": "On the button that gives a preset the name as written",
+    "most-letters": 7
+  }
+}

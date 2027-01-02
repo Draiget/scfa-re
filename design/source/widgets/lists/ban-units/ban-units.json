@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "BanUnits: every unit and upgrade of the game, a column for each faction, each to be banned by itself",
+  "where": "In the middle of the unit restrictions",
+  "made-of": [
+    "components/actions/word-button",
+    "components/data-display/unit-tile",
+    "components/input/field",
+    "components/selection/segments",
+    "primitives/graphics/faction-sign",
+    "primitives/interaction/pressable"
+  ],
+  "anatomy": {
+    "frame": "The column",
+    "under": "All of it but what stands over it",
+    "tools": "What of the units is shown",
+    "search": "Finds a unit by its name",
+    "sides": "All factions or one of them. A phone has the heads alone",
+    "only": "Shows only what is banned. A phone has no room for it",
+    "columns": "A column for each faction that is shown",
+    "heads": "The factions above their columns. They do not scroll",
+    "light": "The colour of a faction, brighter where its head begins",
+    "head": "A faction. A press bans all of it, and then it has the warning colour",
+    "sign": "The sign of the faction",
+    "words": "Its name, and how much of it is banned",
+    "name": "The name of the faction",
+    "says": "How much of it is banned",
+    "list": "The units. They scroll",
+    "group": "The units of one kind",
+    "cap": "What kind it is, with the action for all of them",
+    "count": "How many units of the kind are shown",
+    "grow": "The room before the action",
+    "tiles": "The units of one faction",
+    "nothing": "Says that no unit answers to what is asked for",
+    "over": "What is banned, over the units, where it has no column of its own"
+  },
+  "words": [
+    "restrictions/search-unit",
+    "restrictions/any-tech",
+    "restrictions/factions",
+    "restrictions/only-banned",
+    "restrictions/faction-units-count",
+    "restrictions/faction-banned-count",
+    "restrictions/ban-all",
+    "restrictions/allow-all",
+    "restrictions/nothing-matches",
+    "menu-games/kind-all"
+  ],
+  "properties": {
+    "room": {
+      "says": "How much room the column has",
+      "type": "choice",
+      "one-of": {
+        "wide": "The tools in one line",
+        "narrow": "The tools take two lines",
+        "flat": "The signs of the factions stand without their names"
+      },
+      "default": "wide"
+    }
+  },
+  "events": {
+    "ban": "The player bans a faction, or allows it again",
+    "group": "The player bans the units of a kind that are shown, or allows them again",
+    "unit": "The player bans one unit, or allows it again",
+    "filter": "The player narrows or widens what is shown"
+  },
+  "states": {
+    "instead": [],
+    "together": ["lit", "hover"],
+    "says": {
+      "lit": "A faction that is banned as a whole, in the warning colour",
+      "hover": "The border of a faction has its own colour"
+    }
+  }
+}

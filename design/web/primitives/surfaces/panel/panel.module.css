@@ -1,0 +1,26 @@
+/* Panel: a plate that lies on the page or floats over it. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-panel);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-panel);
+    color: var(--text-main);
+  }
+
+  .frame[data-kind="floating"] {
+    border-color: var(--line-strong);
+    background-color: var(--surface-float);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* What stands on the page itself: whoever places it sees the ground of the page between its pieces. */
+  .frame[data-kind="bare"] {
+    border: 0 none;
+    background-color: var(--ground-none);
+  }
+}

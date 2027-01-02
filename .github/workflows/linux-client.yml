@@ -48,6 +48,7 @@ on:
       - "data/scfa/effects/water_hd.fx" # scfa_water_tests patches the shipped detailed water
       - "data/scfa/simspeed/**" # scfa_sim_speed_predict_tests reads both files of reference games
       - "data/fa-lua/**" # and the FAF Lua replacements scfa-lua.nx2 ships (the build grid's test)
+      - "design/generated/game/design.lua" # the sizes and colours of the design, which scfa_lua_tests reads
       - "**/CMakeLists.txt" # also the root one: `**/` takes zero folders
       - "CMakePresets.json"
       - "**/*.cmake"

@@ -1,0 +1,6 @@
+/* LeaveWindow: a question over the room, as wide as a question and no higher than its words. */
+@layer parts {
+  .frame {
+    max-inline-size: 100%;
+  }
+}

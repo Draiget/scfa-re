@@ -1,0 +1,19 @@
+{
+  "$description": "Two screens before which somebody sits, and windows on them.",
+  "HIS": {
+    "size": [3840, 2160],
+    "says": "Your screen has about 46 inches: shown as on a TV. No browser knows them for sure. Type them where they are others."
+  },
+  "MONITOR": {
+    "size": [2560, 1440],
+    "typed": 32,
+    "id": "fhd",
+    "scale": "160%",
+    "says": "Your screen has 32 inches: shown as on a monitor."
+  },
+  "window": {
+    "wide": { "across": 2560, "down": 1400 },
+    "smaller": { "across": 2100, "down": 1400 },
+    "phone": { "across": 412, "down": 800 }
+  }
+}

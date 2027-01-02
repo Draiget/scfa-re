@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schema/players.schema.json",
+  "$description": "The colours of the red player",
+  "player-fill": {
+    "$type": "color",
+    "$value": "{paint-red}",
+    "$description": "The colour of a player"
+  },
+  "player-ink": {
+    "$type": "color",
+    "$value": "{base-white}",
+    "$description": "Writing on the colour of a player"
+  },
+  "player-sign": {
+    "$type": "color",
+    "$value": "{base-white}",
+    "$description": "A sign on the colour of a player. It is larger than writing, and light on more colours"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Goes on with a saved game in this room",
+  "name": "Load a game",
+  "kind": "screen",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Load",
+  "parts": ["widgets/dialogs/load-game"]
+}

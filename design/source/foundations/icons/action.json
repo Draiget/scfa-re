@@ -1,0 +1,177 @@
+{
+  "$schema": "../../schema/icons.schema.json",
+  "$description": "What an action does, drawn as lines in the colour of the words beside it",
+  "about": {
+    "says": "What is known of a thing",
+    "box": 24,
+    "lines": ["M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 11v6M12 7v1"]
+  },
+  "add": { "says": "Puts something there", "box": 24, "lines": ["M12 5v14M5 12h14"] },
+  "remove": { "says": "Closes a window, or takes something away", "box": 24, "lines": ["M6 6l12 12M18 6 6 18"] },
+  "done": { "says": "It is done", "box": 24, "lines": ["M5 13l4 4L19 7"] },
+  "back": { "says": "To the page before", "box": 24, "lines": ["M15 6l-6 6 6 6"] },
+  "again": { "says": "Does the same once more", "box": 24, "lines": ["M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"] },
+  "save": {
+    "says": "Keeps it on this computer",
+    "box": 24,
+    "lines": ["M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 3v5h7M8 21v-7h8v7"]
+  },
+  "load": {
+    "says": "Takes what was kept",
+    "box": 24,
+    "lines": ["M3 19V5h6l2 3h10v11zM12 11v5M9.8 13.8 12 16l2.2-2.2"]
+  },
+  "copy": { "says": "A second one like this", "box": 24, "lines": ["M9 9h11v11H9zM5 15H4V4h11v1"] },
+  "edit": { "says": "Changes its name", "box": 24, "lines": ["M4 20h4L19 9l-4-4L4 16z"] },
+  "delete": { "says": "Throws it away for good", "box": 24, "lines": ["M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"] },
+  "player": {
+    "says": "A person",
+    "box": 24,
+    "lines": ["M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z", "M4 21c0-5 4-7 8-7s8 2 8 7"]
+  },
+  "ai": {
+    "says": "A player that the computer plays",
+    "box": 24,
+    "lines": ["M5 9h14v10H5zM12 9V5M9 13v2M15 13v2M2 13v3M22 13v3", "M11 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z"]
+  },
+  "map": {
+    "says": "The ground on which the game is played",
+    "box": 24,
+    "lines": ["M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"]
+  },
+  "leave": { "says": "Out of the room", "box": 24, "lines": ["M13 4h6v16h-6M9 8l-4 4 4 4M5 12h10"] },
+  "home": { "says": "The main menu", "box": 24, "lines": ["M4 11 12 4l8 7v9h-5v-6H9v6H4z"] },
+  "classic": { "says": "The room as it looked before", "box": 24, "lines": ["M4 5h16v14H4zM4 10h16M10 10v9"] },
+  "lock": { "says": "Nobody can come in", "box": 24, "lines": ["M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"] },
+  "flag": { "says": "Takes a place on the map", "box": 24, "lines": ["M5 22V3h13l-3 5 3 5H5"] },
+  "wait": {
+    "says": "It comes when the time is there",
+    "box": 24,
+    "lines": ["M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z", "M12 13V9M9 2h6"]
+  },
+  "watch": {
+    "says": "Looks on and does not play",
+    "box": 24,
+    "lines": ["M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"]
+  },
+  "more": {
+    "says": "Further actions, that are not seen yet",
+    "box": 24,
+    "areas": [
+      "M3.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z",
+      "M10.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z",
+      "M17.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0Z"
+    ]
+  },
+  "send": { "says": "Sends the line that is written", "box": 24, "lines": ["M5 12h14M13 6l6 6-6 6"] },
+  "cog": {
+    "says": "The settings of the game",
+    "box": 24,
+    "lines": ["M3 7h10M19 7h2M3 17h2M11 17h10M16 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6ZM8 14a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z"]
+  },
+  "sun": {
+    "says": "The weather and the time of day",
+    "box": 24,
+    "lines": ["M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8ZM12 3v2m0 14v2M3 12h2m14 0h2M6 6l1 1m10 10 1 1M18 6l-1 1M7 17l-1 1"]
+  },
+  "box": {
+    "says": "A mod, put into the game",
+    "box": 24,
+    "lines": ["M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.5 3v8m-4-4h8"]
+  },
+  "star": {
+    "says": "A preset that is kept",
+    "box": 24,
+    "areas": ["M12 3l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L3 10l6-1z"]
+  },
+  "search": {
+    "says": "Looks for something among what stands there",
+    "box": 24,
+    "lines": ["M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5 20 20"]
+  },
+  "bell": {
+    "says": "Something is new to see",
+    "box": 24,
+    "lines": ["M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"]
+  },
+  "trophy": {
+    "says": "The best players",
+    "box": 24,
+    "lines": ["M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 4 2 5 4 5m8-5h4c0 4-2 5-4 5M12 14v4m-4 2h8"]
+  },
+  "film": {
+    "says": "A battle that was played",
+    "box": 24,
+    "lines": ["M4 5h16v14H4zM8 5v14M16 5v14M4 10h4m8 0h4M4 14h4m8 0h4"]
+  },
+  "news": {
+    "says": "What is new in the game",
+    "box": 24,
+    "lines": ["M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12h7M7 15h4"]
+  },
+  "book": {
+    "says": "What was changed in the game",
+    "box": 24,
+    "lines": ["M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"]
+  },
+  "bug": {
+    "says": "Something in the game works wrong",
+    "box": 24,
+    "lines": [
+      "M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM12 9v10M4 8l4 2M20 8l-4 2M3 14h5m8 0h5M5 20l3-3m11 3-3-3M9 4l1 2m5-2-1 2"
+    ]
+  },
+  "power": { "says": "Ends the game", "box": 24, "lines": ["M12 3v9M7 6a8 8 0 1 0 10 0"] },
+  "lan": {
+    "says": "Games in the same network",
+    "box": 24,
+    "lines": ["M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"]
+  },
+  "school": {
+    "says": "Lessons that teach the game",
+    "box": 24,
+    "lines": ["M12 4l10 5-10 5L2 9zM6 11v5c3 3 9 3 12 0v-5"]
+  },
+  "list": { "says": "One under the other", "box": 24, "lines": ["M4 6h16M4 12h16M4 18h16"] },
+  "tiles": {
+    "says": "As a grid of pictures",
+    "box": 24,
+    "lines": ["M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"]
+  },
+  "filter": {
+    "says": "Narrows what is shown",
+    "box": 24,
+    "lines": ["M3 5h18l-7 8v6l-4 2v-8z"]
+  },
+  "server": {
+    "says": "A computer that holds games",
+    "box": 24,
+    "lines": ["M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01"]
+  },
+  "globe": {
+    "says": "Games over the whole world",
+    "box": 24,
+    "lines": [
+      "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"
+    ]
+  },
+  "chat": {
+    "says": "Words with other players",
+    "box": 24,
+    "lines": ["M4 5h16v11H10l-5 4v-4H4z"]
+  },
+  "units": {
+    "says": "Every unit in the game",
+    "box": 24,
+    "lines": ["M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"]
+  },
+  "down": { "says": "Opens what is below", "box": 24, "lines": ["M6 9l6 6 6-6"] },
+  "up": { "says": "Opens what is above", "box": 24, "lines": ["M6 15l6-6 6 6"] },
+  "next": { "says": "Further on", "box": 24, "lines": ["M9 6l6 6-6 6"] },
+  "play": { "says": "Starts playing", "box": 24, "lines": ["M7 4l13 8-13 8z"] },
+  "unlock": {
+    "says": "Everybody can come in, and nothing is banned",
+    "box": 24,
+    "lines": ["M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0"]
+  }
+}

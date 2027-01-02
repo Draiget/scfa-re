@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "What others read in the list of games, and who may come in",
+  "name": "Title and password",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The title of the room",
+  "parts": ["widgets/dialogs/about-room"]
+}

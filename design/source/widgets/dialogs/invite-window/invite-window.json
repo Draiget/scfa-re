@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "InviteWindow: asks friends into the room, one line for each friend",
+  "where": "Over the room of a multiplayer game, from its Invite button, until it is closed",
+  "anatomy": {
+    "frame": "The window. Its height is its own, so narrowing the list moves nothing outside it",
+    "search": "The field that narrows the friends by their names",
+    "list": "The friends that fit the search, in their order. It scrolls inside the window",
+    "entry": "One friend: a stand-in for the picture, the name with where they are, and the button that invites them or the mark that they are offline",
+    "words": "The name over where the friend is, each cut on one line with its whole text as its title",
+    "none": "In the list, that no friend has the name that was searched for"
+  },
+  "words": [
+    "actions/invite",
+    "people/invite-search",
+    "people/invite-none",
+    "people/invited",
+    "people/offline",
+    "people/copy-address"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/input/field",
+    "components/overlays/window",
+    "components/status/tag",
+    "primitives/graphics/avatar"
+  ],
+  "properties": {
+    "value": {
+      "says": "The search as written. The friends beside the window are already narrowed by it",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/chat-line"]
+    }
+  },
+  "events": {
+    "invite": "The player wants this friend asked into the room",
+    "copy": "The player wants the address of the room copied, to send it himself",
+    "close": "The player wants the window closed, and nobody more invited"
+  },
+  "rules": {
+    "same-size": {
+      "when": "The search is typed, and the list narrows or empties",
+      "holds": "The window keeps its size. Only the list changes inside it, and the line that none fits stands in the list"
+    },
+    "long-words": {
+      "when": "The name or the whereabouts of a friend is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

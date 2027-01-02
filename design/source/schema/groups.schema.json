@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GroupsFile",
+  "$description": "The levels and groups of the structure, and what may stand in each",
+  "description": "the levels and their groups",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "levels"],
+  "properties": {
+    "$schema": {
+      "description": "schema/groups.schema.json",
+      "const": "schema/groups.schema.json"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "levels": {
+      "description": "the levels in their order, foundations first",
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "description": "one level",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "says", "question", "built-of", "groups"],
+        "properties": {
+          "id": {
+            "description": "foundations, primitives, components, widgets, layouts or screens",
+            "type": "string",
+            "enum": ["foundations", "primitives", "components", "widgets", "layouts", "screens"]
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/prose"
+          },
+          "says": {
+            "description": "what stands at this level",
+            "$ref": "common.schema.json#/$defs/prose"
+          },
+          "question": {
+            "description": "the one question that decides this level",
+            "$ref": "common.schema.json#/$defs/prose"
+          },
+          "built-of": {
+            "description": "the levels it may be built of",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "description": "one of the levels",
+              "type": "string",
+              "enum": ["foundations", "primitives", "components", "widgets", "layouts", "screens"]
+            }
+          },
+          "groups": {
+            "description": "the groups in this level, in their order",
+            "type": "array",
+            "items": {
+              "description": "one group in a level",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "common", "add-when", "instead"],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/name"
+                },
+                "name": {
+                  "$ref": "common.schema.json#/$defs/prose"
+                },
+                "common": {
+                  "description": "what its members have in common",
+                  "$ref": "common.schema.json#/$defs/prose"
+                },
+                "add-when": {
+                  "description": "when to add one there",
+                  "$ref": "common.schema.json#/$defs/prose"
+                },
+                "instead": {
+                  "description": "what belongs to a neighbour instead",
+                  "$ref": "common.schema.json#/$defs/prose"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

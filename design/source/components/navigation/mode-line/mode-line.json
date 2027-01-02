@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ModeLine: one way to play on the home console, with what waits there",
+  "where": "On the home console, in the list of the ways to play",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole line. It can be pressed everywhere on it, and it stands still under the pointer",
+    "hatch": "Slashes at the end of the main way to play",
+    "sign": "Before the name, in the colour of the light",
+    "words": "The name over the note that says what waits there",
+    "name": "The way to play, in one line",
+    "note": "What waits there, in one line under the name",
+    "next": "After the words. It stands in its place always, and is seen while the pointer rests on the line or the keys reach it"
+  },
+  "properties": {
+    "label": {
+      "says": "The way to play",
+      "type": "text",
+      "samples": ["menu/custom-games"]
+    },
+    "note": {
+      "says": "What waits there, such as how many games stand open",
+      "type": "text",
+      "optional": true,
+      "samples": ["menu/open-games"]
+    },
+    "sign": {
+      "says": "The drawing of the way to play",
+      "type": "sign",
+      "set": "action"
+    },
+    "main": {
+      "says": "The first way to play. Its line is lit, and it is as large as the others",
+      "type": "flag",
+      "default": false
+    },
+    "order": {
+      "says": "Which line of the main menu this is, in their order",
+      "type": "choice",
+      "one-of": {
+        "first": "The first line",
+        "second": "The second line",
+        "third": "The third line",
+        "fourth": "The fourth line",
+        "fifth": "The fifth line",
+        "sixth": "The sixth line",
+        "seventh": "The seventh line",
+        "eighth": "The eighth line"
+      },
+      "default": "first"
+    }
+  },
+  "spoken-name": "label",
+  "rules": {
+    "next-in-place": {
+      "when": "The pointer rests on the line, or the keys reach it",
+      "holds": "The sign after the words is seen. It stands in its place always, so that nothing moves"
+    },
+    "long-words": {
+      "when": "The name or the note is longer than the line",
+      "holds": "They stay on one line and end with three dots, and the whole words stand in the title. Nothing stands over the border of the line"
+    },
+    "note-in-place": {
+      "when": "No note is given, or one arrives later",
+      "holds": "The place of the note stands from the start, so that the name does not move"
+    }
+  },
+  "events": {
+    "activate": "The player wants this way to play. Whoever placed the line does it, and checks first whether it may be done"
+  }
+}

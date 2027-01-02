@@ -1,0 +1,55 @@
+/* Swatch: a colour that can be chosen. The chosen one wears its own colour around its border, and a taken one fades. */
+@layer parts {
+  .frame {
+    inline-size: var(--control-cell);
+    block-size: var(--control-cell);
+    border: var(--stroke-strong) solid var(--swatch-line);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--player-fill);
+    transition-property: border-color, opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .frame[data-size="small"] {
+    inline-size: var(--control-small-height);
+    min-inline-size: var(--least-small);
+    block-size: var(--control-small-height);
+    min-block-size: var(--least-small);
+  }
+
+  /* The colour itself is the look; no veil is laid over it. */
+  .frame::before {
+    background-color: var(--ground-none);
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      border-color: var(--swatch-hover);
+    }
+
+    .frame:enabled:hover::before {
+      background-color: var(--ground-none);
+    }
+  }
+
+  .frame[data-lit] {
+    border-color: var(--swatch-chosen);
+    outline: var(--stroke-strong) solid var(--player-fill);
+    outline-offset: var(--swatch-offset);
+  }
+
+  .frame:disabled {
+    border-color: var(--swatch-line);
+    opacity: var(--faded-taken);
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) {
+    border-color: var(--lit-edge);
+  }
+
+  .frame:enabled:is(:active, [data-pressed])::before {
+    background-color: var(--ground-none);
+  }
+}

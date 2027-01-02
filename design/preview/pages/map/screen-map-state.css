@@ -1,0 +1,89 @@
+/* How far each screen on the map has come: ready, in work, or not ready in a bright yellow hatch, so that what
+   Is not ready is seen at once. The legend above carries the same labels; its totals are also the filter. */
+@layer preview {
+  .preview-map-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-tight);
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-bold);
+    white-space: nowrap;
+
+    &[data-state="Done"] {
+      color: var(--state-good);
+    }
+
+    &[data-state="Partly"] {
+      color: var(--signal-warn);
+    }
+
+    &[data-state="Not yet"] {
+      padding-inline: var(--space-small);
+      padding-block: var(--space-tight);
+      border-radius: var(--corner-tag);
+      background: var(--preview-to-do);
+      color: var(--base-black);
+    }
+  }
+
+  /* A screen that is not ready stands out from every other, hatched in yellow with a dashed border. */
+  .preview-map-node[data-state="Not yet"] {
+    border: var(--stroke-strong) dashed var(--preview-to-do);
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--preview-to-do) 30%, var(--surface-panel)) 0 var(--space-small),
+      color-mix(in srgb, var(--preview-to-do) 8%, var(--surface-panel)) var(--space-small) var(--space-large)
+    );
+
+    & .preview-map-words > small {
+      color: color-mix(in srgb, var(--preview-to-do) 45%, var(--text-main));
+    }
+  }
+
+  .preview-map-chip.is-not-ready {
+    border: var(--stroke-strong) dashed var(--preview-to-do);
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--preview-to-do) 30%, var(--surface-panel)) 0 var(--space-small),
+      color-mix(in srgb, var(--preview-to-do) 8%, var(--surface-panel)) var(--space-small) var(--space-large)
+    );
+  }
+
+  .preview-map-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .preview-map-filter-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-small);
+    padding-block: var(--space-tight);
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    background: var(--surface-panel);
+    color: var(--text-main);
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      border-color: var(--lit-line);
+      background: var(--surface-raised);
+    }
+
+    &:focus-visible {
+      outline: var(--stroke-strong) solid var(--lit-edge);
+    }
+  }
+
+  .preview-map-box:has(> .is-dimmed) {
+    opacity: 0.3;
+  }
+}

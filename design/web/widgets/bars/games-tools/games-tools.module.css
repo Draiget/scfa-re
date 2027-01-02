@@ -1,0 +1,65 @@
+/* GamesTools: one row of tools, and the showing row under it, which always stands. */
+@layer parts {
+  .frame {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-inline-size: 0;
+    gap: var(--space-medium);
+    margin-block-end: var(--space-medium);
+  }
+
+  .seek {
+    flex-basis: var(--games-tools-search-width);
+    min-inline-size: var(--games-tools-search-least);
+  }
+
+  .kinds {
+    flex: none;
+    min-inline-size: 0;
+  }
+
+  .grow {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* Always as high, so that the list below it never moves when a filter comes or goes. */
+  .showing {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--games-tools-showing-height);
+    min-inline-size: 0;
+    gap: var(--space-small);
+    padding-block-start: var(--space-small);
+    padding-inline: var(--space-medium);
+    color: var(--text-muted);
+    font-family: var(--font-face);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+  }
+
+  .count {
+    flex: none;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chips {
+    display: flex;
+    flex: auto;
+    align-items: center;
+    min-inline-size: 0;
+    overflow: hidden;
+    gap: var(--space-small);
+  }
+}

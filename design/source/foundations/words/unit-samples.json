@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Names of units, as they stand on the sample sheets",
+  "unit-name": {
+    "english": "Heavy Assault Bot",
+    "where": "What a unit is, in a sample",
+    "most-letters": 40
+  },
+  "unit-name-2": {
+    "english": "T2 Point Defence",
+    "where": "What a unit is, in a sample",
+    "most-letters": 40
+  }
+}

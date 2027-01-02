@@ -1,0 +1,38 @@
+/* The pages that the menu opens: the strip of the pages beside them, and what stands on the small ones. */
+@layer page {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+    row-gap: var(--space-medium);
+  }
+
+  /* Where the names have no room beside each other, the strip is moved aside under a finger. */
+  .strip {
+    flex: none;
+    overflow: auto hidden;
+  }
+
+  .page {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .undrawn {
+    display: grid;
+    row-gap: var(--space-small);
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-title);
+  }
+
+  .note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+  }
+}

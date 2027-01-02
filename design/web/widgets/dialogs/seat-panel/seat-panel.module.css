@@ -1,0 +1,187 @@
+/* SeatPanel: a small floating panel. What a cell shows says what it is; only bare numbers have their caption before them.
+   Every choice keeps its size, chosen or not, so that choosing something moves nothing else. */
+@layer parts {
+  .frame {
+    position: relative;
+    z-index: var(--layer-float);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    inline-size: var(--seat-panel-width);
+    max-inline-size: 100%;
+    max-block-size: 100%;
+  }
+
+  .heading {
+    display: block;
+    min-inline-size: 0;
+  }
+
+  .badge {
+    display: grid;
+    flex: none;
+    align-items: center;
+    justify-items: center;
+    inline-size: var(--mark-cell);
+    block-size: var(--mark-cell);
+  }
+
+  .section {
+    display: grid;
+    flex: none;
+    row-gap: var(--space-small);
+    padding-inline: var(--space-medium);
+  }
+
+  /* The title has its own room above it. Where another part stands on top, or the title at the foot, the edge needs it. */
+  .frame:is([data-order="near-first"], [data-order="near-last"]) :is(.section, .actions) {
+    padding-block: var(--space-small);
+  }
+
+  /* As wide as their words at least, so that none is cut, and each row of them as wide as the panel. */
+  .actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+    padding-block: var(--space-tight) var(--space-medium);
+    padding-inline: var(--space-medium);
+  }
+
+  .actions > * {
+    flex: auto;
+  }
+
+  /* All the AIs scroll in the panel where the screen is too low for them. */
+  .ais {
+    min-block-size: 0;
+    overflow-y: auto;
+    padding-block-end: var(--space-medium);
+    padding-inline: var(--space-medium);
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: var(--seat-panel-label-width) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-small);
+  }
+
+  /* Names have rows of their own, and a caption as wide as its words. */
+  .names {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-small);
+  }
+
+  .caption {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  /* A fieldset, without the frame a fieldset is drawn with. */
+  .colours,
+  .factions,
+  .people,
+  .places,
+  .teams {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0 none;
+  }
+
+  /* All factions beside each other, as wide as the panel. */
+  .factions {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-tight);
+  }
+
+  .colours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+  }
+
+  /* All teams beside each other, however narrow the panel is. */
+  .teams {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-tight);
+  }
+
+  /* The players that can be moved here. */
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+  }
+
+  .person {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .places {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--least-small), 1fr));
+    gap: var(--space-tight);
+  }
+
+  /* A border at rest too, so that the chosen cell does not move the row. */
+  .cell {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--control-cell);
+    padding: var(--space-tight);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-field);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  /* The sign takes the height of its cell, however wide the cell is. */
+  .factions > .cell {
+    grid-template-rows: minmax(0, 1fr);
+    block-size: var(--control-height);
+  }
+
+  :is(.teams, .places) > .cell {
+    block-size: var(--control-small-height);
+    min-block-size: var(--least-small);
+    padding-inline: 0;
+  }
+
+  .chosen {
+    border-color: var(--lit-edge);
+    color: var(--lit-edge);
+  }
+
+  .summary {
+    margin: 0;
+    padding-block-end: var(--space-medium);
+    padding-inline: var(--space-medium);
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

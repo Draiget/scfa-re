@@ -1,0 +1,84 @@
+/* Pressable: the states of every control that is pressed. Each rule yields to a class of the part that stands on it. */
+@layer parts {
+  :where(.frame) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--ground-none);
+    background-color: var(--ground-none);
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* Over the veil. */
+  :where(.frame) > :where(*) {
+    position: relative;
+  }
+
+  :where(.frame)::before {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background-color: var(--ground-none);
+    content: "";
+    transition-property: background-color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  /* Where it answers a finger: in its middle, and wider than what is drawn where that is smaller. A part lays its pieces
+     out as flex or grid, so that the middle is found. */
+  :where(.frame)::after {
+    position: absolute;
+    align-self: center;
+    justify-self: center;
+    inline-size: 100%;
+    min-inline-size: var(--least-reach);
+    block-size: 100%;
+    min-block-size: var(--least-reach);
+    content: "";
+  }
+
+  :where(.frame[data-lit])::before {
+    background-color: var(--selected-ground);
+  }
+
+  :where(.frame:disabled) {
+    cursor: default;
+    opacity: var(--faded-control);
+  }
+
+  :where(.frame[data-still]) {
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    :where(.frame:enabled:hover)::before {
+      background-color: var(--hover-ground);
+    }
+  }
+
+  :where(.frame:enabled:is(:active, [data-pressed]))::before {
+    background-color: var(--selected-ground);
+  }
+}
+
+/* Over every look of a part, so that no kind of it can hide who the keys reach. */
+@layer focus {
+  .frame:focus-visible {
+    /* Not seen, but where a player's own colours take the shadow away the system paints it. */
+    outline: var(--stroke-strong) solid transparent;
+    box-shadow: var(--shadow-focus);
+  }
+}

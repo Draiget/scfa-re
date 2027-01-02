@@ -1,0 +1,34 @@
+/* Tabs: the pages of a screen. The page that is shown is lit. */
+@layer parts {
+  .frame {
+    display: flex;
+    gap: var(--tabs-gap);
+  }
+
+  /* Where the row is too narrow, whoever placed it scrolls it: no name lies over the next. */
+  .tab {
+    flex: none;
+    block-size: var(--tabs-height);
+    padding-inline: var(--tabs-space);
+    /* A border at rest too, so that the border of the shown page does not move the row. */
+    border: var(--stroke-line) solid var(--ground-none);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--ground-none);
+    color: var(--tabs-text);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+    transition-property: background-color, border-color, color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  /* Beside the veil that Pressable lays over a lit control. */
+  .chosen {
+    border-color: var(--tabs-line-chosen);
+    color: var(--tabs-text-chosen);
+  }
+}

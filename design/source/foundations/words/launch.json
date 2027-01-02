@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of the countdown of the start of a game",
+  "starts-in": {
+    "english": "The game starts in {seconds}",
+    "where": "Over the countdown when everybody is ready",
+    "most-letters": 28,
+    "placeholders": {
+      "seconds": {
+        "says": "How many seconds are left before the game starts",
+        "most-letters": 1
+      }
+    }
+  },
+  "launch-sentence": {
+    "english": "{map}, {players} players. The setup is kept as the preset \"Last game\".",
+    "where": "Under the countdown, what starts and where the setup is kept",
+    "most-letters": 74,
+    "placeholders": {
+      "map": {
+        "says": "The name of the map",
+        "most-letters": 40
+      },
+      "players": {
+        "says": "How many players the game has",
+        "most-letters": 2
+      }
+    }
+  }
+}

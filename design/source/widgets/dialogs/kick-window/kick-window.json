@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "KickWindow: asks once before a player is removed from the room, with the reason the player reads",
+  "where": "Over the room of a multiplayer game, from the Kick of a player, until it is answered",
+  "anatomy": {
+    "frame": "The window, as wide as a question. It asks, the field says why, and its buttons answer"
+  },
+  "words": ["people/kick-title", "people/kick-sentence", "people/reason-hint", "menu-games/cancel", "players/remove"],
+  "made-of": ["components/actions/button", "components/input/field", "components/overlays/window"],
+  "properties": {
+    "name": {
+      "says": "The name of the player who would be removed",
+      "type": "text",
+      "samples": ["samples/player"]
+    },
+    "value": {
+      "says": "The reason as written, which the removed player reads. Without it nothing stands in the field",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/chat-line"]
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "kick": "The player wants this player removed from the room, with the reason as written",
+    "close": "The player wants the player kept in the room"
+  },
+  "rules": {
+    "same-size": {
+      "when": "The reason is written, word by word",
+      "holds": "The window keeps its size. Only the field changes inside it"
+    },
+    "long-words": {
+      "when": "The name of the player is longer than the title line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

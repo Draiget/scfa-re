@@ -111,9 +111,12 @@ add_test(NAME linux_toolchain COMMAND scfa-linux-toolchain-check)
 # (src/remote/net); zstd; GoogleTest; Mbed TLS and libplum for scfa_online (below). With
 # SCFA_FETCH_DEPENDENCIES=OFF they must already be in dependencies/. Only Mbed TLS may be missing,
 # and only in a build without the client, which then leaves scfa_online out.
+# Exo2 stands here as well, though no program of such a build links it: the launch tests compare the
+# design's copies of its files with the library's own (tests/launch/TypefaceRules.cpp), and they run
+# in builds without the client, where nothing else brings the folder in.
 option(SCFA_FETCH_DEPENDENCIES "Fetch and patch dependencies/ at configure time" ON)
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY zlib monocypher zstd googletest mbedtls libplum xz)
+  set(SCFA_DEPENDENCIES_ONLY zlib monocypher zstd googletest mbedtls libplum xz exo2)
   include(ScfaDependencies)
 endif()
 # zlib, with the Windows builds' source list.
@@ -1421,6 +1424,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL ${_scfa_lua_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecSvg.cpp")
 target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
+  "SCFA_DESIGN_LUA=\"${PROJECT_SOURCE_DIR}/design/generated/game/design.lua\""
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
   "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""

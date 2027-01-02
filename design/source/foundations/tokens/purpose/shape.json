@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Forms that no theme changes",
+  "mark-corner": {
+    "$type": "dimension",
+    "$value": {
+      "value": 2,
+      "unit": "px"
+    },
+    "$description": "Corner of the diamond of a place"
+  },
+  "turn-diamond": {
+    "$type": "number",
+    "$value": 45,
+    "$description": "A square that stands on its corner",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "unit": "deg"
+      }
+    }
+  },
+  "turn-upright": {
+    "$type": "number",
+    "$value": -90,
+    "$description": "What runs downwards runs to the right",
+    "$extensions": { "io.github.draiget.scfa-re": { "unit": "deg" } }
+  },
+  "corner-panel": {
+    "$type": "dimension",
+    "$value": "{armour-panel}",
+    "$description": "Corner of a panel"
+  },
+  "corner-button": {
+    "$type": "dimension",
+    "$value": "{armour-button}",
+    "$description": "Corner of a button"
+  },
+  "corner-button-cross": {
+    "$type": "dimension",
+    "$value": "{armour-button-cross}",
+    "$description": "The other two corners of a button, upper right and lower left: what gives each side its own cut"
+  },
+  "corner-field": {
+    "$type": "dimension",
+    "$value": "{armour-field}",
+    "$description": "Corner of a field"
+  },
+  "corner-row": {
+    "$type": "dimension",
+    "$value": "{armour-row}",
+    "$description": "Corner of a line"
+  },
+  "corner-tag": {
+    "$type": "dimension",
+    "$value": {
+      "value": 3,
+      "unit": "px"
+    },
+    "$description": "Corner of a tag"
+  },
+  "corner-pop": {
+    "$type": "dimension",
+    "$value": "{armour-pop}",
+    "$description": "Corner of what lies above the page"
+  },
+  "corner-form": {
+    "$type": "number",
+    "$value": "{armour-form}",
+    "$description": "Form of every corner, as the exponent of a superellipse"
+  }
+}

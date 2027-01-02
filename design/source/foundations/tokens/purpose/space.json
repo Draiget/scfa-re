@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Room between and inside things",
+  "space-tight": {
+    "$type": "dimension",
+    "$value": { "value": 4, "unit": "px" },
+    "$description": "Between things that are one"
+  },
+  "space-small": {
+    "$type": "dimension",
+    "$value": { "value": 8, "unit": "px" },
+    "$description": "Between a sign and its word"
+  },
+  "space-medium": {
+    "$type": "dimension",
+    "$value": { "value": 12, "unit": "px" },
+    "$description": "Inside a control, and between lines"
+  },
+  "space-large": { "$type": "dimension", "$value": { "value": 16, "unit": "px" }, "$description": "Inside a panel" },
+  "space-huge": { "$type": "dimension", "$value": { "value": 24, "unit": "px" }, "$description": "Between panels" },
+  "space-vast": {
+    "$type": "dimension",
+    "$value": { "value": 34, "unit": "px" },
+    "$description": "Before and after the words of the one main action"
+  },
+  "space-page-edge": {
+    "$type": "dimension",
+    "$value": { "value": 20, "unit": "px" },
+    "$description": "Between the edge of the screen and the first and last thing in the head of a page over the room"
+  },
+  "space-page-line": {
+    "$type": "dimension",
+    "$value": { "value": 14, "unit": "px" },
+    "$description": "Between the edge of the screen and the line under that head"
+  },
+  "screen-widest": {
+    "$type": "dimension",
+    "$value": { "value": 1800, "unit": "px" },
+    "$description": "As wide as what stands on a screen may be: twice the height of a PC. On a wider one it stays in the middle, and only the ground goes on to both edges"
+  }
+}

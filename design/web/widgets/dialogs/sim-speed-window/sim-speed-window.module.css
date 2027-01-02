@@ -1,0 +1,60 @@
+/* SimSpeedWindow: as high as its words. The card keeps its room while this computer is measured. */
+@layer parts {
+  .card {
+    position: relative;
+    display: grid;
+    flex: none;
+    row-gap: var(--space-small);
+    min-block-size: 0;
+    padding-inline-end: var(--space-medium);
+  }
+
+  .card[data-measuring] > :not(.measuring) {
+    visibility: hidden;
+  }
+
+  .big {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-medium);
+    row-gap: var(--space-small);
+  }
+
+  .behind {
+    min-inline-size: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-text);
+  }
+
+  .measuring {
+    position: absolute;
+    inset: 0;
+  }
+
+  .measuring,
+  .about {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-text);
+  }
+
+  .note {
+    margin-block-start: var(--space-small);
+    margin-inline: 0;
+    margin-block-end: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-small);
+    margin-block-start: var(--space-small);
+  }
+}

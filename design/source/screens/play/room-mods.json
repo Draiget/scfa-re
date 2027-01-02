@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "All mods by kind, what the shown one does, each switched on and off",
+  "name": "Mods",
+  "kind": "screen",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Mods",
+  "parts": ["widgets/dialogs/mods"]
+}

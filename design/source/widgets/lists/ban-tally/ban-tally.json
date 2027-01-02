@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "BanTally: what is banned now, each choice with the way to take it back",
+  "where": "At the right of the unit restrictions, or over the units where the screen has no room for it",
+  "made-of": [
+    "components/data-display/unit-tile",
+    "primitives/graphics/faction-sign",
+    "primitives/interaction/pressable"
+  ],
+  "anatomy": {
+    "frame": "All of it. It scrolls",
+    "empty": "Says that nothing is banned",
+    "sign": "An open lock",
+    "sentence": "What can be done here",
+    "shares": "How much of each faction is banned",
+    "share": "One faction",
+    "faction": "The sign of the faction",
+    "number": "How many of its units are banned",
+    "rail": "All units of the faction",
+    "banned": "The part of them that is banned",
+    "part": "Choices that belong together",
+    "cap": "The name of these choices",
+    "line": "What the bans are about, and the bans",
+    "name": "What the bans are about",
+    "choices": "The bans beside each other",
+    "choice": "One ban. A press takes it back",
+    "side": "The sign of a faction that is banned as a whole",
+    "cross": "Shows that a press takes the ban back"
+  },
+  "words": [
+    "restrictions/nothing-banned",
+    "restrictions/factions",
+    "restrictions/whole",
+    "restrictions/single-units",
+    "restrictions/allow-again",
+    "restrictions/allow-unit-again"
+  ],
+  "properties": {
+    "framed": {
+      "says": "It stands in a frame, as in a column of its own",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "ban": "The player takes the ban of a kind or a faction back",
+    "unit": "The player takes the ban of one unit back"
+  },
+  "states": {
+    "instead": [],
+    "together": ["hover"],
+    "says": {
+      "hover": "The ground of a ban is stronger"
+    }
+  }
+}

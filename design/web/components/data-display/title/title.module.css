@@ -1,0 +1,59 @@
+/* Title: one line, in which only the words give way. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-medium);
+    min-block-size: var(--control-height);
+    padding-block: var(--space-tight);
+    padding-inline: var(--space-large) var(--space-small);
+  }
+
+  .text {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-head);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* It has what the name leaves, so that what stands beside the title is at the end of the line. */
+  .note {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* What stands beside the words keeps its size, however long they are. */
+  .frame > button {
+    flex: none;
+  }
+
+  /* A heading on the page has no edge of its own to keep clear of, so the words alone say how high it is. */
+  .frame[data-lamp] {
+    min-block-size: auto;
+    padding-inline-start: var(--space-tight);
+  }
+
+  .frame[data-lamp]::before {
+    flex: none;
+    inline-size: var(--title-lamp-size);
+    block-size: var(--title-lamp-size);
+    background-color: var(--lit-line);
+    box-shadow: var(--title-lamp-light);
+    content: "";
+    rotate: var(--turn-diamond);
+  }
+}

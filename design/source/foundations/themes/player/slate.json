@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../schema/players.schema.json",
+  "$description": "The colours of the slate player",
+  "player-fill": {
+    "$type": "color",
+    "$value": "{paint-slate}"
+  },
+  "player-ink": {
+    "$type": "color",
+    "$value": "{base-white}"
+  },
+  "player-sign": {
+    "$type": "color",
+    "$value": "{base-white}"
+  }
+}

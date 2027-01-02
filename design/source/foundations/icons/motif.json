@@ -1,0 +1,115 @@
+{
+  "$schema": "../../schema/icons.schema.json",
+  "$description": "The armour of each faction as a pattern that goes on and on: each square joins the next one. hatch is for what is empty, dashes for an edge that says nothing new, and bracket holds a map",
+  "uef": {
+    "says": "Plates with rivets",
+    "box": 60,
+    "lines": ["M0 0H60M0 0V30M30 30V60M0 30H60"],
+    "areas": [
+      "M3 4a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M55 4a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M3 26a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M55 26a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M25 34a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M33 34a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M25 56a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M33 56a1 1 0 1 0 2 0a1 1 0 1 0-2 0"
+    ]
+  },
+  "aeon": {
+    "says": "Rings",
+    "box": 60,
+    "lines": [
+      "M1.6 30a28.4 28.4 0 1 0 56.8 0a28.4 28.4 0 1 0-56.8 0",
+      "M8.7 30a21.3 21.3 0 1 0 42.6 0a21.3 21.3 0 1 0-42.6 0",
+      "M17.5 30a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0-25 0",
+      "M16.4 0a16.4 16.4 0 0 1-16.4 16.4M43.6 0a16.4 16.4 0 0 0 16.4 16.4M0 43.6a16.4 16.4 0 0 1 16.4 16.4M60 43.6a16.4 16.4 0 0 0-16.4 16.4"
+    ]
+  },
+  "cybran": {
+    "says": "Circuits",
+    "box": 60,
+    "lines": ["M0 10H16.7L26.7 20V40L36.7 50H60M0 30H10L20 40V60M40 0V13.3L50 23.3H60M33.3 20H43.3V36.7H53.3"],
+    "areas": [
+      "M32.3 20a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M52.3 36.7a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+      "M9 30a1 1 0 1 0 2 0a1 1 0 1 0-2 0"
+    ]
+  },
+  "seraphim": {
+    "says": "Scales",
+    "box": 60,
+    "lines": [
+      "M0 0C0 20 15 30 30 30S60 20 60 0M10 0C10 13 19 21 30 21S50 13 50 0M0 60C15 60 30 50 30 30C30 50 45 60 60 60M0 51C11 51 20 43 20 30M60 51C49 51 40 43 40 30"
+    ]
+  },
+  "slashes": {
+    "says": "The slashes after a lit line",
+    "box": 60,
+    "areas": [
+      "M-.5 0h4.5l-2.5 5h-4.5z",
+      "M9.5 0h4.5l-2.5 5h-4.5z",
+      "M19.5 0h4.5l-2.5 5h-4.5z",
+      "M29.5 0h4.5l-2.5 5h-4.5z",
+      "M39.5 0h4.5l-2.5 5h-4.5z",
+      "M49.5 0h4.5l-2.5 5h-4.5z",
+      "M59.5 0h4.5l-2.5 5h-4.5z"
+    ]
+  },
+  "lot": {
+    "says": "Four diamonds, one for each faction: above, at the right, at the left and below",
+    "box": 60,
+    "areas": [
+      "M30 8.5l9.3 9.3-9.3 9.3-9.3-9.3z",
+      "M42.2 20.7l9.3 9.3-9.3 9.3-9.3-9.3z",
+      "M17.8 20.7l9.3 9.3-9.3 9.3-9.3-9.3z",
+      "M30 32.9l9.3 9.3-9.3 9.3-9.3-9.3z"
+    ]
+  },
+  "hatch": {
+    "says": "Slanting stripes",
+    "box": 60,
+    "areas": [
+      "M-60 60L0 0H6L-54 60z",
+      "M-48 60L12 0H18L-42 60z",
+      "M-36 60L24 0H30L-30 60z",
+      "M-24 60L36 0H42L-18 60z",
+      "M-12 60L48 0H54L-6 60z",
+      "M0 60L60 0H66L6 60z",
+      "M12 60L72 0H78L18 60z",
+      "M24 60L84 0H90L30 60z",
+      "M36 60L96 0H102L42 60z",
+      "M48 60L108 0H114L54 60z"
+    ]
+  },
+  "dashes": {
+    "says": "Short dashes, one under the other",
+    "box": 24,
+    "areas": ["M0 0H24V5H0z", "M0 8H24V13H0z", "M0 16H24V21H0z"]
+  },
+  "bracket": {
+    "says": "The corner of the frame around a map, at the upper left: its inner corner is the corner of the map",
+    "box": 60,
+    "areas": ["M0-11H73V0H11L0 11V73H-11V0z"]
+  },
+  "bracket-lamp": {
+    "says": "The lights on that corner",
+    "box": 60,
+    "areas": ["M23-7H57V-4H23z", "M-7 23H-4V57H-7z"]
+  },
+  "gauge": {
+    "says": "A scale: five short lines after each long one",
+    "box": 60,
+    "areas": ["M0 0H9V1H0z", "M5 10H9V11H5z", "M5 20H9V21H5z", "M5 30H9V31H5z", "M5 40H9V41H5z", "M5 50H9V51H5z"]
+  },
+  "slant": {
+    "says": "Three stripes at the end of a large button, as high as it is",
+    "box": 60,
+    "areas": ["M28 0H33L5 60H0z", "M39 0H44L16 60H11z", "M50 0H55L27 60H22z"]
+  },
+  "bar": {
+    "says": "The bar across what is banned",
+    "box": 60,
+    "areas": ["M0 8.5V0H8.5L60 51.5V60H51.5z"]
+  }
+}

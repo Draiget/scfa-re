@@ -55,3 +55,7 @@ dependencies/** linguist-vendored
 android/gradlew linguist-vendored
 android/gradlew.bat linguist-vendored
 android/gradle/wrapper/** linguist-vendored
+
+# The digest and the maps of the design are made from the same bytes on every system.
+design/** text=auto eol=lf
+design/generated/** linguist-generated

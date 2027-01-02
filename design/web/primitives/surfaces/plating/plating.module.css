@@ -1,0 +1,149 @@
+/* Plating: lines and light behind the content of a plate. Only what the card of the system can move by itself moves. */
+@layer parts {
+  .frame {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+    background-image: linear-gradient(var(--plating-light), var(--ground-none));
+    pointer-events: none;
+  }
+
+  .motif {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    color: var(--plating-motif);
+    scale: var(--plating-motif-scale);
+    transform-origin: 0 0;
+  }
+
+  .motif path {
+    stroke-width: var(--plating-motif-stroke);
+  }
+
+  .emblem {
+    position: absolute;
+    inset-inline-end: var(--plating-emblem-beyond);
+    inset-block-end: var(--plating-emblem-beyond);
+    inline-size: var(--plating-emblem-size);
+    block-size: var(--plating-emblem-size);
+    color: var(--plating-emblem);
+  }
+
+  .upper-start,
+  .upper-end,
+  .lower-start,
+  .lower-end {
+    position: absolute;
+    inline-size: var(--plating-corner);
+    block-size: var(--plating-corner);
+  }
+
+  .upper-start {
+    inset-block-start: var(--plating-inset);
+    inset-inline-start: var(--plating-inset);
+    border-block-start: var(--stroke-strong) solid var(--plating-line);
+    border-inline-start: var(--stroke-strong) solid var(--plating-line);
+  }
+
+  .upper-end {
+    inset-block-start: var(--plating-inset);
+    inset-inline-end: var(--plating-inset);
+    border-block-start: var(--stroke-strong) solid var(--plating-line);
+    border-inline-end: var(--stroke-strong) solid var(--plating-line);
+  }
+
+  .lower-start {
+    inset-block-end: var(--plating-inset);
+    inset-inline-start: var(--plating-inset);
+    border-block-end: var(--stroke-strong) solid var(--plating-line);
+    border-inline-start: var(--stroke-strong) solid var(--plating-line);
+  }
+
+  .lower-end {
+    inset-block-end: var(--plating-inset);
+    inset-inline-end: var(--plating-inset);
+    border-block-end: var(--stroke-strong) solid var(--plating-line);
+    border-inline-end: var(--stroke-strong) solid var(--plating-line);
+  }
+
+  .hatch {
+    position: absolute;
+    inset-block-start: var(--plating-inset);
+    inset-inline-start: var(--plating-hatch-start);
+    inline-size: var(--plating-hatch-width);
+    block-size: var(--plating-hatch-height);
+    color: var(--plating-line);
+  }
+
+  .gauge {
+    position: absolute;
+    inset-block: var(--plating-gauge-room);
+    inset-inline-end: var(--plating-inset);
+    inline-size: var(--plating-gauge-width);
+  }
+
+  .scale {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    color: var(--plating-gauge-line);
+  }
+
+  /* As high as the scale, so that its way is the whole of it. */
+  .mark {
+    position: absolute;
+    inset: 0;
+    animation-name: plating-wander;
+    animation-duration: var(--round-wander);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  .mark::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: var(--plating-mark-height);
+    background-color: var(--lit-edge);
+    box-shadow: var(--plating-mark-light);
+    content: "";
+  }
+
+  /* As high as the plate; its light waits above the upper edge and leaves through the lower one. */
+  .beam {
+    position: absolute;
+    inset: 0;
+    animation-name: plating-beam;
+    animation-duration: var(--round-beam);
+    animation-timing-function: var(--curve-even);
+    animation-iteration-count: infinite;
+  }
+
+  .beam::before {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline: 0;
+    block-size: var(--plating-beam-height);
+    border-block-end: var(--stroke-strong) solid var(--plating-beam-edge);
+    background-image: linear-gradient(var(--ground-none), var(--plating-beam));
+    content: "";
+  }
+}
+
+@keyframes plating-wander {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes plating-beam {
+  to {
+    translate: 0 100%;
+  }
+}

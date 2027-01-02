@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of the question of leaving a room",
+  "leave-title": {
+    "english": "Leave the room?",
+    "where": "Over the question of leaving a room",
+    "most-letters": 16
+  },
+  "leave-hosts": {
+    "english": "You host this room: it closes for the {others} others too.",
+    "where": "Under the question of leaving a room that this player hosts",
+    "most-letters": 58,
+    "placeholders": {
+      "others": {
+        "says": "How many other players are in the room",
+        "most-letters": 2
+      }
+    }
+  },
+  "leave-stays": {
+    "english": "Your setup stays as the preset \"Last game\".",
+    "where": "Under the question of leaving a room that another player hosts",
+    "most-letters": 44
+  },
+  "stay": {
+    "english": "Stay",
+    "where": "On the button that closes the question of leaving and stays in the room",
+    "most-letters": 4
+  }
+}

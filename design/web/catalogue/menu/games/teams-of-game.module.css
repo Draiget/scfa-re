@@ -1,0 +1,42 @@
+/* The players of the chosen game: two teams side by side. */
+@layer page {
+  .frame {
+    display: grid;
+    gap: var(--space-small);
+    font-size: var(--font-size-note);
+  }
+
+  .teams {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-large);
+  }
+
+  .team {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    gap: var(--space-small);
+  }
+
+  .player {
+    display: flex;
+    justify-content: space-between;
+    min-inline-size: 0;
+    gap: var(--space-small);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .free {
+    color: var(--text-muted);
+  }
+}

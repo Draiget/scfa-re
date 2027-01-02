@@ -1,0 +1,210 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlayerRow: a place in the list of players, with who has it and what of it can be changed",
+  "where": "In the list of players, one below the other in the order of the places",
+  "anatomy": {
+    "frame": "The line. It has the same edges, height and corners whoever has the place",
+    "tint": "The player's colour, strongest at the left edge and gone before the middle of the line",
+    "cells": "On the columns of the list. Each is pressed for itself and changes only what it shows",
+    "note": "After the name, where there is room for it beside the whole name"
+  },
+  "words": [
+    "players/place",
+    "players/colour",
+    "players/you",
+    "players/host",
+    "players/open",
+    "players/closed",
+    "players/take",
+    "players/open-again",
+    "players/close",
+    "players/remove",
+    "players/team",
+    "players/no-team",
+    "players/no-team-short",
+    "players/ready",
+    "players/sim-speed",
+    "players/milliseconds",
+    "players/linking",
+    "players/no-link",
+    "lines/saved-place",
+    "lines/friend",
+    "lines/bonus",
+    "lines/bonus-tip",
+    "lines/rating",
+    "lines/ai-rating",
+    "lines/link-direct",
+    "lines/link-relay",
+    "lines/link-linking",
+    "lines/link-lost",
+    "lines/faction",
+    "lines/about",
+    "lines/another-ai",
+    "lines/sim-speed",
+    "lines/carried",
+    "factions/random",
+    "actions/add-ai"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/place-diamond",
+    "components/selection/tick",
+    "components/status/sim-speed",
+    "components/status/team-label",
+    "primitives/graphics/avatar",
+    "primitives/graphics/faction-sign",
+    "primitives/graphics/flag",
+    "primitives/graphics/icon",
+    "primitives/grids/player-columns",
+    "primitives/interaction/pressable"
+  ],
+  "properties": {
+    "place": { "says": "The number of the place, from 1", "type": "number", "samples": [1, 12] },
+    "kind": {
+      "says": "Whether somebody has it",
+      "type": "shared-choice",
+      "of": "components/data-display/place-diamond/kind"
+    },
+    "room": {
+      "says": "How much room the line has",
+      "type": "shared-choice",
+      "of": "primitives/grids/player-columns/room"
+    },
+    "holder": {
+      "says": "Who has it",
+      "type": "choice",
+      "one-of": {
+        "other": "Another player",
+        "own": "The player at this computer. Light alone tells the line from the others",
+        "computer": "An AI. It has no link, no sim speed and nothing to be ready for"
+      },
+      "default": "other"
+    },
+    "name": {
+      "says": "The name of who has it",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player", "samples/long-player", "samples/computer"]
+    },
+    "host": { "says": "The room is this player's", "type": "flag", "default": false },
+    "avatar": {
+      "says": "The picture of who has it, where the room knows one",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/avatar-picture"]
+    },
+    "land": {
+      "says": "The country of who has it, where the room knows one",
+      "type": "shared-choice",
+      "of": "primitives/graphics/flag/land",
+      "optional": true
+    },
+    "clan": {
+      "says": "The clan of who has it, without its brackets",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/clan"]
+    },
+    "friend": { "says": "Who has it is a friend of the player at this computer", "type": "flag", "default": false },
+    "bonus": {
+      "says": "Extra income in percent, where the host gave some",
+      "type": "number",
+      "optional": true,
+      "samples": [25]
+    },
+    "saved": { "says": "The place was kept for who has it from a saved game", "type": "flag", "default": false },
+    "colour": { "says": "The colour of who has it", "type": "shared-choice", "of": "player", "optional": true },
+    "faction": {
+      "says": "The faction of who has it. Without it the game draws one by lot",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "rating": { "says": "How strong a player is", "type": "number", "optional": true, "samples": [1310, 980] },
+    "deviation": {
+      "says": "How far the rating may be off, where the room knows it",
+      "type": "number",
+      "optional": true,
+      "samples": [84]
+    },
+    "games": {
+      "says": "How many games the rating stands on, where the room knows it",
+      "type": "number",
+      "optional": true,
+      "samples": [214]
+    },
+    "ready": { "says": "The player has said that the game can begin", "type": "flag", "default": false },
+    "link": {
+      "says": "How this computer reaches the one of another player",
+      "type": "choice",
+      "one-of": {
+        "good": "Fast enough for a game",
+        "slow": "So slow that the game feels it",
+        "linking": "It is being reached",
+        "lost": "It cannot be reached"
+      },
+      "default": "good"
+    },
+    "relay": { "says": "This computer is reached through a relay", "type": "flag", "default": false },
+    "ping": {
+      "says": "How long a message takes, in milliseconds",
+      "type": "number",
+      "optional": true,
+      "samples": [38, 212]
+    },
+    "speed": {
+      "says": "How fast the computer of the player computes the game",
+      "type": "shared-choice",
+      "of": "components/status/sim-speed/speed",
+      "optional": true
+    },
+    "team": {
+      "says": "Which team the player is in, 0 while he is in none",
+      "type": "number",
+      "optional": true,
+      "samples": [1, 0]
+    },
+    "lit": {
+      "says": "The pointer rests on its mark on the map, or its panel is open",
+      "type": "flag",
+      "default": false
+    },
+    "changed": {
+      "says": "The place has just changed, so its line is lit for a moment",
+      "type": "flag",
+      "default": false
+    },
+    "still": {
+      "says": "This player can change nothing of it, but can take it where it is open, and look at who has it",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "rules": {
+    "same-columns": {
+      "when": "Lines of any kind stand below each other, in any room",
+      "holds": "All have the same left and right edge, height, corners and columns, the player's own too"
+    },
+    "name-last": {
+      "when": "The name and the note do not fit beside each other, in a wide or a middle room",
+      "holds": "The whole note goes before a letter of the name is cut"
+    },
+    "whole-line": {
+      "when": "An open place is pressed anywhere beside its two buttons",
+      "holds": "The player takes it"
+    }
+  },
+  "events": {
+    "colour": "The player wants the list of colours",
+    "faction": "The player wants the list of factions",
+    "about": "The player wants to know more about who has the place, or another AI there",
+    "ready": "The player says that he is ready, or takes it back",
+    "speed": "The player wants to know what the sim speed means",
+    "team": "The player wants the list of teams",
+    "remove": "The host sends away who has the place",
+    "take": "The player takes the open place",
+    "add-ai": "The host wants an AI in the open place",
+    "close": "The host closes the open place",
+    "open": "The host opens the closed place again"
+  }
+}

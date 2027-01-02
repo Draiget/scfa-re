@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "What has happened meanwhile, each line leads to what it tells",
+  "name": "Notifications",
+  "kind": "window",
+  "designed": true,
+  "from": "main-menu",
+  "opened-by": "The bell",
+  "missing": ["No part draws it yet, and the menu shows only its name"],
+  "leads-to": { "joining": "Join at an invitation", "changelog": "What is new" }
+}

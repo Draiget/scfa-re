@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GameTags: what is special about a game, in one row of small words",
+  "where": "In the line and on the tile of a game, beside its name",
+  "anatomy": {
+    "frame": "The tags in one row",
+    "lock": "A lock alone, where the room asks for a password"
+  },
+  "words": ["games/friend", "games/client-server", "games/password", "games/mods-count"],
+  "made-of": ["components/status/tag"],
+  "properties": {
+    "locked": {
+      "says": "The room asks for a password to come in",
+      "type": "flag",
+      "default": false
+    },
+    "friend": {
+      "says": "A friend of this player is inside",
+      "type": "flag",
+      "default": false
+    },
+    "client-server": {
+      "says": "A server of this game runs the room, not the lobby",
+      "type": "flag",
+      "default": false
+    },
+    "featured": {
+      "says": "The featured game, where it is not the usual one",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/faf-develop"]
+    },
+    "mod-name": {
+      "says": "The name of the one mod, where there is exactly one",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/computer"]
+    },
+    "mod-count": {
+      "says": "How many mods the room needs",
+      "type": "number",
+      "optional": true,
+      "samples": [2]
+    }
+  },
+  "rules": {
+    "one-line-each": {
+      "when": "Many tags stand in the row, or one of them is long",
+      "holds": "The tags stand in one line, and what does not fit is cut with dots, so every tag word stands whole in the title of the row"
+    }
+  }
+}

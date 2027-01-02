@@ -1,0 +1,39 @@
+{
+  "$description": "The areas in the order of the bar, pages of every kind, and windows to look at them.",
+  "areas": ["Overview", "Screens", "Screen map", "Library", "Foundations"],
+  "places": [
+    "",
+    "foundations",
+    "library",
+    "screens",
+    "screen-map",
+    "primitives",
+    "screens/chat",
+    "components/button",
+    "no/such/page"
+  ],
+  "screens": ["screens/main-menu", "screens/room", "screens/room?screen=tv&about=open"],
+  "gathering": ["", "library", "screens", "primitives", "components", "widgets", "no/such/page"],
+  "windows": {
+    "wide": {
+      "across": 1500,
+      "down": 900
+    },
+    "bound": {
+      "across": 960,
+      "down": 700
+    },
+    "narrow": {
+      "across": 959,
+      "down": 1000
+    },
+    "phone": {
+      "across": 360,
+      "down": 740
+    },
+    "lying": {
+      "across": 740,
+      "down": 360
+    }
+  }
+}

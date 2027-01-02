@@ -31,7 +31,7 @@ updates:
       all:
         patterns: ["*"]
   - package-ecosystem: npm
-    directory: /tools/dashboard
+    directories: ["/tools/dashboard", "/design", "/design/checks", "/design/preview"]
     schedule:
       interval: weekly
     commit-message:

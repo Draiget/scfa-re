@@ -1,0 +1,110 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "AboutRoom: the title, rules and who may join of this room. The host writes them, a guest reads them",
+  "where": "Over the room, from the title of the room: written by its host, read by a guest",
+  "anatomy": {
+    "frame": "The window. Its width is the window width of the kit, whatever stands in it",
+    "form": "The fields of the host, one under another, each beside its name",
+    "label": "The name of a field, in one line",
+    "tick-row": "The tick of friends only, with its words beside it",
+    "played-as": "Under the tick, the game the room is played as",
+    "facts": "The facts of the room for a guest, one caption and value in each row"
+  },
+  "words": [
+    "room/this-room",
+    "room/host",
+    "room/who-may-join",
+    "room/played-as",
+    "room/counts-for-rating",
+    "room/none-written",
+    "room/yes",
+    "room/no",
+    "room/rules-hint",
+    "room/range-hint",
+    "room/friends-only",
+    "menu-games/game-title",
+    "menu-games/game-title-hint",
+    "menu-games/cancel",
+    "menu-games/password-hint",
+    "games/password",
+    "games/any-rating",
+    "games/fa-forever",
+    "rules/title",
+    "players/rating",
+    "samples/everyone",
+    "actions/save"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/fact-row",
+    "components/input/field",
+    "components/overlays/window",
+    "components/selection/tick"
+  ],
+  "properties": {
+    "guest": {
+      "says": "The player is a guest of this room and reads its facts. Else he writes them as the host",
+      "type": "flag",
+      "default": false
+    },
+    "title": {
+      "says": "The title of the room. As the host he writes it, as a guest it stands over the window",
+      "type": "text",
+      "samples": ["room/name"]
+    },
+    "rules": {
+      "says": "The rules of the room in the host's own words. Without them the facts say that none are written",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/chat-line"]
+    },
+    "range": {
+      "says": "The rating asked for, as written. Without it the facts say any rating",
+      "type": "text",
+      "optional": true,
+      "samples": ["room/range"]
+    },
+    "password": {
+      "says": "The password as written. Empty: anyone can join",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/chat-line"]
+    },
+    "friends": {
+      "says": "Only friends may join the room",
+      "type": "flag",
+      "default": false
+    },
+    "host": {
+      "says": "Who hosts the room, another player. Shown only in the facts of a guest",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "rated": {
+      "says": "The game counts for the rating",
+      "type": "flag",
+      "default": true
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "close": "The player wants the window closed, and taken back nothing of what he wrote",
+    "save": "The host wants the title, rules, rating, password and friends only kept as written. Whoever placed the window keeps them",
+    "friends": "The host wants only friends to be let in, or taken back"
+  },
+  "rules": {
+    "one-window": {
+      "when": "The window changes between the host form and the facts of a guest",
+      "holds": "The window keeps its size and its place. Nothing under the title moves"
+    },
+    "save-needs-title": {
+      "when": "The title of the room is empty",
+      "holds": "The button that saves cannot be pressed, and stands in its place still"
+    },
+    "long-words": {
+      "when": "A value of the facts is longer than its row",
+      "holds": "It stays on one line, ends with three dots, and its whole text is its title"
+    }
+  }
+}

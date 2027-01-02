@@ -1,0 +1,29 @@
+/* GameTags: the tags of a game in one row, cut with dots where they do not fit. The lock stands alone, in the warning colour. */
+@layer parts {
+  .frame {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    column-gap: var(--space-tight);
+  }
+
+  .frame > * {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lock {
+    margin: 0;
+    display: inline-flex;
+    flex: none;
+    color: var(--state-warn);
+  }
+
+  .sign {
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+  }
+}

@@ -1,0 +1,83 @@
+/* The search in the bar, and below it the pages that it has found. They lie over the page, which does not move. */
+@layer preview {
+  .preview-search {
+    position: relative;
+    flex: 1 1 6rem;
+    max-inline-size: 15rem;
+    min-inline-size: 0;
+
+    & > kbd {
+      position: absolute;
+      inset-block: var(--space-tight);
+      inset-inline-end: var(--space-tight);
+      display: grid;
+      place-items: center;
+      inline-size: var(--icon-large);
+      border: var(--stroke-line) solid var(--line-soft);
+      border-radius: var(--corner-tag);
+      color: var(--text-muted);
+      font: inherit;
+      pointer-events: none;
+    }
+  }
+
+  .preview-find {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .preview-found {
+    position: absolute;
+    z-index: 5;
+    inset-block-start: calc(100% + var(--space-tight));
+    inset-inline-end: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    inline-size: min(24rem, 100vw - 2 * var(--space-large));
+    max-block-size: 60vh;
+    padding: var(--space-tight);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    background: var(--surface-panel);
+    box-shadow: 0 var(--space-small) var(--space-vast) var(--base-black);
+
+    & li {
+      position: relative;
+    }
+
+    & small {
+      position: absolute;
+      inset-inline-end: var(--space-small);
+      color: var(--text-muted);
+      font-size: var(--font-size-small);
+      line-height: var(--control-small-height);
+      pointer-events: none;
+    }
+
+    & p {
+      padding: var(--space-small);
+      color: var(--text-muted);
+    }
+
+    .preview-search:not(:focus-within) > & {
+      display: none;
+    }
+  }
+
+  .preview-found-page {
+    display: block;
+    overflow: hidden;
+    padding-inline: var(--space-small) 7rem;
+    border-radius: var(--corner-tag);
+    color: inherit;
+    line-height: var(--control-small-height);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:is(:hover, :focus-visible) {
+      background: var(--hover-ground);
+    }
+  }
+}

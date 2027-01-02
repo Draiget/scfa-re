@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Rooms that were saved with all their rules",
+  "name": "Presets",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Presets",
+  "parts": ["widgets/dialogs/presets"]
+}

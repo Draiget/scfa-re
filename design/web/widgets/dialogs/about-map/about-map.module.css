@@ -1,0 +1,87 @@
+/* AboutMap: the map in a square as high as the page, and what is known of it in the width that is left. */
+@layer parts {
+  .body {
+    display: flex;
+    align-items: stretch;
+    column-gap: var(--space-page-line);
+    min-block-size: 0;
+    min-inline-size: 0;
+    padding-block-end: var(--space-page-line);
+    padding-inline: var(--space-large);
+  }
+
+  /* Narrower than high only where the facts would else have no room beside it. */
+  .picture {
+    display: grid;
+    aspect-ratio: var(--map-picture-ratio);
+    min-inline-size: 0;
+  }
+
+  .whole {
+    padding: calc(var(--space-small) + var(--space-closest));
+  }
+
+  .known {
+    display: grid;
+    flex: 1;
+    min-inline-size: var(--about-map-detail-least);
+  }
+
+  .detail {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    row-gap: var(--space-medium);
+    min-block-size: 0;
+    overflow-y: auto;
+    padding: var(--space-page-line);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+  }
+
+  .about {
+    margin: 0;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-page-line);
+    row-gap: var(--space-tight);
+    margin: 0;
+  }
+
+  .name {
+    color: var(--text-subtle);
+  }
+
+  .value {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-block-size: var(--control-small-height);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+  }
+
+  /* One under the other, and the page is moved by a finger. */
+  .body[data-form="tall"] {
+    flex-direction: column;
+    row-gap: var(--space-page-line);
+    overflow-y: auto;
+  }
+
+  .body[data-form="tall"] .picture,
+  .body[data-form="tall"] .known {
+    flex: none;
+  }
+}

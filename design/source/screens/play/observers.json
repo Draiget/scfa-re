@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Who only looks on",
+  "name": "Observers",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Observers",
+  "parts": ["widgets/dialogs/observers-window"]
+}

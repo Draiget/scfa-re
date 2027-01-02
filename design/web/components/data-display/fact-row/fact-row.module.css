@@ -1,0 +1,27 @@
+/* FactRow: a caption and its value. The caption column is one token, so all rows line up. */
+@layer parts {
+  .frame {
+    display: grid;
+    grid-template-columns: var(--control-setting-name) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-large);
+    row-gap: var(--space-tight);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+  }
+
+  .caption {
+    overflow: hidden;
+    color: var(--text-subtle);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .value {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

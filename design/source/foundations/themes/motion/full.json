@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Times of changes",
+  "time-quick": {
+    "$type": "duration",
+    "$value": {
+      "value": 120,
+      "unit": "ms"
+    },
+    "$description": "A control answers the pointer"
+  },
+  "time-rise": {
+    "$type": "duration",
+    "$value": {
+      "value": 160,
+      "unit": "ms"
+    },
+    "$description": "Something appears above the page"
+  },
+  "time-window-open": {
+    "$type": "duration",
+    "$value": {
+      "value": 300,
+      "unit": "ms"
+    },
+    "$description": "The brackets of a window run apart"
+  },
+  "time-window-leave": {
+    "$type": "duration",
+    "$value": {
+      "value": 170,
+      "unit": "ms"
+    },
+    "$description": "The brackets of a window run back together"
+  },
+  "time-list-open": {
+    "$type": "duration",
+    "$value": {
+      "value": 260,
+      "unit": "ms"
+    },
+    "$description": "A list opens from the button that asked for it"
+  },
+  "time-page-open": {
+    "$type": "duration",
+    "$value": { "value": 420, "unit": "ms" },
+    "$description": "A page over the room grows from what was pressed to the whole screen"
+  },
+  "time-page-leave": {
+    "$type": "duration",
+    "$value": { "value": 260, "unit": "ms" },
+    "$description": "That page goes back to what was pressed"
+  },
+  "beat-call": {
+    "$type": "duration",
+    "$value": { "value": 300, "unit": "ms" },
+    "$description": "Half of a fast way there and back, for what the player shall not overlook: under two lights in a second"
+  },
+  "beat-breath": {
+    "$type": "duration",
+    "$value": { "value": 1600, "unit": "ms" },
+    "$description": "Half of a slow way there and back"
+  },
+  "round-wander": {
+    "$type": "duration",
+    "$value": { "value": 11000, "unit": "ms" },
+    "$description": "The mark on the scale of a plate goes its whole way"
+  },
+  "round-beam": {
+    "$type": "duration",
+    "$value": { "value": 9000, "unit": "ms" },
+    "$description": "A faint light goes down a plate once"
+  },
+  "time-map-sweep": {
+    "$type": "duration",
+    "$value": { "value": 520, "unit": "ms" },
+    "$description": "A bright line goes down the map when it is shown or changed"
+  },
+  "time-row-light": {
+    "$type": "duration",
+    "$value": { "value": 380, "unit": "ms" },
+    "$description": "A place that changed is lit in the list, and the light goes out"
+  },
+  "time-menu-second": {
+    "$type": "duration",
+    "$value": { "value": 20, "unit": "ms" },
+    "$description": "The second line of the main menu comes in after the first"
+  },
+  "time-menu-third": {
+    "$type": "duration",
+    "$value": { "value": 40, "unit": "ms" },
+    "$description": "The third line of the main menu comes in after the second"
+  },
+  "time-menu-fourth": {
+    "$type": "duration",
+    "$value": { "value": 60, "unit": "ms" },
+    "$description": "The fourth line of the main menu comes in after the third"
+  },
+  "time-menu-fifth": {
+    "$type": "duration",
+    "$value": { "value": 80, "unit": "ms" },
+    "$description": "The fifth line of the main menu comes in after the fourth"
+  },
+  "time-menu-sixth": {
+    "$type": "duration",
+    "$value": { "value": 100, "unit": "ms" },
+    "$description": "The sixth line of the main menu comes in after the fifth"
+  },
+  "time-menu-seventh": {
+    "$type": "duration",
+    "$value": { "value": 120, "unit": "ms" },
+    "$description": "The seventh line of the main menu comes in after the sixth"
+  },
+  "time-menu-eighth": {
+    "$type": "duration",
+    "$value": { "value": 140, "unit": "ms" },
+    "$description": "The eighth line of the main menu comes in after the seventh"
+  }
+}

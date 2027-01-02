@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "All players by their rating",
+  "name": "Leaderboards",
+  "kind": "screen",
+  "designed": false,
+  "from": "ranks",
+  "opened-by": "Leaderboards in the strip",
+  "leads-to": { "profile": "The name of a player" }
+}

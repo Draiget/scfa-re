@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema/icons.schema.json",
+  "$description": "Stripes at both ends of the one action that matters most, as on the edge of armour",
+  "before": {
+    "says": "Before the words",
+    "box": 24,
+    "areas": [
+      "M-11 24 0.2 0 3.5 0 -7.7 24Z",
+      "M-3.7 24 7.5 0 10.8 0 -0.4 24Z",
+      "M3.6 24 14.8 0 18.1 0 6.9 24Z",
+      "M10.9 24 22.1 0 25.4 0 14.2 24Z"
+    ]
+  },
+  "after": {
+    "says": "After the words",
+    "box": 24,
+    "areas": [
+      "M35 24 23.8 0 20.5 0 31.7 24Z",
+      "M27.7 24 16.5 0 13.2 0 24.4 24Z",
+      "M20.4 24 9.2 0 5.9 0 17.1 24Z",
+      "M13.1 24 1.9 0 -1.4 0 9.8 24Z"
+    ]
+  }
+}

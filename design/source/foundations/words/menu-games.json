@@ -1,0 +1,289 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of the list of games and its windows: filters, captions, joining and hosting",
+  "average": {
+    "english": "Average",
+    "where": "Over the average rating in the list of games",
+    "most-letters": 7
+  },
+  "back": {
+    "english": "Back",
+    "where": "On the button back from a full room",
+    "most-letters": 4
+  },
+  "cancel": {
+    "english": "Cancel",
+    "where": "On the button that closes a window",
+    "most-letters": 6
+  },
+  "change-map": {
+    "english": "Change map",
+    "where": "On the button at the map in the host window",
+    "most-letters": 10
+  },
+  "exit": {
+    "english": "Exit",
+    "where": "On the button that leaves the game",
+    "most-letters": 4
+  },
+  "exit-question": {
+    "english": "Exit the game?",
+    "where": "Over the question of leaving the game",
+    "most-letters": 15
+  },
+  "filter-fits": {
+    "english": "My rating fits",
+    "where": "In the filters of the list of games",
+    "most-letters": 15
+  },
+  "filter-friends": {
+    "english": "With friends",
+    "where": "In the filters of the list of games",
+    "most-letters": 12
+  },
+  "filter-have": {
+    "english": "Map is on this computer",
+    "where": "In the filters of the list of games",
+    "most-letters": 23
+  },
+  "filter-open": {
+    "english": "With an open place",
+    "where": "In the filters of the list of games",
+    "most-letters": 18
+  },
+  "filter-plain": {
+    "english": "Without mods",
+    "where": "In the filters of the list of games",
+    "most-letters": 12
+  },
+  "filter-unlocked": {
+    "english": "Without a password",
+    "where": "In the filters of the list of games",
+    "most-letters": 18
+  },
+  "from": {
+    "english": "From",
+    "where": "Over the field of the least rating",
+    "most-letters": 4
+  },
+  "full-sentence": {
+    "english": "\"{game}\" has no open place. You can observe, or look for another room.",
+    "where": "Under the title of a room that filled",
+    "most-letters": 70,
+    "placeholders": {
+      "game": {
+        "says": "The name of the game",
+        "most-letters": 24
+      }
+    }
+  },
+  "full-title": {
+    "english": "The room is full",
+    "where": "Over a room that filled before joining",
+    "most-letters": 16
+  },
+  "game": {
+    "english": "Game",
+    "where": "Over a game, in the captions and in the host window",
+    "most-letters": 4
+  },
+  "game-title": {
+    "english": "Title",
+    "where": "Over the field of the game's title",
+    "most-letters": 5
+  },
+  "game-title-hint": {
+    "english": "The game's name",
+    "where": "In the field of the game's title",
+    "most-letters": 15
+  },
+  "get-and-join": {
+    "english": "Get them and join",
+    "where": "On the button that gets what is missing and joins",
+    "most-letters": 17
+  },
+  "getting": {
+    "english": "Getting the map, {percent} %",
+    "where": "Under the bar of what is being got",
+    "most-letters": 28,
+    "placeholders": {
+      "percent": {
+        "says": "How much is got, in percent",
+        "most-letters": 3
+      }
+    }
+  },
+  "has-password": {
+    "english": "\"{game}\" has a password",
+    "where": "Over the field of the password",
+    "most-letters": 23,
+    "placeholders": {
+      "game": {
+        "says": "The name of the game",
+        "most-letters": 24
+      }
+    }
+  },
+  "host-foot-note": {
+    "english": "Everything can still be changed in the room.",
+    "where": "At the foot of the host window",
+    "most-letters": 44
+  },
+  "host-title": {
+    "english": "Host a game",
+    "where": "Over the window that opens a room",
+    "most-letters": 11
+  },
+  "join": {
+    "english": "Join",
+    "where": "On the button that joins a game",
+    "most-letters": 4
+  },
+  "join-code": {
+    "english": "Join code",
+    "where": "Over the field of the join code",
+    "most-letters": 9
+  },
+  "join-code-hint": {
+    "english": "None: anyone signed in can join",
+    "where": "In the field of the join code",
+    "most-letters": 31
+  },
+  "joining-game": {
+    "english": "Joining \"{game}\"",
+    "where": "Over the window of joining a game",
+    "most-letters": 16,
+    "placeholders": {
+      "game": {
+        "says": "The name of the game",
+        "most-letters": 24
+      }
+    }
+  },
+  "linking": {
+    "english": "Linking with the host and the others.",
+    "where": "Under the title of joining a game",
+    "most-letters": 37
+  },
+  "look-in-room": {
+    "english": "In the room, the look of my faction",
+    "where": "On the tick of the look in the room, in the dress picker",
+    "most-letters": 35
+  },
+  "map": {
+    "english": "Map",
+    "where": "Over a missing map, in the list of what is got",
+    "most-letters": 3
+  },
+  "map-size": {
+    "english": "{km} x {km} km, {places} places",
+    "where": "Under the name of the map in the host window",
+    "most-letters": 31,
+    "placeholders": {
+      "km": {
+        "says": "How many kilometres across the map is",
+        "most-letters": 2
+      },
+      "places": {
+        "says": "How many places the map holds",
+        "most-letters": 2
+      }
+    }
+  },
+  "missing": {
+    "english": "Something is missing on this computer",
+    "where": "Over the window of what is missing",
+    "most-letters": 37
+  },
+  "mod": {
+    "english": "Mod",
+    "where": "Over a missing mod, in the list of what is got",
+    "most-letters": 3
+  },
+  "open-for": {
+    "english": "Open for",
+    "where": "Over how long a game stands open",
+    "most-letters": 8
+  },
+  "open-room": {
+    "english": "Open the room",
+    "where": "On the button that opens the room",
+    "most-letters": 13
+  },
+  "password-hint": {
+    "english": "None: anyone can join",
+    "where": "In the field of the password",
+    "most-letters": 21
+  },
+  "players": {
+    "english": "Players",
+    "where": "Over the players of a game",
+    "most-letters": 7
+  },
+  "refuse-outside": {
+    "english": "Refuse players outside this range",
+    "where": "On the tick of refusing players outside the rating",
+    "most-letters": 33
+  },
+  "region": {
+    "english": "Region",
+    "where": "Over the region of a server",
+    "most-letters": 6
+  },
+  "stop": {
+    "english": "Stop",
+    "where": "On the button that stops joining",
+    "most-letters": 4
+  },
+  "to": {
+    "english": "To",
+    "where": "Over the field of the most rating",
+    "most-letters": 2
+  },
+  "to-play": {
+    "english": "To play \"{game}\" the game gets:",
+    "where": "Under the title of what is missing",
+    "most-letters": 31,
+    "placeholders": {
+      "game": {
+        "says": "The name of the game",
+        "most-letters": 24
+      }
+    }
+  },
+  "where": {
+    "english": "Where it runs",
+    "where": "Over where the room runs, in the host window",
+    "most-letters": 13
+  },
+  "who-sees-it": {
+    "english": "Who sees it",
+    "where": "Over who sees the room, in the host window",
+    "most-letters": 11
+  },
+  "wrong-password": {
+    "english": "This is not the password.",
+    "where": "Under the field of the password, when it is wrong",
+    "most-letters": 25
+  },
+  "kind-all": {
+    "english": "All",
+    "where": "Among the kinds of games",
+    "most-letters": 3
+  },
+  "kind-client-server": {
+    "english": "Client-server",
+    "where": "Among the kinds of games",
+    "most-letters": 13
+  },
+  "kind-faf": {
+    "english": "FAF",
+    "where": "Among the kinds of games",
+    "most-letters": 3
+  },
+  "you-leave-room": {
+    "english": "You leave the room as well.",
+    "where": "Under the question of leaving the game",
+    "most-letters": 27
+  }
+}

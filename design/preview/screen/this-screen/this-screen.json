@@ -1,0 +1,36 @@
+{
+  "$description": "Screens before which somebody may sit, in the page pixels that a browser tells, and like which device each is. Typed are the inches that he has written down.",
+  "design": {
+    "TV": { "across": 1280, "down": 720, "startsAt": 40, "smallest": [1280, 720] },
+    "PC": { "across": 1600, "down": 900, "smallest": [1280, 768] },
+    "Tablet": { "across": 1180, "down": 820, "smallest": [1006.573, 600.939] },
+    "Phone": { "across": 924, "down": 412, "smallest": [640, 360] }
+  },
+  "screens": [
+    { "name": "a 55-inch television with 4K at 100%", "size": [3840, 2160], "inches": 46, "device": "TV" },
+    { "name": "a 27-inch monitor with 4K at 150%", "size": [2560, 1440], "inches": 31, "device": "PC" },
+    { "name": "a 27-inch monitor with 4K at 200%", "size": [1920, 1080], "inches": 23, "device": "PC" },
+    { "name": "a 32-inch monitor with 4K at 125%", "size": [3072, 1728], "inches": 37, "device": "PC" },
+    { "name": "a 27-inch Mac with the most room", "size": [3200, 1800], "inches": 38, "device": "PC" },
+    { "name": "a MacBook", "size": [1512, 982], "inches": 19, "device": "PC" },
+    { "name": "a small laptop", "size": [1366, 768], "inches": 16, "device": "PC" },
+    { "name": "a laptop of 16:10 with 4K at 100%", "size": [3840, 2400], "inches": 47, "device": "PC" },
+    { "name": "a monitor of 21:9", "size": [5120, 2160], "inches": 58, "device": "PC" },
+    { "name": "a monitor of 32:9", "size": [5120, 1440], "inches": 55, "device": "PC" },
+    { "name": "a monitor on its side", "size": [2160, 3840], "inches": 46, "device": "PC" }
+  ],
+  "typed": [
+    { "size": [3840, 2160], "inches": 32, "device": "PC" },
+    { "size": [3840, 2160], "inches": 39.9, "device": "PC" },
+    { "size": [3840, 2160], "inches": 40, "device": "TV" },
+    { "size": [1920, 1080], "inches": 55, "device": "TV" },
+    { "size": [1366, 768], "inches": 40, "device": "TV" },
+    { "size": [5120, 1440], "inches": 49, "device": "PC" }
+  ],
+  "held": [
+    { "size": [412, 924], "device": "Phone" },
+    { "size": [924, 599], "device": "Phone" },
+    { "size": [1005, 600], "device": "Tablet" },
+    { "size": [753, 1205], "device": "Tablet" }
+  ]
+}

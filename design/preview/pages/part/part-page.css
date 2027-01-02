@@ -1,0 +1,160 @@
+/* The page of a part. What is shown stands on the design's own ground, in its true size, and all of it on one grid. */
+@layer preview {
+  .preview-ground {
+    box-sizing: border-box;
+    max-inline-size: calc(var(--screen-across) * 1px);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+  }
+
+  .preview-live-ground {
+    display: grid;
+    align-items: center;
+    overflow: auto;
+    min-block-size: 11rem;
+    padding: var(--space-vast);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+
+    &:is([data-layout="row"], [data-layout="marks"]) {
+      justify-items: center;
+    }
+  }
+
+  .preview-live-part {
+    min-inline-size: 0;
+  }
+
+  .preview-controls {
+    min-inline-size: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    gap: var(--space-small) var(--space-vast);
+    padding-block: var(--space-medium);
+    padding-inline: var(--space-large);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-block-start: 0;
+    border-end-start-radius: var(--corner-row);
+    border-end-end-radius: var(--corner-row);
+    background: var(--surface-panel);
+
+    & > button {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+
+  .preview-control {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    min-block-size: var(--control-small-height);
+
+    & > :first-child {
+      color: var(--text-subtle);
+    }
+  }
+
+  .preview-field {
+    inline-size: 100%;
+  }
+
+  .preview-few {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+  }
+
+  .preview-answer {
+    color: var(--text-muted);
+
+    &[aria-pressed="true"] {
+      border-color: var(--lit-line);
+      background: var(--selected-ground);
+      color: var(--text-main);
+    }
+  }
+
+  /* A switch: its knob stands at the other end, and the ground is lit, while it is on. */
+  .preview-switch {
+    position: relative;
+    justify-self: start;
+    box-sizing: border-box;
+    inline-size: calc(2 * var(--icon-small) + var(--space-tight));
+    block-size: calc(var(--icon-small) + var(--space-tight));
+    margin: 0;
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--icon-large);
+    appearance: none;
+    background: var(--surface-field);
+    cursor: pointer;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: var(--stroke-strong);
+      inset-inline-start: var(--stroke-strong);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    &:checked {
+      border-color: var(--lit-line);
+      background: var(--selected-ground);
+
+      &::before {
+        inset-inline: auto var(--stroke-strong);
+        background: var(--lit-edge);
+      }
+    }
+  }
+
+  .preview-specimens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-large);
+    overflow: auto;
+    padding: var(--space-large);
+
+    &:is([data-layout="column"], [data-layout="whole"]) {
+      flex-flow: column nowrap;
+    }
+
+    &[data-layout="marks"] .preview-specimen-part {
+      min-block-size: 7rem;
+      padding-inline-start: 3rem;
+    }
+  }
+
+  .preview-specimen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-small);
+    min-inline-size: 12rem;
+
+    & > figcaption {
+      color: var(--text-muted);
+      font-size: var(--font-size-small);
+    }
+  }
+
+  .preview-specimens:not([data-layout="column"], [data-layout="whole"]) .preview-specimen-part {
+    display: flex;
+    align-items: center;
+    flex: 1;
+  }
+
+  /* What fills a screen has one here, much wider than high. */
+  :is(.preview-specimens, .preview-live-ground)[data-layout="whole"] :is(.preview-specimen-part, .preview-live-part) {
+    display: grid;
+    inline-size: 100%;
+    max-inline-size: 72rem;
+    aspect-ratio: 16 / 9;
+  }
+}

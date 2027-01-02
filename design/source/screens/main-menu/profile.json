@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "A player: ratings, games and maps",
+  "name": "Player profile",
+  "kind": "screen",
+  "designed": false,
+  "from": "account",
+  "opened-by": "Player profile",
+  "leads-to": { "main-menu": "The sign of the game" }
+}

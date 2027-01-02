@@ -1,0 +1,139 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "SeatPanel: a place on the map and in the list, and what can be changed about it",
+  "where": "Over the map or over the list, until it is closed. Its lines stand in one order, whoever has the place",
+  "anatomy": {
+    "frame": "The floating panel. Its width is its own, so that no line in it moves when another is chosen",
+    "heading": "The title, in a place that keeps its whole words as its title, however long the name is",
+    "badge": "Before the words of the title: the mark of the place",
+    "section": "The lines of a taken place that can be changed, close to each other",
+    "actions": "The buttons of the place, as small buttons that are as wide as their words",
+    "line": "Bare numbers, and before them the caption that says what they are",
+    "caption": "The caption of numbers. The column of the captions never changes its width",
+    "factions": "The factions by their signs, as wide as the panel",
+    "colours": "The colours, small",
+    "teams": "The teams, all in one row",
+    "places": "The places of the map, in as many rows as they need",
+    "cell": "One faction or number. What somebody else has answers nothing and keeps its cell",
+    "chosen": "The cell that holds now",
+    "ais": "The AIs that can be put here, in place of everything else under the title",
+    "summary": "Who has the place, where nothing can be changed"
+  },
+  "words": [
+    "players/place",
+    "places/open",
+    "places/closed",
+    "places/faction",
+    "players/team-caption",
+    "places/colour",
+    "places/ai",
+    "places/move-here",
+    "places/move-to",
+    "places/take",
+    "actions/add-ai",
+    "actions/change-ai",
+    "places/close",
+    "places/close-mex",
+    "places/open-again",
+    "players/remove",
+    "players/no-team",
+    "players/no-team-short",
+    "players/team",
+    "players/colour-to-choose",
+    "factions/random"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/place-diamond",
+    "components/data-display/title",
+    "components/selection/choice-list",
+    "components/selection/swatch",
+    "primitives/graphics/faction-sign",
+    "primitives/interaction/pressable",
+    "primitives/surfaces/panel"
+  ],
+  "properties": {
+    "place": { "says": "The number of the place, from 1", "type": "number", "samples": [1, 12] },
+    "kind": {
+      "says": "Whether somebody has it",
+      "type": "shared-choice",
+      "of": "components/data-display/place-diamond/kind"
+    },
+    "holder": {
+      "says": "Who has a taken place",
+      "type": "shared-choice",
+      "of": "components/data-display/player-row/holder"
+    },
+    "name": {
+      "says": "Who has it. Without it the title says what kind of place it is",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player", "samples/long-player", "samples/computer", "places/closed-mex"]
+    },
+    "colour": {
+      "says": "The colour of who has it",
+      "type": "shared-choice",
+      "of": "player",
+      "optional": true
+    },
+    "faction": {
+      "says": "The faction of who has it. Without it the game draws one by lot, and Random is chosen",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "team": { "says": "The team, from 0 for no team", "type": "number", "optional": true, "samples": [0, 2] },
+    "order": {
+      "says": "Where its parts stand. Opened from the map, what is used most lies at the pointer",
+      "type": "choice",
+      "one-of": {
+        "title-first": "The title, then the parts by how often they are used",
+        "near-first": "It opens downwards from a place of the map: the parts by how often they are used, and the title at the foot",
+        "near-last": "It opens upwards from a place of the map: all of that turned round, the part that is used most at the foot"
+      },
+      "default": "title-first"
+    },
+    "still": {
+      "says": "This player can change nothing of a taken place, and none of the host's lines of an open one stand here. Taking an open place and closing the panel stay",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "rules": {
+    "same-lines": {
+      "when": "The panel shows a taken place that can be changed, and was not opened upwards",
+      "holds": "Its lines stand in one order: the factions, the teams, the colours, the places to move to, then the button that changes an AI, and Remove last"
+    },
+    "long-name": {
+      "when": "The name is longer than the title line",
+      "holds": "The name is cut with three dots on one line, and its whole text stands as the title of the heading"
+    },
+    "near-the-pointer": {
+      "when": "The panel was opened from a place of the map",
+      "holds": "The part that is used most is the one nearest to that place: Take of an open place, the factions of a taken one. The title is the furthest"
+    },
+    "kept-place": {
+      "when": "A colour, a faction, a team or an AI is chosen",
+      "holds": "No line moves: every choice keeps the size it had, chosen or not"
+    },
+    "same-height": {
+      "when": "A place is taken or comes free while the panel of a taken place is open",
+      "holds": "The panel keeps its height: a place that somebody has stays as a cell that answers nothing"
+    }
+  },
+  "events": {
+    "close": "The player wants the panel closed",
+    "take": "The player takes the open place",
+    "open": "The host opens the closed place again",
+    "close-place": "The host closes the open place, so that nobody can sit there",
+    "close-mex": "The host closes the open place, and its mass points stay for the others",
+    "faction": "The player wants this faction for the place. Without a faction the game draws one by lot",
+    "team": "The player wants this team for the place, from 0 for no team",
+    "colour": "The player wants this colour for the place",
+    "ai": "The player wants this AI in the place",
+    "more-ai": "The player wants the list of AIs for the place",
+    "move-here": "The host wants this player moved to the open place",
+    "move-to": "The player wants who has the place moved to this open place",
+    "remove": "The host sends away who has the place"
+  }
+}

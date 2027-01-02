@@ -1,0 +1,104 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of the main menu, its bar and its foot",
+  "game-name": { "english": "Forged Alliance", "where": "In the bar", "most-letters": 16 },
+  "version": {
+    "english": "Version {version}",
+    "where": "Under the name in the bar",
+    "most-letters": 24,
+    "placeholders": { "version": { "says": "The version of the game", "most-letters": 16 } }
+  },
+  "main-menu": { "english": "Main menu", "where": "On the sign in the bar", "most-letters": 12 },
+  "notifications": { "english": "Notifications", "where": "On the button in the bar", "most-letters": 16 },
+  "new-notifications": {
+    "english": "Notifications, {count} new",
+    "where": "Spoken, on the button that opens what the bar has no room for, and in its list",
+    "most-letters": 32,
+    "placeholders": { "count": { "says": "How many notices are new", "most-letters": 3 } }
+  },
+  "rating": {
+    "english": "{rating} rating",
+    "where": "Under the name in the bar",
+    "most-letters": 16,
+    "placeholders": { "rating": { "says": "How strong the player is", "most-letters": 4 } }
+  },
+  "not-signed-in": { "english": "Not signed in", "where": "Under the name, and at the link", "most-letters": 16 },
+  "account": { "english": "Your account", "where": "Over the player in the bar", "most-letters": 16 },
+  "exit-game": { "english": "Exit the game", "where": "At the end of the bar", "most-letters": 16 },
+  "back-to-room": { "english": "Back to the room", "where": "In the bar", "most-letters": 18 },
+  "link-connected": {
+    "english": "{server}, connected",
+    "where": "At the link in the foot",
+    "most-letters": 24,
+    "placeholders": { "server": { "says": "The name of the server", "most-letters": 12 } }
+  },
+  "link-connecting": {
+    "english": "{server}, connecting",
+    "where": "At the link in the foot",
+    "most-letters": 25,
+    "placeholders": { "server": { "says": "The name of the server", "most-letters": 12 } }
+  },
+  "link-failed": {
+    "english": "{server} not reached",
+    "where": "At the link",
+    "most-letters": 24,
+    "placeholders": { "server": { "says": "The name of the server", "most-letters": 12 } }
+  },
+  "server-name": { "english": "FA Forever", "where": "To show the foot with", "most-letters": 12 },
+  "players-online": {
+    "english": "{online} players online",
+    "where": "In the foot",
+    "most-letters": 24,
+    "placeholders": { "online": { "says": "How many players are online", "most-letters": 6 } }
+  },
+  "look-of-menu": { "english": "Look of the menu", "where": "Over the signs in the foot", "most-letters": 18 },
+  "look": {
+    "english": "Look: {faction}",
+    "where": "Over a sign in the foot",
+    "most-letters": 20,
+    "placeholders": { "faction": { "says": "The faction whose look it is", "most-letters": 9 } }
+  },
+  "watch-return": {
+    "english": "Press anywhere to return to the menu",
+    "where": "Over the battle, while it is watched without the menu",
+    "most-letters": 48
+  },
+  "watch-battle": { "english": "Watch the battle", "where": "In the foot", "most-letters": 18 },
+  "custom-games": { "english": "Custom games", "where": "A way to play", "most-letters": 16 },
+  "open-games": { "english": "8 open games", "where": "What waits there", "most-letters": 24 },
+  "no-game-fits": { "english": "No game fits", "where": "In the list of games", "most-letters": 14 },
+  "show-all-games": { "english": "Show all games", "where": "In the list of games", "most-letters": 16 },
+  "search-games": { "english": "Games, maps, players", "where": "In the search", "most-letters": 24 },
+  "games-kind": { "english": "Kind of games", "where": "Over the kinds", "most-letters": 16 },
+  "filters": { "english": "Filters", "where": "On the filters button", "most-letters": 10 },
+  "sort": {
+    "english": "Sort: {sort}",
+    "where": "On the sort button",
+    "most-letters": 20,
+    "placeholders": { "sort": { "says": "What the games are sorted by", "most-letters": 16 } }
+  },
+  "sort-players": { "english": "Players", "where": "To show the tools with", "most-letters": 10 },
+  "as-list": { "english": "As a list", "where": "On its button", "most-letters": 12 },
+  "as-tiles": { "english": "As tiles", "where": "On its button", "most-letters": 12 },
+  "host-game": { "english": "Host game", "where": "On the host button", "most-letters": 12 },
+  "clear-all": { "english": "Clear all", "where": "In the showing row", "most-letters": 12 },
+  "games-shown": {
+    "english": "{shown} of {total} games",
+    "where": "In the showing row",
+    "most-letters": 28,
+    "placeholders": {
+      "shown": { "says": "How many games are shown", "most-letters": 3 },
+      "total": { "says": "How many games there are in all", "most-letters": 3 }
+    }
+  },
+  "commander": {
+    "english": "{name}, commander of the {faction}",
+    "where": "On the home console",
+    "most-letters": 40,
+    "placeholders": {
+      "name": { "says": "The name of the player", "most-letters": 16 },
+      "faction": { "says": "The faction whose look the menu carries", "most-letters": 9 }
+    }
+  },
+  "news": { "english": "News", "where": "Over the aside", "most-letters": 8 }
+}

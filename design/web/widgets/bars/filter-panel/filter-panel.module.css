@@ -1,0 +1,25 @@
+/* FilterPanel: one line for each filter, the kinds only where they stand here, and the count at the foot. */
+@layer parts {
+  .kinds {
+    margin-block-end: var(--space-medium);
+  }
+
+  .choices {
+    display: grid;
+    row-gap: var(--space-tight);
+  }
+
+  .choice {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-row);
+    column-gap: var(--space-medium);
+  }
+
+  .words {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

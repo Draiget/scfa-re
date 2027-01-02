@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "BanDetail: what the kind or the unit is that is pointed at, and what a ban of it means",
+  "where": "At the right of the unit restrictions, below what is banned",
+  "made-of": ["components/data-display/unit-tile", "components/status/tag", "primitives/graphics/faction-sign"],
+  "anatomy": {
+    "frame": "The plate. It has the same height for all it tells",
+    "empty": "Says what to do as long as nothing was pointed at",
+    "title": "The picture and the name",
+    "face": "The unit that stands for a kind, or the sign of a faction",
+    "words": "The name with a note",
+    "name": "The name of the kind or of the unit",
+    "more": "A note: how many units a kind has, what a unit is, or how many pictures there is no room for",
+    "help": "What a kind of ban is for",
+    "strip": "The units of the kind. What is banned already is darker",
+    "tags": "Whose unit it is and of which tech level",
+    "facts": "What the unit costs and can do",
+    "caption": "What the number is",
+    "value": "The number",
+    "means": "What bans it now, or what a click on it does"
+  },
+  "words": [
+    "restrictions/detail-empty",
+    "restrictions/preset-units-line",
+    "restrictions/preset-is-on",
+    "restrictions/bans-all-already",
+    "restrictions/bans-more",
+    "restrictions/banned-by",
+    "restrictions/banned-by-itself",
+    "restrictions/bans-one",
+    "units/fact-mass",
+    "units/fact-energy",
+    "units/fact-health",
+    "units/fact-shield",
+    "units/fact-speed",
+    "units/fact-range",
+    "units/experimental",
+    "units/tech-n",
+    "units/upgrade"
+  ],
+  "properties": {
+    "faction": {
+      "says": "The own faction, whose units stand for the kinds",
+      "type": "shared-choice",
+      "of": "faction"
+    }
+  }
+}

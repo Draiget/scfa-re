@@ -1,0 +1,39 @@
+/* FormRow: a caption beside its field, and the explanation under the field, in a place that always stands. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-large);
+  }
+
+  .caption {
+    flex: none;
+    inline-size: var(--control-setting-name);
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .field {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .note {
+    min-block-size: var(--form-row-note-height);
+    margin-inline-start: calc(var(--control-setting-name) + var(--space-large));
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+  }
+}

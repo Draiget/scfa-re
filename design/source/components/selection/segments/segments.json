@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Segments: one of several short values side by side, the chosen one lit",
+  "where": "To choose one of a few short values that fit beside each other: the kind of a map or of a mod. More values, or longer ones, belong in a list",
+  "anatomy": {
+    "frame": "The row of values",
+    "option": "One value. The chosen one is lit",
+    "sign": "The sign of a faction, in the place of its name"
+  },
+  "made-of": ["primitives/graphics/faction-sign", "primitives/interaction/pressable"],
+  "properties": {
+    "label": {
+      "says": "What the values choose between, for a screen reader",
+      "type": "text",
+      "optional": true,
+      "samples": ["players/title"]
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "choose": "The player wants another value. Whoever placed it hears which one and sets it"
+  },
+  "input": {
+    "click": {
+      "input": "mouse",
+      "does": ["press", "release"],
+      "emits": ["choose"]
+    },
+    "click-taken-back": {
+      "input": "mouse",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "tap": {
+      "input": "finger",
+      "does": ["press", "release"],
+      "emits": ["choose"]
+    },
+    "tap-taken-back": {
+      "input": "finger",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "wheel": {
+      "input": "wheel",
+      "does": ["turn-wheel"],
+      "emits": [],
+      "passes-on": true
+    }
+  }
+}

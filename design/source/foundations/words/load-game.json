@@ -1,0 +1,80 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of loading a kept game",
+  "title": {
+    "english": "Load a game",
+    "where": "At the head of the page of the kept games, over the room",
+    "most-letters": 12
+  },
+  "saved-count": {
+    "english": "{count} saved games",
+    "where": "Under the title of loading a game, how many games are kept",
+    "most-letters": 20,
+    "placeholders": {
+      "count": {
+        "says": "How many games are kept",
+        "most-letters": 2
+      }
+    }
+  },
+  "load-note": {
+    "english": "The newest ones first. Loading takes the place of the present setup.",
+    "where": "Over the list of kept games, before a game is loaded over the present setup",
+    "most-letters": 70
+  },
+  "no-saves": {
+    "english": "No game has been saved yet",
+    "where": "In place of the list of kept games, when none is kept",
+    "most-letters": 26
+  },
+  "old-save": {
+    "english": "An older version of the game wrote it. It cannot be loaded.",
+    "where": "In the detail of a kept game that an older version wrote",
+    "most-letters": 60
+  },
+  "delete": {
+    "english": "Delete",
+    "where": "On the button that throws a kept game or a preset away",
+    "most-letters": 6
+  },
+  "load-it": {
+    "english": "Load",
+    "where": "On the button that goes on with the kept game that is shown",
+    "most-letters": 4
+  },
+  "played": {
+    "english": "Played",
+    "where": "Over how long a kept game was played",
+    "most-letters": 6
+  },
+  "saved-on": {
+    "english": "Saved",
+    "where": "Over when a kept game was saved",
+    "most-letters": 6
+  },
+  "size": {
+    "english": "Size",
+    "where": "Over how large a kept game or a mod is",
+    "most-letters": 4
+  },
+  "older-version": {
+    "english": "older version",
+    "where": "Behind the name of a kept game that an older version wrote",
+    "most-letters": 14
+  },
+  "played-line": {
+    "english": "{when}, played {long}",
+    "where": "In the line of a kept game: when it was saved and how long it was played",
+    "most-letters": 44,
+    "placeholders": {
+      "when": {
+        "says": "When the game was saved, in words",
+        "most-letters": 20
+      },
+      "long": {
+        "says": "How long the game was played, in words",
+        "most-letters": 16
+      }
+    }
+  }
+}

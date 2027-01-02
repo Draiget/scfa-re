@@ -1,0 +1,128 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GameDetail: the chosen game at the right, with its map, its facts and the buttons to join",
+  "where": "Beside the list of the custom games, for the game that is chosen there",
+  "anatomy": {
+    "frame": "The chosen game, one under the other",
+    "picture": "The picture of the map, in a place that keeps its height also before the picture has come",
+    "drawing": "The picture itself, filling its place",
+    "map-words": "The map, its size and its places, on the picture",
+    "map-name": "The name of the map, in one line",
+    "map-info": "How large the map is and how many places it has, in one line",
+    "title": "The name of the game, in one line",
+    "sub": "Who hosts the room, and how long it waits, in one line",
+    "roster": "Who sits in the room, by teams, from whoever places it",
+    "facts": "What is known of the game, one fact under the other. Its place stands also before the facts have come",
+    "note": "Why no place can be taken, or what joining asks for first. Its place stands also where there is nothing to say",
+    "actions": "The buttons to look on, and to join",
+    "observe": "Look on, without a place",
+    "join": "Take a place, or answer what the room asks for first"
+  },
+  "words": [
+    "games/host-open",
+    "games/mod",
+    "games/how-even",
+    "games/observers",
+    "games/mods",
+    "games/none",
+    "games/even-percent",
+    "players/rating",
+    "players/observe"
+  ],
+  "made-of": ["components/actions/button", "components/data-display/fact-row"],
+  "properties": {
+    "title": {
+      "says": "The name of the game",
+      "type": "text",
+      "samples": ["samples/room-line"]
+    },
+    "host": {
+      "says": "Who hosts the room",
+      "type": "text",
+      "samples": ["samples/player"]
+    },
+    "age": {
+      "says": "How long the room waits already",
+      "type": "text",
+      "samples": ["games/open-for-minutes"]
+    },
+    "map-name": {
+      "says": "The name of the map",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "map-info": {
+      "says": "How large the map is, how many places it has, and where it is missing on this computer",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/map-info"]
+    },
+    "note": {
+      "says": "Why no place can be taken, or what joining asks for first",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/private-note"]
+    },
+    "mod": {
+      "says": "The featured game that is played",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/fa-forever"]
+    },
+    "rating": {
+      "says": "The rating that is asked, or that any rating fits",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/any-rating"]
+    },
+    "even": {
+      "says": "How even the two teams are, in percent",
+      "type": "number",
+      "optional": true,
+      "samples": [96]
+    },
+    "observers": {
+      "says": "How many look on only",
+      "type": "number",
+      "optional": true,
+      "samples": [3]
+    },
+    "mods": {
+      "says": "The mods that the room needs, in a few words",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/none"]
+    },
+    "full": {
+      "says": "All places are taken, so taking one is not possible",
+      "type": "flag",
+      "default": false
+    },
+    "room": {
+      "says": "How much room the chosen game has",
+      "type": "choice",
+      "one-of": {
+        "whole": "Its picture, its facts and its buttons",
+        "small": "A phone: its name, who hosts it and its buttons, for its line in the list shows the picture"
+      },
+      "default": "whole"
+    },
+    "join": {
+      "says": "The words of the main button: Join, or what joining asks for first",
+      "type": "text",
+      "samples": ["games/join", "games/full", "games/enter-password"]
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "join": "The player wants to take a place in this room, or to answer what it asks for first",
+    "observe": "The player wants to look on, without a place"
+  },
+  "rules": {
+    "keeps-its-place": {
+      "when": "The picture, the facts or the note have not come yet",
+      "holds": "Each of their places keeps its height, so nothing at the right of the list moves"
+    }
+  }
+}

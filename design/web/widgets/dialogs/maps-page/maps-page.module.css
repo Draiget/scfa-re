@@ -1,0 +1,31 @@
+/* MapsPage: the row over the maps breaks into lines, except on a low screen, where a finger moves it. */
+@layer parts {
+  .search {
+    inline-size: var(--page-search-width);
+    max-inline-size: 100%;
+  }
+
+  .search[data-form="flat"] {
+    flex: 1;
+    inline-size: auto;
+    min-inline-size: calc(var(--control-height) + var(--control-two-lines));
+  }
+
+  .rest {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-small);
+    inline-size: 100%;
+  }
+
+  .rest[data-form="flat"] {
+    flex: none;
+    column-gap: var(--space-close);
+    inline-size: max-content;
+  }
+
+  .room {
+    flex: 1;
+  }
+}

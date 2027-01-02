@@ -1,0 +1,68 @@
+/* InviteWindow: one height whatever the search finds. The friends scroll inside it, under the field. */
+@layer parts {
+  .frame {
+    block-size: var(--window-invite-height);
+  }
+
+  .search {
+    display: block;
+    flex: none;
+    margin-block-end: var(--space-medium);
+  }
+
+  .list {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    min-block-size: 0;
+    overflow-y: auto;
+    row-gap: var(--space-small);
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    min-inline-size: 0;
+    column-gap: var(--space-medium);
+    padding-block: var(--space-small);
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-panel);
+  }
+
+  .words {
+    display: grid;
+    min-inline-size: 0;
+    row-gap: var(--space-tight);
+  }
+
+  .name,
+  .where {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  .where {
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+  }
+
+  .none {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-text);
+  }
+}

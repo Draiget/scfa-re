@@ -1,0 +1,260 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of the unit restrictions of a room",
+  "banned-summary": {
+    "english": "{banned} of {units} units and upgrades banned",
+    "where": "Under the title of the unit restrictions, how much is banned",
+    "most-letters": 48,
+    "placeholders": {
+      "banned": {
+        "says": "How many units and upgrades are banned",
+        "most-letters": 3
+      },
+      "units": {
+        "says": "How many units and upgrades there are",
+        "most-letters": 3
+      }
+    }
+  },
+  "search-unit": {
+    "english": "Type a name to search",
+    "where": "In the field that searches the units by their name",
+    "most-letters": 22
+  },
+  "any-tech": {
+    "english": "Any tech",
+    "where": "Among the tech levels of the units to show: every level",
+    "most-letters": 8
+  },
+  "only-banned": {
+    "english": "Only banned",
+    "where": "On the tick that shows only the units that are banned",
+    "most-letters": 11
+  },
+  "ban-all": {
+    "english": "Ban all",
+    "where": "On the button that bans every unit of a group that is shown",
+    "most-letters": 7
+  },
+  "allow-all": {
+    "english": "Allow all",
+    "where": "On the button that allows every unit of a group that is shown again",
+    "most-letters": 9
+  },
+  "nothing-matches": {
+    "english": "Nothing matches",
+    "where": "In place of the units, when the search and filters show none",
+    "most-letters": 15
+  },
+  "detail-empty": {
+    "english": "Point at a kind or a unit to see what a ban of it means.",
+    "where": "In the detail of the unit restrictions, before anything is pointed at",
+    "most-letters": 56
+  },
+  "banned-now": {
+    "english": "Banned now",
+    "where": "Over what is banned now, in the unit restrictions",
+    "most-letters": 10
+  },
+  "allow-everything": {
+    "english": "Allow everything",
+    "where": "On the button that allows every banned unit again",
+    "most-letters": 16
+  },
+  "choice-bans-one": {
+    "english": "{count} choice bans {units} units and upgrades",
+    "where": "At the foot of the unit restrictions, when one choice bans",
+    "most-letters": 48,
+    "placeholders": {
+      "count": {
+        "says": "How many choices ban",
+        "most-letters": 3
+      },
+      "units": {
+        "says": "How many units and upgrades they ban",
+        "most-letters": 3
+      }
+    }
+  },
+  "choice-bans-many": {
+    "english": "{count} choices ban {units} units and upgrades",
+    "where": "At the foot of the unit restrictions, when several choices ban",
+    "most-letters": 49,
+    "placeholders": {
+      "count": {
+        "says": "How many choices ban",
+        "most-letters": 3
+      },
+      "units": {
+        "says": "How many units and upgrades they ban",
+        "most-letters": 3
+      }
+    }
+  },
+  "faction-banned-count": {
+    "english": "{banned} of {units} banned",
+    "where": "Under the name of a faction in the unit restrictions, while some of it is banned",
+    "most-letters": 26,
+    "placeholders": {
+      "banned": {
+        "says": "How many units of the faction are banned",
+        "most-letters": 3
+      },
+      "units": {
+        "says": "How many units the faction has",
+        "most-letters": 3
+      }
+    }
+  },
+  "faction-units-count": {
+    "english": "{units} units",
+    "where": "Under the name of a faction in the unit restrictions, while nothing of it is banned",
+    "most-letters": 14,
+    "placeholders": {
+      "units": {
+        "says": "How many units the faction has",
+        "most-letters": 3
+      }
+    }
+  },
+  "preset-units-line": {
+    "english": "Preset, {units} units and upgrades",
+    "where": "Under the name of a preset of bans, in its detail",
+    "most-letters": 36,
+    "placeholders": {
+      "units": {
+        "says": "How many units and upgrades the preset bans",
+        "most-letters": 3
+      }
+    }
+  },
+  "bans-more": {
+    "english": "A click bans {more} more.",
+    "where": "In the detail of a preset of bans, what a click on it would ban",
+    "most-letters": 26,
+    "placeholders": {
+      "more": {
+        "says": "How many more units a click would ban",
+        "most-letters": 3
+      }
+    }
+  },
+  "bans-all-already": {
+    "english": "All of them are banned already by other choices.",
+    "where": "In the detail of a preset of bans, when every unit it bans is banned already",
+    "most-letters": 48
+  },
+  "preset-is-on": {
+    "english": "It is on. A click allows these units again.",
+    "where": "In the detail of a preset of bans that is on",
+    "most-letters": 43
+  },
+  "banned-by": {
+    "english": "Banned by: {names}.",
+    "where": "In the detail of a unit, what bans it",
+    "most-letters": 60,
+    "placeholders": {
+      "names": {
+        "says": "The names of what bans the unit",
+        "most-letters": 40
+      }
+    }
+  },
+  "banned-by-itself": {
+    "english": "Banned by itself. A click allows it again.",
+    "where": "In the detail of a unit that is banned by itself",
+    "most-letters": 44
+  },
+  "bans-one": {
+    "english": "A click bans only this one.",
+    "where": "In the detail of a unit that nothing bans",
+    "most-letters": 28
+  },
+  "allow-again": {
+    "english": "Allow again",
+    "where": "On the cross of a choice in what is banned now",
+    "most-letters": 11
+  },
+  "allow-unit-again": {
+    "english": "Allow {name} again",
+    "where": "For a screen reader, on a unit in what is banned now",
+    "most-letters": 40,
+    "placeholders": {
+      "name": {
+        "says": "The name of the unit",
+        "most-letters": 24
+      }
+    }
+  },
+  "factions": {
+    "english": "Factions",
+    "where": "Over the whole factions that are banned, in what is banned now",
+    "most-letters": 8
+  },
+  "whole": {
+    "english": "Whole",
+    "where": "Over the factions banned as a whole, in what is banned now",
+    "most-letters": 5
+  },
+  "single-units": {
+    "english": "Single units",
+    "where": "Over the units banned by themselves, in what is banned now",
+    "most-letters": 12
+  },
+  "nothing-banned": {
+    "english": "Nothing is banned. Click a kind on the left, a faction or a unit.",
+    "where": "In what is banned now, while nothing is banned",
+    "most-letters": 68
+  },
+  "all-is-allowed": {
+    "english": "Everything is allowed",
+    "where": "Under the unit restrictions, when nothing is banned",
+    "most-letters": 32
+  },
+  "all-allowed-note": {
+    "english": "everything is allowed",
+    "where": "Beside the name of the unit restrictions, when nothing is banned",
+    "most-letters": 32
+  },
+  "count-of": {
+    "english": "{banned} of {units}",
+    "where": "Over the list of what is banned",
+    "most-letters": 19,
+    "placeholders": {
+      "banned": {
+        "says": "How many units and upgrades are banned",
+        "most-letters": 3
+      },
+      "units": {
+        "says": "How many units and upgrades there are",
+        "most-letters": 3
+      }
+    }
+  },
+  "what-is-banned": {
+    "english": "What is banned",
+    "where": "On the button that shows what is banned in the place of the units",
+    "most-letters": 20
+  },
+  "all-units": {
+    "english": "All units",
+    "where": "On the button that shows the units again in the place of what is banned",
+    "most-letters": 20
+  },
+  "preset-bans-it": {
+    "english": "A preset bans it: {names}",
+    "where": "In a short notice when a unit is pressed that only a preset bans",
+    "most-letters": 90,
+    "placeholders": {
+      "names": {
+        "says": "The names of the presets",
+        "most-letters": 60
+      }
+    }
+  },
+  "some-stay": {
+    "english": "Some stay banned by a preset",
+    "where": "In a short notice when a group is allowed and a preset still bans some of it",
+    "most-letters": 40
+  }
+}

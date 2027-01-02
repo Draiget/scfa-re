@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlaceMark: a place on the map, and who has it",
+  "where": "On the picture of the map, its diamond over the place where the game begins",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["components/data-display/place-diamond", "primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The diamond. It alone has a size, so that it stands exactly on its place",
+    "plate": "Hangs below it, dark, so that its words can be read on every map",
+    "name": "The name, where the map has room for it",
+    "team": "The team in words, so that no number can be taken for the one of a place"
+  },
+  "words": ["players/place"],
+  "properties": {
+    "place": { "says": "The number of the place, from 1", "type": "number", "samples": [3] },
+    "kind": {
+      "says": "Whether somebody has it",
+      "type": "shared-choice",
+      "of": "components/data-display/place-diamond/kind"
+    },
+    "colour": { "says": "The colour of who has it", "type": "shared-choice", "of": "player", "optional": true },
+    "faction": {
+      "says": "The faction of who has it. Without it the game draws one by lot",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "name": {
+      "says": "Who has it. Without it nobody has the place",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "team": { "says": "The team", "type": "text", "optional": true, "samples": ["players/no-team", "players/team"] },
+    "words": {
+      "says": "Whether the plate with the name and the team is seen. A screen reader says them always",
+      "type": "choice",
+      "one-of": {
+        "shown": "The plate hangs below the diamond",
+        "spoken": "The plate comes only for the place that is pointed at, pressed or lit"
+      },
+      "default": "shown"
+    },
+    "lit": {
+      "says": "The pointer rests on its line in the list, or its panel is open",
+      "type": "flag",
+      "default": false
+    },
+    "still": { "says": "This player can change nothing about it", "type": "flag", "default": false }
+  },
+  "spoken-name": "name",
+  "events": {
+    "choose": "The player wants to change something about this place, or wants its panel closed again"
+  }
+}

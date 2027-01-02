@@ -1,0 +1,18 @@
+/* What the design gives to the viewer's toolbar: its typeface, and the colour of each faction for the button that picks it. */
+@layer page {
+  body {
+    font-family: var(--font-face);
+  }
+
+  /* What lies around a part of the kit, as a screen of the game would. */
+  .ground {
+    background-color: var(--surface-page);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+  }
+
+  .light {
+    color: var(--faction-sign);
+  }
+}

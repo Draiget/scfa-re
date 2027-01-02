@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Search, filters and the large picture of a map",
+  "name": "Maps",
+  "kind": "screen",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Change map",
+  "parts": ["widgets/dialogs/change-map", "widgets/dialogs/maps-page"]
+}

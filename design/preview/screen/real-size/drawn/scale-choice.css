@@ -1,0 +1,45 @@
+/* The choice of the scale, its slider and the scale itself, which has room for every number, so that nothing beside it moves. */
+@layer preview {
+  .preview-scale {
+    display: grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: var(--space-small);
+    white-space: nowrap;
+
+    & > input {
+      inline-size: 7rem;
+      margin: 0;
+
+      @supports (accent-color: auto) {
+        accent-color: var(--lit-edge);
+      }
+    }
+
+    @media (width < 110rem) {
+      & > input {
+        inline-size: 4.5rem;
+      }
+    }
+
+    /* On a phone two fingers do what the slider does. */
+    @media (width < 30rem) {
+      & > input {
+        display: none;
+      }
+    }
+
+    & > output {
+      inline-size: 5ch;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* What the slider does the three ways beside it do in steps; it stands where there is room. */
+  @container bar (width < 100rem) {
+    .preview-scale > input {
+      display: none;
+    }
+  }
+}

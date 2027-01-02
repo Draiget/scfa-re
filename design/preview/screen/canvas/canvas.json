@@ -1,0 +1,79 @@
+{
+  "$description": "Pictures on canvases, what hands do with them, and what a page may tell; the answers were worked out by hand.",
+  "room": [1000, 800],
+  "large": [4000, 3200],
+  "middle": [0.5, 0.5],
+  "hand": [30, -70],
+  "sizes": [[1000, 800], [1001, 800], [1000, 801]],
+  "held": [
+    {
+      "when": "smaller, it lies in the middle",
+      "room": [1000, 800],
+      "size": [500, 400],
+      "middle": [0.1, 0.9],
+      "start": [250, 200]
+    },
+    {
+      "when": "as large, it lies edge on edge",
+      "room": [1000, 800],
+      "size": [1000, 800],
+      "middle": [0.9, 0.1],
+      "start": [0, 0]
+    },
+    {
+      "when": "larger and in its middle, as much is cut at each side",
+      "room": [1000, 800],
+      "size": [2000, 1600],
+      "middle": [0.5, 0.5],
+      "start": [-500, -400]
+    },
+    {
+      "when": "larger and moved too far, it stops at its edges",
+      "room": [1000, 800],
+      "size": [2000, 1600],
+      "middle": [-3, 7],
+      "start": [0, -800]
+    },
+    {
+      "when": "larger in one direction alone, it is moved in that one",
+      "room": [1000, 800],
+      "size": [2000, 400],
+      "middle": [1, 1],
+      "start": [-1000, 200]
+    }
+  ],
+  "turned": [{ "at": [0.5, 0.5], "grown": 2 }, { "at": [0.3, 0.6], "grown": 1.5 }, { "at": [0.6, 0.45], "grown": 0.9 }],
+  "slides": [
+    { "scale": 0.05, "told": 0.05 },
+    { "scale": 0.0001, "told": 0.05 },
+    { "scale": 8, "told": 8 },
+    { "scale": 900, "told": 8 },
+    { "scale": 0.333333, "told": 0.3333 }
+  ],
+  "noScales": [0, -1, 0.0499, 8.001, "NaN", "Infinity"],
+  "told": [
+    { "isHeld": true },
+    { "isHeld": false },
+    { "isLeft": true },
+    { "opens": { "options": { "viewer": "guest" }, "path": "screens/room" } },
+    { "turn": { "at": { "across": 1, "down": 2 }, "by": 1.5, "moved": { "across": 0, "down": -3 } } }
+  ],
+  "untold": [
+    null,
+    "turn",
+    7,
+    {},
+    { "isHeld": "yes" },
+    { "isLeft": false },
+    { "opens": {} },
+    { "opens": { "options": {}, "path": "https://example.org" } },
+    { "opens": { "options": {}, "path": "../room" } },
+    { "opens": { "options": { "viewer": 7 }, "path": "screens/room" } },
+    { "turn": {} },
+    { "turn": { "at": { "across": 1 }, "by": 1, "moved": { "across": 0, "down": 0 } } },
+    { "turn": { "at": { "across": 1, "down": 2 }, "by": 0, "moved": { "across": 0, "down": 0 } } },
+    { "turn": { "at": { "across": 1, "down": 2 }, "by": -1, "moved": { "across": 0, "down": 0 } } },
+    { "turn": { "at": { "across": 1, "down": 2 }, "by": "2", "moved": { "across": 0, "down": 0 } } },
+    { "turn": { "at": { "across": 1, "down": 2 }, "by": 1, "moved": { "across": null, "down": 0 } } }
+  ]
+}

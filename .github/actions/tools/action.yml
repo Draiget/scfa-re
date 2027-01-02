@@ -38,6 +38,9 @@ outputs:
   python:
     description: The Python of the scripts
     value: ${{ steps.read.outputs.python }}
+  node:
+    description: The Node of the checks
+    value: ${{ steps.read.outputs.node }}
   faf-game:
     description: The version of FAF's game whose replays are played
     value: ${{ steps.read.outputs.faf-game }}

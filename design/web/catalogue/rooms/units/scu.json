@@ -1,0 +1,148 @@
+{
+  "$description": "The SCU units of the game, as the preview keeps them, without their pictures",
+  "units": [
+    [
+      "url0301",
+      "Support Armored Command Unit",
+      "Support Armored Command Unit",
+      2,
+      0,
+      0,
+      "amph",
+      [2000, 26400, 19000, 0, 2, 60]
+    ],
+    [
+      "ual0301",
+      "Support Armored Command Unit",
+      "Support Armored Command Unit",
+      1,
+      0,
+      0,
+      "amph",
+      [1950, 27100, 15000, 0, 2, 30]
+    ],
+    [
+      "uel0301",
+      "Support Armored Command Unit",
+      "Support Armored Command Unit",
+      0,
+      0,
+      0,
+      "amph",
+      [2100, 25200, 16000, 0, 2, 25]
+    ],
+    [
+      "xsl0301",
+      "Support Armored Command Unit",
+      "Support Armored Command Unit",
+      3,
+      0,
+      0,
+      "amph",
+      [2400, 30200, 15500, 0, 2, 256]
+    ],
+    ["AdvancedCoolingUpgrade", "Energy Accelerator", "Energy Accelerator", 0, 0, 1, "", [1000, 44700, 0, 0, 0, 0]],
+    [
+      "CloakingGenerator",
+      "Personal Cloaking Generator",
+      "Personal Cloaking Generator",
+      2,
+      0,
+      1,
+      "",
+      [5000, 382200, 15000, 0, 0, 0]
+    ],
+    ["DamageStabilization", "Nano-Repair System", "Nano-Repair System", 3, 0, 1, "", [2300, 74300, 14000, 0, 0, 0]],
+    ["EMPCharge", "EMP Burst", "EMP Burst", 2, 0, 1, "", [1000, 60000, 0, 0, 0, 0]],
+    ["EngineeringFocusingModule", "Rapid Fabricator", "Rapid Fabricator", 1, 0, 1, "", [800, 50500, 0, 0, 0, 0]],
+    ["EngineeringThroughput", "Rapid Fabricator", "Rapid Fabricator", 3, 0, 1, "", [450, 47400, 0, 0, 0, 0]],
+    ["EnhancedSensors", "Enhanced Sensor System", "Enhanced Sensor System", 3, 0, 1, "", [650, 32100, 0, 0, 0, 35]],
+    ["FocusConvertor", "Disintegrator Amplifier", "Disintegrator Amplifier", 2, 0, 1, "", [800, 24000, 0, 0, 0, 35]],
+    [
+      "HighExplosiveOrdnance",
+      "Heavy Plasma Refractor",
+      "Heavy Plasma Refractor",
+      0,
+      0,
+      1,
+      "",
+      [800, 30000, 0, 0, 0, 35]
+    ],
+    ["Missile", "Tactical Missile Launcher", "Tactical Missile Launcher", 3, 0, 1, "", [1500, 46000, 0, 0, 0, 0]],
+    ["NaniteMissileSystem", "Nanite Missile System", "Nanite Missile System", 2, 0, 1, "", [800, 20000, 0, 0, 0, 0]],
+    ["Overcharge", "Overcharge", "Overcharge", 3, 0, 1, "", [4500, 283500, 0, 0, 0, 0]],
+    ["Pod", "C-D3 Engineering Drone", "C-D3 Engineering Drone", 0, 0, 1, "", [380, 8700, 0, 0, 0, 0]],
+    ["RadarJammer", "Radar Jammer", "Radar Jammer", 0, 0, 1, "", [300, 8000, 0, 0, 0, 0]],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      1,
+      0,
+      1,
+      "",
+      [4500, 90000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      0,
+      0,
+      1,
+      "",
+      [4500, 90000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      2,
+      0,
+      1,
+      "",
+      [4500, 90000, 0, 0, 0, 0]
+    ],
+    ["Sacrifice", "Sacrificial System", "Sacrificial System", 1, 0, 1, "", [150, 2500, 0, 0, 0, 0]],
+    ["SelfRepairSystem", "Nano-Repair System", "Nano-Repair System", 2, 0, 1, "", [2200, 103500, 0, 0, 0, 0]],
+    ["SensorRangeEnhancer", "Enhanced Sensor System", "Enhanced Sensor System", 0, 0, 1, "", [600, 20000, 0, 0, 0, 0]],
+    ["Shield", "Personal Shield Generator", "Personal Shield Generator", 3, 0, 1, "", [1050, 107500, 0, 20000, 0, 0]],
+    ["Shield", "Personal Shield Generator", "Personal Shield Generator", 0, 0, 1, "", [2000, 100200, 0, 26000, 0, 0]],
+    ["Shield", "Personal Shield Generator", "Personal Shield Generator", 1, 0, 1, "", [1200, 64950, 0, 20000, 0, 0]],
+    [
+      "ShieldGeneratorField",
+      "Shield Generator Field",
+      "Shield Generator Field",
+      0,
+      0,
+      1,
+      "",
+      [3500, 360800, 0, 52000, 0, 0]
+    ],
+    [
+      "ShieldHeavy",
+      "Heavy Personal Shield Generator",
+      "Heavy Personal Shield Generator",
+      1,
+      0,
+      1,
+      "",
+      [1800, 100000, 0, 40000, 0, 0]
+    ],
+    ["StabilitySuppressant", "Reacton Refractor", "Reacton Refractor", 1, 0, 1, "", [1250, 46200, 0, 0, 0, 40]],
+    [
+      "StealthGenerator",
+      "Personal Stealth Generator",
+      "Personal Stealth Generator",
+      2,
+      0,
+      1,
+      "",
+      [400, 7400, 0, 0, 0, 0]
+    ],
+    ["Switchback", "Rapid Fabricator", "Rapid Fabricator", 2, 0, 1, "", [800, 51100, 0, 0, 0, 0]],
+    ["SystemIntegrityCompensator", "Nano-Repair System", "Nano-Repair System", 1, 0, 1, "", [1500, 74000, 0, 0, 0, 0]],
+    ["Teleporter", "Personal Teleporter", "Personal Teleporter", 1, 0, 1, "", [15000, 1500000, 0, 0, 0, 0]],
+    ["Teleporter", "Personal Teleporter", "Personal Teleporter", 3, 0, 1, "", [15000, 1500000, 0, 0, 0, 0]]
+  ]
+}

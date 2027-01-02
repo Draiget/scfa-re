@@ -1,0 +1,77 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "The words of the sets of bans, those of the game and those of the player",
+  "ready-sets": {
+    "english": "Ready sets",
+    "where": "Over the ready sets of bans in the unit restrictions",
+    "most-letters": 10
+  },
+  "your-sets": {
+    "english": "Your sets",
+    "where": "Over the sets of bans that this player kept",
+    "most-letters": 10
+  },
+  "save-bans": {
+    "english": "Save these bans",
+    "where": "On the button that keeps the present bans under a name",
+    "most-letters": 15
+  },
+  "set-name-hint": {
+    "english": "Name of the set",
+    "where": "In the field of the name of a set of bans",
+    "most-letters": 16
+  },
+  "no-sets-yet": {
+    "english": "None yet",
+    "where": "In place of the player's own sets, when none is kept",
+    "most-letters": 9
+  },
+  "delete-set": {
+    "english": "Delete this set",
+    "where": "On the sign that deletes a set of bans that this player kept",
+    "most-letters": 24
+  },
+  "save-as-set": {
+    "english": "Save these bans as a set",
+    "where": "Over the field for the name of a set of bans",
+    "most-letters": 32
+  },
+  "save-as-set-note": {
+    "english": "Only the restrictions, for any room. A preset of the room keeps them together with the map, the players and the mods.",
+    "where": "Under \"Save these bans as a set\"",
+    "most-letters": 130
+  },
+  "set-deleted": {
+    "english": "\"{name}\" is deleted",
+    "where": "In a short notice after a set of bans was deleted",
+    "most-letters": 48,
+    "placeholders": {
+      "name": {
+        "says": "The name of the set",
+        "most-letters": 24
+      }
+    }
+  },
+  "set-saved": {
+    "english": "\"{name}\" is saved",
+    "where": "In a short notice after a set of bans was kept",
+    "most-letters": 48,
+    "placeholders": {
+      "name": {
+        "says": "The name of the set",
+        "most-letters": 24
+      }
+    }
+  },
+  "set-own-name": {
+    "english": "My set {number}",
+    "where": "The name that a new set of bans has at first",
+    "most-letters": 16,
+    "placeholders": {
+      "number": {
+        "says": "The place of the set among those kept",
+        "most-letters": 2
+      }
+    }
+  }
+}

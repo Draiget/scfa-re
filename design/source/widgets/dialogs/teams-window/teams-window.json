@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "TeamsWindow: the teams and places of the room as a whole, how the teams are made automatically, and balancing them",
+  "where": "Over the room of a multiplayer game, from the line of the teams over the players, until it is closed",
+  "anatomy": {
+    "frame": "The window. Its height is its own, so balancing the teams or opening the places moves nothing outside it",
+    "facts": "One line for each team: how many players it has and their rating on average. Then how even two teams are",
+    "heading": "Over how the teams are made automatically",
+    "autos": "How the teams are made automatically, one choice on each line. The one in force is lit",
+    "fill-teams": "How many teams the fill puts the AIs into, from two to four, beside its caption",
+    "actions": "Balancing the teams by rating, opening all closed places or closing the open ones, and removing the AIs that filling put in"
+  },
+  "words": [
+    "room/teams-title",
+    "players/team",
+    "room/team-players",
+    "room/how-even",
+    "room/even-percent",
+    "room/only-two-teams",
+    "room/auto-title",
+    "room/auto-off",
+    "room/auto-top-bottom",
+    "room/auto-left-right",
+    "room/auto-odd-even",
+    "room/auto-manual",
+    "room/fill-teams",
+    "room/balance",
+    "room/open-all",
+    "room/close-open",
+    "room/remove-filled"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/fact-row",
+    "components/overlays/window",
+    "components/selection/choice-list",
+    "components/selection/segments"
+  ],
+  "properties": {
+    "even": {
+      "says": "How even two teams are, in percent. Without it there are not two teams",
+      "type": "number",
+      "optional": true,
+      "samples": [82]
+    },
+    "teams-to-fill": {
+      "says": "How many teams the fill puts the AIs into, from two to four",
+      "type": "number",
+      "samples": [2]
+    },
+    "open": { "says": "How many places nobody has and anybody can take", "type": "number", "samples": [1] },
+    "closed": { "says": "How many places nobody can sit in", "type": "number", "samples": [0] },
+    "filled": {
+      "says": "How many AIs filling put into open places",
+      "type": "number",
+      "samples": [1]
+    },
+    "still": {
+      "says": "The room is another player's: the teams stand here, but nothing can be made automatic or balanced",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "auto": "The player wants the teams made automatically this way, or not at all",
+    "fill-teams": "The player wants the fill to use this many teams",
+    "balance": "The player wants two teams made even by rating",
+    "places": "The player wants every closed place opened again, or every open place closed",
+    "unfill": "The player wants the AIs that filling put in taken out again",
+    "close": "The player wants the window closed, and the teams as they stand"
+  },
+  "rules": {
+    "same-size": {
+      "when": "The teams are balanced, and the ratings on average change",
+      "holds": "The window keeps its size. Only the numbers in the facts change"
+    },
+    "long-words": {
+      "when": "A caption of the facts is longer than its column",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

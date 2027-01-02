@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "SavePreset: gives the present setup a name, or a preset another name",
+  "where": "Over the room, from Save as new or Rename in the presets, until it is saved or closed",
+  "anatomy": {
+    "frame": "The window, as wide as a question. It says what is kept, and the field takes its name",
+    "entry": "The field for the name, under the sentence",
+    "taken": "Under the field, the line that says the name is taken. Its place stands there from the start, empty while the name may yet be taken over"
+  },
+  "words": [
+    "save-preset/save-preset-title",
+    "save-preset/rename-preset-title",
+    "save-preset/save-preset-keeps",
+    "save-preset/rename-note",
+    "save-preset/preset-name-hint",
+    "save-preset/name-taken-rename",
+    "save-preset/name-taken-save",
+    "save-preset/replace",
+    "save-preset/rename",
+    "actions/save",
+    "menu-games/cancel"
+  ],
+  "made-of": ["components/actions/button", "components/input/field", "components/overlays/window"],
+  "properties": {
+    "was": {
+      "says": "The name the preset has now, while it is being renamed. Left out while the present setup is saved as a preset",
+      "type": "text",
+      "optional": true,
+      "samples": ["presets/sample"]
+    },
+    "taken": {
+      "says": "Another preset already has the name as written",
+      "type": "flag",
+      "default": false
+    },
+    "map": {
+      "says": "The name of the map in the setup that is kept",
+      "type": "text",
+      "samples": ["samples/map"]
+    },
+    "players": {
+      "says": "How many players the setup has",
+      "type": "number",
+      "samples": [8]
+    }
+  },
+  "events": {
+    "submit": "The player wants the preset kept under the name as written, over the one with that name where there is one. Whoever placed the window checks the name first",
+    "close": "The player wants to keep nothing"
+  },
+  "rules": {
+    "same-size": {
+      "when": "A name that is taken is written, or taken back",
+      "holds": "The window keeps its size. The line for a taken name stands in its place from the start, empty or full, so that nothing under it moves"
+    },
+    "no-save-without-name": {
+      "when": "The field is empty, or a rename would take the name of another preset",
+      "holds": "The button that saves cannot be pressed, and stands in its place still"
+    },
+    "long-words": {
+      "when": "The name of the map is longer than the sentence",
+      "holds": "The sentence stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

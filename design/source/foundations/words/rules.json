@@ -1,0 +1,84 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words on the rows of what is set for the whole game",
+  "title": { "english": "Rules", "where": "On the tab of the rules, on a phone", "most-letters": 8 },
+  "game-options": {
+    "english": "Game options",
+    "where": "The title of the row of the game options",
+    "most-letters": 16
+  },
+  "mods": { "english": "Mods", "where": "The title of the row of the mods", "most-letters": 12 },
+  "unit-restrictions": {
+    "english": "Unit restrictions",
+    "where": "The title of the row of the unit restrictions",
+    "most-letters": 20
+  },
+  "changed": {
+    "english": "{count} changed",
+    "where": "On the row of the game options, how many differ from the usual ones",
+    "most-letters": 16,
+    "placeholders": { "count": { "says": "How many differ", "most-letters": 3 } }
+  },
+  "in-use": {
+    "english": "{count} in use",
+    "where": "On the row of the mods, how many are in use",
+    "most-letters": 16,
+    "placeholders": { "count": { "says": "How many are in use", "most-letters": 3 } }
+  },
+  "banned": {
+    "english": "{count} banned",
+    "where": "On the row of the unit restrictions, how many units are banned",
+    "most-letters": 16,
+    "placeholders": { "count": { "says": "How many are banned", "most-letters": 3 } }
+  },
+  "none": { "english": "None", "where": "On the row of the mods when no mod is in use", "most-letters": 12 },
+  "all-allowed": {
+    "english": "All allowed",
+    "where": "On the row of the unit restrictions when nothing is banned",
+    "most-letters": 16
+  },
+  "victory": {
+    "english": "Submission",
+    "where": "After the changed game options, the victory that is set",
+    "most-letters": 16
+  },
+  "group-game": { "english": "Game", "where": "Among the groups of the game options", "most-letters": 8 },
+  "group-teams": { "english": "Teams", "where": "Among the groups of the game options", "most-letters": 8 },
+  "group-ai": { "english": "AI", "where": "Among the groups of the game options", "most-letters": 4 },
+  "only-changed": {
+    "english": "Only changed",
+    "where": "Among the groups of the game options, the changed alone",
+    "most-letters": 16
+  },
+  "search-options": {
+    "english": "Search the options",
+    "where": "In the field that searches the game options",
+    "most-letters": 24
+  },
+  "search": {
+    "english": "Search",
+    "where": "In the field that searches the game options, on a low screen",
+    "most-letters": 10
+  },
+  "host-sets": {
+    "english": "The host sets these",
+    "where": "Under the title of the options of another player's room",
+    "most-letters": 24
+  },
+  "changed-from-defaults": {
+    "english": "{count} changed from the defaults",
+    "where": "Under the title of the options, how many differ from the usual ones",
+    "most-letters": 40,
+    "placeholders": { "count": { "says": "How many differ", "most-letters": 3 } }
+  },
+  "nothing-here": {
+    "english": "Nothing here",
+    "where": "Where no option stands under the search and the group",
+    "most-letters": 16
+  },
+  "defaults": {
+    "english": "All to defaults",
+    "where": "On the button that sets every option back to its usual value",
+    "most-letters": 20
+  }
+}

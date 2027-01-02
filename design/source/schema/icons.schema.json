@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IconsFile",
+  "$description": "Signs, each drawn once as the paths of SVG, in the colour of whoever shows it",
+  "type": "object",
+  "required": ["$schema", "$description"],
+  "properties": {
+    "$schema": { "description": "../../schema/icons.schema.json", "const": "../../schema/icons.schema.json" },
+    "$description": { "$ref": "common.schema.json#/$defs/prose" }
+  },
+  "propertyNames": { "anyOf": [{ "enum": ["$schema", "$description"] }, { "$ref": "common.schema.json#/$defs/name" }] },
+  "additionalProperties": {
+    "description": "says, box, and areas or lines",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["says", "box"],
+    "minProperties": 3,
+    "properties": {
+      "says": { "$ref": "common.schema.json#/$defs/prose" },
+      "box": { "description": "the side of its square: 24 or 60", "enum": [24, 60] },
+      "areas": { "$ref": "#/$defs/paths" },
+      "lines": { "$ref": "#/$defs/paths" }
+    }
+  },
+  "$defs": {
+    "paths": {
+      "description": "at least one path",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "description": "a path of SVG that begins with M",
+        "type": "string",
+        "pattern": "^M[MmLlHhVvCcSsQqTtAaZz0-9 .-]+$"
+      }
+    }
+  }
+}

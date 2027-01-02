@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlayerList: everybody who plays, from 2 places to 16",
+  "where": "In the room before a game, beside the map",
+  "anatomy": {
+    "frame": "A panel",
+    "head": "The heading, how many places are taken and who stands against whom as plain words, and framed buttons for what concerns everybody",
+    "captions": "The names of the columns, over each half",
+    "rows": "The places in their order: one column up to 8 places, and two halves above that"
+  },
+  "words": [
+    "players/title",
+    "players/title-count",
+    "players/teams",
+    "players/observers",
+    "players/observe",
+    "players/fill",
+    "players/sides"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/player-captions",
+    "components/data-display/player-row",
+    "components/data-display/title",
+    "primitives/surfaces/panel"
+  ],
+  "properties": {
+    "room": {
+      "says": "How much room a line has while the list is one column. In two halves it takes a narrower one",
+      "type": "shared-choice",
+      "of": "primitives/grids/player-columns/room"
+    },
+    "lines-only": {
+      "says": "Neither the head nor the captions, as on a phone, where a tab names the list",
+      "type": "flag",
+      "default": false
+    },
+    "observers": {
+      "says": "How many only look on",
+      "type": "number",
+      "samples": [0, 2]
+    },
+    "observing": {
+      "says": "The player at this computer only looks on",
+      "type": "flag",
+      "default": false
+    },
+    "measuring": {
+      "says": "The sim speed of this computer is measured now",
+      "type": "flag",
+      "default": false
+    },
+    "still": {
+      "says": "This player is not the host, and cannot fill the places with AIs",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "rules": {
+    "captions-over-values": {
+      "when": "The list has any number of places, in any room",
+      "holds": "Each caption stands on the column of its values, and both halves have the same columns"
+    },
+    "halves": {
+      "when": "The list has more than 8 places",
+      "holds": "It stands in two halves that are read one after the other, in every room"
+    },
+    "head-is-apart": {
+      "when": "The list is shown",
+      "holds": "The buttons of the head are framed and stand above the line of the captions, never on it"
+    },
+    "numbers-are-no-button": {
+      "when": "The list is shown with its head",
+      "holds": "The numbers beside the heading are words that nobody can press, and each button of the head says in words what it does"
+    }
+  },
+  "events": {
+    "teams": "The player wants to see the teams and the places, and the host to set them",
+    "observers": "The player wants to see who looks on",
+    "observe": "The player wants to look on only, or to play again",
+    "fill": "The host wants an AI in every open place",
+    "links": "The player wants to see who is linked with whom",
+    "measure": "The player wants the speed of this computer measured again",
+    "colour": "The player wants the list of colours for a place",
+    "faction": "The player wants the list of factions for a place",
+    "about": "The player wants to know more about who has a place, or another AI there",
+    "ready": "The player says that he is ready, or takes it back",
+    "speed": "The player wants to know what the sim speed of a player means",
+    "team": "The player wants the list of teams for a place",
+    "remove": "The host sends away who has a place",
+    "take": "The player takes an open place",
+    "add-ai": "The host wants an AI in an open place",
+    "close": "The host closes an open place",
+    "open": "The host opens a closed place again"
+  }
+}

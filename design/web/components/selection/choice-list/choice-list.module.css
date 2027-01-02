@@ -1,0 +1,112 @@
+/* ChoiceList: one width for every list that opens. Its items are pressed as a whole, and the chosen one is lit. */
+@layer parts {
+  .frame {
+    position: relative;
+    z-index: var(--layer-float);
+    display: grid;
+    row-gap: var(--space-tight);
+    box-sizing: border-box;
+    inline-size: var(--choice-list-width);
+    max-inline-size: 100%;
+    padding: var(--space-tight);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-pop);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-float);
+    box-shadow: var(--shadow-float);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    animation-name: choice-open;
+    animation-duration: var(--time-list-open);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  /* Inside a panel or a window, which is the plate: two choices beside each other. */
+  .frame[data-width="pairs"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-tight);
+    inline-size: 100%;
+    padding: 0;
+    border: 0 none;
+    background-color: var(--ground-none);
+    box-shadow: none;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: var(--choice-list-item-height);
+    padding-block: var(--space-tight);
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid transparent;
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    text-align: start;
+  }
+
+  .frame[data-width="words"] {
+    inline-size: max-content;
+    min-inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: var(--choice-list-most-height);
+    overflow-y: auto;
+  }
+
+  .frame[data-width="words"] .item {
+    min-block-size: var(--control-small-height);
+  }
+
+  .chosen {
+    border-color: var(--lit-line);
+    background-color: var(--selected-ground);
+  }
+
+  .frame[data-width="pairs"] > .item {
+    block-size: var(--control-small-height);
+    min-block-size: var(--least-small);
+  }
+
+  .frame[data-width="pairs"] > .item:not(.chosen) {
+    border-color: var(--line-soft);
+    background-color: var(--surface-field);
+  }
+
+  .words {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .label,
+  .note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .label {
+    color: var(--text-main);
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+  }
+
+  .frame[data-width="pairs"] .label {
+    font-size: var(--font-size-body);
+  }
+
+  .note {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+  }
+}
+
+@keyframes choice-open {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}

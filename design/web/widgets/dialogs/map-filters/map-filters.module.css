@@ -1,0 +1,57 @@
+/* MapFilters: one caption over its values, the ticks under them, all keeping their places. */
+@layer parts {
+  .body {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-medium);
+    min-inline-size: 0;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .caption {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ticks {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    min-inline-size: 0;
+    padding-block-start: var(--space-medium);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+
+  /* It leads out of the game, and stands apart from what the panel does. */
+  .aside {
+    margin-inline-end: auto;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .words {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

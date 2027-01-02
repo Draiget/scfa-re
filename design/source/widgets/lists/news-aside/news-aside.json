@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "NewsAside: the news at the side of a page of the menu, and the game one of them was in",
+  "where": "At the side of a page of the main menu, over the battle",
+  "anatomy": {
+    "frame": "The aside. It has one width on every page",
+    "head": "The name of what stands in the aside",
+    "list": "The news, one under the other",
+    "item": "One piece of news",
+    "title": "What the news is about, in one line",
+    "text": "What the news says, in one line under its title",
+    "game": "The game that this news was in, in one line under its words",
+    "action": "What can be done about this news, where there is something to do"
+  },
+  "words": [
+    "menu/news",
+    "samples/news-join",
+    "samples/news-sample-game",
+    "samples/news-sample-long",
+    "samples/news-sample-text",
+    "samples/news-sample-text-2",
+    "samples/news-sample-title",
+    "samples/news-sample-title-2"
+  ],
+  "made-of": ["components/actions/button", "components/data-display/title", "primitives/surfaces/panel"],
+  "properties": {
+    "headline": {
+      "says": "The name of what stands in the aside",
+      "type": "text",
+      "samples": ["menu/news"]
+    }
+  },
+  "rules": {
+    "same-width": {
+      "when": "The aside is shown on any page",
+      "holds": "It keeps its width, with the news or without a game in one of them"
+    },
+    "long-words": {
+      "when": "The title, the words or the game of a piece of news are longer than the aside",
+      "holds": "They stay on one line and end with three dots, and the whole words stand in the title. Nothing stands over another thing"
+    }
+  },
+  "events": {
+    "choose": "The player wants what a piece of news offers. Whoever placed the aside hears which one"
+  }
+}

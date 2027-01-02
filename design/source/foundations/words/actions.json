@@ -1,0 +1,94 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words on buttons",
+  "add-ai": {
+    "english": "Add AI",
+    "where": "Below the list of players",
+    "most-letters": 18
+  },
+  "change-ai": {
+    "english": "Change AI",
+    "where": "On the button that opens the list of AIs, in the panel of a place that one has",
+    "most-letters": 18
+  },
+  "launch": {
+    "english": "Launch",
+    "where": "The main button of the room",
+    "most-letters": 18
+  },
+  "back": {
+    "english": "Back",
+    "where": "At the start of the head of a page over the room, the way back to the room",
+    "most-letters": 8
+  },
+  "close": {
+    "english": "Close",
+    "where": "On the cross of a panel",
+    "most-letters": 14
+  },
+  "leave-room": {
+    "english": "Leave the room",
+    "where": "The foot of the room, on the left",
+    "most-letters": 24
+  },
+  "undo": {
+    "english": "Undo",
+    "where": "On the button of a short notice",
+    "most-letters": 12
+  },
+  "home": {
+    "english": "Main menu",
+    "where": "On the house in the foot of the room",
+    "most-letters": 16
+  },
+  "look": {
+    "english": "Look of the room",
+    "where": "On the cog in the foot of the room",
+    "most-letters": 20
+  },
+  "more": {
+    "english": "More",
+    "where": "On the three dots in the foot of a narrow room",
+    "most-letters": 12
+  },
+  "invite": {
+    "english": "Invite",
+    "where": "On the button that invites a friend to the room",
+    "most-letters": 12
+  },
+  "save": {
+    "english": "Save",
+    "where": "On the button that keeps the changes in the preset in use",
+    "most-letters": 12
+  },
+  "load-game": {
+    "english": "Saved games",
+    "where": "On the button that shows the games that were saved, to go on with one",
+    "most-letters": 16
+  },
+  "try-again": {
+    "english": "Try again",
+    "where": "On the button that asks for the picture of a map again",
+    "most-letters": 12
+  },
+  "whole-map": {
+    "english": "Whole map",
+    "where": "On the button that brings the whole map back into view",
+    "most-letters": 12
+  },
+  "leave": {
+    "english": "Leave",
+    "where": "On the button below the map that leaves the room",
+    "most-letters": 12
+  },
+  "launch-game": {
+    "english": "Launch game",
+    "where": "On the wide main button of the room",
+    "most-letters": 18
+  },
+  "apply": {
+    "english": "Apply",
+    "where": "On the button that keeps what was chosen on a page and goes back to the room",
+    "most-letters": 12
+  }
+}

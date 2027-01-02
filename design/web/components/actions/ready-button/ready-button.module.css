@@ -1,0 +1,126 @@
+/* ReadyButton: two faces of one size lie in one cell, so that nothing moves when one goes over into the other. What runs
+   again and again is only how much of the upper one is seen: fast while the room waits, a soft breath once he is ready. */
+@layer parts {
+  .frame {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    justify-items: stretch;
+    max-inline-size: 100%;
+    block-size: var(--control-height);
+    min-block-size: var(--least-control);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    transition-property: filter, opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .face {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    border-radius: inherit;
+    corner-shape: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--space-small);
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-soft);
+    background-color: var(--surface-raised);
+    box-shadow: var(--ready-button-dark-shadow);
+  }
+
+  .frame[data-size="wide"] .face {
+    padding-inline: var(--space-vast);
+  }
+
+  .word {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Ready: green. */
+  .lamp {
+    border-color: var(--state-good);
+    background-color: var(--state-good);
+    color: var(--surface-field);
+  }
+
+  .frame:enabled .lamp {
+    box-shadow: var(--ready-button-ready-shadow);
+  }
+
+  /* The room waits: yellow. */
+  .frame:not([data-ready]) .lamp {
+    border-color: var(--state-call);
+    background-color: var(--state-call);
+    color: var(--state-call-ink);
+  }
+
+  /* Under the finger it goes in at once, and nothing blinks. */
+  .frame:enabled:is(:active, [data-pressed]) .face {
+    box-shadow: var(--ready-button-pressed-shadow);
+  }
+
+  /* What lies under the lamp has its colour. Ready, its word is that of the lamp, so that only the light breathes. */
+  .frame:enabled .face:not(.lamp) {
+    border-color: var(--state-good);
+    background-color: var(--ready-button-dark-ground);
+    color: var(--surface-field);
+  }
+
+  .frame:enabled:not([data-ready]) .face:not(.lamp) {
+    border-color: var(--state-call);
+    background-color: var(--ready-button-call-ground);
+    color: var(--state-call);
+  }
+
+  .frame:enabled:not([data-ready]) .lamp {
+    box-shadow: var(--ready-button-call-shadow);
+    animation-name: call;
+    animation-duration: var(--beat-call);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  .frame:enabled[data-ready] .lamp {
+    animation-name: wink;
+    animation-duration: var(--beat-breath);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  @keyframes call {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes wink {
+    to {
+      opacity: var(--ready-button-wink);
+    }
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      filter: brightness(var(--ready-button-brightness-hover));
+    }
+  }
+
+  .frame:enabled:not([data-ready]):is(:active, [data-pressed]) .lamp {
+    visibility: hidden;
+  }
+}

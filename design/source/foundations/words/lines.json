@@ -1,0 +1,81 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "What the line of a player says more, when the pointer rests on it",
+  "friend": {
+    "english": "A friend",
+    "where": "On the mark of a friend before the name of a player",
+    "most-letters": 8
+  },
+  "saved-place": {
+    "english": "Saved place",
+    "where": "After the name of a player whose place was kept",
+    "most-letters": 11
+  },
+  "bonus": {
+    "english": "+{bonus} %",
+    "where": "After the name of a player, for extra income",
+    "most-letters": 10,
+    "placeholders": { "bonus": { "says": "Extra income in percent", "most-letters": 2 } }
+  },
+  "bonus-tip": { "english": "Extra income", "where": "On the extra income of a player", "most-letters": 12 },
+  "rating": {
+    "english": "{rating}, off by {deviation}, {games} games",
+    "where": "On the rating of a player",
+    "most-letters": 44,
+    "placeholders": {
+      "rating": { "says": "How strong a player is", "most-letters": 4 },
+      "deviation": { "says": "How far the rating may be off", "most-letters": 3 },
+      "games": { "says": "How many games the rating stands on", "most-letters": 4 }
+    }
+  },
+  "ai-rating": {
+    "english": "The rating that FAF gives this AI",
+    "where": "On the rating of an AI in his line",
+    "most-letters": 33
+  },
+  "link-direct": { "english": "Link: direct", "where": "On the ping of a player linked directly", "most-letters": 12 },
+  "link-relay": {
+    "english": "Link: through a relay",
+    "where": "On the ping of a player linked through a relay",
+    "most-letters": 21
+  },
+  "link-linking": { "english": "Link: linking", "where": "On the ping of a player being linked", "most-letters": 13 },
+  "link-lost": {
+    "english": "Link: not linked",
+    "where": "On the ping of a player who cannot be reached",
+    "most-letters": 16
+  },
+  "faction": {
+    "english": "Faction: {faction}",
+    "where": "On the sign of the faction of a player",
+    "most-letters": 18,
+    "placeholders": { "faction": { "says": "The faction of a player", "most-letters": 9 } }
+  },
+  "about": { "english": "About this player", "where": "On the name of a player", "most-letters": 17 },
+  "another-ai": { "english": "Another AI", "where": "On the name of an AI", "most-letters": 10 },
+  "sim-speed": {
+    "english": "How fast this PC simulates this game",
+    "where": "On the sim speed of a player",
+    "most-letters": 36
+  },
+  "carried": {
+    "english": "The game does not wait for this PC",
+    "where": "On the sim speed of a player who is carried",
+    "most-letters": 34
+  },
+  "ping-caption": {
+    "english": "How long a message to this player takes. Click: who is linked, and how",
+    "where": "On the name of the ping column",
+    "most-letters": 70
+  },
+  "measure": {
+    "english": "How fast each PC simulates this game. Click: measure this PC again",
+    "where": "On the name of the sim speed column",
+    "most-letters": 66
+  },
+  "rating-caption": {
+    "english": "FAF's TrueSkill rating: how strong a player is",
+    "where": "On the name of the rating column",
+    "most-letters": 46
+  }
+}

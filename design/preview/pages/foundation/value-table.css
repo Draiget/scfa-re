@@ -1,0 +1,33 @@
+/* The values of a file of the foundations: one small row for each, in columns that stay from file to file. */
+@layer preview {
+  .preview-value {
+    display: grid;
+    grid-template-columns: var(--icon-large) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--space-medium);
+    align-items: center;
+    min-block-size: var(--control-small-height);
+    padding-block: var(--space-tight);
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+
+    & > svg {
+      inline-size: var(--icon-large);
+      block-size: var(--icon-large);
+      border-radius: var(--corner-tag);
+    }
+
+    & > span {
+      overflow-wrap: anywhere;
+      color: var(--text-muted);
+    }
+  }
+
+  @container page (width < 40rem) {
+    .preview-value {
+      grid-template-columns: var(--icon-large) minmax(0, 1fr) minmax(0, 1fr);
+
+      & > span:last-child {
+        grid-column: 2 / -1;
+      }
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "$schema": "schema/source.schema.json",
+  "description": "The entry: files and choices",
+  "name": "The screens of the game",
+  "version": "2025.10",
+  "sets": {
+    "reference": {
+      "sources": [
+        { "$ref": "foundations/tokens/palette/base.json" },
+        { "$ref": "foundations/tokens/palette/signals.json" },
+        { "$ref": "foundations/tokens/palette/factions.json" },
+        { "$ref": "foundations/tokens/palette/players.json" },
+        { "$ref": "foundations/tokens/purpose/colour.json" },
+        { "$ref": "foundations/tokens/purpose/metal.json" },
+        { "$ref": "foundations/tokens/palette/flags.json" },
+        { "$ref": "foundations/typeface/type.json" },
+        { "$ref": "foundations/tokens/purpose/space.json" },
+        { "$ref": "foundations/tokens/purpose/size.json" },
+        { "$ref": "foundations/tokens/purpose/shape.json" },
+        { "$ref": "foundations/tokens/purpose/effect.json" },
+        { "$ref": "foundations/tokens/purpose/motion.json" },
+        { "$ref": "foundations/tokens/purpose/layer.json" },
+        { "$ref": "components/actions/button/tokens.json" },
+        { "$ref": "components/actions/button/button-main.json" },
+        { "$ref": "components/status/chip/tokens.json" },
+        { "$ref": "components/status/profile-chip/tokens.json" },
+        { "$ref": "components/selection/choice-list/tokens.json" },
+        { "$ref": "components/selection/dress-picker/tokens.json" },
+        { "$ref": "components/input/form-row/tokens.json" },
+        { "$ref": "components/data-display/game-captions/tokens.json" },
+        { "$ref": "components/data-display/game-card/tokens.json" },
+        { "$ref": "components/data-display/game-row/tokens.json" },
+        { "$ref": "components/navigation/mode-line/tokens.json" },
+        { "$ref": "components/overlays/window/tokens.json" },
+        { "$ref": "widgets/lists/bell-list/tokens.json" },
+        { "$ref": "widgets/lists/games-empty/tokens.json" },
+        { "$ref": "widgets/lists/news-aside/tokens.json" },
+        { "$ref": "widgets/bars/menu-bar/tokens.json" },
+        { "$ref": "widgets/bars/menu-foot/tokens.json" },
+        { "$ref": "widgets/bars/games-tools/tokens.json" },
+        { "$ref": "widgets/details/game-detail/tokens.json" },
+        { "$ref": "widgets/dialogs/host-window/tokens.json" },
+        { "$ref": "widgets/dialogs/presets/tokens.json" },
+        { "$ref": "widgets/dialogs/load-game/tokens.json" },
+        { "$ref": "widgets/dialogs/mods/tokens.json" },
+        { "$ref": "components/status/progress-bar/tokens.json" },
+        { "$ref": "screens/scenes/home-console/tokens.json" },
+        { "$ref": "components/actions/button/asked.json" },
+        { "$ref": "widgets/conversation/chat-box/tokens.json" },
+        { "$ref": "components/data-display/chat-line/tokens.json" },
+        { "$ref": "components/input/field/tokens.json" },
+        { "$ref": "primitives/graphics/flag/tokens.json" },
+        { "$ref": "widgets/maps/map-picture/tokens.json" },
+        { "$ref": "widgets/maps/map-view/tokens.json" },
+        { "$ref": "primitives/graphics/avatar/tokens.json" },
+        { "$ref": "primitives/surfaces/head-line/tokens.json" },
+        { "$ref": "components/data-display/place-diamond/tokens.json" },
+        { "$ref": "components/data-display/place-mark/tokens.json" },
+        { "$ref": "primitives/grids/player-columns/tokens.json" },
+        { "$ref": "components/data-display/player-row/tokens.json" },
+        { "$ref": "components/actions/preset-button/tokens.json" },
+        { "$ref": "components/actions/ready-button/tokens.json" },
+        { "$ref": "widgets/bars/room-foot/tokens.json" },
+        { "$ref": "components/data-display/map-info/tokens.json" },
+        { "$ref": "widgets/bars/room-head/tokens.json" },
+        { "$ref": "screens/scenes/room-page/tokens.json" },
+        { "$ref": "components/data-display/rule-row/tokens.json" },
+        { "$ref": "widgets/dialogs/seat-panel/tokens.json" },
+        { "$ref": "components/selection/segments/tokens.json" },
+        { "$ref": "screens/scenes/restrictions-page/tokens.json" },
+        { "$ref": "components/status/sim-speed/tokens.json" },
+        { "$ref": "components/navigation/tabs/tokens.json" },
+        { "$ref": "components/status/team-label/tokens.json" },
+        { "$ref": "components/selection/tick/tokens.json" },
+        { "$ref": "components/status/count/tokens.json" },
+        { "$ref": "components/selection/swatch/tokens.json" },
+        { "$ref": "components/status/tag/tokens.json" },
+        { "$ref": "components/data-display/title/tokens.json" },
+        { "$ref": "components/feedback/toast/tokens.json" }
+      ]
+    }
+  },
+  "modifiers": {
+    "faction": {
+      "description": "The light and armour of a faction",
+      "default": "uef",
+      "contexts": {
+        "uef": [{ "$ref": "foundations/themes/faction/uef.json" }],
+        "aeon": [{ "$ref": "foundations/themes/faction/aeon.json" }],
+        "cybran": [{ "$ref": "foundations/themes/faction/cybran.json" }],
+        "seraphim": [{ "$ref": "foundations/themes/faction/seraphim.json" }]
+      }
+    },
+    "space": {
+      "description": "The room a window has",
+      "default": "large",
+      "contexts": {
+        "large": [{ "$ref": "foundations/themes/space/large.json" }],
+        "compact": [{ "$ref": "foundations/themes/space/compact.json" }],
+        "narrow": [
+          { "$ref": "foundations/themes/space/compact.json" },
+          { "$ref": "foundations/themes/space/narrow.json" }
+        ]
+      },
+      "$extensions": {
+        "io.github.draiget.scfa-re": {
+          "taken-when": {
+            "compact": { "narrower-than": { "value": 1600, "unit": "px" } },
+            "narrow": { "narrower-than": { "value": 700, "unit": "px" } }
+          }
+        }
+      }
+    },
+    "input": {
+      "description": "What the player points with",
+      "default": "pointer",
+      "contexts": {
+        "pointer": [{ "$ref": "foundations/themes/input/pointer.json" }],
+        "touch": [{ "$ref": "foundations/themes/input/touch.json" }]
+      },
+      "$extensions": {
+        "io.github.draiget.scfa-re": {
+          "taken-when": {
+            "touch": { "points-with": "finger" }
+          }
+        }
+      }
+    },
+    "motion": {
+      "description": "Reduced motion",
+      "default": "full",
+      "contexts": {
+        "full": [{ "$ref": "foundations/themes/motion/full.json" }],
+        "reduced": [{ "$ref": "foundations/themes/motion/reduced.json" }]
+      },
+      "$extensions": {
+        "io.github.draiget.scfa-re": {
+          "taken-when": {
+            "reduced": { "asked-for": "less-motion" }
+          }
+        }
+      }
+    },
+    "player": {
+      "description": "Player colours",
+      "default": "red",
+      "contexts": {
+        "red": [{ "$ref": "foundations/themes/player/red.json" }],
+        "maroon": [{ "$ref": "foundations/themes/player/maroon.json" }],
+        "orange": [{ "$ref": "foundations/themes/player/orange.json" }],
+        "brown": [{ "$ref": "foundations/themes/player/brown.json" }],
+        "olive": [{ "$ref": "foundations/themes/player/olive.json" }],
+        "yellow": [{ "$ref": "foundations/themes/player/yellow.json" }],
+        "lime": [{ "$ref": "foundations/themes/player/lime.json" }],
+        "green": [{ "$ref": "foundations/themes/player/green.json" }],
+        "sea": [{ "$ref": "foundations/themes/player/sea.json" }],
+        "slate": [{ "$ref": "foundations/themes/player/slate.json" }],
+        "blue": [{ "$ref": "foundations/themes/player/blue.json" }],
+        "navy": [{ "$ref": "foundations/themes/player/navy.json" }],
+        "purple": [{ "$ref": "foundations/themes/player/purple.json" }],
+        "violet": [{ "$ref": "foundations/themes/player/violet.json" }],
+        "mint": [{ "$ref": "foundations/themes/player/mint.json" }],
+        "white": [{ "$ref": "foundations/themes/player/white.json" }],
+        "grey": [{ "$ref": "foundations/themes/player/grey.json" }],
+        "pink": [{ "$ref": "foundations/themes/player/pink.json" }],
+        "magenta": [{ "$ref": "foundations/themes/player/magenta.json" }]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/reference" },
+    { "$ref": "#/modifiers/faction" },
+    { "$ref": "#/modifiers/space" },
+    { "$ref": "#/modifiers/input" },
+    { "$ref": "#/modifiers/motion" },
+    { "$ref": "#/modifiers/player" }
+  ],
+  "$extensions": {
+    "io.github.draiget.scfa-re": {
+      "raw": ["base-*", "signal-*", "sign-*", "light-*", "shade-*", "armour-*", "paint-*"],
+      "insets": {
+        "says": "What is taken at each side of the screen",
+        "unit": "px",
+        "sides": ["left", "right", "top", "bottom"],
+        "when-unknown": 0
+      },
+      "previews": {
+        "television": { "space": "compact", "input": "pointer" },
+        "computer": { "input": "pointer" },
+        "tablet": { "space": "compact", "input": "touch" },
+        "phone": { "space": "narrow", "input": "touch" }
+      }
+    }
+  }
+}

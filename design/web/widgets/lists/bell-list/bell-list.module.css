@@ -1,0 +1,47 @@
+/* BellList: the window keeps its width, and each notice keeps the place of its words and its button. */
+@layer parts {
+  .list {
+    display: grid;
+    row-gap: var(--space-tight);
+    min-inline-size: 0;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-medium);
+    box-sizing: border-box;
+    min-block-size: var(--bell-list-item-height);
+    padding-block: var(--space-small);
+    padding-inline: var(--space-small);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+  }
+
+  .words {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .name,
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+  }
+
+  .text {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+  }
+}

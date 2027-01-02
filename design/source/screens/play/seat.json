@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Puts a person or the computer on a place, closes or moves it",
+  "name": "Who plays here",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The name of a player",
+  "parts": ["widgets/dialogs/seat-panel"],
+  "missing": ["Pressing a name in the list does not open it yet"]
+}

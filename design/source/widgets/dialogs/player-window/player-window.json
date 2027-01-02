@@ -1,0 +1,112 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlayerWindow: one human player of the room, what is known of them and what can be done with them",
+  "where": "Over the room of a multiplayer game, over the name of a human player, until it is closed",
+  "anatomy": {
+    "frame": "The window, as high as its lines. Each keeps its height, so measuring this computer moves nothing",
+    "facts": "Rating, games on FAF, ping, sim speed and the score of the computer, one fact on each line",
+    "actions": "What can be done with this player, as small buttons that are as wide as their words"
+  },
+  "words": [
+    "players/rating",
+    "players/games-on-faf",
+    "players/ping",
+    "players/ping-direct",
+    "players/ping-relay",
+    "players/rating-value",
+    "players/sim-speed",
+    "speeds/sim-measuring",
+    "speeds/sim-line",
+    "speeds/cpu-caption",
+    "speeds/measure-again",
+    "players/private-message",
+    "players/add-friend",
+    "players/reconnect",
+    "players/move-observers",
+    "players/kick",
+    "players/swap-places",
+    "players/income-bonus",
+    "players/income-bonus-value"
+  ],
+  "made-of": ["components/actions/button", "components/data-display/fact-row", "components/overlays/window"],
+  "properties": {
+    "name": {
+      "says": "The name of the player the window is about",
+      "type": "text",
+      "samples": ["samples/player"]
+    },
+    "rating": { "says": "How strong this player is rated", "type": "number", "samples": [1240] },
+    "deviation": { "says": "How far the rating may be off", "type": "number", "samples": [84] },
+    "games": { "says": "How many games this player has on FAF", "type": "number", "samples": [214] },
+    "ping": {
+      "says": "How long a message to this player takes, in milliseconds. Without it there is no ping line, as for this player himself",
+      "type": "number",
+      "optional": true,
+      "samples": [41]
+    },
+    "relay": {
+      "says": "This player is reached through a relay, not directly",
+      "type": "flag",
+      "default": false
+    },
+    "speed": {
+      "says": "How fast the computer of this player computes the game",
+      "type": "shared-choice",
+      "of": "components/status/sim-speed/speed"
+    },
+    "usual": {
+      "says": "Usually, signed against normal speed: how fast this computer simulates",
+      "type": "number",
+      "samples": [6]
+    },
+    "slowest": {
+      "says": "At its slowest, signed against normal speed",
+      "type": "number",
+      "samples": [3]
+    },
+    "cpu": { "says": "The FAF CPU score of this player", "type": "number", "samples": [118] },
+    "mine": {
+      "says": "This player is the player at this computer, so this computer can be measured again",
+      "type": "flag",
+      "default": false
+    },
+    "still": {
+      "says": "The room is another player's: nothing here can be changed, only a message written and a friend added",
+      "type": "flag",
+      "default": false
+    },
+    "measuring": {
+      "says": "This computer is being measured again now",
+      "type": "flag",
+      "default": false
+    },
+    "bonus": {
+      "says": "Extra income in percent the host gave this player. Without it there is none",
+      "type": "number",
+      "optional": true,
+      "samples": [0, 25]
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "measure": "The player wants this computer measured again",
+    "message": "The player wants to write to this player alone",
+    "friend": "The player wants this player added to friends",
+    "reconnect": "The player wants this player linked again",
+    "move-observers": "The player wants this player moved to the observers",
+    "kick": "The player wants this player removed from the room",
+    "swap": "The player wants this player moved or swapped between places",
+    "bonus": "The player wants to change the extra income of this player",
+    "close": "The player wants the window closed, and nothing done with this player"
+  },
+  "rules": {
+    "same-size": {
+      "when": "This computer is measured again, and the sim speed line changes to three dots",
+      "holds": "The window keeps its size. The line keeps its place, and the button that measures stands disabled in its place"
+    },
+    "long-words": {
+      "when": "The name of the player is longer than the title line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Where the players begin on a map: each value of the game option Spawn in so few words that the button under the map shows them whole",
+  "fixed": { "english": "Fixed", "where": "Everybody begins at the place that he took", "most-letters": 14 },
+  "autobalance": { "english": "Autobalance", "where": "The teams are made even by the ratings", "most-letters": 14 },
+  "random": { "english": "Random", "where": "The places are drawn by lot", "most-letters": 14 },
+  "optimal": { "english": "Optimal", "where": "The most even teams that the ratings allow", "most-letters": 14 },
+  "flexible": { "english": "Flexible", "where": "One of several even teams, by lot", "most-letters": 14 },
+  "random-revealed": {
+    "english": "Random, seen",
+    "where": "By lot, and the players see where the others begin",
+    "most-letters": 14
+  },
+  "optimal-revealed": {
+    "english": "Optimal, seen",
+    "where": "The most even teams, and the players see where the others begin",
+    "most-letters": 14
+  },
+  "mirrored-revealed": {
+    "english": "Mirrored",
+    "where": "Even teams whose players face one of their own strength, and the players see where the others begin",
+    "most-letters": 14
+  },
+  "flexible-revealed": {
+    "english": "Flexible, seen",
+    "where": "One of several even teams, and the players see where the others begin",
+    "most-letters": 14
+  }
+}

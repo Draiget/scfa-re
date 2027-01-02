@@ -1,0 +1,45 @@
+{
+  "name": "scfa-design",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What the game's screens look like, and Design Preview, which shows it",
+  "type": "module",
+  "workspaces": [
+    "checks",
+    "preview"
+  ],
+  "scripts": {
+    "build": "node checks/command.ts generate && vite build --config web/catalogue/vite.config.ts",
+    "check": "node checks/command.ts check && tsc -p . --noEmit && tsc -p checks --noEmit && oxlint && biome ci .",
+    "format": "biome format --write .",
+    "generate": "node checks/command.ts generate",
+    "start": "npm run generate && vite web/catalogue --config web/catalogue/vite.config.ts --open",
+    "test": "node checks/command.ts check && vitest run --config checks/settings/vitest.config.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@humanwhocodes/momoa": "3.3.17",
+    "@terrazzo/parser": "2.11.1",
+    "@terrazzo/plugin-css": "2.11.1",
+    "@terrazzo/token-tools": "2.11.1",
+    "@types/css-tree": "3.2.0",
+    "@types/node": "26.6.12",
+    "@vitest/browser-playwright": "5.1.2",
+    "ajv": "8.21.0",
+    "colorjs.io": "0.7.1",
+    "css-tree": "3.2.1",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "imports": {
+    "#catalogue/*": "./web/catalogue/*",
+    "#drawing": "./web/foundations/icons/drawing/drawing.tsx",
+    "#generated/*": "./generated/web/*",
+    "#parts/*": "./web/*",
+    "#testing/*": "./web/testing/*"
+  }
+}

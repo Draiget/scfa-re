@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FilesWindow: what has to be downloaded before joining, and how far it is",
+  "where": "Over the list of games, after the password where there is one, when the map or a mod of the chosen game is missing on this computer",
+  "anatomy": {
+    "frame": "The window. It is as wide as a question and as high as every step of joining, so that going on to the next step moves nothing",
+    "list": "What the game gets, one line for each thing that is missing",
+    "entry": "One missing thing: whether it is the map or a mod, its name, and its size where it has one",
+    "track": "One bar for everything together",
+    "note": "Under the bar, how much is got, in hundredths"
+  },
+  "words": [
+    "menu-games/missing",
+    "menu-games/to-play",
+    "menu-games/map",
+    "menu-games/mod",
+    "menu-games/getting",
+    "menu-games/cancel",
+    "menu-games/get-and-join"
+  ],
+  "made-of": ["components/actions/button", "components/overlays/window", "components/status/progress-bar"],
+  "properties": {
+    "game": {
+      "says": "The name the host gave the game",
+      "type": "text",
+      "samples": ["samples/game-title"]
+    },
+    "percent": {
+      "says": "How much of what is missing the game has got, in hundredths",
+      "type": "number",
+      "samples": [0, 40, 100]
+    }
+  },
+  "spoken-name": "game",
+  "events": {
+    "get": "The player wants what is missing got, and joining gone on with after it",
+    "close": "The player wants to stop joining here"
+  },
+  "rules": {
+    "same-size": {
+      "when": "Getting what is missing goes on, and joining goes on to its next step",
+      "holds": "The window keeps its size, and the bar keeps its place under the list"
+    },
+    "long-words": {
+      "when": "The name of a missing thing, with its size, is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

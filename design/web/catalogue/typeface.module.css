@@ -1,0 +1,9 @@
+/* The lines of the typeface; each has its weight from the token that it bears. */
+@layer page {
+  .lines {
+    display: grid;
+    row-gap: var(--space-small);
+    font-family: var(--font-face);
+    font-size: var(--font-size-head);
+  }
+}

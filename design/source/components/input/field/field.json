@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Field: one line of text, with a hint, and a border that says when it is wrong",
+  "where": "Where a player searches, or writes a name, a title or a password: one line, with a hint that says what belongs there",
+  "anatomy": {
+    "frame": "The line, with its sign inside it before the words",
+    "sign": "A drawing at the start of the line, for a search",
+    "entry": "What is written in it"
+  },
+  "properties": {
+    "label": {
+      "says": "What is written here, for a screen reader",
+      "type": "text",
+      "samples": ["samples/search-map"]
+    },
+    "hint": {
+      "says": "Words in the line while it is empty, that say what belongs there",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/search-map"]
+    },
+    "value": {
+      "says": "What is written in it",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "wrong": {
+      "says": "What is written is not accepted, or not usable as it stands",
+      "type": "flag",
+      "default": false
+    },
+    "sign": {
+      "says": "A drawing at the start of the line, for a search",
+      "type": "sign",
+      "set": "action",
+      "optional": true
+    }
+  },
+  "spoken-name": "label"
+}

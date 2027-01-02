@@ -1,0 +1,49 @@
+/* Field: a line to write in. Its sign stands inside it, before the words, so the border holds both. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+  }
+
+  .sign {
+    position: absolute;
+    inset-inline-start: var(--field-space);
+    flex: none;
+    inline-size: var(--field-sign-size);
+    block-size: var(--field-sign-size);
+    color: var(--field-sign);
+  }
+
+  .entry {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: var(--field-height);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--field-space);
+    border: var(--stroke-line) solid var(--field-line);
+    border-radius: var(--corner-field);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--field-ground);
+    color: var(--field-text);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+  }
+
+  /* With a sign, the words begin after it, not under it. */
+  .padded {
+    padding-inline-start: calc(var(--field-space) + var(--field-sign-size) + var(--field-gap));
+  }
+
+  .entry[data-wrong] {
+    border-color: var(--field-line-wrong);
+  }
+
+  .entry::placeholder {
+    color: var(--field-hint);
+  }
+}

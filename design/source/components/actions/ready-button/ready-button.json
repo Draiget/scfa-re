@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ReadyButton: a latch with a lamp, by which the player says that the game can begin",
+  "where": "At the foot of the room, left of Launch",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["components/selection/tick", "primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole button. It can be pressed everywhere on it",
+    "face": "The box of the tick and the word, as they look while nothing shines",
+    "lamp": "The same face lit: yellow while the room waits for the player, green once he is ready. It comes and goes over the first one"
+  },
+  "properties": {
+    "label": {
+      "says": "The word beside the box. It is the same whether the player is ready or not",
+      "type": "text",
+      "samples": ["players/ready"]
+    },
+    "ready": {
+      "says": "The player has said that the game can begin: the button is lit in green and winks softly, and the box has its hook",
+      "type": "flag",
+      "default": false
+    },
+    "disabled": {
+      "says": "The player only looks on. Nothing calls, and it cannot be pressed",
+      "type": "flag",
+      "default": false
+    },
+    "size": {
+      "says": "How much room it takes",
+      "type": "choice",
+      "one-of": {
+        "normal": "Beside Launch",
+        "wide": "Where there is no Launch, so that it is found first"
+      },
+      "default": "normal"
+    }
+  },
+  "spoken-name": "label",
+  "rules": {
+    "keeps-its-box": {
+      "when": "The player says that he is ready, takes it back, or only looks on",
+      "holds": "The button, its box and its word keep their place and size"
+    },
+    "calls-until-pressed": {
+      "when": "The player is not ready",
+      "holds": "The whole button goes fast from a lit yellow to a dark one and back, without an end. Ready, it is lit in green, which slowly grows a little weaker and comes back"
+    },
+    "stands-still": {
+      "when": "The player asks the system for less motion",
+      "holds": "The button stays lit, and the hook comes at once"
+    },
+    "stays-raised": {
+      "when": "The player is ready",
+      "holds": "The button stands as high as while it called, with light on its upper edge and shade below it. Only under the finger it goes in"
+    },
+    "says-its-state": {
+      "when": "A screen reader reads it",
+      "holds": "It is a button that is pressed or not, with its label as its name, said once"
+    }
+  },
+  "events": {
+    "toggle": "The player says that he is ready, or takes it back"
+  }
+}

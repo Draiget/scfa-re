@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Panel: a plate of the screen on which things of one kind stand",
+  "where": "The list of players, the rules, the chat, and what opens over them",
+  "anatomy": {
+    "frame": "The plate, with the corners of the faction",
+    "inside": "What stands on it, one under the other: a title first, if the panel shows one"
+  },
+  "properties": {
+    "label": {
+      "says": "What the panel is, for a screen reader",
+      "type": "text",
+      "samples": ["players/title"]
+    },
+    "kind": {
+      "says": "Where it lies",
+      "type": "choice",
+      "one-of": {
+        "fixed": "On the page, always there",
+        "floating": "Over the page, until it is closed",
+        "bare": "On the page, without a plate of its own: the ground of the page is seen"
+      },
+      "default": "fixed"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$description": "Screens of viewers, each with a window on it, and whether a page is then drawn larger than its units.",
+  "viewers": [
+    {
+      "who": "a television",
+      "width": 3840,
+      "height": 2160,
+      "window": { "across": 1900, "down": 1000 },
+      "isLarger": true
+    },
+    { "who": "a laptop", "width": 1280, "height": 720, "window": { "across": 1280, "down": 640 }, "isLarger": false }
+  ]
+}

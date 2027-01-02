@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Lists what this computer lacks, and gets it",
+  "name": "Missing map and mods",
+  "kind": "window",
+  "designed": true,
+  "from": "games",
+  "opened-by": "Join, while something is missing",
+  "parts": ["widgets/dialogs/files-window"],
+  "leads-to": { "joining": "Get them and join" }
+}

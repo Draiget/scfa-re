@@ -1,0 +1,158 @@
+/* Pages as cards, in groups under a head. What is ready is seen at work in its card. */
+@layer preview {
+  .preview-groups {
+    display: grid;
+    gap: var(--space-huge);
+  }
+
+  .preview-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    grid-auto-flow: dense;
+    gap: var(--space-large);
+
+    &:empty {
+      display: none;
+    }
+
+    & > [data-wide] {
+      @media (width >= 48rem) {
+        grid-column: span 2;
+      }
+    }
+  }
+
+  /* The link lies over the whole card: its words stand in the second row, and the first is the picture's. */
+  .preview-page-card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    background: var(--surface-page);
+
+    &:hover {
+      border-color: var(--line-strong);
+      background: var(--hover-ground);
+    }
+
+    & > a {
+      display: grid;
+      grid-area: 1 / 1 / -1 / -1;
+      grid-template-rows: subgrid;
+      outline: none;
+      color: var(--text-main);
+
+      &:hover {
+        text-decoration: none;
+      }
+    }
+
+    &:has(> a:focus-visible) {
+      outline: var(--stroke-strong) solid var(--lit-edge);
+    }
+  }
+
+  .preview-card-words {
+    display: grid;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    align-content: start;
+    gap: var(--space-tight) var(--space-small);
+    padding: var(--space-medium);
+
+    & > b {
+      font-size: var(--font-size-strong);
+      font-weight: var(--weight-bold);
+    }
+
+    & > small {
+      color: var(--text-muted);
+      font-size: var(--font-size-small);
+    }
+
+    & > span {
+      grid-column: 1 / -1;
+      color: var(--text-subtle);
+    }
+  }
+
+  /* A page or a window in a card stands in its card alone. */
+  .preview-picture {
+    display: grid;
+    grid-area: 1 / 1;
+    contain: layout paint;
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+
+    & > .preview-ground {
+      display: grid;
+      place-content: center;
+      overflow: hidden;
+      block-size: 9rem;
+      padding: var(--space-medium);
+      border: 0;
+      border-radius: 0;
+    }
+
+    /* What is as wide as a screen is drawn smaller, from its top. */
+    & > :is([data-layout="column"], [data-layout="whole"]) {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: safe center;
+      max-inline-size: none;
+      block-size: 15rem;
+      zoom: 0.6;
+    }
+  }
+
+  .preview-small-room {
+    --edge: var(--space-tight);
+
+    display: grid;
+    place-content: center;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    padding: var(--edge);
+    container-type: size;
+  }
+
+  .preview-group {
+    display: grid;
+    gap: var(--space-large);
+    padding: var(--space-huge);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    background: color-mix(in oklab, var(--surface-panel) 55%, transparent);
+
+    & > header {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: var(--space-tight) var(--space-small);
+      color: var(--text-muted);
+
+      & > h2 {
+        color: var(--text-main);
+        font-size: var(--font-size-head);
+        font-weight: var(--weight-bold);
+        line-height: var(--line-height-single);
+      }
+
+      & > p {
+        grid-column: 1 / -1;
+        max-inline-size: 48rem;
+        color: var(--text-subtle);
+      }
+    }
+  }
+
+  .preview-groups > .preview-head {
+    margin: 0;
+  }
+
+  /* The stub fills the place of the picture. */
+  .preview-picture > .preview-stub {
+    border-width: 0;
+    border-radius: 0;
+  }
+}

@@ -5,6 +5,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/941
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaHostProcessor.cmake")
 
 # scfa_small_tool(<out> <target> <source> <build>)
 #
@@ -20,12 +21,7 @@ function(scfa_small_tool out target source build)
   endif()
 
   set(program "${build}/${target}")
-  cmake_host_system_information(RESULT processor QUERY OS_PLATFORM)
-  if(processor MATCHES "^(aarch64|ARM64|arm64)$") # as Linux, Windows and macOS call it
-    set(processor arm64)
-  else()
-    set(processor x64)
-  endif()
+  scfa_host_processor(processor)
   if(CMAKE_HOST_WIN32)
     set(toolchain clang-cl-${processor})
     string(APPEND program ".exe")

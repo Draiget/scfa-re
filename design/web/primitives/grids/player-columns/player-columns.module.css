@@ -1,0 +1,104 @@
+/* PlayerColumns: every width is a token or the rest of the line, never what a cell holds, so that each line has the same
+   columns. What stands over or under each other begins and ends alike, as the column says it and not who fills it. */
+@layer parts {
+  .frame {
+    display: grid;
+    grid-template-columns:
+      var(--icon-large) var(--icon-large) var(--player-columns-rating) minmax(0, 1fr) var(--player-columns-ready)
+      var(--player-columns-ping) var(--player-columns-speed) var(--team-label-width) var(--control-small-height);
+    align-items: stretch;
+    column-gap: var(--space-small);
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    padding-inline: var(--space-large) var(--space-small);
+    white-space: nowrap;
+  }
+
+  .frame > * {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    min-inline-size: 0;
+  }
+
+  .frame > :is(.rating, .ping) {
+    justify-items: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .frame > .speed {
+    justify-items: stretch;
+  }
+
+  .frame > .name {
+    align-items: stretch;
+    justify-items: stretch;
+    font-size: var(--font-size-lead);
+  }
+
+  .name > * {
+    padding-inline: var(--space-tight);
+  }
+
+  .frame[data-room="middle"] {
+    column-gap: var(--space-tight);
+    padding-inline-start: var(--space-small);
+    grid-template-columns:
+      var(--icon-large) var(--icon-large) minmax(0, 1fr) var(--player-columns-ready) var(--player-columns-ping)
+      var(--player-columns-bars) var(--team-label-width) var(--control-small-height);
+  }
+
+  .frame[data-room="middle"] > .speed {
+    justify-items: center;
+  }
+
+  .frame[data-room="narrow"] {
+    grid-template-columns:
+      var(--icon-large) var(--icon-large) minmax(0, 1fr) var(--player-columns-ready) var(--team-label-width)
+      var(--control-small-height);
+  }
+
+  .frame[data-room="bare"] {
+    column-gap: var(--space-tight);
+    padding-inline: var(--space-small);
+    grid-template-columns: var(--icon-large) var(--icon-large) minmax(0, 1fr) var(--player-columns-ready) var(
+        --team-label-width
+      );
+  }
+
+  /* The room of half a phone: everything closer, and the two ends as wide as a button. */
+  .frame[data-room="least"] {
+    column-gap: var(--space-tight);
+    padding-inline: var(--space-tight);
+    grid-template-columns: var(--icon-large) var(--icon-large) minmax(0, 1fr) var(--tick-size) var(
+        --control-small-height
+      );
+  }
+
+  /* What is wider than its column there reaches back over the one before it, which an open place leaves free. */
+  .frame[data-room="least"] > .team {
+    justify-items: end;
+  }
+
+  .frame[data-room="least"] > .name > * {
+    padding-inline: 0;
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"], [data-room="bare"], [data-room="least"]) > .name {
+    font-size: var(--font-size-body);
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"], [data-room="bare"], [data-room="least"]) > .rating {
+    display: none;
+  }
+
+  .frame:is([data-room="narrow"], [data-room="bare"], [data-room="least"]) > :is(.ping, .speed) {
+    display: none;
+  }
+
+  .frame:is([data-room="bare"], [data-room="least"]) > .remove {
+    display: none;
+  }
+}

@@ -1,0 +1,16 @@
+/* Where the notice of the room stands: over the foot, centred, while it lasts. The room beneath stays usable. */
+@layer page {
+  .frame {
+    position: fixed;
+    z-index: var(--layer-toast);
+    inset-block-end: var(--space-large);
+    inset-inline: 0;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+
+  .frame > * {
+    pointer-events: auto;
+  }
+}

@@ -174,9 +174,11 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   ScrFromLuaTests.cpp
   ScrTextureDimensionsTests.cpp
   ScrSelectUnitsTests.cpp
+  LuaDesignTests.cpp
 )
 target_link_libraries(scfa_lua_tests PRIVATE scfa_engine gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
+  "SCFA_DESIGN_LUA=\"${PROJECT_SOURCE_DIR}/design/generated/game/design.lua\""
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
   "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""

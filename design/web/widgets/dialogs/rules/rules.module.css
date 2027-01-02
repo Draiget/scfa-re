@@ -1,0 +1,128 @@
+/* Rules: the options in two columns under the groups and the search. The list scrolls, and its rows are as high as their words. */
+@layer parts {
+  .search {
+    min-inline-size: 0;
+    inline-size: var(--page-search-width);
+    max-inline-size: 100%;
+  }
+
+  .search[data-form="flat"] {
+    flex: 1;
+    inline-size: auto;
+    min-inline-size: var(--control-small-height);
+  }
+
+  .end {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    min-inline-size: max-content;
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: flex-start;
+    column-gap: var(--space-vast);
+    margin: 0;
+    overflow-y: auto;
+    padding-block: var(--space-tight) var(--space-page-edge);
+    padding-inline: var(--space-large);
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-medium);
+    box-sizing: border-box;
+    min-block-size: calc(var(--control-row) + var(--space-page-line));
+    min-inline-size: 0;
+    padding-block: var(--space-tight);
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+  }
+
+  .words {
+    display: grid;
+    row-gap: var(--space-closest);
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+  }
+
+  .changed .name {
+    color: var(--lit-line);
+  }
+
+  .telling {
+    padding: 0;
+    border: 0;
+    background-color: var(--ground-none);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    text-align: start;
+  }
+
+  .help {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+  }
+
+  /* Upright there is room for one column. On a low screen the rows stand closer, and the help that is told breaks its row. */
+  .list[data-form="tall"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list[data-form="flat"] {
+    column-gap: var(--space-page-edge);
+    padding-block: 0 var(--space-small);
+    padding-inline: var(--space-medium);
+  }
+
+  /* Values that leave a word of the name no room stand under it. */
+  .list[data-form="flat"] .row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: var(--space-small);
+    min-block-size: calc(var(--control-height) + var(--space-page-line));
+    padding-block: var(--space-closest);
+  }
+
+  .list[data-form="flat"] .words {
+    grid-template-columns: 1fr;
+    min-inline-size: min-content;
+    overflow-wrap: normal;
+  }
+
+  .list[data-form="flat"] .help {
+    font-size: var(--font-size-small);
+  }
+
+  .few {
+    flex: none;
+  }
+
+  .only {
+    flex: none;
+    padding-inline-end: var(--space-small);
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+  }
+
+  .none {
+    margin: 0;
+    padding-block: var(--space-tight);
+    padding-inline: var(--space-large);
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+  }
+}

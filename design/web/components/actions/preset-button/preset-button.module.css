@@ -1,0 +1,99 @@
+/* PresetButton: a sign, the name of the preset, and over it that it is one and whether it was changed. */
+@layer parts {
+  .frame {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    column-gap: var(--space-small);
+    inline-size: 100%;
+    max-inline-size: var(--preset-button-most-width);
+    block-size: var(--control-two-lines);
+    padding-block: 0;
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-raised);
+    background-image: linear-gradient(var(--metal-top), var(--surface-raised));
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    transition-property: border-color, color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .has {
+    border-color: var(--lit-line);
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+  }
+
+  .has .sign {
+    color: var(--lit-line);
+  }
+
+  .words {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    text-align: start;
+  }
+
+  .note {
+    display: flex;
+    column-gap: var(--space-small);
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .has .name {
+    color: var(--text-main);
+  }
+
+  .changed {
+    color: var(--state-warn);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+  }
+
+  .frame[data-lit] {
+    border-color: var(--lit-line);
+    color: var(--lit-edge);
+  }
+
+  .frame[data-changed] .sign {
+    color: var(--state-warn);
+  }
+
+  /* A changed preset keeps its star unfilled. */
+  .frame[data-changed] .sign path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke-line);
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      border-color: var(--lit-line);
+    }
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) {
+    border-color: var(--lit-edge);
+  }
+}

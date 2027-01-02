@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RuleRow: one of the three big buttons that open what is set for the whole game",
+  "where": "Below the list of players: the game options, the mods and the unit restrictions",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole row. It can be pressed everywhere on it",
+    "edge": "At the left: short dashes, and a full lamp in the warning colour when something differs",
+    "emblem": "In the lower right corner, faint and cut by the edges: the sign of the faction",
+    "sign": "A drawing of what the row opens, before its words",
+    "words": "The title and the second line, under each other",
+    "title": "What the row opens, in one line",
+    "value": "The second line: the short state first, then what stands after it",
+    "state": "The short state. In the warning colour when it differs from the usual one"
+  },
+  "properties": {
+    "sign": {
+      "says": "A drawing of what the row opens",
+      "type": "sign",
+      "set": "action"
+    },
+    "faction": {
+      "says": "The faction whose sign stands in the corner. Without it the corner is plain",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "title": {
+      "says": "What the row opens",
+      "type": "text",
+      "samples": ["rules/game-options", "rules/mods", "rules/unit-restrictions"]
+    },
+    "value": {
+      "says": "How much is set now, in a few words",
+      "type": "text",
+      "samples": ["rules/changed", "rules/in-use", "rules/banned", "rules/none", "rules/all-allowed"]
+    },
+    "more": {
+      "says": "What stands after the short state, on the same line",
+      "type": "text",
+      "optional": true,
+      "samples": ["rules/victory"]
+    },
+    "changed": {
+      "says": "The short state differs from the usual one, so it stands in the warning colour",
+      "type": "flag",
+      "default": false
+    },
+    "still": {
+      "says": "It only shows what is set, and answers nothing",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "open": "The player wants the screen that this row opens"
+  }
+}

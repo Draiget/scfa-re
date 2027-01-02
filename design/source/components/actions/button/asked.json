@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The button that the screen waits for",
+  "button-asked-ground-top": {
+    "$type": "color",
+    "$value": "{state-call}",
+    "$description": "Upper end of the button that the screen waits for",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{tone-white}",
+          "share": 0.18
+        }
+      }
+    }
+  },
+  "button-asked-ground-bottom": {
+    "$type": "color",
+    "$value": "{state-call}",
+    "$description": "Lower end of the button that the screen waits for"
+  },
+  "button-asked-text": {
+    "$type": "color",
+    "$value": "{state-call-ink}",
+    "$description": "Writing on the button that the screen waits for"
+  },
+  "button-asked-shadow": {
+    "$type": "shadow",
+    "$value": [
+      {
+        "color": "{asked-halo}",
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 20,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      }
+    ],
+    "$description": "The light of that button"
+  }
+}

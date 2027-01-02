@@ -1,0 +1,154 @@
+/* GameDetail: the chosen game. The picture, the facts and the note keep their places while their values come. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding: var(--space-medium);
+    row-gap: var(--space-medium);
+    color: var(--text-main);
+  }
+
+  /* It takes what is left up to its most. Where the place is low it gives way first, so that the buttons are always seen. */
+  .picture {
+    position: relative;
+    flex: 1;
+    max-block-size: var(--game-detail-picture-width);
+    min-block-size: 0;
+    display: block;
+    aspect-ratio: var(--game-detail-picture-ratio);
+    max-inline-size: var(--game-detail-picture-width);
+    overflow: hidden;
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-field);
+  }
+
+  .drawing {
+    position: absolute;
+    inset: 0;
+  }
+
+  .drawing > * {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .map-words {
+    position: absolute;
+    inset-block-end: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--space-medium);
+    background-image: linear-gradient(var(--ground-none), var(--game-detail-picture-veil));
+  }
+
+  .map-name {
+    overflow: hidden;
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map-info {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title {
+    flex: none;
+    overflow: hidden;
+    font-size: var(--font-size-head);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sub {
+    flex: none;
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A long one is scrolled once the picture is gone. */
+  .roster {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: hidden auto;
+    row-gap: var(--space-tight);
+  }
+
+  /* At the foot with the buttons, so that both stand in one place for every game. */
+  .facts {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    margin-block-start: auto;
+    min-block-size: var(--game-detail-facts-height);
+    padding-block-start: var(--space-small);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+    row-gap: var(--space-tight);
+  }
+
+  .note {
+    flex: none;
+    display: block;
+    min-block-size: var(--game-detail-note-height);
+    overflow: hidden;
+    color: var(--state-warn);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions {
+    flex: none;
+    display: flex;
+    column-gap: var(--space-small);
+  }
+
+  .actions > * > * {
+    block-size: var(--control-row);
+  }
+
+  .observe {
+    flex: none;
+  }
+
+  .join {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .join > * {
+    inline-size: 100%;
+  }
+
+  .frame[data-room="small"] > :is(.picture, .facts) {
+    display: none;
+  }
+
+  .frame[data-room="small"] > .actions {
+    margin-block-start: auto;
+  }
+}

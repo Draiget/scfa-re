@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MenuPage: the main menu over the whole screen, in front of a running battle",
+  "where": "The first screen of the game, and each list that is opened from it",
+  "anatomy": {
+    "frame": "The whole screen",
+    "behind": "Behind all blocks, to the edge of the glass: the battle",
+    "bar": "At the top, over the whole width",
+    "body": "All that the bar and the foot leave: the console in front of the battle, or what is opened",
+    "console": "The ways to play: a third of the screen wide, and as high as the body",
+    "main": "What is opened. What is longer scrolls in it",
+    "aside": "Beside a list or under it, in a place that stands also while nothing is chosen: what is known of the chosen one",
+    "foot": "At the bottom, over the whole width. A flat screen has none",
+    "return": "Over the whole screen while the battle is watched: pressed anywhere, it brings the menu back",
+    "hint": "At the bottom of it, the line that says so"
+  },
+  "words": ["menu/watch-return"],
+  "made-of": ["primitives/interaction/pressable"],
+  "properties": {
+    "form": {
+      "says": "The form of the screen, by which the blocks are laid out",
+      "type": "choice",
+      "one-of": {
+        "wide": "A computer, a tablet or a television",
+        "flat": "A phone: what is shown takes the whole width, a list leaves less to the chosen one, and no foot",
+        "narrow": "A narrow window: the chosen one stands under its list, and no foot"
+      },
+      "default": "wide"
+    },
+    "shows": {
+      "says": "What stands between the bar and the foot",
+      "type": "choice",
+      "one-of": {
+        "console": "The ways to play, in front of the battle",
+        "panel": "What is opened, alone",
+        "list": "A list that is opened, and beside it what is known of the chosen one"
+      },
+      "default": "console"
+    },
+    "watching": {
+      "says": "The battle is watched alone: the bar, the foot and what stands between them are away until a press brings them back",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "return": "The player pressed anywhere while the battle is watched, and wants the menu back. Whoever placed the page hears the Escape key and does the same"
+  },
+  "rules": {
+    "battle-alone": {
+      "when": "The battle is watched",
+      "holds": "No block of the menu is seen or takes a key, each keeps its place, and one line says how to return"
+    },
+    "fills-the-screen": {
+      "when": "The menu is shown on a screen of any size",
+      "holds": "It is as large as the screen, and nothing reaches past its edge"
+    },
+    "one-share": {
+      "when": "The screen is not flat",
+      "holds": "The console is a third of the screen wide and as high as what the bar and the foot leave"
+    },
+    "keys-stay": {
+      "when": "What is shown changes, and the control that had the keys is gone with it",
+      "holds": "The keys go to the first control of what is shown now"
+    },
+    "one-panel": {
+      "when": "Something is opened, or something else in its place",
+      "holds": "It fills the body, and its frame keeps its place and its size"
+    }
+  }
+}

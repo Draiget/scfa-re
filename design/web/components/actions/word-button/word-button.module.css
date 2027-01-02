@@ -1,0 +1,29 @@
+/* WordButton: words in the light of the page, and in the warning colour where they take something away. */
+@layer parts {
+  .frame {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background-color: var(--ground-none);
+    color: var(--lit-line);
+    font-family: var(--font-face);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-text);
+    white-space: nowrap;
+  }
+
+  .frame[data-kind="ban"] {
+    color: var(--bad-word);
+  }
+
+  .frame:disabled {
+    opacity: var(--faded-off);
+  }
+
+  @media (hover: hover) {
+    .frame:hover {
+      text-decoration-line: underline;
+    }
+  }
+}

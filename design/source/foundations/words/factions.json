@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "The names of the factions",
+  "uef": { "english": "UEF", "where": "Beside or for its sign", "most-letters": 14 },
+  "aeon": { "english": "Aeon", "where": "Beside or for its sign", "most-letters": 14 },
+  "cybran": { "english": "Cybran", "where": "Beside or for its sign", "most-letters": 14 },
+  "seraphim": { "english": "Seraphim", "where": "Beside or for its sign", "most-letters": 14 },
+  "random": { "english": "Random", "where": "Beside or for the sign of a faction drawn by lot", "most-letters": 14 }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The rooms in the network of the house",
+  "name": "LAN",
+  "kind": "screen",
+  "designed": false,
+  "from": "play",
+  "opened-by": "LAN in the strip"
+}

@@ -1,0 +1,17 @@
+{
+  "$description": "Windows, the screen of a viewer and the sizes in which a thing is then measured.",
+  "windows": {
+    "wide": { "across": 1500, "down": 900 },
+    "low": { "across": 1280, "down": 800 },
+    "narrow": { "across": 700, "down": 1000 }
+  },
+  "television": { "inches": 50, "height": 2160, "width": 3840 },
+  "phone": { "across": 507.01, "down": 226.07 },
+  "typedPhone": { "across": 643.82, "down": 287.07, "inches": "8" },
+  "says": {
+    "untold": "A 6.3-inch phone is 14.6 x 6.5 cm. Type the inches of your own screen to see it in this size.",
+    "real": "Real size: a 6.3-inch phone is 14.6 x 6.5 cm. Less sharp than there: 421 pixels for an inch, 88 here.",
+    "cut": "Real size, in part: a 55-inch TV is 122 x 68 cm, and here is room for 31.2 x 22.3 cm. Drag it, or hold Space over it and drag."
+  },
+  "tv": { "across": 4224, "down": 2376 }
+}

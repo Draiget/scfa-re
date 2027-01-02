@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Tells the developers what went wrong, with the logs of the game",
+  "name": "Report a bug",
+  "kind": "screen",
+  "designed": false,
+  "from": "main-menu",
+  "opened-by": "The beetle"
+}

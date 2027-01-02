@@ -1,0 +1,143 @@
+/* MenuPage: only says where the blocks stand. On a very wide screen they stay together in its middle, over the whole battle. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: hidden;
+    background-color: var(--surface-page);
+    padding-block: var(--inset-top) var(--inset-bottom);
+    padding-inline: var(--inset-left) var(--inset-right);
+    color: var(--text-main);
+  }
+
+  .behind {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .frame:is([data-shows="panel"], [data-shows="list"]) .behind::after {
+    position: absolute;
+    inset: 0;
+    background-color: var(--home-console-ground);
+    content: "";
+  }
+
+  /* Over the battle. */
+  .bar,
+  .body,
+  .foot {
+    position: relative;
+    min-inline-size: 0;
+  }
+
+  :is(.bar, .body, .foot) {
+    transition-property: opacity;
+    transition-duration: var(--time-rise);
+    transition-timing-function: var(--curve-out);
+  }
+
+  /* Away while the battle is watched, each in its place still. */
+  .frame[data-watching] > :is(.bar, .body, .foot) {
+    opacity: 0;
+  }
+
+  .over {
+    position: absolute;
+    inset: 0;
+    display: grid;
+  }
+
+  .return {
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    padding-block-end: var(--space-huge);
+  }
+
+  .hint {
+    padding-block: var(--space-small);
+    padding-inline: var(--space-large);
+    border-radius: var(--corner-pop);
+    background-color: var(--home-console-ground);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+  }
+
+  /* The console is one narrow plate, and the battle is seen beside it. */
+  .body {
+    display: grid;
+    grid-template-columns: minmax(var(--home-console-least), var(--home-console-most)) minmax(
+        0,
+        var(--home-console-beside-most)
+      );
+    grid-template-rows: minmax(0, 1fr);
+    justify-content: center;
+    min-block-size: 0;
+    padding-block: var(--space-huge);
+    padding-inline-start: var(--space-huge);
+  }
+
+  /* What is opened stands in one frame, which is drawn around the whole body. */
+  .frame:is([data-shows="panel"], [data-shows="list"]) .body {
+    grid-template-columns: minmax(0, var(--screen-widest));
+    padding-inline-end: var(--space-huge);
+  }
+
+  .frame[data-shows="list"] .body {
+    grid-template-columns: minmax(0, var(--home-console-list-most)) var(--game-detail-picture-width);
+  }
+
+  /* A phone, or a window as small: closer together. */
+  .frame:is([data-form="flat"], [data-form="narrow"]) .body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-small);
+    padding-inline: var(--space-medium);
+  }
+
+  .frame[data-form="flat"][data-shows="list"] .body {
+    grid-template-columns: minmax(0, 1fr) var(--game-detail-width-small);
+  }
+
+  .frame[data-form="narrow"][data-shows="list"] .body {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .console {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .main,
+  .aside {
+    border: var(--stroke-line) solid var(--line-strong);
+    background-image: linear-gradient(var(--home-console-ground-top), var(--home-console-ground));
+    min-inline-size: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .main {
+    padding: var(--space-large);
+  }
+
+  .frame:is([data-form="flat"], [data-form="narrow"]) .main {
+    padding: var(--space-medium);
+  }
+
+  .aside {
+    border-inline-start: 0;
+  }
+
+  .frame[data-form="narrow"] .aside {
+    border-block-start: 0;
+    border-inline-start: var(--stroke-line) solid var(--line-strong);
+  }
+}

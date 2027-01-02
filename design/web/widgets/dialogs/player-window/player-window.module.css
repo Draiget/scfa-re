@@ -1,0 +1,22 @@
+/* PlayerWindow: as high as its lines. Each keeps its height while this computer is measured. */
+@layer parts {
+  .facts {
+    display: grid;
+    flex: none;
+    row-gap: var(--space-tight);
+    padding-inline-end: var(--space-medium);
+  }
+
+  /* As wide as their words at least, so that none is cut, and each row of them as wide as the window. */
+  .actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+    margin-block-start: var(--space-small);
+  }
+
+  .actions > * {
+    flex: auto;
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FactionSign: whose army a player leads, by the sign of the faction",
+  "where": "In the line of a player, on the map, and where a faction is chosen",
+  "anatomy": {
+    "frame": "The sign",
+    "piece": "One of the four small diamonds for a faction that is drawn by lot, each in the colour of a faction"
+  },
+  "properties": {
+    "faction": {
+      "says": "The faction. Without it the game draws one by lot when it begins, and four small diamonds say so",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "kind": {
+      "says": "What it stands on",
+      "type": "choice",
+      "one-of": {
+        "coloured": "On a dark ground, in the colour of the faction",
+        "ink": "On the colour of a player, in the ink that can be read there"
+      },
+      "default": "coloured"
+    },
+    "label": {
+      "says": "What a screen reader says for it. Left out where words beside it say it already",
+      "type": "text",
+      "optional": true,
+      "samples": ["factions/uef", "factions/aeon", "factions/cybran", "factions/seraphim", "factions/random"]
+    }
+  }
+}

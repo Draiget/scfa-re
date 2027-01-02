@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapView: the picture of the map, which comes nearer inside its square",
+  "where": "In the room, where a player looks closely at the land, the deposits and the places",
+  "anatomy": {
+    "frame": "The square that takes the wheel, the fingers and the keys. It is reached with the Tab key",
+    "map": "What draws the part of the map that the player looks at, such as MapPicture"
+  },
+  "spoken-name": "label",
+  "properties": {
+    "label": {
+      "says": "The name of the map, for a screen reader. With another one, the whole map is seen again",
+      "type": "text",
+      "samples": ["samples/map", "samples/long-map"]
+    }
+  },
+  "states": {
+    "instead": [],
+    "together": ["focus"],
+    "says": { "focus": "The map was reached with the keys, and they move it" }
+  },
+  "rules": {
+    "comes-nearer": {
+      "when": "The wheel is turned, two fingers move apart, the map is clicked or tapped twice away from a place mark, or + is pressed",
+      "holds": "The map grows up to 8 times, and the point under the pointer or between the fingers stays there. Twice on a place mark chooses the place once and never magnifies"
+    },
+    "is-moved": {
+      "when": "The map is magnified and is dragged, or an arrow key is pressed",
+      "holds": "The map follows, never beyond its own edge. A drag is no click on a place. At the whole map one finger scrolls what lies around it, and two fingers magnify"
+    },
+    "comes-back": {
+      "when": "The button for the whole map or 0 is pressed, or another map is chosen",
+      "holds": "The whole map is seen again"
+    },
+    "only-the-map": {
+      "when": "The player turns the wheel, pinches, drags or presses a key over the map",
+      "holds": "The page is never magnified by the map. Magnified, it does not scroll under the hand. At the whole map one finger scrolls the page. The square keeps its place, and names and signs keep their size"
+    },
+    "goes-softly": {
+      "when": "The map comes nearer, moves or comes back",
+      "holds": "It glides there. With less motion it is there at once"
+    }
+  }
+}

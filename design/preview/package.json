@@ -1,0 +1,20 @@
+{
+  "name": "@scfa-design/preview",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Design Preview: shows the design that it is given, and knows none itself",
+  "type": "module",
+  "imports": {
+    "#preview/*": "./*"
+  },
+  "exports": {
+    ".": "./index.ts",
+    "./addresses": "./list/addresses.ts",
+    "./tell-viewer": "./screen/canvas/told.ts",
+    "./hear-shown": "./screen/shows.ts",
+    "./shown-with": "./screen/screen-option.ts"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  }
+}

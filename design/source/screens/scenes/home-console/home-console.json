@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "HomeConsole: the ways to play on the first page, under the name of the game",
+  "where": "On the first page of the main menu, in front of the battle",
+  "anatomy": {
+    "frame": "The console. It is as wide and as high as the place that it stands in",
+    "head": "The sign of the faction with the name of the game and its commander above the ways to play",
+    "sign": "The sign of the faction whose look the menu carries",
+    "words": "The name of the game over the commander, in a place that never grows or shrinks",
+    "game": "The name of the game, in one line",
+    "commander": "Who this commander is, in one line under the name",
+    "modes": "The ways to play, one under the other. The first is the main one",
+    "main": "The main way to play. On a flat screen it takes the whole width",
+    "mode": "One way to play, with what waits there. They share the height of the console"
+  },
+  "words": [
+    "menu/game-name",
+    "menu/commander",
+    "samples/campaign",
+    "samples/campaign-note",
+    "samples/lan",
+    "samples/lan-note",
+    "samples/load-skirmish",
+    "samples/match-note",
+    "samples/matchmaking",
+    "samples/saved-games-note",
+    "samples/skirmish",
+    "samples/skirmish-note",
+    "samples/training",
+    "samples/training-note"
+  ],
+  "made-of": ["components/navigation/mode-line", "primitives/graphics/faction-sign", "primitives/surfaces/plating"],
+  "properties": {
+    "faction": {
+      "says": "The faction whose look the menu carries, and whose sign stands in the head",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "name": {
+      "says": "The name of the player at this computer",
+      "type": "text",
+      "samples": ["samples/player", "samples/long-player"]
+    },
+    "form": {
+      "says": "The form of the screen",
+      "type": "choice",
+      "one-of": {
+        "wide": "The head stands above the ways to play, one under the other",
+        "flat": "A phone: only the ways to play, two in a line",
+        "narrow": "A narrow window: only the ways to play, one under the other"
+      },
+      "default": "wide"
+    }
+  },
+  "rules": {
+    "fills-its-place": {
+      "when": "The console is shown on the first page",
+      "holds": "It fills its place, and the head above the ways to play keeps its height"
+    },
+    "long-words": {
+      "when": "The commander is longer than the console",
+      "holds": "It stays on one line and ends with three dots, and the whole words stand in the title. Nothing stands over another thing"
+    }
+  },
+  "events": {
+    "choose": "The player wants a way to play. Whoever placed the console hears which one and shows it"
+  }
+}

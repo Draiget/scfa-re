@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Counts down when all are ready, and says what stands in the way",
+  "name": "Start",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Start",
+  "parts": ["widgets/dialogs/launch"]
+}
