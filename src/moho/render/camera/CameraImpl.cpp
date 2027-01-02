@@ -19,6 +19,7 @@
 #include <span>
 #include <stdexcept>
 #include <typeinfo>
+#include <vector>
 
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -37,6 +38,7 @@
 #include "moho/task/CTaskEvent.h"
 #include "moho/math/MathReflection.h"
 #include "moho/render/camera/SpringDamper.h"
+#include "moho/render/camera/StrategicIconOrder.h"
 #include "moho/math/Vector3f.h"
 #include "scfa/core/time/Timer.h"
 #include "moho/math/QuaternionMath.h"
@@ -46,6 +48,7 @@
 #include "moho/render/camera/CameraTrackingListener.h"
 #include "moho/script/CScriptObject.h"
 #include "moho/unit/Broadcaster.h"
+#include "moho/unit/core/UserUnit.h"
 #include "moho/script/CScriptEvent.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/STIMap.h"
@@ -2037,6 +2040,16 @@ void moho::CameraImpl::CacheCameraFrustumUnits(
   auto* const cameraView = const_cast<moho::GeomCamera3*>(&CameraGetView());
   spatialDb->CollectInView(cameraView, unitsInView, static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Entity));
 
+  // Added in our engine implementation: the strategic icons are drawn in the order of the all-units lane, so that lane
+  // is sorted. The original keeps the order of the spatial query, in which overlapping icons swap places.
+  struct IconOrderEntry
+  {
+    std::uint64_t key;
+    UserEntity* entity;
+  };
+  std::vector<IconOrderEntry> iconOrder;
+  iconOrder.reserve(unitsInView.size());
+
   for (UserEntity* const entity : unitsInView) {
     if (entity == nullptr) {
       continue;
@@ -2051,14 +2064,23 @@ void moho::CameraImpl::CacheCameraFrustumUnits(
 
     // Units (entities that resolve to a `UserUnit`) also go into the all-units
     // lane (virtual `IsUserUnit`, vtable slot 3).
-    if (entity->IsUserUnit() != nullptr) {
-      mFrustumLaneB.push_back(WeakPtr<UserEntity>(entity));
+    if (const UserUnit* const unit = entity->IsUserUnit(); unit != nullptr) {
+      constexpr std::uint32_t kHasBlueprintIconDataMask = 0x10u;
+      const bool isIdentified = (unit->mIntelStateFlags & kHasBlueprintIconDataMask) != 0u;
+      const REntityBlueprint* const blueprint = entity->mParams.mBlueprint;
+      const std::uint8_t sortPriority = blueprint != nullptr ? blueprint->mStrategicIconSortPriority : std::uint8_t{0};
+      iconOrder.push_back({StrategicIconOrderKey(sortPriority, isIdentified, entity->mParams.mEntityId), entity});
 
       // Units owned by the current focus army also go into the focus-army lane.
       if (focusArmy == entity->mArmy) {
         mArmyUnitsInFrustum.push_back(WeakPtr<UserEntity>(entity));
       }
     }
+  }
+
+  std::ranges::sort(iconOrder, {}, &IconOrderEntry::key);
+  for (const IconOrderEntry& entry : iconOrder) {
+    mFrustumLaneB.push_back(WeakPtr<UserEntity>(entry.entity));
   }
 }
 

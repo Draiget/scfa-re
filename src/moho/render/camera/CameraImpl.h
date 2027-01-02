@@ -448,7 +448,8 @@ namespace moho
     [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>& GetAllSoundEntitiesInFrustum() override;
     /**
      * One-line accessor returning the camera's *unfiltered* "every unit currently in frustum" weak-vector lane
-     * (`mFrustumLaneB`) - as opposed to `GetArmyUnitsInFrustum()` below (slot 41).
+     * (`mFrustumLaneB`) - as opposed to `GetArmyUnitsInFrustum()` below (slot 41). In the draw order of the strategic
+     * icons (`StrategicIconOrderKey`).
      */
     [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>* GetAllUnitsInFrustum() override;
     /**
