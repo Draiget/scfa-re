@@ -537,6 +537,15 @@ namespace
     EXPECT_EQ(Str("return Keys(768, false)"), "number flag rating name color faction team link ping ready menu");
     EXPECT_EQ(Str("return Keys(560, false)"), "number name color faction team ping ready menu");
     EXPECT_EQ(Str("return Keys(900, true)"), "number name color faction team cpu menu");
+    Run(R"(
+      function TeamWidth(width)
+        for _, column in arrange.SeatColumns(width, false) do
+          if column.key == 'team' then return column.w end
+        end
+      end
+    )");
+    EXPECT_EQ(Num("return TeamWidth(1300)"), 108.0) << "room for a longer word than Team, with its number";
+    EXPECT_EQ(Num("return TeamWidth(560)"), 88.0) << "no room to spare";
   }
 
   /**

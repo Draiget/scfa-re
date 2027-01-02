@@ -26,11 +26,12 @@ function Across(width, height)
     return math.floor((width - used) / 2), math.floor(used)
 end
 
--- The seat table's columns from left to right with their widths; `drop`: which goes first when the table is narrow.
+-- The seat table's columns from left to right with their widths; `drop`: which goes first when the table is narrow;
+-- `most`: what it grows to with room to spare, the team first (88 cuts "Team 1" in Russian and its number with it).
 local kColumns = {
     { key = 'number', w = 20 }, { key = 'flag', w = 24, drop = 4 }, { key = 'rating', w = 42, drop = 5 },
     { key = 'games', w = 44, drop = 1 }, { key = 'name', w = 150, most = 300 }, { key = 'color', w = 52 },
-    { key = 'faction', w = 128, slim = 54 }, { key = 'team', w = 88 }, { key = 'cpu', w = 74, drop = 2 },
+    { key = 'faction', w = 128, slim = 54 }, { key = 'team', w = 88, most = 108 }, { key = 'cpu', w = 74, drop = 2 },
     { key = 'link', w = 54, drop = 3 }, { key = 'ping', w = 54 }, { key = 'ready', w = 44 }, { key = 'menu', w = 28 },
 }
 local kSoloLeavesOut = { flag = true, rating = true, games = true, link = true, ping = true, ready = true }
@@ -76,9 +77,15 @@ function SeatColumns(width, solo)
         name.w = math.max(70, name.w - (Need() - width))
     end
     local spare = math.max(0, width - Need())
-    local more = math.min(spare, math.max(0, name.most - name.w))
-    name.w = name.w + more
-    spare = spare - more
+    for _, key in { 'team', 'name' } do
+        for _, column in columns do
+            if column.key == key then
+                local more = math.min(spare, math.max(0, column.most - column.w))
+                column.w = column.w + more
+                spare = spare - more
+            end
+        end
+    end
     local between = gap + math.min(44, math.floor(spare / (table.getn(columns) - 1)))
     name.w = name.w + spare - (between - gap) * (table.getn(columns) - 1)
     local x = pad
