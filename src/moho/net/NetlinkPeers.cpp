@@ -31,12 +31,39 @@
 #include "netlink/Json.h"
 #include "netlink/Link.h"
 #include "netlink/WebRtc.h"
+#include "online/LinkForward.h"
+#include "online/PortMapping.h"
 
 namespace moho
 {
   namespace
   {
     namespace nl = scfa::netlink;
+
+    nl::LinkOptions::Lease MapIcePort(
+      const nl::Candidate& host
+    )
+    {
+      using namespace scfa::online;
+      if (host.ip.find(':') != std::string::npos || ClassifyAddress(host.ip) != EAddressKind::Private) {
+        return {};
+      }
+      const std::shared_ptr<const LinkForward> lease = LinkForward::Start(static_cast<std::uint16_t>(host.port));
+      if (!lease) {
+        return {};
+      }
+      return [lease](nl::Candidate& candidate) {
+        const auto result = lease->Result();
+        if (
+          result.state == EPortMapping::Mapped && result.externalPort != 0 &&
+          ClassifyAddress(result.externalHost) == EAddressKind::Public
+        ) {
+          candidate.ip = result.externalHost;
+          candidate.port = result.externalPort;
+        }
+        return result.state != EPortMapping::Pending;
+      };
+    }
 
     /**
      * Issue #799: the clock the game packets' round trips are timed with.
@@ -386,6 +413,9 @@ namespace moho
           options.localId = NETLINK_LocalId();
           options.iceServers = mIceServers;
           options.forceRelay = mForceRelay;
+          if (mNative && !mForceRelay && net_NativeNetPortMapping != 0) {
+            options.mapPort = MapIcePort;
+          }
           options.bindAddress = mBindAddress;
           options.duplicateGapMs = mDuplicateGapMs;
           options.webrtc = mWebRtc;
@@ -714,6 +744,7 @@ namespace moho
 
   void NETLINK_EndLibrary()
   {
+    scfa::online::EndLinkForwards();
     scfa::netlink::EndWebRtcLibrary();
   }
 

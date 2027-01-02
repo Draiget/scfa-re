@@ -119,7 +119,8 @@ namespace moho
    */
   void NETLINK_Shutdown();
   /**
-   * Ends the WebRTC library's threads. Once, when the program ends, after NETLINK_Shutdown.
+   * Ends the WebRTC library's threads and the one that asks the router for ports. Once, when the program ends, after
+   * NETLINK_Shutdown.
    */
   void NETLINK_EndLibrary();
 

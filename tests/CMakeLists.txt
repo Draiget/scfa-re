@@ -1820,6 +1820,11 @@ if(SCFA_PLATFORM_WINDOWS)
     online/ServerReturnTests.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/SharedMods.cpp
     ${CMAKE_SOURCE_DIR}/src/moho/misc/GameFilesUpdate.cpp)
+  target_sources(scfa_online_tests PRIVATE online/RouterClientTests.cpp online/RouterClientProbe.c)
+  # It compiles libplum's client once more, so it needs what only that library sees (cmake/deps/libplum).
+  set_source_files_properties(online/RouterClientProbe.c PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/cmake/deps/libplum;${SCFA_DEPENDENCIES_DIR}/libplum/src;${SCFA_DEPENDENCIES_DIR}/libplum/include;${SCFA_DEPENDENCIES_DIR}/libplum/include/plum"
+    COMPILE_DEFINITIONS "PLUM_STATIC;WIN32_LEAN_AND_MEAN;NOMINMAX")
   target_compile_options(scfa_online_tests PRIVATE /EHsc)
   target_compile_definitions(scfa_online_tests PRIVATE _CRT_SECURE_NO_WARNINGS
     "SCFA_SAMPLES_DIR=\"${CMAKE_SOURCE_DIR}/tests/samples\"")

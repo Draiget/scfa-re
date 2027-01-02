@@ -26,6 +26,7 @@ add_library(scfa_online STATIC
   ModInfo.cpp
   OwnNetworks.cpp
   PhoneShare.cpp
+  LinkForward.cpp
   PortMapping.cpp
   QrCode.cpp
   ReplayRelay.cpp
