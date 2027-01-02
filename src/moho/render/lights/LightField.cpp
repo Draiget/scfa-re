@@ -77,14 +77,15 @@ namespace moho::lights
     &ren_DynLightsFieldShadows
   );
 
-  int ren_LightFieldLean = kFieldLeanView;
+  int ren_LightFieldLean = kFieldLeanRest;
 
   static TConVar<int> gTConVar_ren_LightFieldLean(
     "ren_LightFieldLean",
-    "Which parts of the light field a frame works out: 4 (the default) what the view shows, where a light reaches or "
-    "something changed; 0 all of it, every frame. In steps: 1 only the tiles that hold light or changed, 2 also "
+    "Which parts of the light field a frame works out: 5 (the default) what the view shows and something "
+    "changed near; 0 all of it, every frame. In steps: 1 only the tiles that hold light or changed, 2 also "
     "lists of the lights and units near each block of tiles, 3 also no light for heights out of its reach, 4 also "
-    "only tiles in view or close to it. The field is the same but for the rounding of the sums; among many lights a "
+    "only tiles in view or close to it, 5 also none whose lights and units stay as they were. The field is the same "
+    "but for the rounding of the sums; among many lights a "
     "shadow ray may pick another one.",
     &ren_LightFieldLean
   );
@@ -99,8 +100,10 @@ namespace moho::lights
     constexpr std::uint32_t kAtlasFormat = 9U;       // gal render target format: RGBA16F (DxgiFormats.cpp)
     constexpr float kCellLadder[] = {0.5f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f};
 
-    // Cells per side by quality level (ren_DynLights): the field is cells x cells x kLayers cells of 48 bytes, an atlas
-    // of 8 bytes a texel and two visibility buffers (105 MB at 512).
+    /**
+     * Cells per side by quality level (ren_DynLights): the field is cells x cells x kLayers cells of 48 bytes, an atlas
+     * of 8 bytes a texel and two visibility buffers (105 MB at 512).
+     */
     std::uint32_t CellsForLevel(
       const int level
     )
@@ -135,8 +138,10 @@ namespace moho::lights
       bool levelsFailed = false;
     };
 
-    // A frame between its three steps: PrepareField, which knows the view, the ground and the device; PlanField, which
-    // has the lights and touches neither; and RunField. A step reads what the ones before it filled.
+    /**
+     * A frame between its three steps: PrepareField, which knows the view, the ground and the device; PlanField, which
+     * has the lights and touches neither; and RunField. A step reads what the ones before it filled.
+     */
     struct Preparation
     {
       bool ready = false; // PrepareField ran and RunField has not yet
@@ -152,7 +157,9 @@ namespace moho::lights
       float cellSize = 0.0f;
       float originX = 0.0f;
       float originZ = 0.0f;
-      // PlanField's
+      /**
+       * PlanField's
+       */
       std::uint32_t lightCount = 0U;
       std::uint32_t casterCount = 0U;
       std::uint32_t groups = 0U; // to run; 0 when the atlas holds all of it already
@@ -191,7 +198,9 @@ namespace moho::lights
       Device* device = nullptr;
       bool failed = false;
       bool loggedRefusal = false;
-      // what the height buffer holds
+      /**
+       * what the height buffer holds
+       */
       float heightOriginX = 0.0f;
       float heightOriginZ = 0.0f;
       float heightCell = 0.0f;
@@ -200,7 +209,9 @@ namespace moho::lights
       bool sunActive = false;
       std::uint32_t heightWidth = 0U;
       std::uint32_t heightHeight = 0U;
-      // the water bodies' level table behind the heights (empty: one level for the map)
+      /**
+       * the water bodies' level table behind the heights (empty: one level for the map)
+       */
       const void* waterContext = nullptr;
       std::uint32_t waterGeneration = 0U;
       std::uint32_t levelOffset = 0U; // word offset of the table in the height buffer
@@ -216,7 +227,9 @@ namespace moho::lights
       return *state;
     }
 
-    // Makes the programs that work out the whole field, or (`tiles`) the tiles of a plan.
+    /**
+     * Makes the programs that work out the whole field, or (`tiles`) the tiles of a plan.
+     */
     bool EnsurePrograms(
       Programs& programs,
       Device& device,
@@ -246,7 +259,9 @@ namespace moho::lights
       return programs.compute != nullptr && programs.copy != nullptr;
     }
 
-    // Uploads the plan's work list, into a larger buffer when it has outgrown the one there is.
+    /**
+     * Uploads the plan's work list, into a larger buffer when it has outgrown the one there is.
+     */
     bool UploadWork(
       State& s,
       Device& device
@@ -364,8 +379,10 @@ namespace moho::lights
       return true;
     }
 
-    // The ground rectangle the view sees: the corners' rays against the terrain (the camera's own centre ray when a
-    // corner looks past the horizon).
+    /**
+     * The ground rectangle the view sees: the corners' rays against the terrain (the camera's own centre ray when a
+     * corner looks past the horizon).
+     */
     bool ViewGround(
       const GeomCamera3& camera,
       const void* terrain,
@@ -424,7 +441,9 @@ namespace moho::lights
       return any;
     }
 
-    // The rays through the corners of the view, one after the other round it.
+    /**
+     * The rays through the corners of the view, one after the other round it.
+     */
     [[nodiscard]] FieldView CornerRays(
       const GeomCamera3& camera
     )
@@ -665,7 +684,7 @@ namespace moho::lights
     next.casterShadows = ren_DynLightsFieldShadows != 0;
     next.levelsOn = !s.levelWords.empty() && ensureLevelsProgram();
     next.newHeights = newHeights;
-    next.lean = std::min(ren_LightFieldLean, static_cast<int>(kFieldLeanView));
+    next.lean = std::min(ren_LightFieldLean, static_cast<int>(kFieldLeanRest));
     next.cells = kCells;
     next.cellSize = cellSize;
     next.originX = originX;

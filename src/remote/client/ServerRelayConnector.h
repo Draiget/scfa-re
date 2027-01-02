@@ -153,11 +153,17 @@ namespace scfa::remote
 
     IRelayChannel* mChannel; // null once the channel is gone
     std::map<std::int32_t, std::unique_ptr<CRelayConnection>> mConnections;
-    // Lost connections replaced before the lobby scheduled their destroy (Connect); freed once it did.
+    /**
+     * Lost connections replaced before the lobby scheduled their destroy (Connect); freed once it did.
+     */
     std::vector<std::unique_ptr<CRelayConnection>> mRetired;
-    // Participants the server said left and not heard from since.
+    /**
+     * Participants the server said left and not heard from since.
+     */
     std::vector<std::int32_t> mGoneUids;
-    // Frames from participants this side hasn't accepted yet, kept in order until `Accept` or `Reject`.
+    /**
+     * Frames from participants this side hasn't accepted yet, kept in order until `Accept` or `Reject`.
+     */
     std::map<std::int32_t, std::deque<std::vector<std::uint8_t>>> mPending;
     std::vector<std::int32_t> mRejected;
     std::vector<std::int32_t> mGone;

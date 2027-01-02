@@ -41,8 +41,10 @@ the report is the result, and `regressions` in report.json says what is new.)";
       Option{"--no-fail", Option::Takes::Nothing, false, "succeed also with new failures"},
     };
 
-    // error: the replay could not be got ready, or its job died. What a run meant to play and did not is a failure of
-    // the run and no pass. oracle and spy: the checks of a game server's view found something, or said nothing.
+    /**
+     * error: the replay could not be got ready, or its job died. What a run meant to play and did not is a failure of
+     * the run and no pass. oracle and spy: the checks of a game server's view found something, or said nothing.
+     */
     constexpr std::array<std::string_view, 7> kFailures =
       {"desync", "crash", "incomplete", "timeout", "error", "oracle", "spy"};
     constexpr std::array<std::string_view, 3> kNotPlayed = {"unsupported", "not-run", "not-scheduled"};

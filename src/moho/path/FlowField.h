@@ -197,7 +197,9 @@ namespace moho
     std::uint64_t searchExpansions{0}; // A* expansions, the original search's unit of work
     std::uint64_t fieldExpansions{0};  // nodes the flow fields settled
     std::uint64_t pathsFinished{0};
-    // Paths by the A* expansions they took: up to 50, 500, 5000, more.
+    /**
+     * Paths by the A* expansions they took: up to 50, 500, 5000, more.
+     */
     std::uint64_t pathsByCost[4]{};
     std::uint64_t expansionsByCost[4]{};
     std::uint64_t pathsWithField{0};

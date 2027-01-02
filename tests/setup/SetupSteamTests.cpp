@@ -3,6 +3,7 @@
 // scfa-re-setup and Forged Alliance from Steam (tools/setup/SteamFiles.cpp, issue #1355): when setup offers the
 // download, and where the game goes. The download itself is a stand-in here; SteamPipeTests.cpp has the real one.
 
+#include <algorithm>
 #include <iostream>
 #include <sstream>
 

@@ -4,7 +4,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <expected>
 #include <functional>
 #include <span>
 #include <string>
@@ -16,6 +15,7 @@
 #include "lua/LuaObject.h"
 #include "moho/sim/Sim.h"
 #include "moho/task/CLuaTask.h"
+#include "remote/SyncPolicy.h"
 
 // Added in our engine implementation, server mode (plan §8, WP6, no FAF Lua changes): sim Lua writes
 // one `Sync` table for the whole game, and on a lockstep client that table is built under the
@@ -54,104 +54,6 @@
 
 namespace scfa::remote
 {
-  /**
-   * How a top-level `Sync` key of the focus -1 table reaches the players.
-   */
-  enum class ESyncRoute : std::uint8_t
-  {
-    Everyone,     // written the same under every focus
-    Reclaim,      // a table by prop id: the map's first ones to all, then for views that see the spot
-    EntityOwner,  // a table by entity id: the unit's owner (`Unit:UpdateUnitData`, `lua/sim/Unit.lua:77`)
-    EntityAllies, // a table by entity id: the unit's owner and allies (`SyncUnitEnhancements`)
-    ReleasedIds,  // a table by entity id: whoever got that id's unit data
-    Score,        // by army: the view and its allies whole, others their score (`lua/sim/score.lua:283`)
-    ScoreAccum,   // everyone, with the view's own `focusArmyIndex` (`lua/sim/score.lua:284`)
-    NukeLaunch,   // a list: allies whole, enemies without the location (`DefaultProjectileWeapon.lua:1078`)
-    Chat,         // a list of chat messages, each to whom `ChatUtils.IsLocalRecipient` lets it (game version 3840)
-    ArmyEntries,  // a list whose entries name their army (`army`, 1-based): each to that army's views and observers
-    Observers,    // nothing for a player: debug data, or written at focus -1 for observers alone
-  };
-
-  struct SSyncKeyRoute
-  {
-    std::string_view key;
-    ESyncRoute route;
-  };
-
-  /**
-   * The FAF game versions `SyncKeyRoutes` was validated on (plan WPR.5: their Lua's `Sync` keys audited, then the spy
-   * over fresh replays of the version). 3835 was the first; 3840 writes its keys and one more, `ChatMessages`
-   * (`ESyncRoute::Chat`), checked on 20 of its replays. 3841 writes no key 3840 doesn't, with the same routes
-   * (`tools/sync-routing/policy/3841.review.txt`, 27 games), and relays Notify lines through `ChatMessages`
-   * (`ChatToOfText`). On any other version a key the table doesn't know goes to observers only, so the dedicated
-   * server refuses one (plan WPR.32) unless told otherwise.
-   */
-  inline constexpr int kSyncPolicyGameVersions[] = {3835, 3840, 3841};
-  [[nodiscard]] constexpr bool SyncPolicyValidatedFor(
-    const int gameVersion
-  ) noexcept
-  {
-    for (const int version : kSyncPolicyGameVersions) {
-      if (version == gameVersion) {
-        return true;
-      }
-    }
-    return false;
-  }
-  /**
-   * "3835, 3840, 3841": the validated versions, for messages; with a policy file in use, that file's version.
-   */
-  [[nodiscard]] std::string SyncPolicyGameVersionsText();
-  /**
-   * Whether the policy in use (the compiled one, or a policy file's) is for `gameVersion`.
-   */
-  [[nodiscard]] bool ActiveSyncPolicyCovers(int gameVersion) noexcept;
-  /**
-   * The keys of the policy in use, sorted: the compiled table, or a policy file's (`UseSyncPolicy`).
-   */
-  [[nodiscard]] std::span<const SSyncKeyRoute> SyncKeyRoutes() noexcept;
-  /**
-   * The compiled table, whatever is in use.
-   */
-  [[nodiscard]] std::span<const SSyncKeyRoute> CompiledSyncKeyRoutes() noexcept;
-  /**
-   * The route of `key`, or `ESyncRoute::Observers` with `known` false.
-   */
-  [[nodiscard]] ESyncRoute RouteOfSyncKey(std::string_view key, bool& known) noexcept;
-
-  /**
-   * "Everyone", "EntityOwner", ...: the enumerator's own name, as policy files write it.
-   */
-  [[nodiscard]] std::string_view SyncRouteName(ESyncRoute route) noexcept;
-  [[nodiscard]] bool ParseSyncRouteName(std::string_view name, ESyncRoute& route) noexcept;
-
-  /**
-   * A routing policy read from a file (`tools/sync-routing/policy_gen.py` writes them, one per FAF game version):
-   * `# game-version: <n>` once, then one `<key>\t<route>[\t...]` line per key; `#` lines and blank lines are skipped,
-   * and columns after the route (where the rule came from, how often it was seen) are for the people who review it.
-   */
-  struct SSyncPolicy
-  {
-    int gameVersion = 0;
-    std::vector<std::pair<std::string, ESyncRoute>> routes; // sorted by key
-  };
-  /**
-   * Reads a policy file's text; the error if a line is bad, a key repeats or the version is missing.
-   */
-  [[nodiscard]] std::expected<SSyncPolicy, std::string> ParseSyncPolicy(std::string_view text);
-  /**
-   * From now on `SyncKeyRoutes` and `RouteOfSyncKey` answer from `policy` (`--sync-policy`); call before routing.
-   */
-  void UseSyncPolicy(SSyncPolicy policy);
-  /**
-   * Back to the compiled table (tests).
-   */
-  void UseCompiledSyncPolicy();
-  /**
-   * `--sync-policy <file>`, if given: read and put in use. The error if the file can't be used.
-   */
-  [[nodiscard]] std::expected<void, std::string> UseSyncPolicyFile(const std::string& path);
-
   /**
    * A chat message's `to`: `'all'`, `'allies'` (or `'notify'`), an army number, or anything else (nil).
    */
@@ -243,7 +145,7 @@ namespace scfa::remote
       mTranslate = std::move(translator);
     }
     /**
-     * Each view's payloads go to `<prefix>_<view>.bin` too (`tools/sync-routing/compare.py`).
+     * Each view's payloads go to `<prefix>_<view>.bin` too (`scfa_replays sync-rules compare`).
      */
     void SetDumpPrefix(
       std::string prefix
@@ -500,7 +402,9 @@ namespace scfa::remote
     std::vector<std::pair<std::size_t, std::int32_t>> mMoves;  // view, army: at the next sync
     std::vector<std::size_t> mResyncs;
     std::vector<std::size_t> mScoreHistories; // views owed the score history at the next sync (`SendScoreHistory`)
-    // Issue #538: the results the next beat's `Sync` ends the game with (`RequestGameEnd`); empty: none asked.
+    /**
+     * Issue #538: the results the next beat's `Sync` ends the game with (`RequestGameEnd`); empty: none asked.
+     */
     std::vector<std::pair<std::int32_t, std::string>> mGameEndResults;
     bool mGameEndAsked = false;
     LuaPlus::LuaObject mRecallCooldown; // `ArmyRecallRequestCooldown`, unwrapped

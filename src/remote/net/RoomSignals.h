@@ -58,6 +58,16 @@ namespace scfa::remote::net
      * To one in the lobby: `text` is a line for its chat.
      */
     Notice = 9,
+    /**
+     * To everyone in the lobby (issue #854): the launch is taken, and the game starts on another server once that is
+     * ready; `text` says so. The lobby goes on until then.
+     */
+    LaunchHeld = 10,
+    /**
+     * To one in the lobby (issue #854): the game starts on another server. `text` is its address (host:port), `name`
+     * the player's token there and `uid` their id.
+     */
+    Handoff = 11,
   };
 
   /**
@@ -69,6 +79,10 @@ namespace scfa::remote::net
    * Player to server, likewise: the host picked a map; the byte, then its scenario file as the lobby names it.
    */
   constexpr std::uint8_t kLobbyMapPick = 17;
+  /**
+   * Player to server, likewise (issue #854): the sender's lobby told the others of a change to the game's setup.
+   */
+  constexpr std::uint8_t kLobbySetupChange = 18;
 
   enum ELobbySignalFlags : std::uint8_t
   {
@@ -118,6 +132,14 @@ namespace scfa::remote::net
    * True for a map pick of at most `kLobbySignalMaxText` bytes; `scenario` is then its scenario file.
    */
   [[nodiscard]] bool IsMapPick(std::span<const std::uint8_t> message, std::string& scenario);
+
+  /**
+   * Whether a message of FAF's lobby script changes what the game starts with: its `Type`, and the keys of its
+   * `Options`. The game's title and a player's Ready don't.
+   */
+  [[nodiscard]] bool ChangesLobbySetup(std::string_view type, std::span<const std::string> options);
+  [[nodiscard]] std::vector<std::uint8_t> EncodeSetupChange();
+  [[nodiscard]] bool IsSetupChange(std::span<const std::uint8_t> message);
 
   /**
    * The folder of a map by its scenario file: "scmp_009" for "/maps/scmp_009/scmp_009_scenario.lua". Empty for any

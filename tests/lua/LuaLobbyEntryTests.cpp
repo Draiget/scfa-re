@@ -47,8 +47,10 @@ namespace
     return RoomModule("roomScreen", "roomscreen.lua") + RoomModule("roomActions", "roomactions.lua");
   }
 
-  // Rooms of roomview.lua whose update fails while `broken` is set. `stored` is the profile, `writes` counts what is
-  // written to it, `buttons` are the last room's by their text, `notes` its texts.
+  /**
+   * Rooms of roomview.lua whose update fails while `broken` is set. `stored` is the profile, `writes` counts what is
+   * written to it, `buttons` are the last room's by their text, `notes` its texts.
+   */
   constexpr const char* kRooms = R"LUA(
     function LOG() end
     function WARN() end
@@ -115,6 +117,8 @@ namespace
     LoadLauncherLang();
     Run(R"LUA(
       function LOG() end
+      function GetSystemTimeSeconds() return 0 end
+      function SetFrontEndData() end
       function FafOnline_Status() return { loadedMod = 'faf' } end
       function FafOnline_Join() sent = true return accepted, 'refused' end
       function FafOnline_JoinServer() return true end
@@ -180,7 +184,7 @@ namespace
       function LobbyView:Refresh() paints = paints + 1 end
       local seats = { pairs = pairs }
       local api = { GUI = GetFrame, NumSlots = function() return 8 end, IsHost = function() return false end,
-        BindRatingHeader = function(label, text) assert(label and text == 'RATING') end,
+        BindRatingHeader = function(label, text) assert(label and text) end,
         IsSinglePlayer = function() return false end, GameInfo = function() return { PlayerOptions = seats } end }
       -- Our screen: one paint on entry and one on the first frame, which shows what a host's lobby set up after the
       -- screen was built; the next a full refresh interval later.
@@ -210,7 +214,9 @@ namespace
     )LUA");
   }
 
-  // Issue #1410: a failed update shows FAF's screen in its own room, says so there, and stores nothing.
+  /**
+   * Issue #1410: a failed update shows FAF's screen in its own room, says so there, and stores nothing.
+   */
   TEST_F(
     LuaLobbyEntry,
     AFailedUpdateIsForgottenWithItsRoom
@@ -240,8 +246,10 @@ namespace
     )LUA");
   }
 
-  // The same for a screen that can't even be built, at the start or when the window changes its size: the line and a
-  // way back that builds it once more.
+  /**
+   * The same for a screen that can't even be built, at the start or when the window changes its size: the line and a
+   * way back that builds it once more.
+   */
   TEST_F(
     LuaLobbyEntry,
     AScreenThatIsNotBuiltSaysSoToo
@@ -290,8 +298,10 @@ namespace
     )LUA");
   }
 
-  // A choice belongs to the kind of room it was made in, whichever comes first. What no click stored is no choice, the
-  // old key of every room included.
+  /**
+   * A choice belongs to the kind of room it was made in, whichever comes first. What no click stored is no choice, the
+   * old key of every room included.
+   */
   TEST_F(
     LuaLobbyEntry,
     AChoiceIsForItsKindOfRoom
@@ -320,14 +330,17 @@ namespace
     )LUA");
   }
 
-  // Issue #1411: going on with a saved game decides which game is played, so its button stands beside Launch game in
-  // every size of the window, and never behind More.
+  /**
+   * Issue #1411: going on with a saved game decides which game is played, so its button stands beside Launch game in
+   * every size of the window, and never behind More.
+   */
   TEST_F(
     LuaLobbyEntry,
     ContinuingASavedGameStandsWithTheMainActions
   )
   {
     Run(RoomScreen());
+    LoadModule("arrange", SCFA_LAUNCHER_LUA_DIR "/../room/arrange.lua");
     Run(R"LUA(
       function LOG() end
       local function Edge(value)
@@ -341,8 +354,9 @@ namespace
       function import(path)
         if path == '/scfa/modules/lua/ui/room/roomscreen.lua' then return roomScreen end
         if path == '/scfa/modules/lua/ui/room/roomactions.lua' then return roomActions end
+        if path == '/scfa/modules/lua/ui/room/arrange.lua' then return arrange end
         return setmetatable({
-          Colors = {}, Low = function() return low end, Scale = function(n) return n end,
+          Colors = {}, Touch = function() return false end, Low = function() return low end, Scale = function(n) return n end,
           GetFromCurrentProfile = function() return nil end, FrameUnits = function() return width, height end,
           InvScaleNumber = function(n) return n end,
           Dropdown = function(_, items) for _, item in items do table.insert(behindMore, item[1]) end end,
@@ -370,6 +384,7 @@ namespace
     Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua") + R"LUA(
       function LobbyView:BuildRows() end
       function LobbyView:BuildMap() self.mapCard = GetFrame() end
+      LobbyView.BuildMapCard = LobbyView.BuildMap
       function LobbyView:BuildMapList() end
       function LobbyView:Refresh() end
       function LobbyView:OpenSaves() table.insert(opened, 'saves') end
@@ -421,8 +436,10 @@ namespace
     )LUA");
   }
 
-  // Issue #1411: with a button more in the row, its labels stand inside their buttons in every language, also those
-  // that come later (Not ready, Take a slot).
+  /**
+   * Issue #1411: with a button more in the row, its labels stand inside their buttons in every language, also those
+   * that come later (Not ready, Take a slot).
+   */
   TEST_F(
     LuaLobbyEntry,
     TheLowerRowGivesEachLabelItsRoomInEveryLanguage

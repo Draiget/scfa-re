@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "remote/ServerGameEnd.h"
+#include "remote/client/ServerLinkView.h"
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
 #include "remote/ViewCheck.h"
@@ -38,16 +39,24 @@ namespace scfa::remote
     std::uint16_t port{};
     std::string token;
     std::int32_t uid{}; // `/serveruid`: the player the token was made for (the handshake names both)
-    // The player's own name, as the launcher they signed in with knows it: their name in a player-hosted lobby, where
-    // the server's is the seat's ("Player 2"). Empty: the server's.
+    /**
+     * The player's own name, as the launcher they signed in with knows it: their name in a player-hosted lobby, where
+     * the server's is the seat's ("Player 2"). Empty: the server's.
+     */
     std::string playerName;
-    // Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
-    // game goes on with it when its own host falls silent. Empty: none.
+    /**
+     * Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
+     * game goes on with it when its own host falls silent. Empty: none.
+     */
     std::string fallback;
-    // Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
+    /**
+     * Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
+     */
     std::string hostName;
     std::string fallbackName;
-    // Issue #720: another player's PC simulates for this one, which has no simulating program of its own.
+    /**
+     * Issue #720: another player's PC simulates for this one, which has no simulating program of its own.
+     */
     bool carried = false;
   };
 
@@ -124,6 +133,17 @@ namespace scfa::remote
   MeetServerSession(const std::vector<net::SEndpoint>& stunServers, const std::vector<net::SEndpoint>& host);
 
   /**
+   * Added in our engine implementation (issue #854): leaves the session's server, a lobby's, for the game server in
+   * `request`, under the same player name. `PollServerSession` goes on with it each frame. Until it says Started or
+   * Failed, the session counts as started and up, so that nobody takes the change for a lost connection.
+   */
+  [[nodiscard]] bool MoveServerSession(SServerConnectRequest request, std::string& error);
+  /**
+   * Why the last `MoveServerSession` didn't reach its game server, once; empty when it did, or none was tried.
+   */
+  [[nodiscard]] std::string TakeServerMoveFailure();
+
+  /**
    * A server session was started in this process (from the command line or a launcher's `JoinServer`).
    */
   [[nodiscard]] bool ServerSessionStarted();
@@ -159,6 +179,10 @@ namespace scfa::remote
    * (`ERoomSignal::MapTaken`, `MapRefused`). False outside a server session.
    */
   bool SendServerMapPick(std::string_view scenario);
+  /**
+   * This player's lobby changed the game's setup: a launch that waits for a game server doesn't go on with the old one.
+   */
+  bool SendServerSetupChange();
   /**
    * Added in our engine implementation (issue #717): when the link read a message from the server, in seconds of this
    * PC's steady clock, and how long the link had gone unread before that (the message may have waited that long).
@@ -215,22 +239,6 @@ namespace scfa::remote
    */
   [[nodiscard]] std::uint32_t ServerSessionReconnects();
 
-  /**
-   * Issue #529: the link to the server as the network panel shows it.
-   */
-  struct SServerLinkView
-  {
-    double rttMs = 0.0;    // smoothed round trip
-    double rttMinMs = 0.0; // the lowest seen: the path with empty queues
-    double lossPercent = 0.0;
-    std::uint32_t reconnects = 0;
-    /**
-     * The round trip has stayed well over its lowest (100 ms for 5 s, until under 50 ms for 5 s): a queue on the way,
-     * most often the home router's buffer filled by another download or upload on the same line.
-     */
-    bool queueing = false;
-    double queueMs = 0.0; // the round trip over its lowest, now
-  };
   /**
    * The link's view, or none outside a connected server session.
    */

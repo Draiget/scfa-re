@@ -47,6 +47,8 @@
 #include "LuaGcSwitches.h"
 #include "LuaGcLinkLog.h"
 #include "LuaJoinedOps.h"
+#include "LuaNameRecords.h"
+#include "LuaProfile.h"
 #include "LuaMemAccounting.h"
 #include "LuaObjectLinks.h"
 #include "LuaScriptEnd.h"
@@ -66,6 +68,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/BadRefCast.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/reflection/SerializationError.h"
@@ -86,6 +89,7 @@
 #include "moho/console/CConCommand.h"
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/NativePath.h"
+#include "platform/posix/SystemPosix.h"
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -134,8 +138,10 @@ namespace
 
     struct HeapBoundaries
     {
-      // Read by the link sites on any thread (the user Lua state links on the main thread); every other member is
-      // touched only by the thread running the heap this names, so only that heap's sweep gives it back (`Forget`).
+      /**
+       * Read by the link sites on any thread (the user Lua state links on the main thread); every other member is
+       * touched only by the thread running the heap this names, so only that heap's sweep gives it back (`Forget`).
+       */
       std::atomic<const global_State*> g{nullptr};
       std::array<std::vector<GCObject*>, kListCount> survivors; // from the last sweep, in list order
       std::array<std::vector<GCObject*>, kListCount> linked;    // linked at the head since, oldest first
@@ -288,9 +294,22 @@ namespace moho
   extern bool lua_JoinedOps;       // LuaObjectBaseLib.inl
   extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
   extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
+  extern bool lua_QuickCalls;      // LuaObjectBaseLib.inl
+  extern bool lua_QuickTables;     // LuaObjectBaseLib.inl
+  extern bool lua_QuickRehash;     // LuaObjectBaseLib.inl
+  extern bool lua_QuickRehashCheck;
+  extern bool lua_QuickReturns;    // LuaObjectBaseLib.inl
+  extern bool lua_TypeTests;       // LuaObjectBaseLib.inl
+  extern bool lua_LoopAhead;       // LuaObjectBaseLib.inl
+  extern bool lua_DeepIndex;       // LuaObjectBaseLib.inl
+  extern bool lua_NameRecords;     // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
   extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
   extern bool lua_GlobalCacheCheck;
+  extern bool lua_Profile;    // LuaObjectBaseLib.inl
+  extern bool lua_FastSort;   // LuaObjectBaseLib.inl
+  extern bool lua_SortByKeys; // LuaObjectBaseLib.inl
+  extern std::atomic<std::uint32_t> gLuaSortsByKeys;
 } // namespace moho
 
 namespace
@@ -331,9 +350,11 @@ namespace
   }
 
 #if defined(__SIZEOF_INT128__)
-  // Added in our engine implementation (lua_LeanInterpreter): one 64-bit magic number per hash size
-  // for LuaHashModOdd, ceil(2^64 / d) for d = LuaHashOddModulus (0 for d = 1, which wraps to the
-  // right answer).
+  /**
+   * Added in our engine implementation (lua_LeanInterpreter): one 64-bit magic number per hash size
+   * for LuaHashModOdd, ceil(2^64 / d) for d = LuaHashOddModulus (0 for d = 1, which wraps to the
+   * right answer).
+   */
   struct LuaOddModulusMagic
   {
     std::uint64_t magic[32];
@@ -414,10 +435,12 @@ void luaK_nil(FuncState* fs, int from, int n);
 void luaX_checklimit(LexState* ls, int v, int l, const char* what);
 void luaX_syntaxerror(LexState* ls, const char* msg);
 TString* luaS_newlstr(lua_State* L, const char* str, size_t len);
-// Lua nil sentinel TObject. The Lua VM core that originally owned this global
-// is not part of the link set, so it is defined here with external linkage
-// (extern + initializer). A default-constructed TObject is the nil value (tt ==
-// LUA_TNIL, value.p == nullptr).
+/**
+ * Lua nil sentinel TObject. The Lua VM core that originally owned this global
+ * is not part of the link set, so it is defined here with external linkage
+ * (extern + initializer). A default-constructed TObject is the nil value (tt ==
+ * LUA_TNIL, value.p == nullptr).
+ */
 extern const TObject luaO_nilobject{};
 int luaO_rawequalObj(const TObject* t1, const TObject* t2);
 Node* luaH_mainposition(const Table* t, const TObject* key);
@@ -462,8 +485,10 @@ extern const char* luaT_typenames[]{
   "upval",     // LUA_TUPVALUE       11
 };
 
-// Sizes of the three interned-name tables the bootstrap walks, each taken
-// from the loop bound in the function that fills it.
+/**
+ * Sizes of the three interned-name tables the bootstrap walks, each taken
+ * from the loop bound in the function that fills it.
+ */
 constexpr int kLuaTypeTagCount = 12;
 constexpr int kLuaTagMethodCount = 18;
 constexpr int kLuaReservedWordCount = 22; // the reserved words luaX_init interns
@@ -472,7 +497,9 @@ constexpr int kLuaReservedWordCount = 22; // the reserved words luaX_init intern
 // laid down during bootstrap gets it.
 constexpr lu_byte kLuaFixedStringMark = 0x10;
 
-// Bucket count the string table opens with (luaS_resize).
+/**
+ * Bucket count the string table opens with (luaS_resize).
+ */
 constexpr int kLuaInitialStringTableSize = 32;
 
 /**
@@ -662,10 +689,21 @@ lua_State* lua_newthread(
   return newThread;
 }
 
+/**
+ * Added in our engine implementation (lua_QuickCalls): the function of a C closure, and which built-in it is.
+ */
+static void LuaSetCFunction(CClosure& closure, lua_CFunction function) noexcept;
+
 extern "C++" {
-// lua_LeanInterpreterCheck (LuaObjectBaseLib.inl): checks a Lua frame's savedpc against the
-// instruction the lean interpreter noted for it; does nothing unless the check mode is on.
+/**
+ * lua_LeanInterpreterCheck (LuaObjectBaseLib.inl): checks a Lua frame's savedpc against the
+ * instruction the lean interpreter noted for it; does nothing unless the check mode is on.
+ */
 void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
+/**
+ * lua_FastSort (LuaTableSort.inl): LuaTableAuxSort(state, 1, count) with fewer calls.
+ */
+static void LuaTableFastSort(lua_State* state, int count);
 } // extern "C++"
 
 #include "LuaGlobalCache.inl" // Added in our engine implementation: lua_GlobalCache
@@ -695,6 +733,9 @@ void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
 #include "LuaObjectAuxLib.inl"
 
 #include "LuaObjectVm.inl"
+
+#include "LuaTableSort.inl"     // Added in our engine implementation: lua_FastSort
+#include "LuaTableSortKeys.inl" // Added in our engine implementation: lua_SortByKeys
 
 #include "LuaObjectSerialize.inl"
 

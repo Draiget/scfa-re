@@ -79,9 +79,11 @@ void LuaLoadProtoLineInfo(
   return byteValue;
 }
 
-// The recursive nested-proto loader has external linkage (defined in the
-// LuaPlus block below so LuaParser.cpp's luaU_undump can call it). Re-expose
-// it here so the constant/child-proto reader can recurse by simple name.
+/**
+ * The recursive nested-proto loader has external linkage (defined in the
+ * LuaPlus block below so LuaParser.cpp's luaU_undump can call it). Re-expose
+ * it here so the constant/child-proto reader can recurse by simple name.
+ */
 using LuaPlus::LuaLoadProtoObject;
 
 /**

@@ -41,10 +41,11 @@ namespace scfa::online
     std::string state;   ///< open, launching, handed, failed, closed
     std::string waiting; ///< why an open room can't start on a server now; empty when it can
     std::string error;
-    std::string join; ///< this player's join line, once handed
+    std::string join; ///< this player's join line, once the room's lobby or its game stands on a server
     int gameVersion = 0;
     int maxPlayers = 0;
     bool needsCode = false;
+    bool lobby = false;  ///< its players set the game up in a lobby on a server, which is up or about to be (#854)
     bool member = false; ///< this player is in it
     bool yours = false;  ///< this player owns it
     std::vector<RoomMember> members;

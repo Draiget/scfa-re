@@ -562,7 +562,9 @@ TEST(
   }
 }
 
-// A second look in narrower cells rules out more rays, and none that meets anything (ren_RayRoofsCloser).
+/**
+ * A second look in narrower cells rules out more rays, and none that meets anything (ren_RayRoofsCloser).
+ */
 TEST(
   RayRoofs,
   ACloserLookLeavesOutMoreAndOnlyRaysThatMeetNothing

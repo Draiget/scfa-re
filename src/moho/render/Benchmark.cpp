@@ -23,7 +23,9 @@ namespace moho
 {
   namespace
   {
-    // All of it is the main thread's.
+    /**
+     * All of it is the main thread's.
+     */
     bool sRuns = false;
     bool sVSyncBefore = false; ///< what the player's vertical sync goes back to
     std::optional<benchmark::FrameTimes> sTimes;

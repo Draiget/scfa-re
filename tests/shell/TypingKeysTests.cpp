@@ -24,7 +24,9 @@ namespace
     std::u32string signs; ///< a blank: the keyboard has no such key
   };
 
-  // The letters' rows of a keyboard whose letters are where a US one has them.
+  /**
+   * The letters' rows of a keyboard whose letters are where a US one has them.
+   */
   const std::u32string kDigits = U"1234567890";
   const std::u32string kQwerty = kDigits + U"qwertyuiopasdfghjklzxcvbnm";
   const std::u32string kQwertz = kDigits + U"qwertzuiopasdfghjklyxcvbnm";

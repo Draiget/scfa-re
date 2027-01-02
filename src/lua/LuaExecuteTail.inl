@@ -74,6 +74,16 @@ SCFA_LEAN_FUNCTION(ShortLe);
 SCFA_LEAN_FUNCTION(ShortCall);
 SCFA_LEAN_FUNCTION(ShortReturn);
 SCFA_LEAN_FUNCTION(ShortForLoop);
+SCFA_LEAN_FUNCTION(ShortTForLoop);
+SCFA_LEAN_FUNCTION(ShortTForPrep);
+SCFA_LEAN_FUNCTION(MissedName);
+SCFA_LEAN_FUNCTION(EngineCall);
+SCFA_LEAN_FUNCTION(EngineCallFramed);
+SCFA_LEAN_FUNCTION(InPlaceType);
+SCFA_LEAN_FUNCTION(InPlaceNext);
+SCFA_LEAN_FUNCTION(InPlacePairs);
+SCFA_LEAN_FUNCTION(InPlaceMath);
+SCFA_LEAN_FUNCTION(InPlaceMost);
 SCFA_LEAN_FUNCTION(Hook);
 SCFA_LEAN_FUNCTION(CallEntry);
 SCFA_LEAN_FUNCTION(RetEntry);
@@ -95,7 +105,7 @@ static constexpr LeanTailFunction kLeanTailTargets[64] = {
   &LeanTailShortDiv,       &LeanTailBAnd,          &LeanTailBAnd,         &LeanTailBAnd,     &LeanTailBAnd,
   &LeanTailBAnd,           &LeanTailUnm,           &LeanTailNot,          &LeanTailConcat,   &LeanTailJmp,
   &LeanTailShortEq,        &LeanTailShortLt,       &LeanTailShortLe,      &LeanTailTest,     &LeanTailShortCall,
-  &LeanTailCall,           &LeanTailShortReturn,   &LeanTailShortForLoop, &LeanTailTForLoop, &LeanTailTForPrep,
+  &LeanTailCall,           &LeanTailShortReturn,   &LeanTailShortForLoop, &LeanTailShortTForLoop, &LeanTailShortTForPrep,
   &LeanTailSetList,        &LeanTailSetList,       &LeanTailClose,        &LeanTailClosure,
 #define SCFA_LUA_JOINED_TARGET(name, handler, opcode) &LeanTailJoined##name,
   SCFA_LUA_JOINED_OPS(SCFA_LUA_JOINED_TARGET)
@@ -110,8 +120,9 @@ alignas(64) static constinit std::array<LeanTailFunction, lua::script_end::kJump
   std::copy_n(kLeanTailTargets, targets.size(), targets.begin());
   return targets;
 }();
-// Every instruction to LeanTailHook: what the dispatch reads after each call while a line or count hook is set, and in
-// a watched state, where that function goes on with the watched table. So the other states test nothing more.
+// Every instruction to LeanTailHook: what the dispatch reads after each call while a hook is set, and in a watched
+// state, where that function goes on with the watched table. So the other states test nothing more, also not at a call
+// of a script function or a return from one.
 static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
   &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook,
   &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook,
@@ -124,7 +135,7 @@ static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
   &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook, &LeanTailHook,
   &LeanTailHook,
 };
-static constexpr int kHookMaskNotPlain = kHookMaskLine | kHookMaskCount | lua::script_watch::kWatchedBit;
+static constexpr int kHookMaskNotPlain = 0xFF; // any hook, and kWatchedBit
 
 // The watched table's plain form: a call of an engine function is noted for the thread that watches.
 static constexpr auto kLeanTailWatchedTargets = [] {
@@ -183,6 +194,37 @@ static constinit thread_local const void* gLeanTailWatched = nullptr; // set by 
 
 #include "LuaLeanHandlers.inl"
 
+// ---- lua_NameRecords (LuaNameRecords.h): `k` is a function's runConstants here, with the records in front of it.
+
+using lua::name_records::SRecord;
+
+[[nodiscard, clang::always_inline]] static inline SRecord& LeanNamed(
+  TObject* const k,
+  const int constant
+) noexcept
+{
+  return lua::name_records::Of(k, constant);
+}
+
+/**
+ * luaH_getstr for a string whose hash is at hand; null when no node has it.
+ */
+[[nodiscard, clang::always_inline]] static inline const TObject* LeanFindName(
+  const Table* const table,
+  const std::uint32_t name,
+  const std::uint32_t hash
+) noexcept
+{
+  const Node* node = static_cast<const Node*>(table->node) + (hash & LuaHashMask(table));
+  while (static_cast<std::uint32_t>(node->KeyValue().b) != name || !node->KeyIs(LUA_TSTRING)) {
+    node = node->Next();
+    if (node == nullptr) {
+      return nullptr;
+    }
+  }
+  return &node->i_val;
+}
+
 // ---- the most-run instructions in their usual case, with no call: each tests everything before it writes, and what it
 // doesn't take goes to the shared handler, which starts over.
 
@@ -212,7 +254,40 @@ SCFA_LEAN_NEXT();
 #define SCFA_LEAN_GO_NEXT(name) [[clang::musttail]] return LeanTailNext##name(SCFA_LEAN_ARGS)
 
 /**
- * The value of a string key that `t` itself lacks, from its `__index` table; null when that takes more steps.
+ * lua_DeepIndex: the rest of luaV_index for a name that `handler`, an `__index` table, lacks: the tables behind it, or
+ * nil at their end. Null, with nothing done, for another kind of handler and for a chain so long that it may be a ring.
+ */
+[[nodiscard, gnu::noinline]] static const TObject* LeanDeepIndex(
+  const lua_State* const L,
+  const Table* handler,
+  const std::uint32_t name,
+  const std::uint32_t hash
+) noexcept
+{
+  constexpr int kNoIndexTagMethodFlag = 1 << kTmIndex;
+  constexpr int kMostTables = 16; // luaV_gettable's own limit is 100
+  if (!moho::lua_DeepIndex) {
+    return nullptr;
+  }
+  for (int table = 0; table < kMostTables; ++table) {
+    Table* const metatable = handler->metatable;
+    if ((metatable->flags & kNoIndexTagMethodFlag) != 0) {
+      return &luaO_nilobject;
+    }
+    const TObject* const next = luaH_getstr(metatable, L->l_G->tmname[kTmIndex]);
+    if (next->tt != LUA_TTABLE) {
+      return nullptr; // none: the shared way notes that in the metatable's flags
+    }
+    handler = static_cast<const Table*>(next->value.p);
+    if (const TObject* const value = LeanFindName(handler, name, hash); value != nullptr && value->tt != LUA_TNIL) {
+      return value;
+    }
+  }
+  return nullptr;
+}
+
+/**
+ * The value of a string key that `t` itself lacks, from its `__index` tables; null when that takes another way.
  */
 [[clang::always_inline]] static inline const TObject* LeanNextIndex(
   lua_State* const L,
@@ -221,7 +296,35 @@ SCFA_LEAN_NEXT();
 )
 {
   const TObject* next = nullptr;
-  return moho::lua_LeanIndex ? LuaLeanIndexString(L, t, key, &next) : nullptr;
+  const TObject* const value = moho::lua_LeanIndex ? LuaLeanIndexString(L, t, key, &next) : nullptr;
+  if (value != nullptr || next == nullptr) {
+    return value;
+  }
+  const auto hash = static_cast<std::uint32_t>(static_cast<const TString*>(key->value.p)->hash);
+  return LeanDeepIndex(L, static_cast<const Table*>(next->value.p), static_cast<std::uint32_t>(key->value.b), hash);
+}
+
+/**
+ * The same for a name with a record.
+ */
+[[clang::always_inline]] static inline const TObject* LeanNextIndex(
+  lua_State* const L,
+  const TObject* const t,
+  const SRecord& named
+)
+{
+  constexpr int kNoIndexTagMethodFlag = 1 << kTmIndex;
+  Table* const metatable = static_cast<Table*>(t->value.p)->metatable;
+  if ((metatable->flags & kNoIndexTagMethodFlag) != 0) {
+    return moho::lua_LeanIndex ? &luaO_nilobject : nullptr;
+  }
+  const TObject* const handler = luaH_getstr(metatable, L->l_G->tmname[kTmIndex]);
+  if (handler->tt != LUA_TTABLE || !moho::lua_LeanIndex) {
+    return nullptr;
+  }
+  const auto* const from = static_cast<const Table*>(handler->value.p);
+  const TObject* const value = LeanFindName(from, named.name, named.hash);
+  return value != nullptr && value->tt != LUA_TNIL ? value : LeanDeepIndex(L, from, named.name, named.hash);
 }
 
 // A global: `Short` takes it from the node that an earlier read remembered (lua_GlobalCache, LuaGlobalCache.inl),
@@ -289,8 +392,11 @@ const TObject* const key = SCFA_LEAN_RKC();
 if (table->tt != LUA_TTABLE) [[unlikely]] {
   [[clang::musttail]] return LeanTailAbsentGetTable(SCFA_LEAN_ARGS);
 }
-const TObject* const value =
-  (key->tt == LUA_TSTRING) ? LeanNextIndex(L, table, key) : LuaArraySlot(static_cast<Table*>(table->value.p), key);
+const int constant = LuaGetArgC(i) - kLuaMaxStack;
+const TObject* const value = (constant >= 0 && LeanNamed(k, constant).name != 0u)
+  ? LeanNextIndex(L, table, LeanNamed(k, constant))
+  : (key->tt == LUA_TSTRING) ? LeanNextIndex(L, table, key)
+                             : LuaArraySlot(static_cast<Table*>(table->value.p), key);
 if (value == nullptr || (value->tt == LUA_TNIL && key->tt != LUA_TSTRING)) {
   [[clang::musttail]] return LeanTailAbsentGetTable(SCFA_LEAN_ARGS);
 }
@@ -316,6 +422,11 @@ SCFA_LEAN_FUNCTION(
   auto* const from = static_cast<Table*>(asked->value.p);
   const TObject* value = LuaArraySlot(from, key);
   if (value == nullptr) {
+    // lua_QuickTables: a script that looks for something around a place asks for the next number next, whose node lies
+    // elsewhere.
+    if (moho::lua_QuickTables) {
+      __builtin_prefetch(LuaNumberMainNode(from, key->value.n + 1.0f));
+    }
     value = LuaNumberNode(from, key->value.n);
   }
   if (value->tt == LUA_TNIL && (from->metatable->flags & kNoIndexTagMethodFlag) == 0) {
@@ -329,12 +440,13 @@ SCFA_LEAN_SHORT(
   Self
 )
 const TObject* const object = SCFA_LEAN_RB();
-const TObject* const key = SCFA_LEAN_RKC();
-if (object->tt != LUA_TTABLE || key->tt != LUA_TSTRING) {
+const int constant = LuaGetArgC(i) - kLuaMaxStack; // its key is always one
+if (object->tt != LUA_TTABLE || constant < 0 || LeanNamed(k, constant).name == 0u) {
   SCFA_LEAN_SHARED(Self);
 }
-const TObject* const value = luaH_getstr(static_cast<Table*>(object->value.p), static_cast<TString*>(key->value.p));
-if (value->tt == LUA_TNIL) {
+const SRecord& named = LeanNamed(k, constant);
+const TObject* const value = LeanFindName(static_cast<Table*>(object->value.p), named.name, named.hash);
+if (value == nullptr || value->tt == LUA_TNIL) {
   SCFA_LEAN_GO_NEXT(Self);
 }
 ra[1] = *object;
@@ -346,7 +458,7 @@ SCFA_LEAN_NEXT_STEP(
   Self
 )
 const TObject* const object = SCFA_LEAN_RB();
-const TObject* const value = LeanNextIndex(L, object, SCFA_LEAN_RKC());
+const TObject* const value = LeanNextIndex(L, object, LeanNamed(k, LuaGetArgC(i) - kLuaMaxStack));
 if (value == nullptr) {
   SCFA_LEAN_SHARED(Self);
 }
@@ -364,9 +476,11 @@ SCFA_LEAN_SHORT(
 const TObject* const key = SCFA_LEAN_RKB();
 if (ra->tt == LUA_TTABLE) [[likely]] {
   Table* const h = static_cast<Table*>(ra->value.p);
-  TObject* const slot = (key->tt == LUA_TSTRING)
-    ? const_cast<TObject*>(luaH_getstr(h, static_cast<TString*>(key->value.p)))
-    : LuaArraySlot(h, key);
+  const int constant = LuaGetArgB(i) - kLuaMaxStack;
+  TObject* const slot = (constant >= 0 && LeanNamed(k, constant).name != 0u)
+    ? const_cast<TObject*>(LeanFindName(h, LeanNamed(k, constant).name, LeanNamed(k, constant).hash))
+    : (key->tt == LUA_TSTRING) ? const_cast<TObject*>(luaH_getstr(h, static_cast<TString*>(key->value.p)))
+                               : LuaArraySlot(h, key);
   // Nothing to tell a collector: LuaTableWritten and LuaGcBarrierTable would do nothing.
   if (slot != nullptr && slot->tt != LUA_TNIL && (h->gcFlags & 1u) != 0u && (h->marked & lua::igc::kBlack) == 0u)
     [[likely]] {
@@ -414,6 +528,24 @@ SCFA_LEAN_SHORT_MATH(
   c->value.n
 )
 #undef SCFA_LEAN_SHORT_MATH
+
+#if defined(TRACY_ENABLE) // luaD_precall has the zone of an engine function
+inline constexpr bool kLeanQuickCalls = false;
+#else
+inline constexpr bool kLeanQuickCalls = true;
+#endif
+
+/**
+ * Whether an engine function whose arguments end at `top` may be done without its frame: what EngineCall asks.
+ */
+[[nodiscard, clang::always_inline]] static inline bool LeanCallInPlace(
+  const lua_State* const L,
+  const TObject* const top
+) noexcept
+{
+  return L->ci + 1 != L->end_ci && L->stack_last - top > kLeanMinCStackSlots && kLeanQuickCalls &&
+    moho::lua_QuickCalls && moho::lua_FastBuiltins && sLuaCallWatchers.load(std::memory_order_relaxed) == 0;
+}
 
 // A comparison's jump, which follows it, when `result` is what A asks for; else past it.
 #define SCFA_LEAN_COMPARED(result)                                                                                     \
@@ -487,16 +619,16 @@ SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
 [[clang::always_inline]] static inline const TObject* LeanReadName(
   const Instruction i,
   const StkId base,
-  const TObject* const k
+  TObject* const k
 )
 {
   const TObject* const table = base + LuaGetArgB(i);
   if (table->tt != LUA_TTABLE) [[unlikely]] {
     return nullptr;
   }
-  auto* const name = static_cast<TString*>(k[LuaGetArgC(i) - kLuaMaxStack].value.p);
-  const TObject* const value = luaH_getstr(static_cast<Table*>(table->value.p), name);
-  return value->tt != LUA_TNIL ? value : nullptr;
+  const SRecord& named = LeanNamed(k, LuaGetArgC(i) - kLuaMaxStack);
+  const TObject* const value = LeanFindName(static_cast<Table*>(table->value.p), named.name, named.hash);
+  return value != nullptr && value->tt != LUA_TNIL ? value : nullptr;
 }
 [[clang::always_inline]] static inline const TObject* LeanReadNumber(
   const Instruction i,
@@ -532,11 +664,62 @@ SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
   return value != nullptr && value->tt != LUA_TNIL ? value : nullptr;
 }
 
+/**
+ * LeanReadRegister after a read by the name of `named`: most often the key is the string which that one gives each
+ * time. Its hash is at hand then, and the lookup needn't wait for the name's.
+ */
+[[clang::always_inline]] static inline const TObject* LeanReadRegisterNamed(
+  const Instruction i,
+  const StkId base,
+  SRecord& named
+)
+{
+  const TObject* const table = base + LuaGetArgB(i);
+  const TObject* const key = base + LuaGetArgC(i);
+  if (table->tt != LUA_TTABLE) [[unlikely]] {
+    return nullptr;
+  }
+  auto* const h = static_cast<Table*>(table->value.p);
+  const TObject* value = nullptr;
+  if (key->tt == LUA_TNUMBER) {
+    value = LuaArraySlot(h, key);
+  } else if (key->tt == LUA_TSTRING) {
+    const auto string = static_cast<std::uint32_t>(key->value.b);
+    if (string == named.value) [[likely]] {
+      value = LeanFindName(h, string, named.valueHash);
+    }
+    if (value == nullptr) {
+      const std::uint32_t hash = static_cast<std::uint32_t>(static_cast<const TString*>(key->value.p)->hash);
+      if (string != named.value || hash != named.valueHash) {
+        named.value = string;
+        named.valueHash = hash;
+        value = LeanFindName(h, string, hash);
+      }
+    }
+  }
+  return value != nullptr && value->tt != LUA_TNIL ? value : nullptr;
+}
+
+#define SCFA_LUA_JOINED_MISSED(kind) SCFA_LUA_JOINED_MISSED_##kind()
+#define SCFA_LUA_JOINED_MISSED_Name() SCFA_LUA_JOINED_GO(MissedName)
+#define SCFA_LUA_JOINED_MISSED_Number() SCFA_LUA_JOINED_GO(AbsentGetTable)
+#define SCFA_LUA_JOINED_MISSED_Register() SCFA_LUA_JOINED_GO(MissedRegister)
 #define SCFA_LUA_JOINED_READ(kind)                                                                                     \
   do {                                                                                                                 \
     const TObject* const value = LeanRead##kind(i, base, k);                                                           \
     if (value == nullptr) [[unlikely]] {                                                                               \
-      SCFA_LUA_JOINED_GO(NextGetTable);                                                                                \
+      SCFA_LUA_JOINED_MISSED(kind);                                                                                    \
+    }                                                                                                                  \
+    base[LuaGetArgA(i)] = *value;                                                                                      \
+  } while (false)
+#define SCFA_LUA_JOINED_READ_NAMED()                                                                                   \
+  do {                                                                                                                 \
+    SRecord& named = LeanNamed(k, LuaGetArgC(i) - kLuaMaxStack);                                                       \
+    SCFA_LUA_JOINED_READ(Name);                                                                                        \
+    SCFA_LUA_JOINED_FETCH();                                                                                           \
+    const TObject* const value = LeanReadRegisterNamed(i, base, named);                                                \
+    if (value == nullptr) [[unlikely]] {                                                                               \
+      SCFA_LUA_JOINED_MISSED(Register);                                                                                \
     }                                                                                                                  \
     base[LuaGetArgA(i)] = *value;                                                                                      \
   } while (false)
@@ -561,8 +744,7 @@ SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
 #define SCFA_LUA_JOINED_MOVE() (base[LuaGetArgA(i)] = base[LuaGetArgB(i)])
 #define SCFA_LUA_JOINED_BOOL()                                                                                         \
   do {                                                                                                                 \
-    base[LuaGetArgA(i)].value.b = LuaGetArgB(i);                                                                       \
-    base[LuaGetArgA(i)].tt = LUA_TBOOLEAN;                                                                             \
+    LuaSetWhole(base + LuaGetArgA(i), LUA_TBOOLEAN, static_cast<std::uint32_t>(LuaGetArgB(i)));                        \
   } while (false)
 #define SCFA_LUA_JOINED_ADD()                                                                                          \
   do {                                                                                                                 \
@@ -586,18 +768,43 @@ SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
     }                                                                                                                  \
   } while (false)
 
+/**
+ * A read by name that found no value in the table: without a record nothing was looked up yet.
+ */
+SCFA_LEAN_FUNCTION(
+  MissedName
+)
+{
+  if (LeanNamed(k, LuaGetArgC(i) - kLuaMaxStack).name == 0u) {
+    SCFA_LUA_JOINED_GO(ShortGetTable);
+  }
+  SCFA_LUA_JOINED_GO(NextGetTable);
+}
+
+/**
+ * A read by a register that found no value: a number needn't look in the array first.
+ */
+SCFA_LEAN_FUNCTION(
+  MissedRegister
+)
+{
+  if (SCFA_LEAN_RKC()->tt == LUA_TNUMBER) {
+    SCFA_LUA_JOINED_GO(AbsentGetTable);
+  }
+  SCFA_LUA_JOINED_GO(NextGetTable);
+}
+
 // clang-format off
 SCFA_LUA_JOINED(ReadName) { SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(ReadNumber) { SCFA_LUA_JOINED_READ(Number); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(ReadRegister) { SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(UpvalName) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
-SCFA_LUA_JOINED(UpvalNameRegister) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(UpvalNameRegister) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ_NAMED(); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(UpvalRegister) { SCFA_LUA_JOINED_UPVAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(GlobalName) { SCFA_LUA_JOINED_GLOBAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
-SCFA_LUA_JOINED(GlobalMoveCall) { SCFA_LUA_JOINED_GLOBAL(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_MOVE(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
 SCFA_LUA_JOINED(NameName) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Name); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(NameNumber) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Number); SCFA_LEAN_NEXT(); }
-SCFA_LUA_JOINED(NameRegister) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Register); SCFA_LEAN_NEXT(); }
+SCFA_LUA_JOINED(NameRegister) { SCFA_LUA_JOINED_READ_NAMED(); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(NameTest) { SCFA_LUA_JOINED_READ(Name); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_TEST(); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(NumberNumber) { SCFA_LUA_JOINED_READ(Number); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_READ(Number); SCFA_LEAN_NEXT(); }
 SCFA_LUA_JOINED(NumberCall) { SCFA_LUA_JOINED_READ(Number); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortCall); }
@@ -626,10 +833,51 @@ SCFA_LUA_JOINED(
   SCFA_LEAN_COMPARED(other->tt == LUA_TBOOLEAN && other->value.b == loaded);
 }
 
+/**
+ * lua_TypeTests: `type(x)` leaves the stack as InPlaceType does, and a comparison of its result with a constant, which
+ * comes next in most scripts, is made with the text at hand.
+ */
+SCFA_LUA_JOINED(
+  GlobalMoveCall
+)
+{
+  SCFA_LUA_JOINED_GLOBAL();
+  SCFA_LUA_JOINED_FETCH();
+  SCFA_LUA_JOINED_MOVE();
+  SCFA_LUA_JOINED_FETCH();
+  const StkId ra = base + LuaGetArgA(i);
+  if (ra->tt != LUA_CFUNCTION) {
+    SCFA_LUA_JOINED_GO(ShortCall);
+  }
+  if (
+    static_cast<const GCObject*>(ra->value.p)->cl.c.builtinKind != kBuiltinType || LuaGetArgB(i) != 2 ||
+    LuaGetArgC(i) != 2 || !moho::lua_TypeTests || !LeanCallInPlace(L, ra + 2)
+  ) {
+    SCFA_LUA_JOINED_GO(EngineCall);
+  }
+  const std::uint32_t text = LuaPointerWord(L->l_G->typenames[ra[1].tt]);
+  LuaSetWhole(ra + 1, LUA_TSTRING, text);
+  LuaSetWhole(ra, LUA_TSTRING, text);
+  L->top = L->ci->top;
+  const int result = LuaGetArgA(i);
+  SCFA_LUA_JOINED_FETCH();
+  const int constant = LuaGetArgC(i) - kLuaMaxStack;
+  if (LuaGetOpcode(i) != kOpEq || LuaGetArgB(i) != result || constant < 0) {
+    [[clang::musttail]] return static_cast<const LeanTailFunction*>(dispatch)[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
+  }
+  const TObject& other = k[constant];
+  SCFA_LEAN_COMPARED(other.tt == LUA_TSTRING && static_cast<std::uint32_t>(other.value.b) == text);
+}
+
 #undef SCFA_LUA_JOINED
 #undef SCFA_LUA_JOINED_FETCH
 #undef SCFA_LUA_JOINED_GO
 #undef SCFA_LUA_JOINED_READ
+#undef SCFA_LUA_JOINED_READ_NAMED
+#undef SCFA_LUA_JOINED_MISSED
+#undef SCFA_LUA_JOINED_MISSED_Name
+#undef SCFA_LUA_JOINED_MISSED_Number
+#undef SCFA_LUA_JOINED_MISSED_Register
 #undef SCFA_LUA_JOINED_UPVAL
 #undef SCFA_LUA_JOINED_GLOBAL
 #undef SCFA_LUA_JOINED_MOVE
@@ -647,14 +895,17 @@ SCFA_LUA_JOINED(
     base = L->base;                                                                                                    \
     i = *pc++;                                                                                                         \
     [[clang::musttail]] return static_cast<const LeanTailFunction*>(dispatch)[LuaGetOpcode(i)](                        \
-      L, pc, base, entered->p->k, entered, dispatch, i                                                                 \
+      L, pc, base, entered->p->runConstants, entered, dispatch, i                                                      \
     );                                                                                                                 \
   } while (false)
 
 SCFA_LEAN_SHORT(
   Call
 )
-if (ra->tt != LUA_TFUNCTION || (L->l_G->hookmask & kHookMaskCall) != 0) {
+if (ra->tt != LUA_TFUNCTION) {
+  if (ra->tt == LUA_CFUNCTION) {
+    [[clang::musttail]] return LeanTailEngineCall(SCFA_LEAN_ARGS);
+  }
   SCFA_LEAN_SHARED(Call);
 }
 LClosure* const callee = &static_cast<GCObject*>(ra->value.p)->cl.l;
@@ -678,11 +929,8 @@ ci->pc = nullptr;
 ci->reserved0 = 0;
 ci->reserved1 = 0;
 ci->reserved2 = 0;
-for (; slot < top; ++slot) {
-  slot->tt = LUA_TNIL;
-}
+LuaClearSlots(slot, top);
 L->top = top;
-reinterpret_cast<std::uint32_t&>(proto->reserved8) += 1u;
 SCFA_LEAN_ENTER(callee, proto->code);
 }
 
@@ -690,15 +938,19 @@ SCFA_LEAN_SHORT(
   Return
 )
 CallInfo* const caller = L->ci - 1;
-if (
-  L->openupval != nullptr || caller->state != kFrameCalling || (L->l_G->hookmask & ~lua::script_watch::kWatchedBit) != 0
-) [[unlikely]] {
+if (caller->state != kFrameCalling) [[unlikely]] {
+  SCFA_LEAN_SHARED(Return);
+}
+// The open upvalues begin with the one highest on the stack: when that is of a frame below, luaF_close has none to
+// close here (lua_QuickReturns).
+if (const GCObject* const open = L->openupval; open != nullptr && (open->uv.v >= base || !moho::lua_QuickReturns)) {
   SCFA_LEAN_SHARED(Return);
 }
 const StkId end = (LuaGetArgB(i) != 0) ? ra + LuaGetArgB(i) - 1 : L->top;
-L->ci->savedpc = pc;
 const Instruction* const call = caller->savedpc;
-// luaD_poscall
+/**
+ * luaD_poscall
+ */
 const int nresults = LuaGetArgC(*call) - 1;
 int wanted = nresults;
 StkId to = base - 1;
@@ -734,6 +986,8 @@ if ((step > 0.0f) ? (index <= limit) : (index >= limit)) {
 SCFA_LEAN_NEXT();
 }
 
+#include "LuaExecuteCalls.inl"
+
 #undef SCFA_LEAN_SHORT
 #undef SCFA_LEAN_SHARED
 #undef SCFA_LEAN_COMPARED
@@ -743,8 +997,8 @@ SCFA_LEAN_FUNCTION(
   Hook
 )
 {
-  if ((L->l_G->hookmask & (kHookMaskLine | kHookMaskCount)) == 0) { // a watched state, back from a call
-    const bool watching = gLeanTailWatched != nullptr && lua::script_watch::Watching(L);
+  const bool watching = gLeanTailWatched != nullptr && lua::script_watch::Watching(L);
+  if ((L->l_G->hookmask & ~lua::script_watch::kWatchedBit) == 0) { // a watched state, back from a call
     if (watching) {
       lua::script_watch::InEngineFunction(false);
     }
@@ -752,12 +1006,12 @@ SCFA_LEAN_FUNCTION(
     [[clang::musttail]] return static_cast<const LeanTailFunction*>(dispatch)[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
   }
   SCFA_LEAN_SAVEPC();
-  return LuaExecuteLean<false, true, true>(L);
+  return watching ? LuaExecuteLean<true, true, true>(L) : LuaExecuteLean<false, true, true>(L);
 }
 
 /**
  * OP_CALL and OP_TAILCALL of a watched state. LeanTailHook runs after an engine function, but not after a built-in in
- * place, which is therefore made here.
+ * place, which is therefore made here, and nowhere else for such a state.
  */
 SCFA_LEAN_FUNCTION(
   WatchedCall
@@ -775,6 +1029,7 @@ SCFA_LEAN_FUNCTION(
       SCFA_LEAN_NEXT();
     }
     lua::script_watch::InEngineFunction(true);
+    [[clang::musttail]] return LeanTailCall(SCFA_LEAN_ARGS);
   }
   [[clang::musttail]] return kLeanTailTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
 }
@@ -838,7 +1093,7 @@ SCFA_LEAN_FUNCTION(
   L->ci->pc = nullptr; // the crash handler reads savedpc
   i = *pc++;
   [[clang::musttail]] return static_cast<const LeanTailFunction*>(dispatch)[LuaGetOpcode(i)](
-    L, pc, base, running->p->k, running, dispatch, i
+    L, pc, base, running->p->runConstants, running, dispatch, i
   );
 }
 

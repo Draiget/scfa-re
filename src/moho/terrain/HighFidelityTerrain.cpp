@@ -228,11 +228,13 @@ namespace moho
    */
   extern bool ren_ShowDirtyTerrain;
 
-  // The decal passes queue into `mDecalDrawCommands`
-  // (`FastVectorN<TerrainDecalDrawCommand, 500>`, 0x10 + 500 * 0x18 == 0x2EF0)
-  // and the splat pass copies each `CWldSplat`'s four vertices into
-  // `mSplatVertices` (`FastVectorN<CWldSplat::SplatVertex, 10000>`), as low
-  // fidelity does.
+  /**
+   * The decal passes queue into `mDecalDrawCommands`
+   * (`FastVectorN<TerrainDecalDrawCommand, 500>`, 0x10 + 500 * 0x18 == 0x2EF0)
+   * and the splat pass copies each `CWldSplat`'s four vertices into
+   * `mSplatVertices` (`FastVectorN<CWldSplat::SplatVertex, 10000>`), as low
+   * fidelity does.
+   */
   extern bool ren_Decals;
   extern bool ren_DecalOverDraw;
   extern bool ren_bicubicnormals;
@@ -335,7 +337,9 @@ namespace moho
    * cells, and lazily initializes shared terrain texture helpers.
    */
   bool ren_TerrainGpuBuffers = true;
-  // Added in our engine implementation: see TerrainNormalsBlocks.h.
+  /**
+   * Added in our engine implementation: see TerrainNormalsBlocks.h.
+   */
   int ren_WeatherSnowRateNormals = 1;
 
   namespace

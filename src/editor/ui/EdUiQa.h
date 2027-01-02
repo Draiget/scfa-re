@@ -28,7 +28,9 @@ namespace scfa::editor
     std::string label;
     int flags = 0; // ImGuiItemStatusFlags
     float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-    // The window's box and whether it can scroll sideways.
+    /**
+     * The window's box and whether it can scroll sideways.
+     */
     float wx0 = 0, wy0 = 0, wx1 = 0, wy1 = 0;
     bool scrollX = false;
     /**

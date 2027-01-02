@@ -8,7 +8,9 @@ struct objc_object;
 
 namespace mac_quit_test
 {
-  // One stand-in for SDL's application per test program. Keep Apple's BOOL out of the engine's Windows headers.
+  /**
+   * One stand-in for SDL's application per test program. Keep Apple's BOOL out of the engine's Windows headers.
+   */
   struct QuitApplication
   {
     objc_class* type;

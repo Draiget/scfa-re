@@ -4,6 +4,8 @@
 // doscript takes that text instead of opening the file again. Counted in the access trace, which has a line for every
 // file that is mapped.
 
+#include "../core/CommitLimit.h"
+
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -25,6 +27,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/CVFSImpl.h"
 #include "platform/EnvNames.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/LocalCache.h"
 
 namespace moho
@@ -39,21 +42,26 @@ namespace
   constexpr int kScripts = 100;
   constexpr int kMostHelpers = 8; // Precompiler::Add's
 
+  /**
+   * A batch writes its compiled scripts to the cache folder, which is fixed on first use: not the player's here.
+   */
+  void UseOwnCacheFolder()
+  {
+    const std::string cache = (std::filesystem::path(::testing::TempDir()) / "scfa_script_read_once_cache").string();
+#if SCFA_PLATFORM_WINDOWS
+    ASSERT_EQ(_putenv_s(SCFA_ENV("SHADER_CACHE_DIR"), cache.c_str()), 0);
+#else
+    ASSERT_EQ(setenv(SCFA_ENV("SHADER_CACHE_DIR"), cache.c_str(), 1), 0);
+#endif
+    (void)scfa::LocalCacheDirectory();
+  }
+
   class ScriptReadOnce : public ::testing::Test
   {
   protected:
-    /**
-     * A batch writes its compiled scripts to the cache folder, which is fixed on first use: not the player's here.
-     */
     static void SetUpTestSuite()
     {
-      const std::string cache = (std::filesystem::path(::testing::TempDir()) / "scfa_script_read_once_cache").string();
-#if SCFA_PLATFORM_WINDOWS
-      ASSERT_EQ(_putenv_s(SCFA_ENV("SHADER_CACHE_DIR"), cache.c_str()), 0);
-#else
-      ASSERT_EQ(setenv(SCFA_ENV("SHADER_CACHE_DIR"), cache.c_str(), 1), 0);
-#endif
-      (void)scfa::LocalCacheDirectory();
+      UseOwnCacheFolder();
     }
 
     void SetUp() override
@@ -192,6 +200,49 @@ namespace
     EXPECT_EQ(moho::SCR_TakePrecompiledText(first.view()).mBegin, nullptr) << "outside a batch";
     const moho::ScriptChunkCacheBatch next;
     EXPECT_EQ(moho::SCR_TakePrecompiledText(first.view()).mBegin, nullptr) << "in the next batch";
+  }
+
+  /**
+   * The file of compiled scripts is megabytes and only spares time (issue #1415): refused memory for it once ended the
+   * load of the session.
+   */
+  TEST(
+    ScriptFileDeathTest,
+    WithoutMemoryForTheirFileTheScriptsAreCompiled
+  )
+  {
+    UseOwnCacheFolder();
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || SCFA_PLATFORM_MACOS
+    GTEST_SKIP() << "cannot work here: a sanitizer needs memory of its own for each block, and macOS keeps to no limit";
+#else
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    const std::string file = scfa::LocalCacheDirectory() + "script-chunks.bin";
+    constexpr std::size_t kFileBytes = std::size_t{64} << 20;
+    std::ofstream(file, std::ios::binary) << 'x';
+    std::filesystem::resize_file(file, kFileBytes);
+    EXPECT_EXIT(
+      {
+        LuaPlus::LuaState state(LuaPlus::LuaState::LIB_BASE);
+        const CommitLimit limit(kFileBytes / 4); // room for the scripts and for the other threads, not for the file
+        try {
+          for (int batch = 0; batch < 2; ++batch) {
+            const moho::ScriptChunkCacheBatch open;
+            (void)moho::SCR_LoadScriptChunk(state.GetCState(), "One = 1", "@one.lua"); // something to write
+          }
+        } catch (const std::bad_alloc&) {
+          std::_Exit(2);
+        }
+        const bool asked = scfa::RefusedCount(scfa::RefusableRequest::CacheFile) == 2u; // by each of them
+        // Not 3: on Windows a program ends with that when another thread's exception meets no handler.
+        std::_Exit(!limit.Holds() ? 4 : asked ? 0 : 5);
+      },
+      ::testing::ExitedWithCode(0),
+      ""
+    );
+    std::error_code error;
+    EXPECT_EQ(std::filesystem::file_size(file, error), kFileBytes) << "the file is left as it is";
+    std::filesystem::remove(file, error);
+#endif
   }
 
   TEST_F(

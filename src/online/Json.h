@@ -51,8 +51,10 @@ namespace scfa::online
    */
   [[nodiscard]] std::expected<JsonNode, std::string> ParseJson(const std::string& text);
 
-  // Added in our engine implementation (in-game launcher plan, WP2): building and writing the messages the
-  // lobby client sends.
+  /**
+   * Added in our engine implementation (in-game launcher plan, WP2): building and writing the messages the
+   * lobby client sends.
+   */
   [[nodiscard]] JsonNode JsonString(std::string text);
   [[nodiscard]] JsonNode JsonNumber(double number);
   /**

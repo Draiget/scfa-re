@@ -33,8 +33,10 @@ namespace lua::igc
 {
   namespace
   {
-    // Lua 5.1's pacing (lgc.c, luaconf.h). Work is counted in its units: bytes traversed, kSweepCost per object swept,
-    // kFinalizeCost per finalizer. Sizes are the x86 ones `nblocks` counts (LuaMemAccounting.h).
+    /**
+     * Lua 5.1's pacing (lgc.c, luaconf.h). Work is counted in its units: bytes traversed, kSweepCost per object swept,
+     * kFinalizeCost per finalizer. Sizes are the x86 ones `nblocks` counts (LuaMemAccounting.h).
+     */
     constexpr lu_mem kStepSize = 1024u;    // GCSTEPSIZE: allocation between two allocation steps
     constexpr lu_mem kStepMul = 200u;      // LUAI_GCMUL: an allocation step does this % of kStepSize in work
     constexpr lu_mem kPause = 200u;        // LUAI_GCPAUSE: the next cycle starts at this % of the live heap
@@ -43,19 +45,23 @@ namespace lua::igc
     constexpr lu_mem kFinalizeCost = 100u; // GCFINALIZECOST
     constexpr int kStringBuckets = 16;     // string-table buckets one sweep step visits (Lua 5.1: 1)
 
-    // Added in our engine implementation: the periodic request (the UI manager's, every 5 seconds) starts a cycle only
-    // once the heap is kRequestGrowth % over what the last cycle left alive, or after kRequestSkips requests in a row
-    // were passed over (a minute). A cycle marks the whole live heap whatever it frees, so a UI that makes little
-    // garbage is marked less often; the minute still frees what dead userdata hold on the C++ side.
+    /**
+     * Added in our engine implementation: the periodic request (the UI manager's, every 5 seconds) starts a cycle only
+     * once the heap is kRequestGrowth % over what the last cycle left alive, or after kRequestSkips requests in a row
+     * were passed over (a minute). A cycle marks the whole live heap whatever it frees, so a UI that makes little
+     * garbage is marked less often; the minute still frees what dead userdata hold on the C++ side.
+     */
     constexpr lu_mem kRequestGrowth = 25u;
     constexpr unsigned kRequestSkips = 11u;
 
-    // Added in our engine implementation: the frame pacing. A cycle owes its cycleWork (Lua 5.1's GCSTEPMUL share,
-    // twice the heap; a cycle does about half of it) evenly over kFrameCycleSeconds of frames, so it ends in about 8 s
-    // at any frame rate, and a request that comes while it runs is dropped. A frame step does what is owed by then
-    // less what every step of the cycle has done, at most kMaxFrameWork and kFrameTimeShare of the smoothed frame time
-    // (within the step limits); a long frame's debt goes to the frames after it. Past kFrameCycleSeconds the time
-    // limit grows by kMaxStepSeconds a second, up to kLateStepSeconds.
+    /**
+     * Added in our engine implementation: the frame pacing. A cycle owes its cycleWork (Lua 5.1's GCSTEPMUL share,
+     * twice the heap; a cycle does about half of it) evenly over kFrameCycleSeconds of frames, so it ends in about 8 s
+     * at any frame rate, and a request that comes while it runs is dropped. A frame step does what is owed by then
+     * less what every step of the cycle has done, at most kMaxFrameWork and kFrameTimeShare of the smoothed frame time
+     * (within the step limits); a long frame's debt goes to the frames after it. Past kFrameCycleSeconds the time
+     * limit grows by kMaxStepSeconds a second, up to kLateStepSeconds.
+     */
     constexpr double kFrameCycleSeconds = 16.0;
     constexpr lu_mem kMinFrameWork = 4u * 1024u; // less than this owed waits for the next frame
     constexpr lu_mem kMaxFrameWork = 1024u * 1024u;
@@ -139,14 +145,20 @@ namespace lua::igc
       IncrementalGcPhase phase = IncrementalGcPhase::Pause;
       GCObject* gray = nullptr;
       GCObject* grayAgain = nullptr;
-      // Lua 5.1's `weak` list, as a vector: a weak table stays black and a barrier may put it on grayAgain through
-      // its gclist. Only the tables with an entry ClearWeakTables may remove are kept.
+      /**
+       * Lua 5.1's `weak` list, as a vector: a weak table stays black and a barrier may put it on grayAgain through
+       * its gclist. Only the tables with an entry ClearWeakTables may remove are kept.
+       */
       std::vector<Table*> weakTables;
-      // Added in our engine implementation: the check before the atomic phase. weakTables[0, weakChecked) were looked
-      // at once marking had nothing gray left, and those with an entry that could go are in weakCandidates.
+      /**
+       * Added in our engine implementation: the check before the atomic phase. weakTables[0, weakChecked) were looked
+       * at once marking had nothing gray left, and those with an entry that could go are in weakCandidates.
+       */
       std::size_t weakChecked = 0;
       std::vector<Table*> weakCandidates;
-      // The same for userdata: `rootudata` from userdataBoundary on was looked at (new ones are linked before it).
+      /**
+       * The same for userdata: `rootudata` from userdataBoundary on was looked at (new ones are linked before it).
+       */
       std::vector<UserdataCandidate> userdataCandidates;
       GCObject* userdataBoundary = nullptr;
       GCObject** userdataCheckLink = nullptr; // where the check goes on; null before it began
@@ -161,8 +173,10 @@ namespace lua::igc
       std::size_t markQueueAt = 0;
       std::size_t markQueued = 0;
       bool queueMarks = false;
-      // Added in our engine implementation: tables whose traversal found `t[k] = nil` nodes with a collectable key.
-      // The ForgetKeys phase forgets the keys that died (the shipped collector's ForgetDeadRemovedKeys).
+      /**
+       * Added in our engine implementation: tables whose traversal found `t[k] = nil` nodes with a collectable key.
+       * The ForgetKeys phase forgets the keys that died (the shipped collector's ForgetDeadRemovedKeys).
+       */
       std::vector<Table*> removedKeyTables;
       std::size_t forgetIndex = 0;
       TableScan scan{};
@@ -183,7 +197,9 @@ namespace lua::igc
       IncrementalGcStats stats{};
     };
 
-    // Added in our engine implementation: which global_State owns which collector, found by address alone.
+    /**
+     * Added in our engine implementation: which global_State owns which collector, found by address alone.
+     */
     constexpr std::size_t kMaxCollectors = 64;
     std::array<std::atomic<const global_State*>, kMaxCollectors> sOwners{};
     std::array<Collector*, kMaxCollectors> sCollectors{};
@@ -235,7 +251,9 @@ namespace lua::igc
       Collector& mCollector;
     };
 
-    // Lua 5.1's colour macros (lgc.h, lgc.c).
+    /**
+     * Lua 5.1's colour macros (lgc.h, lgc.c).
+     */
     [[nodiscard]] bool IsWhite(
       const GCObject* const object
     ) noexcept
@@ -1806,7 +1824,7 @@ namespace lua::igc
 
 bool lua::IncrementalGcEnable(
   lua_State* const L
-) noexcept
+)
 {
   using namespace lua::igc;
   global_State* const g = L->l_G;
@@ -1817,10 +1835,7 @@ bool lua::IncrementalGcEnable(
     return false;
   }
 
-  auto* const collector = new (std::nothrow) Collector{};
-  if (collector == nullptr) {
-    return false;
-  }
+  auto* const collector = new Collector{};
   collector->g = g;
   collector->estimate = g->nblocks;
   {

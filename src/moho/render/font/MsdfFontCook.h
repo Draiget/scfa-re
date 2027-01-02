@@ -30,12 +30,16 @@ namespace moho
     float mPlaneBottom = 0.0f;
     float mPlaneRight = 0.0f;
     float mPlaneTop = 0.0f;
-    // The same corners in the atlas, in texels, origin top-left, on texel centers.
+    /**
+     * The same corners in the atlas, in texels, origin top-left, on texel centers.
+     */
     float mAtlasLeft = 0.0f;
     float mAtlasBottom = 0.0f;
     float mAtlasRight = 0.0f;
     float mAtlasTop = 0.0f;
-    // The first and last height bands that contain ink, packed into the low and high nibbles.
+    /**
+     * The first and last height bands that contain ink, packed into the low and high nibbles.
+     */
     std::uint32_t mHeightBands = 0u;
   };
 
@@ -67,7 +71,9 @@ namespace moho
     std::size_t mCount;
   };
 
-  // A face at its nominal size, bounded by the font ascent used for layout.
+  /**
+   * A face at its nominal size, bounded by the font ascent used for layout.
+   */
   class MsdfHeightMap
   {
   public:
@@ -114,8 +120,10 @@ namespace moho
 
   struct SMsdfCookOptions
   {
-    // Two atlases and the 3 texels between them fit across CD3DFont's 2048-texel page; at 1024 each font took a
-    // row of its own, and the page ran out after a few fonts.
+    /**
+     * Two atlases and the 3 texels between them fit across CD3DFont's 2048-texel page; at 1024 each font took a
+     * row of its own, and the page ran out after a few fonts.
+     */
     std::int32_t mAtlasWidth = 1022;
     std::int32_t mHeightStep = 256; // the atlas grows in these steps until the glyphs fit
     std::int32_t mMaxAtlasHeight = 4096;
@@ -132,14 +140,20 @@ namespace moho
     std::int32_t mMaxFontGlyphs = 65535;
     std::int32_t mMaxEdgesPerGlyph = 8192;
     std::int32_t mMaxEdgesPerFont = 2097152;
-    // The work of a field is its box's texels times its glyph's edges. These refuse a font on that count,
-    // before any field is made, so every machine refuses the same fonts. 0 is no limit.
+    /**
+     * The work of a field is its box's texels times its glyph's edges. These refuse a font on that count,
+     * before any field is made, so every machine refuses the same fonts. 0 is no limit.
+     */
     std::uint64_t mMaxGlyphWork = 0u;
     std::uint64_t mMaxFontWork = 0u;
-    // What FreeType may hold for this font at once; past it FreeType fails as if out of memory. 0 is no limit.
+    /**
+     * What FreeType may hold for this font at once; past it FreeType fails as if out of memory. 0 is no limit.
+     */
     std::size_t mMaxFreeTypeBytes = 0u;
-    // A cook still running this long after it began gives up, unlike the limits above only for this time,
-    // since it depends on the machine. 0 is no limit.
+    /**
+     * A cook still running this long after it began gives up, unlike the limits above only for this time,
+     * since it depends on the machine. 0 is no limit.
+     */
     double mMaxSeconds = 0.0;
     const std::atomic<bool>* mCancel = nullptr; // a cook gives up when this turns true, for shutdown
     std::vector<std::int32_t> mStrikeSizes;     // pixel sizes also rasterized as bitmaps (a mod's font; see below)

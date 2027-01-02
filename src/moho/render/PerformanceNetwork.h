@@ -7,11 +7,25 @@
 
 #include <cstdint>
 #include <deque>
+#include <span>
 #include <string>
 #include <vector>
 
+namespace moho
+{
+  struct SNetlinkPeerInfo;
+}
+
 namespace moho::perfpanel
 {
+  struct Player;
+
+  /**
+   * What the link to the player `uid` counts, for their row. Never by name: the lobby shortens and changes names, and
+   * another player's link may carry this one's. Without a connected link the row keeps "not known".
+   */
+  void ReadPlayerLink(Player& player, std::span<const SNetlinkPeerInfo> links, std::int64_t uid);
+
   /**
    * What the next step of the simulation waits for.
    */

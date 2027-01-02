@@ -401,7 +401,9 @@ float4 LayerOverInQuadsPS(float4 position : SV_Position) : SV_Target
     return (points + cells) / cells;
   }
 
-  // ren_LightFuse: goes after the source above.
+  /**
+   * ren_LightFuse: goes after the source above.
+   */
   inline constexpr char kLightLayerFusedShaderSource[] = R"hlsl(
 StructuredBuffer<uint> LayerOpen : register(t1);
 StructuredBuffer<float4> CloudShade : register(t2); // SkySim's shadow terms, one every second pixel; z the frame's factor
@@ -578,10 +580,14 @@ float4 LayerOverFusedInQuadsPS(float4 position : SV_Position) : SV_Target
 }
 )hlsl";
 
-  // ren_LightOpenShared: a thread group of LayerOpenSharedCS makes this many elements each way.
+  /**
+   * ren_LightOpenShared: a thread group of LayerOpenSharedCS makes this many elements each way.
+   */
   inline constexpr std::uint32_t kLayerOpenShared = 4U;
 
-  // LayerOpenCS with the points read once for sixteen elements; goes after the source above.
+  /**
+   * LayerOpenCS with the points read once for sixteen elements; goes after the source above.
+   */
   inline constexpr char kLightLayerOpenSharedShaderSource[] = R"hlsl(
 groupshared uint OpenLit[19 * 2]; // a bit for each point that takes or gives light, two words a row of 35 points
 

@@ -4,6 +4,7 @@
 
 #include <cstdint>
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -65,13 +66,19 @@ namespace scfa::gal
     fa::string swapChain;                     // e.g. "1280x720 flip-discard 3 buffers, tearing"
     bool vsync = false;
     std::uint32_t gpuDrivenFeatures = 0;
-    // The GPU shares the system's memory (an integrated or APU graphics chip): D3D12's UMA architecture, D3D11.3's
-    // unified memory option, Vulkan's integrated device type. False where the API can't say (Direct3D 9).
+    /**
+     * The GPU shares the system's memory (an integrated or APU graphics chip): D3D12's UMA architecture, D3D11.3's
+     * unified memory option, Vulkan's integrated device type. False where the API can't say (Direct3D 9).
+     */
     bool integratedGpu = false;
-    // The processor draws: a software renderer, Mesa's llvmpipe or Windows' WARP. The computer has no graphics card, as
-    // many a virtual machine, or none with a driver for the API.
+    /**
+     * The processor draws: a software renderer, Mesa's llvmpipe or Windows' WARP. The computer has no graphics card, as
+     * many a virtual machine, or none with a driver for the API.
+     */
     bool softwareRenderer = false;
-    // The GPU has the hardware to trace rays, whether the device set it up or not. Vulkan alone says it.
+    /**
+     * The GPU has the hardware to trace rays, whether the device set it up or not. Vulkan alone says it.
+     */
     bool rayTracingHardware = false;
   };
 
@@ -287,6 +294,12 @@ namespace scfa::gal
       return false;
     }
     /**
+     * Added in our engine implementation (issue #1413): with vertical sync, returns once the display has taken enough
+     * of the shown pictures (scfa/gal/DisplayPace.h). The main loop calls it right before it takes the mouse's
+     * messages.
+     */
+    virtual void WaitForDisplay() {}
+    /**
      * Uploads the hardware cursor image.
      */
     virtual void SetCursor(const CursorContext* context) = 0;
@@ -402,6 +415,13 @@ namespace scfa::gal
      */
     virtual std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc);
     /**
+     * Added in our engine implementation: a colour target that compute programs write (`GpuBindings::writeTargets`) and
+     * shaders read (`targets`, `extraTarget`); no draw may go into it. Empty here and without kGpuFeatureTextureWrites,
+     * or kGpuFeatureManyTextures for another format than Rgba8 or more than one mip level.
+     */
+    virtual std::shared_ptr<RenderTarget>
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format, std::uint32_t levels = 1U);
+    /**
      * One vertex-pulling draw (GpuDrivenFeature::kGpuFeatureVertexPulling); no-op here.
      */
     virtual void DrawGpuProgram(const GpuDrawCall& call);
@@ -409,6 +429,10 @@ namespace scfa::gal
      * One compute dispatch (GpuDrivenFeature::kGpuFeatureCompute); no-op here.
      */
     virtual void DispatchGpuProgram(const GpuDispatch& dispatch);
+    /**
+     * Added in our engine implementation: one dispatch with many textures (kGpuFeatureManyTextures); no-op here.
+     */
+    virtual void DispatchManyTextures(const GpuTextureDispatch& dispatch);
     /**
      * Pixels a side of the tiles `SetShadingRates` works in (GpuDrivenFeature::kGpuFeatureShadingRates); 0 here.
      */
@@ -419,7 +443,8 @@ namespace scfa::gal
      */
     virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
     /**
-     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most.
+     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most, or as their
+     * vertex shader does (which needs kGpuFeatureShadingRates only).
      */
     virtual void SetCoarseShading(CoarseShading how);
     /**
@@ -527,9 +552,34 @@ namespace scfa::gal
      * the order `DeviceContext::mAdapter` counts them. Empty here.
      */
     virtual void GetAdapterNames(std::vector<std::string>& outNames) const;
+    /**
+     * Issue #1113: fits the picture of a head that has one of its own (Head::mFitted) into the window's image now, and
+     * not at Present, so that what comes after is drawn in the window's own pixels. Returns that image, which is good
+     * until Present; null for a head that draws into it anyway.
+     */
+    [[nodiscard]] virtual std::shared_ptr<RenderTarget> FitHead(
+      const std::uint32_t head
+    )
+    {
+      static_cast<void>(head);
+      return nullptr;
+    }
+    /**
+     * Added in our engine implementation: runs `job` on a shader worker (EffectRuntime.h), for programs that take
+     * seconds to compile. The device lives until it ends; one that has not begun by then is dropped.
+     */
+    void RunInBackground(std::function<void(Device&)> job);
 
   protected:
+    /**
+     * Waits for the running jobs of RunInBackground. First thing in the end of a backend that compiles GPU programs.
+     */
+    void EndBackgroundWork() noexcept;
     OutputContext outputContext_{}; // the bound targets (`ClearTarget` / `GetContext`)
+
+  private:
+    struct BackgroundWork;
+    std::shared_ptr<BackgroundWork> mBackgroundWork; // none before the first job
   };
 
   /**

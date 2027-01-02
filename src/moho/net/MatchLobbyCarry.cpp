@@ -75,7 +75,9 @@ namespace moho
 
     constexpr auto kOfferCheck = std::chrono::seconds(1);
 
-    // More link offers than two simulating programs exchange before one of their games has launched.
+    /**
+     * More link offers than two simulating programs exchange before one of their games has launched.
+     */
     constexpr std::size_t kMostEarlySignals = 64u;
 
     [[nodiscard]] std::int32_t OwnerOf(

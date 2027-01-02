@@ -341,7 +341,9 @@ TEST(
   }
 }
 
-// Issue #720: a game is among those that simulate for others by its own exe only where that was played.
+/**
+ * Issue #720: a game is among those that simulate for others by its own exe only where that was played.
+ */
 TEST(
   CarryPlan,
   OwnExeIsOfferedOnlyWhereItWasPlayed
@@ -599,7 +601,9 @@ TEST(
   EXPECT_NE(text.find("MatchTokens = {['11']='aa',['13']='cc',}\n"), std::string::npos) << text;
 }
 
-// The only player of a skirmish lobby has the id 0, which a simulating program takes for nobody.
+/**
+ * The only player of a skirmish lobby has the id 0, which a simulating program takes for nobody.
+ */
 TEST(
   CarryMatch,
   ASkirmishsOnlyPlayerHasAnIdInItsMatchFile

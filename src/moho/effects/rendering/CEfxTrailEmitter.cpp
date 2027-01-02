@@ -38,15 +38,19 @@
 
 namespace moho
 {
-  // Debug console flag defined in EffectLuaStartupRegistrations.cpp; when set,
-  // Tick draws a debug line per segment.
+  /**
+   * Debug console flag defined in EffectLuaStartupRegistrations.cpp; when set,
+   * Tick draws a debug line per segment.
+   */
   extern bool dbg_Trail;
 } // namespace moho
 
 namespace
 {
-  // Engine-stat handle for "Render_ActiveEmitters", resolved once on first
-  // tick.
+  /**
+   * Engine-stat handle for "Render_ActiveEmitters", resolved once on first
+   * tick.
+   */
   moho::StatItem* sEngineStatRenderActiveEmitters = nullptr;
 
   [[nodiscard]] float ProjectViewportDepthRow1(
@@ -532,6 +536,8 @@ namespace moho
 
 namespace
 {
-  // singleton.
+  /**
+   * singleton.
+   */
   moho::CEfxTrailEmitterSerializer gCEfxTrailEmitterSerializer;
 } // namespace

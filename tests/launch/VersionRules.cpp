@@ -169,13 +169,17 @@ namespace
       {R"(src/moho/app/MapGenerator\.cpp)", {kDigest}, "each release of the map generator that a replay may name", ""},
       {R"(data/fa-lua/manifest\.txt)",
        {kDigest},
-       "what tools/fa-lua/refresh.py took from FAF's branches, file by file",
+       "what tools/fa-lua/Refresh.cmake took from FAF's branches, file by file",
        ""},
       {R"(cmake/Scfa(PgoNames|FafUidKey)\.cmake)",
        {kDigest},
        "of bytes that are made or read here, not of a download",
        ""},
       {R"(android/README\.md|android/app/.*\.java)", {kDigest}, "the certificate that the app is signed with", ""},
+      {R"(docs/measurements/SIM_SPEED_FORECAST\.md)",
+       {kDigest},
+       "of the study's own archive and plan beside it, for a reader to compare; nothing fetches them",
+       ""},
       {R"(dependencies/patches/.*\.md)", {kText}, "measured with that release, which is a fact about it", ""},
       {R"(cmake/ScfaTools\.cmake)", {"an image"}, "words that its own check of a version has to refuse", ""},
       {R"(docs/rules/.*\.md)", {kAddress}, "the example of what is wrong", ""},
@@ -201,11 +205,11 @@ namespace
       {R"(cmake/launch/commands/update\.cmake)", "the mods of the player, in the version that their author gives"},
       {R"(cmake/launch/with\.cmake|tests/launch/on-windows\.cmake)", "commits of the project itself"},
       {R"(tools/release/macos/build\.sh|\.github/workflows/nightly-release\.yml)", "commits of the project itself"},
+      {R"(\.github/workflows/sign-release\.yml)", "the list of files of a release of ours, which it signs"},
       {R"(tools/linux/toolchain\.sh|\.github/actions/(android|windows)-build/get-\w+\.(sh|ps1))",
        "a tool by its row, compared with the digest there"},
-      {R"(tools/netcompare/Dockerfile|android/map_java\.py)", "a library by its row, with its digest"},
       {R"(tools/(deploy/deploy-remote\.ps1|provision/cloud-init\.sh\.tmpl))", "asks a server of ours how it is"},
-      {R"(cmake/ScfaNetwork\.cmake|scripts/perf/vault_scan\.py|tools/(replay-parity|server-shadow)/\w+\.py|\.github/workflows/parity-prewarm\.yml)",
+      {R"(cmake/ScfaNetwork\.cmake|\.github/workflows/parity-prewarm\.yml)",
        "replays and data of FAF, which people play and nobody builds with"},
       {R"(cmake/launch/systems/linux\.cmake)", "tells people what to install"},
     };
@@ -711,6 +715,7 @@ namespace
       "tests/launch/VersionRules.cpp",
       "tests/launch/Versions.h",
       "tests/launch/Rules.h",
+      "tests/CppText.h",
       "tests/launch/changed.cmake",
       "cmake/launch/change.cmake",
       "cmake/launch/steps.cmake",
@@ -1047,7 +1052,9 @@ namespace
       }
       const std::vector<std::string> licences = tool.contains("TEXT") ? tool.at("TEXT") : std::vector<std::string>{};
       for (std::size_t i = 0; i < licences.size(); i += 2) {
-        static const std::regex systems("all|(windows|linux|macos|android)(,(windows|linux|macos|android))*");
+        static const std::regex systems(
+          "all|(windows|linux(-x64|-arm64)?|macos|android)(,(windows|linux(-x64|-arm64)?|macos|android))*"
+        );
         const std::string file = i + 1 < licences.size() ? licences[i + 1] : "";
         const std::string folder = file.substr(0, file.find('/'));
         const std::vector<std::string> urls = tool.contains("URL") ? tool.at("URL") : std::vector<std::string>{};
@@ -1056,7 +1063,9 @@ namespace
           wrong(
             "has TEXT " + licences[i] + " " + file + ", which is no file of its own for systems we know",
             "a package would go out without its licence",
-            "Write TEXT <windows, linux, macos and android with commas, or all> <a file of its folder in dependencies/>"
+            "Write TEXT <windows, linux, macos and android with commas, or all> <a file of its folder in "
+            "dependencies/>; "
+            "linux-x64 and linux-arm64 where the two differ"
           );
         }
       }

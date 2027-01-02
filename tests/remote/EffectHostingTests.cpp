@@ -244,7 +244,9 @@ TEST(
   EXPECT_EQ(manager.FollowingCount(), 0u);
 }
 
-// FAF's sim Lua holds effects in weak tables: one that ends at another tick on Low than on High is a desync.
+/**
+ * FAF's sim Lua holds effects in weak tables: one that ends at another tick on Low than on High is a desync.
+ */
 TEST(
   EffectHosting,
   AnEffectTheGraphicsLevelLeavesOutEndsWhenItEndsAtEveryLevel
@@ -423,8 +425,10 @@ TEST(
   EXPECT_FLOAT_EQ(local.orient_.w, 1.0f);
 }
 
-// An own unit the screen draws ahead of the data: its effects follow where it is drawn, its bones included, not the
-// data's place the pose was posed at, which stands the lead behind.
+/**
+ * An own unit the screen draws ahead of the data: its effects follow where it is drawn, its bones included, not the
+ * data's place the pose was posed at, which stands the lead behind.
+ */
 TEST(
   EffectHosting,
   ALedUnitsEffectsFollowWhereItIsDrawn
@@ -1141,8 +1145,10 @@ TEST(
   EXPECT_NEAR(buffer.mParticles[3].mPos.x, 40.0f, 1e-4f); // dead/observer led unit rebased to span data fallback
 }
 
-// A unit in none of the driver's maps (the focus left its army while the view was queued): its effects go where the
-// packet itself draws it, not where they were made.
+/**
+ * A unit in none of the driver's maps (the focus left its army while the view was queued): its effects go where the
+ * packet itself draws it, not where they were made.
+ */
 TEST(
   EffectHosting,
   RebaseOwnEffectsReadsThePacketForUnitsInNoMap
@@ -2463,8 +2469,10 @@ TEST(
   }
 }
 
-// A beat gives a unit only the sections that changed: its data then has to be what a client that got the whole unit in
-// that beat holds, whichever section it was.
+/**
+ * A beat gives a unit only the sections that changed: its data then has to be what a client that got the whole unit in
+ * that beat holds, whichever section it was.
+ */
 TEST(
   ServerViewClient,
   AUnitUpdatedBySectionIsAsOneReadWhole
@@ -2554,8 +2562,10 @@ TEST(
   }
 }
 
-// The server marks a unit's orders as new only on the beat they change. A player who comes back gets them in a whole
-// view after that beat, and one whose link was away gets them late: both have to link them to the commands.
+/**
+ * The server marks a unit's orders as new only on the beat they change. A player who comes back gets them in a whole
+ * view after that beat, and one whose link was away gets them late: both have to link them to the commands.
+ */
 TEST(
   ServerViewClient,
   OrdersFromBeforeAReturnAreLinkedOnceTheyCome
@@ -2613,8 +2623,10 @@ TEST(
   ASSERT_EQ(late.mUnitUpdates[0].mVariableData.mBuildQueue.size(), 1u);
 }
 
-// The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
-// they change.
+/**
+ * The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
+ * they change.
+ */
 TEST(
   ServerViewClient,
   UnitsAreReadAheadWhileTheViewsBeforeAreApplied

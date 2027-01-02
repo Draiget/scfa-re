@@ -74,7 +74,9 @@ namespace scfa::remote::net::tcp
     Socket socket = kNoSocket;
     bool wantRead = false;
     bool wantWrite = false;
-    // Set by `Poll`.
+    /**
+     * Set by `Poll`.
+     */
     bool readable = false;
     bool writable = false;
     bool failed = false; // an error or a hang-up

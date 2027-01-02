@@ -39,8 +39,10 @@ namespace
 
   using Bytes = std::vector<std::uint8_t>;
 
-  // The standard distributions and std::shuffle differ between standard libraries; these
-  // take the engine's raw output, which does not, so every platform runs the same cases.
+  /**
+   * The standard distributions and std::shuffle differ between standard libraries; these
+   * take the engine's raw output, which does not, so every platform runs the same cases.
+   */
   double Unit(
     std::mt19937_64& rng
   )
@@ -183,7 +185,7 @@ namespace
         } else if (toB) {
           resultsAtB.push_back(b.Receive(datagram.data(), datagram.size(), now));
         } else {
-          a.Receive(datagram.data(), datagram.size(), now);
+          (void)a.Receive(datagram.data(), datagram.size(), now); // the acks show what it took
         }
       }
       std::vector<Bytes> out;
@@ -275,7 +277,9 @@ namespace
     EXPECT_FALSE(truncated.Ok());
   }
 
-  // The window against a plain set of every sequence accepted.
+  /**
+   * The window against a plain set of every sequence accepted.
+   */
   void TestReceiveWindowModel()
   {
     std::mt19937_64 rng(2);
@@ -379,7 +383,9 @@ namespace
     }
   }
 
-  // The receiver fed every fragment of a stream in random order with overlaps and repeats.
+  /**
+   * The receiver fed every fragment of a stream in random order with overlaps and repeats.
+   */
   void TestReceiverReassembly()
   {
     std::mt19937_64 rng(4);
@@ -544,8 +550,10 @@ namespace
     }
   }
 
-  // Plan WP10.7: the congestion window. Every case of the reliable matrix still delivers everything in order with it
-  // on; on a clean link it grows from its start towards maxReliableInFlight; on a lossy one it is cut.
+  /**
+   * Plan WP10.7: the congestion window. Every case of the reliable matrix still delivers everything in order with it
+   * on; on a clean link it grows from its start towards maxReliableInFlight; on a lossy one it is cut.
+   */
   void TestCongestionWindow()
   {
     struct Case
@@ -618,8 +626,10 @@ namespace
     EXPECT_EQ(plain.a.Stats().congestionWindow, 0u);
   }
 
-  // The congestion window with a queue target: on a slow line with a deep queue and radio loss the stream keeps the
-  // line busy while the queue stays short, and the base round trip is measured again after the path's grew.
+  /**
+   * The congestion window with a queue target: on a slow line with a deep queue and radio loss the stream keeps the
+   * line busy while the queue stays short, and the base round trip is measured again after the path's grew.
+   */
   void TestCongestionDelayTarget()
   {
     LinkConfig slow;
@@ -684,7 +694,9 @@ namespace
     EXPECT_TRUE(moved.ms < lineMs * 2) << moved.ms << " ms against " << lineMs;
   }
 
-  // The sender never has more than maxReliableInFlight bytes past the acked prefix.
+  /**
+   * The sender never has more than maxReliableInFlight bytes past the acked prefix.
+   */
   void TestInFlightLimit()
   {
     ChannelConfig config;
@@ -727,7 +739,9 @@ namespace
     EXPECT_TRUE(channel.SendReliable(nullptr, 0)); // an empty message is a message
   }
 
-  // Unreliable messages arrive at most once, intact, in send order where they arrive.
+  /**
+   * Unreliable messages arrive at most once, intact, in send order where they arrive.
+   */
   void TestUnreliable()
   {
     LinkConfig link;
@@ -767,8 +781,10 @@ namespace
     EXPECT_TRUE(share > 0.7 && share < 0.9);
   }
 
-  // Issue #240: the redundant lane. Messages every 33 ms (the game's datagram rate) over 20 % loss each way: with
-  // redundancy 2 nearly all arrive, each once and intact; with redundancy 0 only the lucky 80 %.
+  /**
+   * Issue #240: the redundant lane. Messages every 33 ms (the game's datagram rate) over 20 % loss each way: with
+   * redundancy 2 nearly all arrive, each once and intact; with redundancy 0 only the lucky 80 %.
+   */
   double LaneDelivery(
     const std::uint32_t redundancy,
     std::uint64_t* repeats
@@ -825,8 +841,10 @@ namespace
     EXPECT_TRUE(redundant > 0.985);
   }
 
-  // Reliable repeats (ChannelConfig::reliableRepeats, game links between players): a game beat every 100 ms over 5 %
-  // loss each way at 50 ms one way.
+  /**
+   * Reliable repeats (ChannelConfig::reliableRepeats, game links between players): a game beat every 100 ms over 5 %
+   * loss each way at 50 ms one way.
+   */
   std::pair<double, std::uint64_t> ReliableRepeatDelivery(
     const std::uint32_t repeats
   )
@@ -884,11 +902,13 @@ namespace
     EXPECT_TRUE(repeatP99 <= 100.0);
   }
 
-  // Issue #529 (reliableRepeatMaxLossRise): a 10 KB view every 100 ms (about 100 KB/s, as late in a big game) over a
-  // 150 KB/s link with a 200 ms drop-tail queue, 30 ms one way and 1 % loss, with the server's repeats (2, 64 KB in
-  // flight, a 10 s hold after each loss, at least 1 % recent loss). Their bytes overflow the queue, its drops count as
-  // loss and keep them on. With the loss limit they stop once the loss they make shows. Returns the median and 99th
-  // percentile delivery (ms), the queue's drops, the stops and the bytes repeated.
+  /**
+   * Issue #529 (reliableRepeatMaxLossRise): a 10 KB view every 100 ms (about 100 KB/s, as late in a big game) over a
+   * 150 KB/s link with a 200 ms drop-tail queue, 30 ms one way and 1 % loss, with the server's repeats (2, 64 KB in
+   * flight, a 10 s hold after each loss, at least 1 % recent loss). Their bytes overflow the queue, its drops count as
+   * loss and keep them on. With the loss limit they stop once the loss they make shows. Returns the median and 99th
+   * percentile delivery (ms), the queue's drops, the stops and the bytes repeated.
+   */
   struct SQueueRun
   {
     double p50 = 0.0;
@@ -915,7 +935,9 @@ namespace
     return config;
   }
 
-  // A 10 KB view every 100 ms for `seconds` over `link`; `each` runs every ms before the step (to change the link).
+  /**
+   * A 10 KB view every 100 ms for `seconds` over `link`; `each` runs every ms before the step (to change the link).
+   */
   SQueueRun RunViews(
     const ChannelConfig& config,
     const LinkConfig& link,
@@ -1014,7 +1036,9 @@ namespace
     EXPECT_EQ(open.repeated, openAlways.repeated);
   }
 
-  // The loss limit against what it must not take for its own loss, and over a long slow link.
+  /**
+   * The loss limit against what it must not take for its own loss, and over a long slow link.
+   */
   void TestRepeatLossLimitEdges()
   {
     LinkConfig lossy;
@@ -1118,8 +1142,10 @@ namespace
     EXPECT_TRUE(cycle.queueDrops * 4 < cycleAlways.queueDrops);
   }
 
-  // After an outage (resendAfterSilenceUs): beats every 100 ms over a 25 ms link cut for 3 s. Without the option the
-  // beats written during the cut wait for a timeout that doubled through it.
+  /**
+   * After an outage (resendAfterSilenceUs): beats every 100 ms over a 25 ms link cut for 3 s. Without the option the
+   * beats written during the cut wait for a timeout that doubled through it.
+   */
   double AfterOutage(
     const std::uint64_t resendAfterSilenceUs
   )
@@ -1225,8 +1251,10 @@ namespace
     return bytes;
   }
 
-  // Known answers from an independent implementation, so the tests do not only show the code agrees with itself. (1)
-  // draft-irtf-cfrg-xchacha-03 A.3.1 through Monocypher's crypto_aead_lock.
+  /**
+   * Known answers from an independent implementation, so the tests do not only show the code agrees with itself. (1)
+   * draft-irtf-cfrg-xchacha-03 A.3.1 through Monocypher's crypto_aead_lock.
+   */
   void TestCipherKnownAnswers()
   {
     const char* const sunscreen =
@@ -1281,8 +1309,10 @@ namespace
     );
   }
 
-  // The handshake runs in plaintext, then each end calls SetKeys when it has the keys; the two ends do that at
-  // different moments, with plaintext data and acks still in flight.
+  /**
+   * The handshake runs in plaintext, then each end calls SetKeys when it has the keys; the two ends do that at
+   * different moments, with plaintext data and acks still in flight.
+   */
   void TestKeysMidSession()
   {
     LinkConfig link;
@@ -1388,8 +1418,10 @@ namespace
     EXPECT_TRUE(half.b.Stats().unauthenticatedDropped > 0 && half.a.Stats().unauthenticatedDropped > 0);
   }
 
-  // The last sequences: each is sent once, 2^32 - 1 never, and the channel then fails
-  // instead of wrapping to a sequence (and so a nonce) used before.
+  /**
+   * The last sequences: each is sent once, 2^32 - 1 never, and the channel then fails
+   * instead of wrapping to a sequence (and so a nonce) used before.
+   */
   void TestSequenceEnd()
   {
     ChannelConfig config;
@@ -1531,7 +1563,9 @@ namespace
     EXPECT_EQ(b.a.Receive(m.data(), m.size(), b.now), ReceiveResult::Closed);
   }
 
-  // During a partition the retransmission timer backs off instead of resending every RTO.
+  /**
+   * During a partition the retransmission timer backs off instead of resending every RTO.
+   */
   void TestBackoff()
   {
     LinkConfig link;
@@ -1866,8 +1900,10 @@ TEST(
 
 namespace
 {
-  // Issue #529: a reordered burst raises the reordering allowance; later losses on a path that no longer reorders bring
-  // it back to its start (ChannelConfig::reorderPersist), and with reorderPersist 0 it stays raised.
+  /**
+   * Issue #529: a reordered burst raises the reordering allowance; later losses on a path that no longer reorders bring
+   * it back to its start (ChannelConfig::reorderPersist), and with reorderPersist 0 it stays raised.
+   */
   ChannelStats ReorderThenLose(
     const std::uint32_t persist
   )
@@ -1927,10 +1963,12 @@ TEST(
 
 namespace
 {
-  // Issue #529 (ChannelConfig::timeoutFromProgress): after a clean second, A hands over a 45,000-byte order on a
-  // 256 kbit/s uplink (32 bytes a ms), which takes about 1.4 s to leave, while acknowledgements of what already left
-  // keep coming. Returns A's stats, when the whole order had arrived at B (ms after it was handed over), and the bytes
-  // A put on its uplink from then on (what anything sent after the order waits behind).
+  /**
+   * Issue #529 (ChannelConfig::timeoutFromProgress): after a clean second, A hands over a 45,000-byte order on a
+   * 256 kbit/s uplink (32 bytes a ms), which takes about 1.4 s to leave, while acknowledgements of what already left
+   * keep coming. Returns A's stats, when the whole order had arrived at B (ms after it was handed over), and the bytes
+   * A put on its uplink from then on (what anything sent after the order waits behind).
+   */
   struct UplinkRun
   {
     std::uint64_t doneMs = 0;
@@ -2005,9 +2043,11 @@ TEST(
 
 namespace
 {
-  // Issue #529 (ChannelConfig::timeoutCopyUs): a message is sent, the link is cut until a few ms after the first resend
-  // timeout, so the resend is lost in the cut too. With a timeout copy 20 ms after the resend the message arrives a
-  // gap later; without one it waits for the doubled timeout. Returns when it arrived at B (ms), and A's stats.
+  /**
+   * Issue #529 (ChannelConfig::timeoutCopyUs): a message is sent, the link is cut until a few ms after the first resend
+   * timeout, so the resend is lost in the cut too. With a timeout copy 20 ms after the resend the message arrives a
+   * gap later; without one it waits for the doubled timeout. Returns when it arrived at B (ms), and A's stats.
+   */
   struct CopyRun
   {
     std::uint64_t arrivedMs = 0;

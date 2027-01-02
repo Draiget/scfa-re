@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "moho/render/lights/GroundOverShader.h"
+#include "moho/render/lights/MeshOverShader.h"
+#include "moho/render/lights/WaterOverShader.h"
 
 namespace moho::lights
 {
@@ -26,8 +28,10 @@ namespace moho::lights
     // ------------------------------------------------------------------------------------------------ HLSL (effect
     // dialect)
 
-    // Declarations and the grid walk both effects share. Positions are absolute world units. The data layout is
-    // LightGrid.h's.
+    /**
+     * Declarations and the grid walk both effects share. Positions are absolute world units. The data layout is
+     * LightGrid.h's.
+     */
     constexpr const char* kCommonDecl = R"HLSL(
 // ---- FAF dynamic lights (LightEffectPatch): light data and light grid textures, see docs/graphics/DYNAMIC_LIGHTS.md ----
 texture dynLightData;
@@ -313,13 +317,16 @@ float3 DynFieldTerrain(float3 worldPos, float3 normal)
 // ---- end FAF light field ----
 )HLSL";
 
-    // The field as light of the water surface: glints of the combined light on the wave normal and the light scattered
-    // back out of the water.
+    /**
+     * The field as light of the water surface: glints of the combined light on the wave normal and the light scattered
+     * back out of the water.
+     */
     constexpr const char* kWaterLightCode = R"HLSL(
 // ---- FAF dynamic lights on the water (LightEffectPatch): the light field at the water surface ----
 // tells the detailed water (water_hd.fx, appended after this file) that the function is here
 #define SCFA_WATER_LIGHTS 1
-float3 ScfaWaterLights(float3 worldPos, float3 N, float3 V, float depth)
+// what the lights add to water that looks like `water`
+float3 ScfaWaterLights(float3 water, float3 worldPos, float3 N, float3 V, float depth)
 {
     float3 total = float3(0, 0, 0);
     if (dynFieldParams2.x > 0.5)
@@ -341,19 +348,20 @@ float3 ScfaWaterLights(float3 worldPos, float3 N, float3 V, float depth)
         float G = GeometrySmith(N, nDotV, l, roughness);
         float F = FresnelSchlick(max(dot(h, V), 0.0), 0.02);
         float3 glint = (PI * NDF * G * F / (4.0 * nDotV * nDotL + 0.0001)) * nDotL * E * dirness;
-        // the light that enters the water and comes back out: the colour of the water, more of it over deep water
-        float3 scatter = DynFieldDiffuse(E, DW, float3(0, 1, 0)) * waterColor * (0.35 * saturate(0.25 + depth * 2.0));
-        total = glint + scatter;
-        float top = max(total.x, max(total.y, total.z));
-        total = total / (1.0 + 0.2 * top);
+        // the light that enters the water and comes back out: the colour of the water, more of it over deep water; the
+        // waves turned to the light take more of it
+        float3 scatter = DynFieldDiffuse(E, DW, N) * waterColor * (0.35 * saturate(0.25 + depth * 2.0));
+        total = WaterLightsOver(water, scatter, glint);
     }
     return total;
 }
 )HLSL";
 
-    // The sun's shadow of the terrain, into the shadow term both effects already use: the shadow coordinates of a pixel
-    // come from its world position through the sun's shadow matrix, so the inverse matrix gives the world position back
-    // and the field says how much sun reaches it.
+    /**
+     * The sun's shadow of the terrain, into the shadow term both effects already use: the shadow coordinates of a pixel
+     * come from its world position through the sun's shadow matrix, so the inverse matrix gives the world position back
+     * and the field says how much sun reaches it.
+     */
     constexpr const char* kSunDecl = R"HLSL(
 float4x4 dynShadowInv;   // inverse of the sun shadow matrix
 float4 dynSunInfo;       // x: 1 when the sun shadow camera is valid
@@ -444,9 +452,7 @@ float3 DynFieldBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float me
     float G = GeometrySmith(n, nDotV, l, roughness);
     float3 reflected = PI * NDF * G * F / (4.0 * nDotV * nDotL + 0.0001);
     float3 refracted = (float3(1, 1, 1) - F) * (1.0 - metallic) * albedo;
-    float3 total = refracted * DynFieldDiffuse(E, DW, n) + reflected * nDotL * E * dirness;
-    float top = max(total.x, max(total.y, total.z));
-    return total / (1.0 + 0.2 * top);
+    return MeshLightsOver(albedo, refracted * DynFieldDiffuse(E, DW, n), reflected * nDotL * E * dirness);
 }
 
 float3 DynLightsBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float metallic, float roughness, float facing = 0.04)
@@ -471,8 +477,7 @@ float3 DynLightsBRDF(float3 worldPos, float3 n, float3 v, float3 albedo, float m
         }
         DynLightsBRDFQuad(DynLightGridTexel(first + (float)t), worldPos, occ, n, v, nDotV, F0, albedo, metallic, roughness, total);
     }
-    float top = max(total.x, max(total.y, total.z));
-    return total / (1.0 + 0.2 * top);   // soft limit at 5 on the brightest channel: the hue stays however strong the light is (a limit per channel drifts every strong light to white)
+    return MeshLightsOver(albedo, total, float3(0, 0, 0));
 }
 
 // tangent-space meshes (units, normal-mapped props). The result is masked for the water-mirrored pass instead of clip()ped.
@@ -606,8 +611,10 @@ float4 DynLightsVertexNormalPS(VERTEXNORMAL_VERTEX vertex) : COLOR0
 }
 )HLSL";
 
-    // Terrain: the light term at a world position with a normal, shared by the composite light pass and
-    // CalculateLighting.
+    /**
+     * Terrain: the light term at a world position with a normal, shared by the composite light pass and
+     * CalculateLighting.
+     */
     constexpr const char* kTerrainLightFunction = R"HLSL(
 void DynLightTerrainOne(float entry, float3 worldPos, float2 occ, float3 normal, inout float3 total)
 {
@@ -685,8 +692,10 @@ float3 DynLightsGroundSun(float3 normal)
 }
 )HLSL";
 
-    // The light pass of a single-pass composite: the composite's own shader again where a light reaches, with the light
-    // over its result. NAME and CALL are filled in per composite shader.
+    /**
+     * The light pass of a single-pass composite: the composite's own shader again where a light reaches, with the light
+     * over its result. NAME and CALL are filled in per composite shader.
+     */
     constexpr const char* kTerrainOverCode = R"HLSL(
 float4 NAME( VS_OUTPUT inV ) : COLOR
 {
@@ -783,7 +792,9 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return i;
     }
 
-    // `needle` at the start of a line (position 0 or after '\n') from `from`; npos if none.
+    /**
+     * `needle` at the start of a line (position 0 or after '\n') from `from`; npos if none.
+     */
     size_t FindAtLineStart(
       const string& s,
       const string_view needle,
@@ -814,8 +825,10 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return n;
     }
 
-    // The end of a function that starts at `start`: the first "\n}\n" after it (the engine's FX style closes functions
-    // at column 0).
+    /**
+     * The end of a function that starts at `start`: the first "\n}\n" after it (the engine's FX style closes functions
+     * at column 0).
+     */
     size_t FunctionEnd(
       const string& s,
       const size_t start
@@ -825,7 +838,9 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return p == npos ? npos : p + 3;
     }
 
-    // Parses `<key> = compile <profile> <name>(<args>);` anywhere in `block`; false if absent or oddly shaped.
+    /**
+     * Parses `<key> = compile <profile> <name>(<args>);` anywhere in `block`; false if absent or oddly shaped.
+     */
     struct ShaderCall
     {
       string profile;
@@ -877,7 +892,9 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return false;
     }
 
-    // The first line of `block` whose text (ignoring blanks) is `RasterizerState(...)`; the trimmed line, or empty.
+    /**
+     * The first line of `block` whose text (ignoring blanks) is `RasterizerState(...)`; the trimmed line, or empty.
+     */
     string FindRasterizerLine(
       const string& block
     )
@@ -901,7 +918,9 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return {};
     }
 
-    // `#ifndef DIRECT3D10 / AlphaTestEnable = true; ... #endif` as written in the block, or empty.
+    /**
+     * `#ifndef DIRECT3D10 / AlphaTestEnable = true; ... #endif` as written in the block, or empty.
+     */
     string FindAlphaTestBlock(
       const string& block
     )
@@ -957,8 +976,10 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return spans;
     }
 
-    // Puts `annotation` (one line, no newline) at the start of the technique's annotation block `< ... >`; false if it
-    // has none.
+    /**
+     * Puts `annotation` (one line, no newline) at the start of the technique's annotation block `< ... >`; false if it
+     * has none.
+     */
     bool AddAnnotation(
       string& block,
       const string_view annotation
@@ -998,8 +1019,10 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
 
     // ------------------------------------------------------------------------------------------------ mesh.fx
 
-    // Mesh techniques with a tangent frame that get the light pass (their name, with or without _HighFidelity), as
-    // make_lab_shaders.py.
+    /**
+     * Mesh techniques with a tangent frame that get the light pass (their name, with or without _HighFidelity), as
+     * make_lab_shaders.py.
+     */
     constexpr const char* kLitTangent[] = {
       "Unit",
       "Insect",
@@ -1023,8 +1046,10 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
     constexpr const char* kTangentVertexShaders[] =
       {"NormalMappedVS", "UnitFalloffVS", "UndulatingNormalMappedVS", "BloatingNormalMappedVS"};
 
-    // Vertex shaders that return the lit structs: store the view distance (the pixel shader rebuilds the world position
-    // from it).
+    /**
+     * Vertex shaders that return the lit structs: store the view distance (the pixel shader rebuilds the world position
+     * from it).
+     */
     bool PatchVertexShaders(
       string& s,
       int& patched,
@@ -1106,8 +1131,10 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
     return PatchedEffect::None;
   }
 
-  // Best effort, after the lights patch: moves the field block ahead of ComputeShadow and wraps that function so the
-  // terrain's sun shadow (the field's third part) multiplies the shadow term.
+  /**
+   * Best effort, after the lights patch: moves the field block ahead of ComputeShadow and wraps that function so the
+   * terrain's sun shadow (the field's third part) multiplies the shadow term.
+   */
   static int AddSunShadow(
     std::string& s,
     const bool mesh,
@@ -1266,7 +1293,7 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
       return result;
     }
     {
-      string code = string(kCommonDecl) + kFieldDecl + kMeshLightCode;
+      string code = string(kCommonDecl) + kFieldDecl + kMeshOverSource + kMeshLightCode;
       if (flood != 0) {
         for (const char* const ret :
              {"    return float4(lit * (1 - saturate(mirrored)), albedoTex.a);   // alpha: the alpha test of the "
@@ -1656,7 +1683,8 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
     string text = source;
     const size_t crest = text.find(kCrest);
     text.insert(
-      crest + kCrest.size(), "\n    water += ScfaWaterLights(ViewPosition - inV.mViewVec, N, viewVector, waterDepth);"
+      crest + kCrest.size(),
+      "\n    water += ScfaWaterLights(water, ViewPosition - inV.mViewVec, N, viewVector, waterDepth);"
     );
     // the terrain's shadow on the water: the sun reflection is cut where the shore blocks the sun
     constexpr string_view kSunLine = "sunReflection *= waterTexture.r;";
@@ -1667,7 +1695,7 @@ float4 TerrainLightsPS( VS_OUTPUT inV ) : COLOR
         "inV.mViewVec.z));"
       );
     }
-    text.insert(text.find(kShader), string(kFieldDecl) + kWaterLightCode + "\n");
+    text.insert(text.find(kShader), string(kFieldDecl) + kWaterOverSource + kWaterLightCode + "\n");
     source = std::move(text);
     result.patched = true;
     return result;

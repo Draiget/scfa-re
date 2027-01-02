@@ -67,8 +67,10 @@ namespace
 
   constexpr const char* kSerializationHeaderPath = __FILE__;
 
-  // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
-  // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
+  /**
+   * Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
+   * `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
+   */
   [[nodiscard]] scfa::RType* ResolveEntityAttributesType();
 
   struct EntityAttributesSerializerHelper : public scfa::SerHelperBase
@@ -373,7 +375,7 @@ namespace moho
     , mVisibilityMode(rhs.mVisibilityMode)
     , mLayerMask(rhs.mLayerMask)
     , mUsingAltFootprint(rhs.mUsingAltFootprint)
-    , mUsingAltFootprintSecondary(0)
+    , mUsingAltFootprintSecondary(rhs.mUsingAltFootprintSecondary)
     , mUnderlayTexture(rhs.mUnderlayTexture)
     , mIntelAttributes(rhs.mIntelAttributes)
   {}
@@ -417,45 +419,6 @@ namespace moho
     mUnderlayTexture = rhs.mUnderlayTexture;
     mIntelAttributes = rhs.mIntelAttributes;
     return *this;
-  }
-
-  SSTIEntityVariableData* SSTIEntityVariableData::cpy(
-    SSTIEntityVariableData* const destination
-  ) const
-  {
-    if (destination == nullptr) {
-      return nullptr;
-    }
-
-    if (destination == this) {
-      return destination;
-    }
-
-    destination->mScmResource = mScmResource;
-    destination->mMeshBlueprint = mMeshBlueprint;
-    destination->mScale = mScale;
-    destination->mHealth = mHealth;
-    destination->mMaxHealth = mMaxHealth;
-    destination->mIsBeingBuilt = mIsBeingBuilt;
-    destination->mIsDead = mIsDead;
-    destination->mRequestRefreshUI = mRequestRefreshUI;
-    destination->mCurTransform = mCurTransform;
-    destination->mLastTransform = mLastTransform;
-    destination->mCurImpactValue = mCurImpactValue;
-    destination->mFractionComplete = mFractionComplete;
-    destination->mAttachmentParentRef = mAttachmentParentRef;
-    destination->mAuxValueVector.AssignFrom(mAuxValueVector);
-    destination->mScrollBeatStart = mScrollBeatStart;
-    destination->mScrollBeatEnd = mScrollBeatEnd;
-    destination->mAmbientSound = mAmbientSound;
-    destination->mRumbleSound = mRumbleSound;
-    destination->mVisibilityHidden = mVisibilityHidden;
-    destination->mVisibilityMode = mVisibilityMode;
-    destination->mLayerMask = mLayerMask;
-    SIM_SharedWrite(destination->mUsingAltFootprint, mUsingAltFootprint);
-    destination->mUnderlayTexture = mUnderlayTexture;
-    destination->mIntelAttributes = mIntelAttributes;
-    return destination;
   }
 
   namespace
@@ -747,7 +710,9 @@ namespace moho
     Finish();
   }
 
-  // Cached reflected `SSTIEntityAttachInfo` lane.
+  /**
+   * Cached reflected `SSTIEntityAttachInfo` lane.
+   */
   scfa::RType* SSTIEntityAttachInfo::sType = nullptr;
 } // namespace moho
 

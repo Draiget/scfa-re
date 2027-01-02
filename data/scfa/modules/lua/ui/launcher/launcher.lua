@@ -199,6 +199,7 @@ end
 local function UseProfile(index)
     SetPreference('profile.current', index)
     SavePreferences()
+    import('/scfa/modules/lua/ui/uiscale.lua').OnProfileUsed()
     LOG('LAUNCHER: profile ' .. tostring(Profiles()[index] and Profiles()[index].Name) .. ' in use')
     if current then
         current:SetMusic(MusicWanted()) -- each profile has its own options
@@ -268,6 +269,7 @@ local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local WindowLook = import('/scfa/modules/lua/ui/windowlook.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local LocalScenario = Widgets.LocalScenario
 local MapTitle = Widgets.MapTitle
@@ -851,9 +853,12 @@ local function GameGrid(parent, launcher)
                             end
                         end
                     elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
-                        Theme.ClickSound()
-                        launcher:SelectGame(item.key)
-                        if event.Type == 'ButtonDClick' then
+                        local clicks = Widgets.Clicks(event, grid, item.key)
+                        if clicks then
+                            Theme.ClickSound()
+                            launcher:SelectGame(item.key)
+                        end
+                        if clicks == 2 then
                             launcher:JoinSelected()
                         end
                         return true
@@ -1385,7 +1390,6 @@ local function BuildOnlinePage(launcher, page)
 
     view.footer = Theme.Cell(games, 12, C.subtle)
     view.footer.Left:Set(games.Left)
-    view.footer.Right:Set(function() return listArea.Right() - Scale(150) end)
     view.footer.Bottom:Set(function() return games.Bottom() - Scale(low and 1 or 6) end)
     view.footerJoin = Theme.Button(games, T('Join'), function()
         if view.footerAction == 'cancel' then
@@ -1402,6 +1406,7 @@ local function BuildOnlinePage(launcher, page)
     end, 'primary', { width = 120, height = low and 34 or 26 })
     view.footerJoin.Right:Set(listArea.Right)
     view.footerJoin.Bottom:Set(games.Bottom)
+    view.footer.Right:Set(function() return view.footerJoin.Left() - Scale(30) end)
     --- The footer's button, shown or not. In a low window the games make room for it only then.
     view.ShowFooterJoin = function(self, shown)
         Theme.SetVisible(self.footerJoin, shown)
@@ -2034,6 +2039,18 @@ function ShowServerJoinScreen(parent, bigText, detailText, onLeave)
     return cover
 end
 
+--- That window for the engine (ServerRoomUi.cpp): `toGame` false when the lobby's server answered, true when the lobby is
+--- over and the player goes to the game server (issue #854).
+function ShowServerWait(toGame)
+    if toGame then
+        ShowServerJoinScreen(nil, T('Going to the game'),
+            T('Its game server is ready; the map loads in a few seconds.'))
+    else
+        ShowServerJoinScreen(nil, T('Opening the lobby'),
+            T('Connected to the game server; its lobby opens in a few seconds.'))
+    end
+end
+
 local function MapFolder(scenarioPath)
     local _, _, folder = string.find(scenarioPath or '', '^/maps/([^/]+)/')
     return folder and string.lower(folder) or nil
@@ -2438,7 +2455,24 @@ local function OpenHostDialog(launcher, opts)
     end
     local FillMaps -- below
     local mapList -- below
-    local function Selector(choices, get, set, key, index)
+    local selectors = {}
+    --- The three share the row by what their words need, all in letters of one size.
+    local function FitSelectors()
+        local wants = {}
+        for i, entry in selectors do
+            local button = entry
+            wants[i] = { Scale(106), function(size)
+                button.text:SetFont(button.face, size)
+                return button.text:GetStringAdvance(button.text:GetText()) + button.icon.Width() + Scale(22)
+            end }
+        end
+        local Share = import('/scfa/modules/lua/ui/room/roomactions.lua').Share
+        local _, widths = Share(wants, mapList.Right() - mapList.Left() - 2 * Scale(6), { 12, 11, 10, 9 })
+        for i, button in selectors do
+            button.Width:Set(widths[i])
+        end
+    end
+    local function Selector(choices, get, set, key)
         local button
         button = Theme.Button(panel, ChoiceText(choices, get()), function()
             local items = {}
@@ -2449,13 +2483,15 @@ local function OpenHostDialog(launcher, opts)
                 set(item.key)
                 Prefs.SetToCurrentProfile(key, item.key)
                 button:SetLabel(item[1])
+                FitSelectors()
                 mapList:ResetScroll()
                 FillMaps()
             end, { width = 140 })
-        end, 'secondary', { width = 106, icon = 'chevronDown', size = 12 })
-        button.Left:Set(function() return mapLeft() + Scale((index - 1) * 112) end)
+        end, 'secondary', { icon = 'chevronDown', size = 12 })
+        local before = selectors[table.getn(selectors)]
+        button.Left:Set(before and function() return before.Right() + Scale(6) end or mapLeft)
         button.Top:Set(function() return mapSearch.Bottom() + Scale(8) end)
-        return button
+        table.insert(selectors, button)
     end
 
     local paths = {}
@@ -2563,9 +2599,10 @@ local function OpenHostDialog(launcher, opts)
         mapPlayers, mapSize, mapSort = players, size, sort
         FillMaps()
     end
-    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players', 1)
-    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size', 2)
-    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort', 3)
+    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players')
+    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size')
+    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort')
+    FitSelectors()
     mapSearch:OnChange(function()
         mapList:ResetScroll()
         FillMaps()
@@ -2798,22 +2835,16 @@ end
 --- What the player asked for while the menu battle loaded, done now that it is over. A replay asked for on the
 --- Replays page goes on there (built now if it was still waiting), so its map download and any failure show on it.
 function Launcher:ResumeAfterBattle(kept)
-    local method = self[kept.method]
-    if not method then
-        return
-    end
     LOG('LAUNCHER: after the battle: ' .. kept.method)
     local view = kept.method == 'WatchReplay' and self:PageView('replays')
     if view and view.WatchPath then
         self:Replays()
-        view:WatchPath(unpack(kept.args or {}))
+        view:WatchPath(unpack(kept.args))
+        self:BattleOnceFree()
         return
     end
-    local ok, why = method(self, unpack(kept.args or {}))
-    -- Built-in launcher pages (Options / ShowPage) never call ShowHome(), so restart the battle from here if idle.
-    if not self.screen and (kept.method == 'Options' or kept.method == 'ShowPage') then
-        self:MaybeStartBattle()
-    end
+    local ok, why = self[kept.method](self, unpack(kept.args))
+    self:BattleOnceFree()
     -- The page or dialog that asked went with the battle, so nothing else says why it doesn't go on.
     if ok == false and why then
         WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
@@ -2978,6 +3009,18 @@ function Launcher:OpenHostDialog(opts)
     end
 end
 
+-- Front-end data, for the launcher that may follow this one: when FAF was asked to host or join a game, until it answers.
+local kAskedFafKey = 'scfa_asked_faf'
+-- FAF answers within a second or two. One that never answers keeps the background battle away no longer than this.
+local kFafAnswerSeconds = 30
+-- How long the line that says why a game didn't start stands before the background battle may start.
+local kReadSeconds = 10
+
+local function AskedFaf()
+    local ok, at = pcall(GetFrontEndData, kAskedFafKey)
+    return ok and type(at) == 'number' and at or nil
+end
+
 --- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
 --- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
@@ -3016,7 +3059,7 @@ function Launcher:HostRequest(request)
         return false, T('FAF refused: %s', EngineSays(why))
     end
     self.lastError = false
-    self.askedFaf = true
+    SetFrontEndData(kAskedFafKey, GetSystemTimeSeconds())
     return true
 end
 
@@ -3036,13 +3079,13 @@ local kFafReasons = {
 --- FAF answers a request to host or join with the game's start, or says why not: that is shown as any other refusal
 --- (status.refusal). The engine forgets the last refusal with each request.
 function Launcher:TakeFafAnswer(status)
-    if not self.askedFaf then
+    if not AskedFaf() then
         return
     end
     if status.match ~= 'idle' or status.lobby ~= 'signedin' then
-        self.askedFaf = false
+        SetFrontEndData(kAskedFafKey, false)
     elseif (status.refusal or '') ~= '' then
-        self.askedFaf = false
+        SetFrontEndData(kAskedFafKey, false)
         local reason = kFafReasons[status.refusal]
         self.lastError = T('FAF refused: %s', reason and T(reason) or EngineSays(status.refusal))
         JoinObserve.Clear()
@@ -3323,6 +3366,48 @@ function Launcher:ApplyGameFiles(after)
     return false
 end
 
+local function GameFilesDownloading(launcher)
+    if launcher and launcher.modInstall then
+        return true
+    end
+    local updateState = rawget(_G, 'FafGameFiles_UpdateState') and FafGameFiles_UpdateState() or nil
+    if updateState and updateState.state == 'working' then
+        return true
+    end
+    local filesState = rawget(_G, 'FafGameFiles_State') and FafGameFiles_State() or nil
+    return filesState ~= nil and filesState.state == 'working'
+end
+
+function Launcher:EnsureMenuMovie()
+    if self.movie or self.hosted or self.battle or (Battle.BuildingOverLoad and Battle.BuildingOverLoad()) or
+        not self.root or not Movie or not rawget(_G, 'DiskGetFileInfo') or IsDestroyed(self.root) or
+        HasCommandLineArg('/nomovie') or not Prefs.GetOption('mainmenu_bgmovie') or
+        not DiskGetFileInfo('/movies/main_menu.sfd') then
+        return
+    end
+    local movie = Movie(self.root)
+    movie:Set('/movies/main_menu.sfd')
+    LayoutHelpers.AtCenterIn(movie, self.root)
+    movie:Loop(true)
+    movie:Play()
+    -- The film is 1824 by 1024. It covers the window, also one wider than that, as a phone's is.
+    movie.Width:Set(function() return math.max(1824 * self.root.Height() / 1024, self.root.Width()) end)
+    movie.Height:Set(function() return 1024 * movie.Width() / 1824 end)
+    movie:DisableHitTest()
+    if self.body and not IsDestroyed(self.body) then
+        movie.Depth:Set(function() return self.body.Depth() - 3 end)
+    end
+    self.movie = movie
+    -- The game's own space behind the panels, dimmed so the panels read.
+    local dim = Theme.Fill(self.root, 'b8060b10')
+    dim.Depth:Set(function() return movie.Depth() + 1 end)
+    self.movieDim = dim
+    -- A screen over the launcher may have stopped its sounds: this one starts when the player is back (ShowHome).
+    if MusicWanted() and not self.ambient and not self.screen and not self.root:IsHidden() then
+        self.ambient = PlaySound(Sound({ Cue = 'AMB_Menu_Loop', Bank = 'AmbientTest' }))
+    end
+end
+
 --- Downloads a featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
 --- `self.modInstall`, clears the cached ModFiles entry when ready, and retries RestartOn with `installed = true`.
 function Launcher:InstallModAndRestart(mod, action)
@@ -3352,6 +3437,7 @@ function Launcher:InstallModAndRestart(mod, action)
             self:Refresh()
         end
     end
+    self:EnsureMenuMovie()
     ForkThread(function()
         local state = FafGameFiles_State()
         while state and state.state == 'working' and state.key == key do
@@ -3477,14 +3563,12 @@ function Launcher:RestartOn(mod, action, installed)
     if first then
         return false, first
     end
+    -- It saves the preferences before the next game starts, and this one saves none after that.
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
         return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
     end
     LOG('LAUNCHER: starting again on ' .. mod .. ' to ' .. tostring(action.kind))
-    if rawget(_G, 'SavePreferences') then
-        SavePreferences()
-    end
     -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
     ForkThread(function()
         self:StopSounds()
@@ -3725,7 +3809,7 @@ function Launcher:Resume(status)
         end
         if ok == 'go' then
             ok, why = FafOnline_Host(resume)
-            self.askedFaf = ok and true or false
+            SetFrontEndData(kAskedFafKey, ok and GetSystemTimeSeconds() or false)
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
@@ -3880,7 +3964,7 @@ function Launcher:Join(game, password, modsAsked)
     end
     if ok then
         self.lastError = false
-        self.askedFaf = game.source ~= 'server'
+        SetFrontEndData(kAskedFafKey, game.source ~= 'server' and GetSystemTimeSeconds() or false)
         LOG('LAUNCHER: joining game ' .. game.uid .. (JoinObserve.Pending() and ' as an observer' or ''))
     else
         JoinObserve.Clear()
@@ -4122,8 +4206,9 @@ function Launcher:JoinGame(game, asObserver, password)
 end
 
 
---- Hides the launcher while one of FAF's screens is open over it; `back` shows it again.
-function Launcher:OpenScreen(name, open, stopMusic)
+--- Hides the launcher while one of FAF's screens is open over it (overPage: a window, with the page behind it); `back`
+--- shows it again.
+function Launcher:OpenScreen(name, open, stopMusic, overPage)
     -- A screen's builder doesn't outlive the battle: the front end's launcher opens on this page, one click from it.
     if Battle.Leave('ShowPage', { self.page }) then
         return
@@ -4132,7 +4217,10 @@ function Launcher:OpenScreen(name, open, stopMusic)
     if stopMusic then
         self:StopSounds()
     end
-    self.body:Hide()
+    if not overPage then
+        self.body:Hide()
+    end
+    -- the menus are not built again under a screen, which would go with them
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(false)
     local host = Group(self.root, 'launcher screen ' .. name)
     LayoutHelpers.FillParent(host, self.root)
@@ -4181,16 +4269,61 @@ function Launcher:ShowHome()
     self:MaybeStartBattle()
 end
 
---- Starts the background battle when the launcher is back on the front end (at start-up or after leaving Skirmish /
---- another full-screen lobby) and nothing blocks it.
-function Launcher:MaybeStartBattle()
-    if self.hosted or self.screen or self.battleStartScheduled or Battle.InBattle() or Battle.Loading() or
-        not Battle.MayStart() then
-        return
+--- `work`() in a thread of its own that gets a replay ready to play: the background battle waits for it. Only that
+--- thread holds `job`, so one that breaks off with an error is not waited for either, once its memory is reclaimed.
+function Launcher:GetReplay(work)
+    local job = {}
+    self.replaysComing = self.replaysComing or setmetatable({}, { __mode = 'k' })
+    self.replaysComing[job] = true
+    ForkThread(function()
+        work()
+        self.replaysComing[job] = nil
+    end)
+end
+
+--- Whether a game the player chose goes on by itself in a moment: FAF's or the room server's answer is on its way, or
+--- the game files are checked or put into place for it. The status says nothing of these (its match is 'idle').
+function Launcher:GameComing()
+    local asked = AskedFaf()
+    if asked and GetSystemTimeSeconds() - asked < kFafAnswerSeconds then
+        return true
     end
-    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
-    local match = status.match or 'idle'
-    if (match ~= 'idle' and match ~= 'failed') or self.resume then
+    local room = rawget(_G, 'FafOnline_Room') and FafOnline_Room()
+    if room and not room.id and room.busy then
+        return true
+    end
+    return self.updates and self.updates:HoldsAction() or false
+end
+
+--- Whether the menus say why a game didn't start (the page's error line, a notice of the game files) and the player has
+--- had no time to read it yet. The battle builds the menus again, without either.
+function Launcher:SaysWhy()
+    if self.lastError ~= self.errorSeen then
+        self.errorSeen, self.errorSeenAt = self.lastError, GetSystemTimeSeconds()
+    end
+    if self.lastError and GetSystemTimeSeconds() - self.errorSeenAt < kReadSeconds then
+        return true
+    end
+    return self.notify and self.notify:Shows('update') or false
+end
+
+--- The background battle again after an action that ended it, once what that opened or fetches is over.
+function Launcher:BattleOnceFree()
+    ForkThread(function()
+        while current == self and (self:Busy() or self:GameComing() or self:SaysWhy() or next(self.replaysComing or {}) or
+            Battle.MatchUnderway()) do
+            WaitSeconds(0.25)
+        end
+        if current == self then
+            self:MaybeStartBattle()
+        end
+    end)
+end
+
+--- Starts the background battle when the launcher is back on the front end (at start-up or after leaving Skirmish /
+--- another full-screen lobby) and nothing blocks it. battle.lua says whether one may start (MayStart).
+function Launcher:MaybeStartBattle()
+    if self.hosted or self.screen or self.battleStartScheduled or self.resume or not Battle.MayStart() then
         return
     end
     self.battleStartScheduled = true
@@ -4213,8 +4346,13 @@ function Launcher:MaybeStartBattle()
             end
         end
         launcher.battleStartScheduled = false
-        if current == launcher and not launcher.screen and not Battle.InBattle() and not Battle.Loading() and
-            Battle.MayStart() then
+        if current ~= launcher or launcher.screen or not Battle.MayStart() then
+            return
+        end
+        -- A battle builds the menus again: a game chosen since this start was planned goes first.
+        if launcher:GameComing() or launcher:SaysWhy() then
+            launcher:BattleOnceFree()
+        else
             Battle.Start()
         end
     end)
@@ -4233,8 +4371,12 @@ function Launcher:CloseScreen()
 end
 
 function Launcher:StartSounds()
-    if not self.music and not HasCommandLineArg('/nomusic') then
-        self.music = PlaySound(Sound({ Cue = 'Main_Menu', Bank = 'Music' }))
+    if not HasCommandLineArg('/nomusic') then
+        if rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+            ScfaAudio_SetLauncherMusic(true)
+        elseif not self.music then
+            self.music = PlaySound(Sound({ Cue = 'Main_Menu', Bank = 'Music' }))
+        end
     end
     if self.movie and not self.ambient and not HasCommandLineArg('/nomovie') then
         self.ambient = PlaySound(Sound({ Cue = 'AMB_Menu_Loop', Bank = 'AmbientTest' }))
@@ -4242,6 +4384,9 @@ function Launcher:StartSounds()
 end
 
 function Launcher:StopSounds()
+    if rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+        ScfaAudio_SetLauncherMusic(false)
+    end
     if self.music then
         StopSound(self.music)
         self.music = false
@@ -4270,10 +4415,17 @@ function Launcher:TutorialPrompt(callback)
     end
     Prefs.SetToCurrentProfile('MenuTutorialPrompt', true)
     local launcher = self
+    self.asking = true
     UIUtil.QuickDialog(GetFrame(0),
         '<LOC EXITDLG_0006>This appears to be your first time playing Supreme Commander: Forged Alliance. Would you like to play the tutorial before you begin?',
-        '<LOC _Yes>', function() launcher:PlayTutorial() end,
-        '<LOC _No>', callback,
+        '<LOC _Yes>', function()
+            launcher.asking = false
+            launcher:PlayTutorial()
+        end,
+        '<LOC _No>', function()
+            launcher.asking = false
+            callback()
+        end,
         nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
 end
 
@@ -4293,14 +4445,14 @@ function Launcher:LeaveMissionFiles(what, map)
     return ok
 end
 
---- The missions saved in battle (FAF's load dialog, in the updated look our window).
+--- The missions saved in battle (FAF's load dialog, in the menus' look).
 function Launcher:LoadMission()
     if Battle.Leave('LoadMission', {}) or self:LeaveMissionFiles('LoadMission') then
         return
     end
     self:OpenScreen(Mark('Campaign'), function(host, back)
-        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back, 'CampaignSave')
-    end)
+        WindowLook.Open('saves', import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog, host, back, 'CampaignSave')
+    end, false, true)
 end
 
 --- The skirmishes saved in battle, without a new room first: the window that the room's Load save opens.
@@ -4309,8 +4461,8 @@ function Launcher:LoadSkirmish()
         return
     end
     self:OpenScreen(Mark('Skirmish'), function(host, back)
-        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back)
-    end)
+        WindowLook.Open('saves', import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog, host, back)
+    end, false, true)
 end
 
 --- The game's own tutorial, as its campaign screen starts it.
@@ -4486,7 +4638,7 @@ function Launcher:Skirmish()
             lobby.CreateLobby('None', 0, playerName, nil, nil, host, back)
             lobby.HostGame(T("%s's Skirmish", playerName), Prefs.GetFromCurrentProfile('LastScenario') or
                 UIUtil.defaultScenario, true)
-        end, true)
+        end)
     end)
 end
 
@@ -4527,7 +4679,7 @@ function Launcher:Lan()
         return
     end
     self:OpenScreen('Multiplayer LAN', function(host, back)
-        import('/lua/ui/lobby/gameselect.lua').CreateUI(host, back)
+        WindowLook.Open('lan', import('/lua/ui/lobby/gameselect.lua').CreateUI, host, back)
     end)
 end
 
@@ -4540,8 +4692,8 @@ function Launcher:Replays()
     end
     ConExecute('rep_PlayAnyVersion true')
     self:OpenScreen('Replays', function(host, back)
-        import('/lua/ui/dialogs/replay.lua').CreateDialog(host, true, back)
-    end)
+        WindowLook.Open('replays', import('/lua/ui/dialogs/replay.lua').CreateDialog, host, true, back)
+    end, false, true)
 end
 
 --- The engine's name for the FAF server played on and the way to it (servers.lua).
@@ -4579,6 +4731,29 @@ function Launcher:SignOut(anotherAccount)
         Message(self.root, T('Switch account'), T("Signed out. Your browser opens FAF's sign-out page: " ..
             "confirm it there, then press Sign in with FAF and sign in with the other account. If FAF's page still " ..
             'shows the old account, sign in from a private browser window.'))
+    end
+end
+
+--- Joins the game with that FAF id as the list's Join does, and says why when it can't be joined now.
+function Launcher:JoinListed(uid)
+    local status = self.lastStatus or FafOnline_Status()
+    local found = FindListedGame(uid)
+    local why = not found and T('The game is no longer open.') or WhyNotJoinable(found, status)
+    if not why and (status.match == 'preparing' or status.match == 'running') then
+        why = T('You are in a game already.')
+    end
+    if why then
+        Message(self.root, T('Join game'), why)
+    else
+        self:JoinGame(found)
+    end
+end
+
+--- FAF's replays of one player's games, newest first.
+function Launcher:ShowReplaysOf(login)
+    self:ShowPage('replays')
+    if self.page == 'replays' and self.replaysView then
+        self.replaysView:ShowPlayer(login)
     end
 end
 
@@ -4701,10 +4876,10 @@ function Launcher:ProfileMenu(anchor)
             end
         elseif item.key == 'manage' then
             launcher:OpenScreen('Profiles', function(host, back)
-                import('/lua/ui/dialogs/profile.lua').CreateDialog(function()
+                WindowLook.Open('profiles', import('/lua/ui/dialogs/profile.lua').CreateDialog, function()
                     ForkThread(back)
                 end, host)
-            end)
+            end, false, true)
         elseif item.key ~= current then
             UseProfile(item.key)
             launcher:Refresh()
@@ -4850,7 +5025,7 @@ function Launcher:WatchLiveReplay(uid)
         if not ok then return Status(why, true) end
         request.streaming = true
         Status(T('Connecting to the live replay...'))
-        ForkThread(function()
+        self:GetReplay(function()
             while Active() do
                 local ready, result = FafOnline_LiveReplay()
                 if not ready then return Status(result, true) end
@@ -4906,7 +5081,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the map ' .. folder .. '; getting it from FAF')
     self.mapPending = self.mapPending or {}
     self.mapPending[path] = true
-    ForkThread(function()
+    self:GetReplay(function()
         local here, failure = MapFetch.Finish(id, folder, Say)
         self.mapPending[path] = nil
         if self.left or active and not active() then return end
@@ -5069,7 +5244,7 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     end
     LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs ' .. table.getn(uids) .. ' sim mod(s): ' ..
         table.concat(uids, ', '))
-    ForkThread(function()
+    self:GetReplay(function()
         local failures = {}
         for index, uid in uids do
             if self.left or active and not active() then return end
@@ -5124,7 +5299,7 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
         local ok, status = pcall(FafOnline_Status)
         return ok and status and status.signIn or 'signedout'
     end
-    ForkThread(function()
+    self:GetReplay(function()
         -- FAF lists its game files only to a signed-in player: a sign-in under way (the saved one, resumed at the
         -- start) is waited for, half a minute at most.
         local since = GetSystemTimeSeconds()
@@ -5146,6 +5321,7 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
             Say(T('Game files are downloading already; try again once they are done.'), true)
             return
         end
+        self:EnsureMenuMovie()
         local state = FafGameFiles_State()
         while state.state == 'working' do
             local total = state.total or 0
@@ -5199,7 +5375,7 @@ function Launcher:Mods()
         -- manager takes it: editable, no other players, no callback, so Save stores the choice itself
         -- (SetSelectedMods). Back here once its popup is gone, a tick later, as its Close destroys it after
         -- OnClosed.
-        local dialog = import('/lua/ui/lobby/modsmanager.lua').CreateDialog(host, true, {}, nil)
+        local dialog = WindowLook.Open('mods', import('/lua/ui/lobby/modsmanager.lua').CreateDialog, host, true, {}, nil)
         if dialog then
             local onDestroy = dialog.OnDestroy
             dialog.OnDestroy = function(self)
@@ -5221,7 +5397,7 @@ function Launcher:Options()
     local UiScale = import('/scfa/modules/lua/ui/uiscale.lua')
     self:OpenScreen('Options', function(host, back)
         UiScale.SetOptionsFromMainMenu(true)
-        import('/lua/ui/dialogs/options.lua').CreateDialog(host, function()
+        WindowLook.Open('options', import('/lua/ui/dialogs/options.lua').CreateDialog, host, function()
             UiScale.SetOptionsFromMainMenu(false)
             back()
         end)
@@ -5231,7 +5407,7 @@ end
 --- Whether the player is in the middle of something a rebuild of the UI would close: a screen (a lobby, Options),
 --- a dialog (a profile, a report) or the exit question. The battle's load waits for it (battle.lua, HoldLoadEnd).
 function Launcher:Busy()
-    return (self.screen and true or false) or (self.modInstall and true or false) or
+    return (self.screen and true or false) or (self.modInstall and true or false) or (self.asking and true or false) or
         self.exitDialog ~= nil and self.exitDialog ~= false or
         Widgets.OpenModals() > 0
 end
@@ -5450,19 +5626,40 @@ function Launcher:WatchBattle(on, unit)
 end
 
 function Launcher:Exit()
-    if self.exitDialog then
+    if self.exitDialog and not IsDestroyed(self.exitDialog) then
         return
     end
     local launcher = self
-    self.exitDialog = UIUtil.QuickDialog(GetFrame(0), '<LOC EXITDLG_0003>Are you sure you\'d like to exit?',
-        '<LOC _Yes>', function()
-            launcher:StopSounds()
-            launcher.root:Destroy()
-            -- FAF's graceful quit: a game running (the battle behind the launcher) ends first, then the application.
-            import('/lua/ui/dialogs/eschandler.lua').SafeQuit()
-        end,
-        '<LOC _No>', function() launcher.exitDialog = false end,
-        nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
+    local stayKind = Look.Metal() and 'primary' or 'secondary'
+    local cover
+    local function Close(run)
+        launcher.exitDialog = false
+        if cover and not IsDestroyed(cover) then
+            cover:Destroy()
+        end
+        if run then
+            run()
+        end
+    end
+    cover = UI.Dialog(self.root, { width = 440, height = 160, children = {
+        { 'title', text = T('Exit the game?'), size = 16, at = { left = 24, top = 22 } },
+        { 'text', text = T('The game will close and return to desktop.'), size = 13, color = C.muted,
+            at = { left = 24, top = 56, right = 24 } },
+        { 'rule', at = { left = 24, right = 24, bottom = 70 } },
+        { 'button', id = 'exit', label = T('Exit'), kind = 'danger', width = 116,
+            at = { right = 24, bottom = 18 }, onClick = function()
+                Close(function()
+                    launcher:StopSounds()
+                    launcher.root:Destroy()
+                    -- FAF's graceful quit: a game running (the battle behind the launcher) ends first, then the application.
+                    import('/lua/ui/dialogs/eschandler.lua').SafeQuit()
+                end)
+            end },
+        { 'button', label = T('Cancel'), kind = stayKind, width = 116,
+            at = { leftOf = 'exit', gap = 12, bottom = 18 }, onClick = function() Close() end },
+    } })
+    cover.Close = function() Close() end
+    self.exitDialog = cover
 end
 
 --- Play's strip on Play's pages (custom games, LAN), the content under it; the full height under the bar elsewhere.
@@ -6515,7 +6712,12 @@ local function Build(launcher)
     launcher.root = root
     root.OnDestroy = function()
         if launcher.lanView then launcher.lanView:Stop() end
-        launcher:StopSounds()
+        if not rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+            launcher:StopSounds()
+        elseif launcher.ambient then
+            StopSound(launcher.ambient)
+            launcher.ambient = false
+        end
     end
 
     launcher.battle = not launcher.hosted and Battle.InBattle()
@@ -6528,9 +6730,11 @@ local function Build(launcher)
         local blur = Group(root, 'launcher world blur')
         LayoutHelpers.FillParent(blur, root)
         blur:DisableHitTest()
-        import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
+        local Backdrop = import('/scfa/modules/lua/ui/remaster/backdrop.lua')
+        Backdrop.Add(blur, function(w, h)
             return { { 0, 0, w, h, 0, gentle = true } }
         end)
+        Backdrop.Own(blur)
         launcher.blur = blur
         launcher.dim = Theme.Fill(root, C.battleDim)
         -- The world under it takes no mouse: no hover marks, no selection boxes behind the pages.
@@ -6541,29 +6745,21 @@ local function Build(launcher)
     else
         Theme.Fill(root, C.page)
     end
-    -- The menu movie when no battle comes: the launcher built while a battle loads looks as the one before it and the
-    -- one over the battle starts from it (an opaque page that fades to the battle, battle.lua).
-    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and not Battle.MayStart() and
-        Prefs.GetOption('mainmenu_bgmovie') then
-        local movie = Movie(root)
-        movie:Set('/movies/main_menu.sfd')
-        LayoutHelpers.AtCenterIn(movie, root)
-        movie:Loop(true)
-        movie:Play()
-        -- The film is 1824 by 1024. It covers the window, also one wider than that, as a phone's is.
-        movie.Width:Set(function() return math.max(1824 * root.Height() / 1024, root.Width()) end)
-        movie.Height:Set(function() return 1024 * movie.Width() / 1824 end)
-        movie:DisableHitTest()
-        launcher.movie = movie
-        -- The game's own space behind the panels, dimmed so the panels read.
-        local dim = Theme.Fill(root, 'b8060b10')
-        dim.Depth:Set(function() return movie.Depth() + 1 end)
+    -- The menu movie when no battle comes, or as a fallback while game files download or update: the launcher built
+    -- while a battle loads looks as the one before it and the one over the battle starts from it (an opaque page that
+    -- fades to the battle, battle.lua).
+    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and
+        (not Battle.Expected() or GameFilesDownloading(launcher)) then
+        launcher:EnsureMenuMovie()
     end
 
     local body = Group(root, 'launcher body')
     LayoutHelpers.FillParent(body, root)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
+    if launcher.movie and not IsDestroyed(launcher.movie) then
+        launcher.movie.Depth:Set(function() return body.Depth() - 3 end)
+    end
     -- Metal: the launcher is one window of the remastered interface, its glass and light tube at the screen's edges
     -- (remaster/frame.lua 'holo_open'), the bars and pages inside it.
     if Look.Metal() and Frame.Has('holo_open', 'uef') then
@@ -7169,12 +7365,15 @@ function CreateUI(buildFafMenu)
         end)
         return
     end
-    local kept = Battle.TakePending()
-    if kept then
+    if Battle.Phase() == 'leaving' then
         ForkThread(function()
             WaitSeconds(0.2)
-            if current == launcher then
+            -- Menus built meanwhile take it themselves.
+            local kept = current == launcher and Battle.TakePending(launcher)
+            if kept then
                 launcher:ResumeAfterBattle(kept)
+            elseif current == launcher then
+                launcher:MaybeStartBattle()
             end
             if GetCommandLineArg('/menubattletest', 0) then
                 WaitSeconds(6)
@@ -7184,7 +7383,7 @@ function CreateUI(buildFafMenu)
                 ExitApplication()
             end
         end)
-    elseif Battle.MayStart() then
+    else
         launcher:MaybeStartBattle()
     end
     -- /launcherlooktour <seconds>: shows every page one after another, each for that long, and logs each (a test
@@ -8833,6 +9032,7 @@ function TestWalk()
                 for _, row in current.coopView.games.rows do
                     if row.item and row.item.title == 'a map FAF has no mission for' then
                         Step('co-op: double-click on ' .. row.item.title)
+                        row:HandleEvent({ Type = 'ButtonPress', Modifiers = { Left = true } })
                         row:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })
                         return
                     end

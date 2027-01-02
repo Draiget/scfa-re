@@ -27,8 +27,10 @@ namespace scfa::editor
 {
   namespace
   {
-    // CWldMap.cpp's kWorldMapFileMagic and kWorldMapFileVersion: "Map" + 0x1A,
-    // version 2.
+    /**
+     * CWldMap.cpp's kWorldMapFileMagic and kWorldMapFileVersion: "Map" + 0x1A,
+     * version 2.
+     */
     constexpr std::uint32_t kMapMagic = 0x1A70614DU;
     constexpr std::uint32_t kMapVersion = 2U;
     constexpr std::size_t kPropFloats = 15;

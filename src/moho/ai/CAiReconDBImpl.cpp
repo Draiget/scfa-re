@@ -2,8 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/ai/CAiReconDBImpl.h"
 
-#include <unordered_map>
-
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -99,33 +97,19 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (`sim_ReconBlipIndex`): for each recon DB, source entity
-   * id -> the blip `ReconGetBlip` returns (the first map entry with that id), so the lookup is
-   * one hash probe instead of a tree walk. Built on first use and kept current by every change to
-   * `mBlipMap` (each insert and erase refreshes its id; a clear, construction, destruction or
-   * load drops the index). Every change and lookup happens on the sim thread.
+   * Added in our engine implementation (`sim_ReconBlipIndex`): what the index finds for an id is the first map entry
+   * with it. Called after every insert and erase; a clear or a load drops the index. Sim thread only.
    */
-  struct ReconBlipIndex
-  {
-    std::unordered_map<std::uint32_t, ReconBlip*> mFirst;
-  };
-  std::unordered_map<const CAiReconDBImpl*, ReconBlipIndex> gReconBlipIndexes;
-
   void RefreshReconBlipIndex(
     CAiReconDBImpl* const owner,
     const std::uint32_t sourceEntityId
   )
   {
-    const auto index = gReconBlipIndexes.find(owner);
-    if (index == gReconBlipIndexes.end()) {
+    if (!owner->mBlipIndex.IsBuilt()) {
       return;
     }
     const auto found = owner->mBlipMap.find(MakeReconProbeKey(sourceEntityId));
-    if (found == owner->mBlipMap.end()) {
-      index->second.mFirst.erase(sourceEntityId);
-    } else {
-      index->second.mFirst[sourceEntityId] = found->second;
-    }
+    owner->mBlipIndex.Set(sourceEntityId, found != owner->mBlipMap.end() ? found->second : nullptr);
   }
 
   /**
@@ -141,8 +125,10 @@ namespace
     RefreshReconBlipIndex(owner, sourceEntityId);
   }
 
-  // Four `comiss`/`ja` rejections, so a coordinate that compares unordered
-  // (NaN) counts as inside.
+  /**
+   * Four `comiss`/`ja` rejections, so a coordinate that compares unordered
+   * (NaN) counts as inside.
+   */
   [[nodiscard]] bool IsInsideRectXZ(
     const moho::Rect2<int>& rect,
     const moho::math::Vector3f& pos
@@ -495,12 +481,15 @@ namespace moho
    * (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
    * pose handle only for the poses x86 always holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
    * addresses there; the others' handles would only be counted up and down each step for a record nobody reads.
+   * Off by default: a replay's viewer or an observer changes the focus army between steps, and the new army's records
+   * are then read as they are. A building it only remembers would never get its last seen pose back.
    */
-  bool sim_ReconPosesFocusOnly = true;
+  bool sim_ReconPosesFocusOnly = false;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
     "sim_ReconPosesFocusOnly",
     "In the game client, only the focus army's recon records keep their units' pose handles; other armies' records "
-    "keep none (x86: only 11-bone poses). Off: every army's records keep them. Never changes the game.",
+    "keep none (x86: only 11-bone poses). Off (the default): every army's records keep them, so units look right as "
+    "soon as the viewed army changes. Never changes the game.",
     &sim_ReconPosesFocusOnly
   );
 
@@ -690,7 +679,6 @@ CAiReconDBImpl::CAiReconDBImpl(
 
 CAiReconDBImpl::~CAiReconDBImpl()
 {
-  RECON_DropBlipIndex(this); // Added in our engine implementation, sim_ReconBlipIndex
   mBblips.clear();
   mTempBlips.clear();
 
@@ -736,7 +724,7 @@ void CAiReconDBImpl::Flush()
   }
 
   mBlipMap.clear();
-  RECON_DropBlipIndex(this); // Added in our engine implementation, sim_ReconBlipIndex
+  mBlipIndex.Drop(); // Added in our engine implementation, sim_ReconBlipIndex
   mBblips.clear();
 }
 
@@ -1201,7 +1189,9 @@ void CAiReconDBImpl::ReconTick(
 
 namespace
 {
-  // Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+  /**
+   * Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+   */
   constexpr std::size_t kBlipPrefetchFar = 12u;
   constexpr std::size_t kBlipPrefetchNear = 6u;
 
@@ -2608,14 +2598,13 @@ ReconBlip* CAiReconDBImpl::ReconGetBlip(
   // Changed in our engine implementation (sim_ReconBlipIndex): the same answer from the id index,
   // built here on first use.
   if (sim_ReconBlipIndex && !IsSimWorkerThread()) {
-    auto [index, created] = gReconBlipIndexes.try_emplace(this);
-    if (created) {
-      for (const auto& entry : mBlipMap) {
-        (void)index->second.mFirst.try_emplace(entry.first.sourceEntityId, entry.second);
+    if (!mBlipIndex.IsBuilt()) {
+      mBlipIndex.Start(mBlipMap.size());
+      for (auto entry = mBlipMap.begin(); entry != mBlipMap.end(); entry = mBlipMap.upper_bound(entry->first)) {
+        mBlipIndex.Set(entry->first.sourceEntityId, entry->second); // the first of its id
       }
     }
-    const auto indexed = index->second.mFirst.find(GetSourceEntityId(unit));
-    return (indexed != index->second.mFirst.end()) ? indexed->second : nullptr;
+    return mBlipIndex.Find(GetSourceEntityId(unit));
   }
   const auto found = mBlipMap.find(MakeReconProbeKey(GetSourceEntityId(unit)));
   return (found != mBlipMap.end()) ? found->second : nullptr;
@@ -2709,13 +2698,6 @@ namespace moho
     return lhs.sourceEntityId < rhs.sourceEntityId;
   }
 } // namespace moho
-
-void moho::RECON_DropBlipIndex(
-  const CAiReconDBImpl* const db
-)
-{
-  gReconBlipIndexes.erase(db);
-}
 
 namespace
 {

@@ -466,10 +466,12 @@ namespace scfa::HaStar
       return mOccupationData.Contains(occupationData);
     }
 
-    // Layout-transparent: `ClusterCache::FetchCluster` (below) is
-    // handle-forwarding only and never reaches in here, so there is no
-    // encapsulation to buy by hiding these - keeping them public lets
-    // the offset asserts below run as ordinary namespace-scope checks.
+    /**
+     * Layout-transparent: `ClusterCache::FetchCluster` (below) is
+     * handle-forwarding only and never reaches in here, so there is no
+     * encapsulation to buy by hiding these - keeping them public lets
+     * the offset asserts below run as ordinary namespace-scope checks.
+     */
     ClusterInternalCache<scfa::HaStar::OccupationData> mOccupationData;
     ClusterInternalCache<scfa::HaStar::SubclusterData> mSubclusterData;
   };
@@ -509,12 +511,16 @@ namespace
   constexpr std::array<float, 8> kOctileStepCost = {1.0f, 1.0f, 1.0f, 1.0f, 1.414f, 1.414f, 1.414f, 1.414f};
   constexpr std::array<std::int8_t, 8> kOctileRowDelta = {-1, 0, 1, 0, -1, 1, 1, -1};
   constexpr std::array<std::int8_t, 8> kOctileColDelta = {0, -1, 0, 1, -1, -1, 1, 1};
-  // Diagonal neighbours (k>=4) may only relax once both of their orthogonal
-  // neighbours have already been settled this expansion; orthogonals (k<4)
-  // have no prerequisite.
+  /**
+   * Diagonal neighbours (k>=4) may only relax once both of their orthogonal
+   * neighbours have already been settled this expansion; orthogonals (k<4)
+   * have no prerequisite.
+   */
   constexpr std::array<std::uint8_t, 8> kNeighborPrereqMask = {0u, 0u, 0u, 0u, 3u, 6u, 12u, 9u};
 
-  // 9x9 expansion grid: cell (row z, column x) lives at grid[9*z + x].
+  /**
+   * 9x9 expansion grid: cell (row z, column x) lives at grid[9*z + x].
+   */
   constexpr std::int32_t kEdgeSearchGridSpan = 9;
   constexpr std::int32_t kEdgeSearchGridCells = kEdgeSearchGridSpan * kEdgeSearchGridSpan; // 81
 
@@ -971,8 +977,10 @@ namespace scfa::HaStar
       public scfa::AStarSearch<SubclusterCell, SubclusterSearch, SubclusterCellTraits, false, SubclusterNodeTable>
     {
     public:
-      // The merge is a plain shortest-path relaxation: no heuristic, no
-      // closest-cell tracking.
+      /**
+       * The merge is a plain shortest-path relaxation: no heuristic, no
+       * closest-cell tracking.
+       */
       [[nodiscard]] float GetHeuristicCost(
         const SubclusterCell&
       ) const noexcept
@@ -1162,6 +1170,156 @@ namespace scfa::HaStar
     }
 
     /**
+     * Added in our engine implementation (sim_PathMergeByIndex): the children's nodes under one number each and the
+     * costs of their edges, for the searches from every boundary node of the parent.
+     */
+    class SubclusterGraph
+    {
+    public:
+      void Read(
+        const SubclusterData& data
+      )
+      {
+        const int shift = sClusterSizeLog2[data.mLevel];
+        mKeys.clear();
+        mChildren.clear();
+        mIds.clear();
+        mCosts.clear();
+        for (int index = 0; index < 16; ++index) {
+          const Cluster::Data* const child = data.mClusters[index].mData;
+          const std::uint32_t count = (child != nullptr) ? child->mNodeCount : 0u;
+          Child& entry = mChildren.emplace_back(
+            Child{count, static_cast<std::uint32_t>(mIds.size()), static_cast<std::uint32_t>(mCosts.size())}
+          );
+          for (std::uint32_t node = 0u; node < count; ++node) {
+            Cluster::Node inParent{};
+            inParent.x = static_cast<std::uint8_t>(((index % 4) << shift) + child->mNodes[node].x);
+            inParent.z = static_cast<std::uint8_t>(((index / 4) << shift) + child->mNodes[node].z);
+            mIds.push_back(PackedSubclusterNodeKey(inParent));
+          }
+          mKeys.insert(mKeys.end(), mIds.begin() + entry.mFirstId, mIds.end());
+          mCosts.resize(mCosts.size() + static_cast<std::size_t>(count) * count, kNoWay);
+          const Cluster::Edge* const edges = (count != 0u) ? child->Edges() : nullptr;
+          for (std::uint32_t high = 1u; high < count; ++high) {
+            for (std::uint32_t low = 0u; low < high; ++low) {
+              const std::int8_t bucket = edges[Cluster::EdgeIndex(low, high)].cost;
+              if (bucket >= 0) {
+                const float cost = Cluster::DequantizeEdgeCost(bucket, Cluster::NodeOctileDistance(*child, low, high));
+                mCosts[entry.mFirstCost + low * count + high] = cost;
+                mCosts[entry.mFirstCost + high * count + low] = cost;
+              }
+            }
+          }
+        }
+
+        std::sort(mKeys.begin(), mKeys.end());
+        mKeys.erase(std::unique(mKeys.begin(), mKeys.end()), mKeys.end());
+        mPlaces.assign(mKeys.size(), Places{});
+        for (std::uint32_t index = 0u; index < 16u; ++index) {
+          const Child& child = mChildren[index];
+          for (std::uint32_t node = 0u; node < child.mCount; ++node) {
+            std::uint32_t& id = mIds[child.mFirstId + node];
+            id = IdOf(static_cast<std::uint16_t>(id));
+            Places& places = mPlaces[id];
+            places.mAt[places.mCount++] = Place{index, node}; // a corner is in four children at most
+          }
+        }
+      }
+
+      [[nodiscard]] std::uint32_t IdOf(
+        const std::uint16_t key
+      ) const
+      {
+        return static_cast<std::uint32_t>(std::lower_bound(mKeys.begin(), mKeys.end(), key) - mKeys.begin());
+      }
+
+      /**
+       * The way from `start` to each node, `kNoWay` where there is none; exact for the first `wanted` of `ends` at
+       * least. The nearest node is always taken next, so the costs don't depend on the order of equal ones.
+       */
+      const std::vector<float>& Search(
+        const std::uint32_t start,
+        const std::uint32_t* const ends,
+        const std::uint32_t wanted
+      )
+      {
+        mReached.assign(mKeys.size(), kNoWay);
+        mWanted.assign(mKeys.size(), 0u);
+        for (std::uint32_t end = 0u; end < wanted; ++end) {
+          mWanted[ends[end]] = 1u;
+        }
+        mOpen.clear();
+        mOpen.push_back(start);
+        mReached[start] = 0.0f;
+        std::uint32_t left = wanted;
+        while (!mOpen.empty()) {
+          std::size_t nearest = 0;
+          float reached = mReached[mOpen[0]];
+          for (std::size_t open = 1; open < mOpen.size(); ++open) {
+            const float other = mReached[mOpen[open]];
+            nearest = other < reached ? open : nearest;
+            reached = other < reached ? other : reached;
+          }
+          const std::uint32_t node = mOpen[nearest];
+          mOpen[nearest] = mOpen.back();
+          mOpen.pop_back();
+          left -= mWanted[node];
+          if (left == 0u) {
+            break;
+          }
+
+          const Places& places = mPlaces[node];
+          for (std::uint32_t place = 0u; place < places.mCount; ++place) {
+            const Child& child = mChildren[places.mAt[place].mChild];
+            const float* const costs = mCosts.data() + child.mFirstCost + places.mAt[place].mNode * child.mCount;
+            const std::uint32_t* const ids = mIds.data() + child.mFirstId;
+            for (std::uint32_t to = 0u; to < child.mCount; ++to) {
+              // A node taken before was reached for less, so it never comes back.
+              const float way = reached + costs[to];
+              float& best = mReached[ids[to]];
+              if (way < best) {
+                if (best == kNoWay) {
+                  mOpen.push_back(ids[to]);
+                }
+                best = way;
+              }
+            }
+          }
+        }
+        return mReached;
+      }
+
+      static constexpr float kNoWay = std::numeric_limits<float>::infinity();
+
+    private:
+      struct Child
+      {
+        std::uint32_t mCount;
+        std::uint32_t mFirstId;
+        std::uint32_t mFirstCost;
+      };
+      struct Place
+      {
+        std::uint32_t mChild;
+        std::uint32_t mNode;
+      };
+      struct Places
+      {
+        std::uint32_t mCount = 0u;
+        Place mAt[4];
+      };
+
+      std::vector<std::uint16_t> mKeys; // sorted; a node's number is its place here
+      std::vector<Child> mChildren;
+      std::vector<std::uint32_t> mIds; // child after child, node after node
+      std::vector<float> mCosts;       // child after child, a full square each
+      std::vector<Places> mPlaces;
+      std::vector<float> mReached;
+      std::vector<std::uint8_t> mWanted;
+      std::vector<std::uint32_t> mOpen;
+    };
+
+    /**
      * The nodes and edges of one level-N cluster, from its children.
      */
     void BuildSubclusterParts(
@@ -1176,6 +1334,27 @@ namespace scfa::HaStar
       Cluster::Edge noEdge{};
       noEdge.cost = -1;
       edges.resize(Cluster::TriangularSize(nodeCount), noEdge);
+
+      if (gMergeByIndex) {
+        thread_local SubclusterGraph graph; // its buffers are kept from one cluster to the next
+        thread_local std::vector<std::uint32_t> ids;
+        graph.Read(subclusterData);
+        ids.clear();
+        for (std::uint32_t node = 0u; node < nodeCount; ++node) {
+          ids.push_back(graph.IdOf(PackedSubclusterNodeKey(nodes[node])));
+        }
+        for (std::uint32_t high = 1u; high < nodeCount; ++high) {
+          const std::vector<float>& reached = graph.Search(ids[high], ids.data(), high);
+          for (std::uint32_t low = 0u; low < high; ++low) {
+            if (reached[ids[low]] != SubclusterGraph::kNoWay) {
+              edges[Cluster::EdgeIndex(low, high)].cost =
+                Cluster::Node::CostTo(nodes[low], nodes[high], reached[ids[low]]);
+            }
+          }
+        }
+        EraseUnconnectedNodes(nodes, edges);
+        return;
+      }
 
       SubclusterSearch search;
       for (std::uint32_t high = 1u; high < nodeCount; ++high) {
@@ -1269,8 +1448,10 @@ namespace scfa::HaStar
     DestroySubclusterStorage(*this);
   }
 
-  // Added in our engine implementation (sim_PathReplay): the dirty stamps of the maps a recorded path
-  // search read (Cluster.h).
+  /**
+   * Added in our engine implementation (sim_PathReplay): the dirty stamps of the maps a recorded path
+   * search read (Cluster.h).
+   */
   std::uint32_t gClusterDirtySerial = 0u;
   std::uint32_t gClusterMapEpoch = 0u;
   void (*gClusterMapGoneHook)() = nullptr;

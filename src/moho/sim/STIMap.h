@@ -377,6 +377,11 @@ namespace moho
     void SetTerrainType(std::uint32_t x, std::uint32_t z, std::uint8_t type);
 
     /**
+     * Writes the terrain type of every cell of `rect` that lies on the map.
+     */
+    void SetTerrainTypeRect(const scfa::Rect2i& rect, std::uint8_t type);
+
+    /**
      * Loads `/lua/TerrainTypes.lua`, fills 256 terrain-type Lua entries, and
      * updates per-type blocking flags.
      */
@@ -566,6 +571,10 @@ namespace moho
     TerrainTypes mTerrainTypes;
     TerrainTypeGrid mTerrainType;
     std::uint8_t mBlocking[0x100];
+    /**
+     * Added in our engine implementation: moves when a cell's terrain type changes, or which types block.
+     */
+    std::uint32_t mTerrainTypeRevision = 0u;
     std::uint8_t mWaterEnabled;
     float mWaterElevation;
     float mWaterElevationDeep;
@@ -592,6 +601,20 @@ namespace moho
   [[nodiscard]]
   EOccupancyCaps
   OCCUPY_Filter(const SFootprint& footprint, const COGrid& grid, const SOCellPos& pos, EOccupancyCaps occupancyCaps);
+
+  /**
+   * Added in our engine implementation (sim_PathOccupancyRows): the cells on which `OCCUPY_Filter` with `OC_ANY`
+   * leaves a footprint no layer, as bits, for `count` cells (at most 32) of each of `rows` rows from (`x`, `z`).
+   */
+  void OCCUPY_ClosedCells(
+    const SFootprint& footprint,
+    const COGrid& grid,
+    int x,
+    int z,
+    std::uint32_t count,
+    std::uint32_t rows,
+    std::uint32_t* closed
+  );
 
   /**
    * Returns occupancy-fit caps for a footprint at one origin using mobile

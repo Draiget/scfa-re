@@ -130,7 +130,9 @@ namespace scfa::diag
       std::thread mThread;
     };
 
-    // The window's thread alone.
+    /**
+     * The window's thread alone.
+     */
     FreezeWatcher* gWatcher = nullptr;
     bool gStarted = false;
   } // namespace

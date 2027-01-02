@@ -4,7 +4,9 @@
 
 #include <cstdio>
 
-// Pure text: the switch, the counts and the drawing are in GeometryDebug.cpp, so a test builds this file alone.
+/**
+ * Pure text: the switch, the counts and the drawing are in GeometryDebug.cpp, so a test builds this file alone.
+ */
 namespace moho::geomdebug
 {
   namespace

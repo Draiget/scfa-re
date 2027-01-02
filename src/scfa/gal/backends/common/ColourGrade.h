@@ -4,8 +4,10 @@
 
 #include <algorithm>
 
-// Added in our engine implementation: the colour grade of the finished world picture (`ren_Grade`), for each pass that
-// can apply it: moho's PostShader.h, and Fast enlarging's one pass (RenderScale.h).
+/**
+ * Added in our engine implementation: the colour grade of the finished world picture (`ren_Grade`), for each pass that
+ * can apply it: moho's PostShader.h, and Fast enlarging's one pass (RenderScale.h).
+ */
 namespace scfa::gal
 {
   /**

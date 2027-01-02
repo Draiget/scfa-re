@@ -28,7 +28,9 @@ namespace
 {
   using Vertex = moho::CWldSplat::SplatVertex;
 
-  // Do not let a failing assertion contaminate another test's render-thread state.
+  /**
+   * Do not let a failing assertion contaminate another test's render-thread state.
+   */
   struct ScopedBackoff
   {
     moho::splat_detail::AllocationBackoff previous = moho::splat_detail::Backoff();
@@ -131,8 +133,10 @@ namespace
     }
   }
 
-  // The collectors restart an atlas walk by clearing output, not by preparing a new view or releasing its storage.
-  // Exercise that storage/budget contract at every growth boundary; this is not a call to UpdateRenderContext itself.
+  /**
+   * The collectors restart an atlas walk by clearing output, not by preparing a new view or releasing its storage.
+   * Exercise that storage/budget contract at every growth boundary; this is not a call to UpdateRenderContext itself.
+   */
   template <std::size_t N>
   void CheckAtlasRestartStorage()
   {
@@ -408,7 +412,9 @@ TEST(
 
 namespace
 {
-  // A square footprint of side 2 * half round (x, z) that starts to fade at `removeTick`.
+  /**
+   * A square footprint of side 2 * half round (x, z) that starts to fade at `removeTick`.
+   */
   moho::SplatFootprint Square(
     const float x,
     const float z,
@@ -420,7 +426,9 @@ namespace
     return {x - half, z - half, x + half, z + half, removeTick, counts};
   }
 
-  // The index FindSplatStackKeeper picks for a new splat of side 2 * half round (x, z).
+  /**
+   * The index FindSplatStackKeeper picks for a new splat of side 2 * half round (x, z).
+   */
   std::ptrdiff_t Keeper(
     const std::vector<moho::SplatFootprint>& footprints,
     const float x,
@@ -552,7 +560,9 @@ TEST(
 
 namespace
 {
-  // A splat's corners take their heights from the map, so the manager needs a terrain to add one.
+  /**
+   * A splat's corners take their heights from the map, so the manager needs a terrain to add one.
+   */
   std::unique_ptr<moho::IWldTerrainRes> SplatTerrain()
   {
     std::unique_ptr<moho::IWldTerrainRes> terrain(moho::WLD_CreateHeadlessTerrainRes());
@@ -560,7 +570,9 @@ namespace
     return terrain;
   }
 
-  // Adds one splat without a texture, with the removal id `object` and the end tick `endTick` (0: none).
+  /**
+   * Adds one splat without a texture, with the removal id `object` and the end tick `endTick` (0: none).
+   */
   void AddSplat(
     moho::CDecalManager& manager,
     const std::uint32_t object,

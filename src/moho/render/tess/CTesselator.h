@@ -15,8 +15,10 @@ namespace moho
 {
   class IWldTerrainRes;
 
-  // Soft vertex budget for CTesselator shore tessellation so skirt and decals retain headroom below kRectLimit
-  // (65000).
+  /**
+   * Soft vertex budget for CTesselator shore tessellation so skirt and decals retain headroom below kRectLimit
+   * (65000).
+   */
   inline constexpr std::int32_t kTerrainShoreVertexBudget = 58000;
 
   /**

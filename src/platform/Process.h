@@ -161,7 +161,7 @@ namespace platform::process
    * when `Stop` is called or the `Child` goes, and when this program ends at all (Windows: a job object that closes
    * with the process; Linux: the child asks the kernel for SIGTERM when its parent dies; macOS has no such request, so
    * there a program of ours is told this one's id and watches for its end itself, platform/posix/SystemPosix.h
-   * `ExitWithParent`).
+   * `ExitWithParent`). Where the system refuses that, or any other step of the start, there is no child (issue #1489).
    */
   class Child
   {

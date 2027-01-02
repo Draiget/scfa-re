@@ -32,8 +32,10 @@ namespace moho
   int res_PrefetcherActivityDelay = 3; // seconds
   int res_AfterPrefetchDelay = 250;    // milliseconds
   bool res_SpewLoadSpam = false;
-  // Added in our engine implementation. A 32-bit process has too little address space to keep
-  // files nobody uses.
+  /**
+   * Added in our engine implementation. A 32-bit process has too little address space to keep
+   * files nobody uses.
+   */
   int res_KeepSeconds = sizeof(void*) == 8 ? 120 : 0;
 } // namespace moho
 

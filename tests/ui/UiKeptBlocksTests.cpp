@@ -337,8 +337,10 @@ TEST(
   }
 }
 
-// A control a transition has faded to nothing is passed over by the draw pass. Visited as one that can't be kept, it
-// ends the block before it and is drawn when it returns; passed over without a visit, a block reaches over it.
+/**
+ * A control a transition has faded to nothing is passed over by the draw pass. Visited as one that can't be kept, it
+ * ends the block before it and is drawn when it returns; passed over without a visit, a block reaches over it.
+ */
 TEST(
   UiKeptBlocks,
   AControlPassedOverReturnsOnlyIfItWasVisitedMeanwhile

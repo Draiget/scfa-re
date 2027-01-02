@@ -21,6 +21,7 @@
 #include <Windows.h>
 #else
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 
 #include <csetjmp>
 #include <csignal>
@@ -46,7 +47,9 @@ namespace
   std::vector<std::uintptr_t> gStackSeen; // where the native stack was at each call of `here`
   std::array<void*, 256> gFrames{};       // the last walk
   int gFrameCount = 0;
-  // Whether a walk out of the interpreter works there is not shown yet: no machine with it was at hand.
+  /**
+   * Whether a walk out of the interpreter works there is not shown yet: no machine with it was at hand.
+   */
   constexpr bool kWalkNotShown = SCFA_PLATFORM_ANDROID && SCFA_ARCH_ARM64;
   void* gRanFrom = nullptr; // the return address of the C++ function that ran the script
   void* const kBadAddress = reinterpret_cast<void*>(std::uintptr_t{0x40});
@@ -245,7 +248,9 @@ namespace
   sigjmp_buf gAfterFault;
 
   void OnFault(
-    int
+    int,
+    siginfo_t*,
+    void*
   )
   {
     gFrameCount = platform::posix::Backtrace(gFrames.data(), static_cast<int>(gFrames.size()));
@@ -256,19 +261,17 @@ namespace
     lua_State* const L
   )
   {
-    struct sigaction action{};
-    action.sa_handler = &OnFault;
-    struct sigaction segv{};
-    struct sigaction bus{};
-    ::sigaction(SIGSEGV, &action, &segv);
-    ::sigaction(SIGBUS, &action, &bus);
+    constexpr std::array signals{SIGSEGV, SIGBUS};
+    std::array<struct sigaction, signals.size()> earlier{};
+    EXPECT_EQ(platform::posix::TakeSignals(&OnFault, 0, signals, earlier), 0);
     volatile bool faulted = true;
     if (sigsetjmp(gAfterFault, 1) == 0) {
       RunFromHere(L);
       faulted = false;
     }
-    ::sigaction(SIGSEGV, &segv, nullptr);
-    ::sigaction(SIGBUS, &bus, nullptr);
+    for (std::size_t index = 0; index < signals.size(); ++index) {
+      platform::posix::GiveSignalBack(signals[index], earlier[index]);
+    }
     return faulted;
   }
 #endif
@@ -524,7 +527,9 @@ namespace
     return table.concat(out, '\n')
   )lua";
 
-  // Reads by number of what a table lacks, of nil and of what is no table, with and without something behind them.
+  /**
+   * Reads by number of what a table lacks, of nil and of what is no table, with and without something behind them.
+   */
   constexpr const char* kAbsentScript = R"lua(
     local out = {}
     local holes, sparse, empty, none = { 1, nil, 3 }, {}, {}, nil
@@ -609,7 +614,9 @@ namespace
     return table.concat(out, '\n')
   )lua";
 
-  // Every line and count that hooks report, set and cleared inside calls in the middle of a line.
+  /**
+   * Every line and count that hooks report, set and cleared inside calls in the middle of a line.
+   */
   constexpr const char* kHookScript = R"lua(
     local trace = {}
     local function rec(what, line) table.insert(trace, what .. (line or '')) end
@@ -797,8 +804,10 @@ namespace
     EXPECT_EQ(loop, TextOf(kHookScript, false)); // and as the interpreter from before either
   }
 
-  // An outer variable that a function lacks reads as nil and is not written, and the log says so once for each place,
-  // whichever form got there first.
+  /**
+   * An outer variable that a function lacks reads as nil and is not written, and the log says so once for each place,
+   * whichever form got there first.
+   */
   TEST_F(
     LuaTailDispatch,
     AMissingOuterVariableIsReportedOnceByBoth
@@ -846,7 +855,9 @@ return without .. ' ' .. with .. ' ' .. tostring(get()))";
     }
   }
 
-  // A C++ exception that no pcall takes: it gets to the C++ code that ran the script, and Lua works after it.
+  /**
+   * A C++ exception that no pcall takes: it gets to the C++ code that ran the script, and Lua works after it.
+   */
   TEST_F(
     LuaTailDispatch,
     ACppExceptionGetsThrough
@@ -881,7 +892,9 @@ return without .. ' ' .. with .. ' ' .. tostring(get()))";
     }
   }
 
-  // Calls from Lua to Lua stay in the same native frame, and so do a million instructions in a row.
+  /**
+   * Calls from Lua to Lua stay in the same native frame, and so do a million instructions in a row.
+   */
   TEST_F(
     LuaTailDispatch,
     LuaCallsTakeNoNativeStack
@@ -903,7 +916,9 @@ return without .. ' ' .. with .. ' ' .. tostring(get()))";
     }
   }
 
-  // The walk from a C function that a script called, some Lua and C calls down.
+  /**
+   * The walk from a C function that a script called, some Lua and C calls down.
+   */
   TEST_F(
     LuaTailDispatch,
     AStackWalkGetsPastTheInstructions
@@ -935,7 +950,9 @@ return without .. ' ' .. with .. ' ' .. tostring(get()))";
     }
   }
 
-  // The same from a fault inside an instruction, as the crash report walks it.
+  /**
+   * The same from a fault inside an instruction, as the crash report walks it.
+   */
   TEST_F(
     LuaTailDispatch,
     AWalkFromAFaultInAnInstructionGetsOut

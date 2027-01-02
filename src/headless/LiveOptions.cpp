@@ -99,6 +99,7 @@ namespace scfa::headless
     (void)ReadTextOption(args, "--link-log", live.linkLogPath);
     (void)ReadNumberOption(args, "--stop-beat", live.stopBeat, bad);
     (void)ReadTextOption(args, "--record", live.recordPath);
+    (void)ReadTextOption(args, "--record-seal", live.recordSeal);
     (void)ReadTextOption(args, "--live-carried-orders", live.carriedOrdersPath);
     (void)ReadNumberOption(args, "--live-quit-beat", live.quitBeat, bad);
     (void)ReadNumberOption(args, "--live-beat-work-ms", live.beatWorkMs, bad);

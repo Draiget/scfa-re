@@ -25,8 +25,10 @@ namespace moho
   class MOHO_EMPTY_BASES CAiSteeringImpl : public IAiSteering, public CTask, public InstanceCounter<CAiSteeringImpl>
   {
   public:
-    // Added in our engine implementation (sim_UnitParts, 64-bit): a unit's own one sits in the
-    // block behind the unit (moho/core/PartSlab.h).
+    /**
+     * Added in our engine implementation (sim_UnitParts, 64-bit): a unit's own one sits in the
+     * block behind the unit (moho/core/PartSlab.h).
+     */
     SCFA_PART_SLAB_ALLOCATED
 
     CAiSteeringImpl();
@@ -111,6 +113,8 @@ namespace moho
     std::uint8_t mTopSpeedFromCalc2;
     std::uint8_t mForceTopSpeed;
     std::uint8_t mPausedForStateTransition;
+    std::uint32_t mAheadSlot = 0;  // added in our engine implementation (sim_SteeringAhead): its turn in the stage
+    std::uint32_t mAheadEarly = 0; // and its place in the work given out while the navigators run
   };
 
   /**

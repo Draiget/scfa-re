@@ -8,6 +8,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/ui/BuildSnap.h"
+#include "moho/ui/UserWaypointFollowers.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -35,7 +36,9 @@ bool moho::ui_QueueOverDying = false;
 
 namespace
 {
-  // Client-side transport pre-order state, keyed by entity id so `sizeof(UserUnit)` stays 0x3E8.
+  /**
+   * Client-side transport pre-order state, keyed by entity id so `sizeof(UserUnit)` stays 0x3E8.
+   */
   std::unordered_map<std::uint32_t, std::vector<moho::SSTICommandIssueData>> sTransportPreOrders;
   std::unordered_map<std::uint32_t, moho::math::Vector3f> sSelectionBracketPositionOverrides;
   std::unordered_map<std::int32_t, std::uint32_t> sDispatchedPreOrderBuilders;
@@ -193,7 +196,9 @@ namespace
     return (unit->mUnitVarDat.mUnitStates & stateMask) != 0u;
   }
 
-  // `UserEntity::mVisionHandle`, reached from a `UserUnit*`.
+  /**
+   * `UserEntity::mVisionHandle`, reached from a `UserUnit*`.
+   */
   [[nodiscard]] VisionDB::Handle*& GetUserUnitVisionHandle(
     UserUnit* const self
   ) noexcept
@@ -737,6 +742,10 @@ UserUnit::~UserUnit()
 {
   ClearTransportPreOrders();
   ClearSelectionBracketPositionOverride();
+  if (mIsEngineer) {
+    // Its id may be given to another unit, which must not follow in its place.
+    WAYPOINT_OnOrdered(*this);
+  }
 
   UserEntity* const entityView = this;
   UserArmy* const army = this->mArmy;
@@ -1243,6 +1252,9 @@ void UserUnit::UpdateVisibility()
     break;
   case EUserEntityVisibilityMode::MapPlayableRect:
     meshInstance->isHidden = 0u;
+    // Added in our engine implementation: an army that remembered this building may have been viewed before, and an
+    // ally of its owner sees the same mesh, which must move again.
+    meshInstance->LockPose(false);
     break;
   case EUserEntityVisibilityMode::ReconGrid:
     if (GetIUnitBridge(this)->IsMobile()) {
@@ -1253,7 +1265,7 @@ void UserUnit::UpdateVisibility()
     // A structure shows on RECON_LOSEver (bit 0x10) and freezes its pose
     // whenever it is not currently in LOS.
     //
-    // LockPose holds the last rendered pose while out of sight and restarts
+    // LockPose holds the last seen pose while out of sight and restarts
     // interpolation only on the transition back into sight.
     meshInstance->isHidden = ((mIntelStateFlags & 0x10u) == 0u) ? 1u : 0u;
     meshInstance->LockPose((mIntelStateFlags & 0x08u) == 0u);
@@ -1356,6 +1368,9 @@ void UserUnit::FinishUnitDataLinks()
 
   if (mUnitVarDat.mDidRefresh) {
     if (mManager != nullptr) {
+      if (mIsEngineer) { // Added in our engine implementation (ui_EngineersFollowWaypoint)
+        WAYPOINT_OnQueue(*this, mUnitVarDat.mCommands.start_, mUnitVarDat.mCommands.end_);
+      }
       ResyncUserCommandQueueLinks(mManager, mUnitVarDat.mCommands.start_, mUnitVarDat.mCommands.end_);
     }
     if (mFactoryManager != nullptr) {
@@ -1909,10 +1924,6 @@ void UserUnit::CreateMeshInstance(
     return;
   }
 
-  const IUnit* const iunitBridge = GetIUnitBridge(this);
-  const Unit* const unitView = iunitBridge ? iunitBridge->IsUnit() : nullptr;
-  const SSTIUnitVariableData* const unitVarDat = unitView ? &unitView->VarDat() : nullptr;
-
   const UserArmy* const army = entityView->mArmy;
   const std::int32_t playerColor = army ? static_cast<std::int32_t>(army->mVarDat.mPlayerColorBgra) : -1;
   const std::int32_t colorIndex = army ? func_GetColorIndex(playerColor) : 0;
@@ -1956,8 +1967,8 @@ void UserUnit::CreateMeshInstance(
   const std::shared_ptr<const CAniSkel> skeleton =
     resource ? resource->GetSkeleton() : std::shared_ptr<const CAniSkel>{};
 
-  const std::shared_ptr<CAniPose> priorSharedPose =
-    unitVarDat ? unitVarDat->mPriorSharedPose : std::shared_ptr<CAniPose>{};
+  // A sync applies the unit's data before its entity data, so a mesh made by the second finds the poses here.
+  const std::shared_ptr<CAniPose>& priorSharedPose = mUnitVarDat.mPriorSharedPose;
   if (CanReuseSharedPoseForSkeleton(priorSharedPose, skeleton)) {
     entityView->mPosePrimary = priorSharedPose;
   } else {
@@ -1967,7 +1978,7 @@ void UserUnit::CreateMeshInstance(
     }
   }
 
-  const std::shared_ptr<CAniPose> sharedPose = unitVarDat ? unitVarDat->mSharedPose : std::shared_ptr<CAniPose>{};
+  const std::shared_ptr<CAniPose>& sharedPose = mUnitVarDat.mSharedPose;
   if (CanReuseSharedPoseForSkeleton(sharedPose, skeleton)) {
     entityView->mPoseSecondary = sharedPose;
   } else {
@@ -2911,19 +2922,14 @@ namespace
       wait.mWalk = moho::WeakPtr<moho::UserCommandIssueHelper>(walk);
     }
   }
-
-  /**
-   * Whether an order sent now would reach the unit: it lives, the player commands it, and nothing carries it.
-   */
-  [[nodiscard]] bool TakesOrders(
-    moho::CWldSession& session,
-    moho::UserUnit& unit
-  )
-  {
-    return !unit.IsDead() && unit.mArmy != nullptr && unit.mArmy == session.GetFocusUserArmy() &&
-      !IsAttachedToSomething(unit);
-  }
 } // namespace
+
+bool UserUnit::TakesOrders(
+  CWldSession& session
+)
+{
+  return !IsDead() && mArmy != nullptr && mArmy == session.GetFocusUserArmy() && !IsAttachedToSomething(*this);
+}
 
 bool UserUnit::HoldsOrders() const
 {
@@ -2964,7 +2970,7 @@ bool UserUnit::HoldOrder(
     if (replacesQueue && (dying || sPlaceWaits.contains(static_cast<std::uint32_t>(unit->mParams.mEntityId)))) {
       unit->ClearTransportPreOrders();
     }
-    const bool waits = (dying || unit->HoldsOrders()) && TakesOrders(session, *unit);
+    const bool waits = (dying || unit->HoldsOrders()) && unit->TakesOrders(session);
     (waits ? waiting : others).push_back(unit);
   }
   if (waiting.empty()) {
@@ -3003,7 +3009,7 @@ void UserUnit::SendHeldOrders(
   for (auto it = sPlaceWaits.begin(); it != sPlaceWaits.end();) {
     UserEntity* const entity = session.LookupEntityId(static_cast<EntId>(it->first));
     UserUnit* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
-    const bool commanded = unit != nullptr && TakesOrders(session, *unit);
+    const bool commanded = unit != nullptr && unit->TakesOrders(session);
     if (commanded && unit->HoldsOrders()) {
       units.push_back(unit);
       ++it;

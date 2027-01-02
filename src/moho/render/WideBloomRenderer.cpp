@@ -40,7 +40,9 @@ namespace moho
 
   namespace
   {
-    // The bloom targets' format (CBloomRenderer::Init).
+    /**
+     * The bloom targets' format (CBloomRenderer::Init).
+     */
     constexpr int kGlowTargetFormat = 2;
   } // namespace
 

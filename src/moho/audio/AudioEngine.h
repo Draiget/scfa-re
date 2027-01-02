@@ -28,9 +28,11 @@ namespace moho
   class IXACTWaveBank;
   struct AudioEngineImpl;
 
-  // XACT 2.5 and XACT 3 use these same packed notification data contracts. The
-  // SDK's interface pointers are opaque here; engine calls still use the XACT 2
-  // interfaces below.
+  /**
+   * XACT 2.5 and XACT 3 use these same packed notification data contracts. The
+   * SDK's interface pointers are opaque here; engine calls still use the XACT 2
+   * interfaces below.
+   */
   using AudioNotificationDesc = ::XACT_NOTIFICATION_DESCRIPTION;
   using AudioNotification = ::XACT_NOTIFICATION;
   static_assert(sizeof(AudioNotificationDesc) == 6 + 5 * sizeof(void*), "XACT notification descriptor size mismatch");
@@ -44,9 +46,11 @@ namespace moho
     "XACT notification payload offset mismatch"
   );
 
-  // XACT 2.5's runtime parameters end at pRendererID. The June 2010 SDK's
-  // XACT_RUNTIME_PARAMETERS adds two XAudio2 pointers, so it cannot replace
-  // this embedded object without changing the original x86 layout.
+  /**
+   * XACT 2.5's runtime parameters end at pRendererID. The June 2010 SDK's
+   * XACT_RUNTIME_PARAMETERS adds two XAudio2 pointers, so it cannot replace
+   * this embedded object without changing the original x86 layout.
+   */
   struct AudioRuntimeParams
   {
     DWORD lookAheadTime;
@@ -245,9 +249,11 @@ namespace moho
     virtual std::int32_t __stdcall GetGlobalVariable(std::uint16_t variableIndex, float* outValue) = 0;
   };
 
-  // The storage is `fa::vector<void*>` itself: the
-  // bank and handle vectors hold opaque loader/handle pointers that the engine
-  // destroys through their own vtables before the storage is freed.
+  /**
+   * The storage is `fa::vector<void*>` itself: the
+   * bank and handle vectors hold opaque loader/handle pointers that the engine
+   * destroys through their own vtables before the storage is freed.
+   */
   using AudioPointerVectorStorage = fa::vector<void*>;
 
   struct Audio3DVector
@@ -560,6 +566,12 @@ namespace moho
    * enabled and more than 100ms elapsed on the global sound timer.
    */
   void SND_FrameExtraDoWorkTick();
+
+  /**
+   * Starts or stops a lightweight background thread that pumps XACT DoWork()
+   * while launcher music is active whenever the main thread stalls (>40 ms).
+   */
+  void SND_SetMusicKeepAlive(bool active);
 
   /**
    * Added in our engine implementation: when Windows' default sound output changed, or the output in use is gone,

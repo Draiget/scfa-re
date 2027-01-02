@@ -30,11 +30,15 @@ namespace scfa::editor
 
   namespace
   {
-    // gal's 32-bit BGRA texture format (DXGI_FORMAT_B8G8R8A8_UNORM, backends/dxgi/DxgiFormats.cpp).
+    /**
+     * gal's 32-bit BGRA texture format (DXGI_FORMAT_B8G8R8A8_UNORM, backends/dxgi/DxgiFormats.cpp).
+     */
     constexpr std::uint32_t kTextureFormatBgra8 = 2U;
 
-    // Bindings follow scfa/gal/GpuDriven.h (b0, t0..t1, t4, s0), so DXC builds the same source
-    // for Direct3D 12 (DXIL) and Vulkan (SPIR-V).
+    /**
+     * Bindings follow scfa/gal/GpuDriven.h (b0, t0..t1, t4, s0), so DXC builds the same source
+     * for Direct3D 12 (DXIL) and Vulkan (SPIR-V).
+     */
     constexpr char kImGuiShaderSource[] = R"hlsl(
 cbuffer ImGuiConstants : register(b0)
 {

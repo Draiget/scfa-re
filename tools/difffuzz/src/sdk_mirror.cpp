@@ -78,12 +78,16 @@ namespace mirror
     constexpr std::uint8_t kTrackingResultOutsideTolerance = 0x01;
     constexpr std::uint8_t kTrackingResultHeadingMotion = 0x02;
 
-    // CBuilderArmManipulator.cpp anonymous-namespace constants.
+    /**
+     * CBuilderArmManipulator.cpp anonymous-namespace constants.
+     */
     constexpr float kClampAngleLimit = 3.1405928f;
     constexpr float kHeadingMotionEpsilon = 9.999999747378752e-06f;
     constexpr float kHeadingOnTargetTolerance = 0.2617993950843811f;
 
-    // CAimManipulator.cpp anonymous-namespace constants.
+    /**
+     * CAimManipulator.cpp anonymous-namespace constants.
+     */
     constexpr float kAngleNormalizationClamp = 3.1405928f;
     constexpr float kTrackingMotionEpsilon = 0.001f;
   } // namespace

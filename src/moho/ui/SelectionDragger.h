@@ -26,9 +26,11 @@ namespace moho
   class IDecalManager;
   class RD3DTextureResource;
 
-  // Global selection-bracket weak-set, defined in moho/ui/UiRuntimeTypes.cpp.
-  // SelectionDragger2D::~SelectionDragger2D() clears it as part of its
-  // derived-destructor body.
+  /**
+   * Global selection-bracket weak-set, defined in moho/ui/UiRuntimeTypes.cpp.
+   * SelectionDragger2D::~SelectionDragger2D() clears it as part of its
+   * derived-destructor body.
+   */
   extern WeakSet<UserEntity> sSelectionBrackets;
 
   /**
@@ -99,8 +101,10 @@ namespace moho
     }
 
   public:
-    // The `ISelectionDragger`/`IMauiDragger` bases hold the vptr and
-    // `WeakObject::weakLinkHead_`; this class's own members start here.
+    /**
+     * The `ISelectionDragger`/`IMauiDragger` bases hold the vptr and
+     * `WeakObject::weakLinkHead_`; this class's own members start here.
+     */
     CWldSession* mSess;
     CameraImpl* mCam;
     float mX0;

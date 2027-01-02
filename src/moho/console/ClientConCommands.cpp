@@ -88,17 +88,22 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UnitAttributes.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/unit/core/UserUnit.h"
 namespace moho
 {
-  // Defined in CConCommand.cpp.
+  /**
+   * Defined in CConCommand.cpp.
+   */
   extern bool sPathDebuggerEnabled;
 } // namespace moho
 
 using namespace moho;
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   // ---- UISelectionByCategory support ----
@@ -452,10 +457,12 @@ namespace
   constexpr const char* kConsoleStartupUiRenderUnitBarsDescription = "render unit life/fuel bars?";
   constexpr const char* kConsoleStartupUIRenProectileTrailWidthDescription =
     "The half width, in pixels, of the projectile trail";
-  // This convar's description text is inferred from the toggle's documented
-  // behavior ("Gates the whole arc pass", ProjectileArcRenderer.h) and this
-  // file's "toggle X on/off" phrasing; the original game carries no usable
-  // string for it.
+  /**
+   * This convar's description text is inferred from the toggle's documented
+   * behavior ("Gates the whole arc pass", ProjectileArcRenderer.h) and this
+   * file's "toggle X on/off" phrasing; the original game carries no usable
+   * string for it.
+   */
   constexpr const char* kConsoleStartupUIRenProjectileArcsDescription = "toggle projectile trails on/off";
   constexpr const char* kConsoleStartupUIRenProjectileArcsSampleIntervalDescription =
     "How often the position is updated for the projectile trail";
@@ -1130,7 +1137,10 @@ void moho::CON_PopupCreateUnitMenu(
 
   LuaPlus::LuaObject createDialogObject = moduleObject["CreateDialog"];
   LuaPlus::LuaFunction<> createDialogFunction(createDialogObject);
-  createDialogFunction(session->mCursorInfo.mMouseScreenPos.x, session->mCursorInfo.mMouseScreenPos.y);
+  // Changed in our engine implementation (issue #1113): in units of the interface, as the dialog is placed by them.
+  const moho::math::Vector2f place =
+    UI_InterfacePlacement().ToLayout(session->mCursorInfo.mMouseScreenPos.x, session->mCursorInfo.mMouseScreenPos.y);
+  createDialogFunction(place.x, place.y);
 }
 
 /**
@@ -1192,7 +1202,9 @@ void moho::CON_CreateUnit(
 
     if (cmp_LastMouseScreenPos(screenPoint) != 0) {
       CameraImpl* const worldCamera = CAM_GetCamera(kCreateUnitWorldCameraName);
-      const moho::math::Vector3f surfacePoint = worldCamera->CameraScreenToSurface(screenPoint);
+      // the dialog's point is in units of the interface
+      const moho::math::Vector3f surfacePoint =
+        worldCamera->CameraScreenToSurface(UI_InterfacePlacement().ToScreen(screenPoint.x, screenPoint.y));
       spawnPos.x = surfacePoint.x;
       spawnPos.z = surfacePoint.z;
       lastMouseScreenPos = screenPoint;

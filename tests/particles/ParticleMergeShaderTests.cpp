@@ -21,6 +21,7 @@
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleMerge.h"
 #include "moho/particles/ParticleRamp.h"
+#include "moho/particles/ParticleTrim.h"
 #include "moho/render/EffectCoverPatch.h"
 #include "scfa/gal/backends/d3d11/EffectSourceD3D11.h"
 #include "scfa/gal/effects/EffectRuntime.h"
@@ -47,7 +48,8 @@ namespace
     const std::string& original,
     const bool soft,
     const bool ramp,
-    Techniques& techniques
+    Techniques& techniques,
+    const bool coarse = false
   )
   {
     std::string source = original;
@@ -55,10 +57,15 @@ namespace
       EXPECT_TRUE(moho::PatchParticleEffect(source).patched);
       EXPECT_TRUE(moho::effectcover::PatchParticleCover(source).patched);
     }
+    if (coarse) {
+      std::vector<moho::particletrim::Technique> trimmed;
+      EXPECT_TRUE(moho::particletrim::AddParticleTrim(source, kMaxRuns, trimmed));
+    }
     if (ramp) {
       EXPECT_TRUE(moho::particleramp::AddParticleRamp(source));
     }
-    EXPECT_TRUE(AddMergedParticleTechniques(source, techniques));
+    EXPECT_TRUE(AddMergedParticleTechniques(source, techniques, coarse));
+    EXPECT_EQ(techniques.coarse, coarse);
     return source;
   }
 
@@ -158,7 +165,7 @@ namespace
       static_cast<double>(largest)
     );
     EXPECT_GT(drawn, single.size() / 10U);
-    EXPECT_LT(largest, 1.0F / 1024.0F);
+    EXPECT_LT(largest, ramp ? kRampStep : 1.0F / 1024.0F);
   }
 
   /**
@@ -270,13 +277,14 @@ namespace
   void CompileMerged(
     const std::string& original,
     const bool soft,
-    const bool ramp
+    const bool ramp,
+    const bool coarse = false
   )
   {
     Techniques techniques;
     // Every state is its own on Direct3D 12 as well; here they only have to parse.
     const std::string source = "#define AlphaState(name)\n#define DepthState(name)\n#define RasterizerState(name)\n" +
-      MergedSource(original, soft, ramp, techniques);
+      MergedSource(original, soft, ramp, techniques, coarse);
     ComPtr<ID3DBlob> preprocessed;
     ComPtr<ID3DBlob> errors;
     ASSERT_TRUE(
@@ -342,6 +350,7 @@ TEST(
   for (const bool ramp : {false, true}) {
     CompileMerged(particle_merge::Source(), false, ramp);
     CompileMerged(particle_merge::Source(), true, ramp);
+    CompileMerged(particle_merge::Source(), true, ramp, true); // with their shading rates (ren_ParticleCoarse)
   }
 }
 
@@ -357,5 +366,6 @@ TEST(
   for (const bool ramp : {false, true}) {
     CompileMerged(original, false, ramp);
     CompileMerged(original, true, ramp);
+    CompileMerged(original, true, ramp, true);
   }
 }

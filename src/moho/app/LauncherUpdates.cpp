@@ -233,11 +233,17 @@ namespace
     }
   };
 
-  // Stopped before the end by `UPDATES_Shutdown`.
+  /**
+   * Stopped before the end by `UPDATES_Shutdown`.
+   */
   Task gUpdate;
-  // Stopped before the end by `UPDATES_Shutdown`.
+  /**
+   * Stopped before the end by `UPDATES_Shutdown`.
+   */
   Task gFiles;
-  // Stopped before the end by `UPDATES_Shutdown`.
+  /**
+   * Stopped before the end by `UPDATES_Shutdown`.
+   */
   Task gLatest; ///< FAF's latest game files staged for the next start (FafGameFiles_Update)
 
   /**
@@ -398,7 +404,9 @@ namespace
     return "windows-x86";
 #elif SCFA_PLATFORM_ANDROID                  // an app comes whole, as its APK: no release package installs over it
     return "";
-#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_64BIT // _LINUX: releases carry a Linux package, none for macOS yet
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_ARM64 // _LINUX: releases carry Linux packages, none for macOS yet
+    return "linux-arm64";
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_64BIT // _LINUX: as above
     return "linux-x64";
 #else
     return "";
@@ -412,7 +420,9 @@ namespace
   {
 #if SCFA_PLATFORM_WINDOWS
     return "windows";
-#elif SCFA_PLATFORM_LINUX // _LINUX: scfa-re-setup-linux; no macOS setup yet
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_ARM64 // _LINUX: scfa-re-setup-linux-arm64
+    return "linux-arm64";
+#elif SCFA_PLATFORM_LINUX                    // _LINUX: scfa-re-setup-linux; no macOS setup yet
     return "linux";
 #else
     return "";
@@ -572,6 +582,7 @@ namespace
 
   /**
    * info = ScfaUpdate_System(): this build's package, its folder, and whether it can install a release by itself.
+   * `mayLack`, where a release can go out without that package: how the name of its file ends.
    * `app`, on a phone only: how the name of a release's file ends that is this app, which the player gets in the
    * browser.
    */
@@ -584,6 +595,9 @@ namespace
     SetField(L, "folder", moho::PathToUtf8(ExeFolder()));
 #if SCFA_PLATFORM_ANDROID // an app that installs others needs a right for it, which phones warn of: the browser has it
     SetField(L, "app", std::string(SCFA_ARCH_ARM64 ? "-android-arm64.apk" : "-android-x64.apk"));
+#endif
+#if SCFA_PLATFORM_LINUX && SCFA_ARCH_ARM64 // _LINUX: a release goes out without this package when its job fails
+    SetField(L, "mayLack", std::string("-linux-arm64.tar.gz"));
 #endif
     // Once a run: options.lua asks too, in every Lua state, and the check writes a file into the game's folder.
     static const std::expected<void, std::string> can = CanInstall();

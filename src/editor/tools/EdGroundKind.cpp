@@ -37,7 +37,9 @@ namespace scfa::editor
     constexpr Match W = Match::Word;
     constexpr Match P = Match::Prefix;
 
-    // FAF Studio's roledetect.lua TOKENS, in its order (the order breaks ties between tokens of one length).
+    /**
+     * FAF Studio's roledetect.lua TOKENS, in its order (the order breaks ties between tokens of one length).
+     */
     constexpr Token kTokens[] = {
       // compounds first
       {"sandwet", Wet, 1.2f, S},

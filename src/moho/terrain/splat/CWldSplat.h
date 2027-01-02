@@ -245,152 +245,65 @@ namespace moho
      * workaround that only held because there is a single implementing class.
      */
 
-    /**
-     * Slot 1.
-     */
     [[nodiscard]] virtual float GetLodThreshold(std::int32_t lodIndex) const = 0;
 
-    /**
-     * Slot 2.
-     */
     virtual void Load(scfa::BinaryReader& reader, unsigned int version) = 0;
 
-    /**
-     * Slot 3.
-     */
     virtual void Save(scfa::BinaryWriter& writer) = 0;
 
-    /**
-     * Slot 4.
-     */
     [[nodiscard]] virtual std::int32_t GetDecalCount() const = 0;
 
-    /**
-     * Slot 5.
-     */
     [[nodiscard]] virtual CWldTerrainDecal* GetDecal(std::int32_t index) const = 0;
 
-    /**
-     * Slot 6.
-     */
     [[nodiscard]] virtual CWldTerrainDecal* FindDecalByIndex(std::uint32_t decalIndex) const = 0;
 
-    /**
-     * Slot 7.
-     */
     [[nodiscard]] virtual CWldTerrainDecal* LoadDecal(CWldTerrainDecal* decal) = 0;
 
-    /**
-     * Slot 8.
-     */
     [[nodiscard]] virtual CWldTerrainDecal* NewDecal(std::int32_t decalIndex) = 0;
 
-    /**
-     * Slot 9.
-     */
     virtual void DestroyDecal(CWldTerrainDecal* decal) = 0;
 
-    /**
-     * Slot 10.
-     */
     [[nodiscard]] virtual std::int32_t GetDecalGroupCount() const = 0;
 
-    /**
-     * Slot 11.
-     */
     [[nodiscard]] virtual CDecalGroup* GetDecalGroup(std::int32_t index) const = 0;
 
-    /**
-     * Slot 12.
-     */
     [[nodiscard]] virtual CDecalGroup* FindGroupBySplatIndex(std::uint32_t splatIndex) const = 0;
 
-    /**
-     * Slot 13.
-     */
     virtual CDecalGroup* LoadDecalGroup(CDecalGroup* group) = 0;
 
-    /**
-     * Slot 14.
-     */
     virtual std::int32_t DestroyDecalGroup(CDecalGroup* group) = 0;
 
-    /**
-     * Slot 15.
-     */
     [[nodiscard]] virtual std::int32_t GetSplatCount() const = 0;
 
-    /**
-     * Slot 16.
-     */
     [[nodiscard]] virtual CWldSplat* GetSplat(std::int32_t index) const = 0;
 
-    /**
-     * Slot 17.
-     */
     virtual bool
     NewSplatAt(const moho::math::Vector3f& position, EWldTerrainDecalType type, const fa::string& name) = 0;
 
-    /**
-     * Slot 18.
-     */
     virtual void AddSplat(CWldTerrainDecal* decal) = 0;
 
-    /**
-     * Slot 19.
-     */
     virtual void MoveDecalToFront(CWldTerrainDecal* decal) = 0;
 
-    /**
-     * Slot 20.
-     */
     virtual void MoveDecalTowardBack(CWldTerrainDecal* decal) = 0;
 
-    /**
-     * Slot 21.
-     */
     virtual void MoveDecalTowardFront(CWldTerrainDecal* decal) = 0;
 
-    /**
-     * Slot 22.
-     */
     virtual void AddDecals(const fa::vector<SDecalInfo>& decals) = 0;
 
-    /**
-     * Slot 23.
-     */
     virtual void RemoveDecals(const fa::vector<std::uint32_t>& decalHandles) = 0;
 
-    /**
-     * Slot 24.
-     */
     virtual void ProcessRemovals(std::int32_t tick) = 0;
 
-    /**
-     * Slot 25.
-     */
     virtual std::int32_t
     EntitiesInView(GeomCamera3* camera, scfa::fastvector<CWldTerrainDecal*>& entities, bool ignoreDecalLod) = 0;
 
-    /**
-     * Slot 26.
-     */
     virtual std::int32_t
     PropsInView(GeomCamera3* camera, scfa::fastvector<CWldTerrainDecal*>& props, bool ignoreDecalLod) = 0;
 
-    /**
-     * Slot 27.
-     */
     virtual void MarkPendingChanges() = 0;
 
-    /**
-     * Slot 28.
-     */
     [[nodiscard]] virtual bool HasPendingChanges() const = 0;
 
-    /**
-     * Slot 29.
-     */
     virtual void ClearPendingChanges() = 0;
   };
 

@@ -222,7 +222,9 @@ namespace platform::touch::host_queue
     }
 
   private:
-    // The host's buttons count from 0, its left one.
+    /**
+     * The host's buttons count from 0, its left one.
+     */
     static constexpr int kNoPress = -1; // no press a next one could double
 
     int mButton = kNoPress;

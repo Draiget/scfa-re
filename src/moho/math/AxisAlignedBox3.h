@@ -124,7 +124,9 @@ namespace moho::math
       return true;
     }
 
-    // Reflection (moho/math/MathReflection.cpp).
+    /**
+     * Reflection (moho/math/MathReflection.cpp).
+     */
     void MemberDeserialize(scfa::ReadArchive* archive);
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };

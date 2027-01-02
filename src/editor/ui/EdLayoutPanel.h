@@ -164,7 +164,9 @@ namespace scfa::editor
     float mHardness = 0.6f;
     float mStrength = 1.0f;
     bool mGenerateAsked = false;
-    // FAF Studio's canvas views: the heights the drawing makes, the map's own markers, only the selected layer.
+    /**
+     * FAF Studio's canvas views: the heights the drawing makes, the map's own markers, only the selected layer.
+     */
     bool mViewHeights = false;
     bool mShowMapMarkers = false;
     bool mSolo = false;
@@ -205,7 +207,9 @@ namespace scfa::editor
     float mStartX = 0.0f;
     float mStartZ = 0.0f;
     std::vector<std::pair<float, float>> mLasso;
-    // The drawing's picture.
+    /**
+     * The drawing's picture.
+     */
     std::uint64_t mImage = 0;
     std::uint64_t mImageRevision = 0;
     int mImageSelected = -1;

@@ -6,6 +6,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 #include "SetupTestSupport.h"
 #include "TestServer.h"
 
@@ -247,8 +249,10 @@ TEST(
 class SetupInstallTest : public SetupTest
 {};
 
-// A release before 2026-12-08 put the engine's hook folder at fafengine/; later ones at scfa/. Updating from one to
-// the other leaves scfa/ and no trace of fafengine/, and the player's own files alone.
+/**
+ * A release before 2026-12-08 put the engine's hook folder at fafengine/; later ones at scfa/. Updating from one to
+ * the other leaves scfa/ and no trace of fafengine/, and the player's own files alone.
+ */
 TEST_F(
   SetupInstallTest,
   UpdateMovesHookFolderToScfa
@@ -316,8 +320,10 @@ TEST_F(
   EXPECT_EQ(ReadAll(s.installDir), (std::map<std::string, std::string>{{"mine.txt", "mine"}}));
 }
 
-// Installing into a folder that already has files of the same names (FAF's bin for --x86, or a hand install) keeps
-// those originals through updates, and --uninstall puts them back.
+/**
+ * Installing into a folder that already has files of the same names (FAF's bin for --x86, or a hand install) keeps
+ * those originals through updates, and --uninstall puts them back.
+ */
 TEST_F(
   SetupInstallTest,
   OriginalsKeptAndRestored
@@ -346,8 +352,10 @@ TEST_F(
   EXPECT_EQ(ReadAll(s.installDir), before);
 }
 
-// An install made by the installer under its old name (faf-re-setup.json, .faf-re-setup-originals) is taken over: the
-// update keeps its originals and --uninstall still puts them back.
+/**
+ * An install made by the installer under its old name (faf-re-setup.json, .faf-re-setup-originals) is taken over: the
+ * update keeps its originals and --uninstall still puts them back.
+ */
 TEST_F(
   SetupInstallTest,
   LegacyStateAdopted
@@ -448,8 +456,11 @@ TEST_F(
     EXPECT_FALSE(moho::PathToUtf8(entry.path().filename()).starts_with(".scfa-re-setup")) << entry.path();
   }
 
-  // A tag the release has no package for, and a tampered download.
-  EXPECT_FALSE(ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{}).has_value());
+  // A tag the release has no package for: the older releases are named. And a tampered download.
+  const auto none = ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{});
+  ASSERT_FALSE(none.has_value());
+  EXPECT_TRUE(none.error().contains("release 9.9 has no scfa-engine-9.9-x86.zip. An older release may have it"))
+    << none.error();
   {
     std::lock_guard<std::mutex> guard(lock);
     sums = std::string(64, '1') + "  scfa-engine-9.9-x64.zip\n";
@@ -469,8 +480,10 @@ TEST_F(
   EXPECT_FALSE(Exists(elsewhere.installDir / "main_x64.exe"));
 }
 
-// GitHub's API refuses a network that asked too often: setup finds the release by its download links then, with every
-// check it makes otherwise.
+/**
+ * GitHub's API refuses a network that asked too often: setup finds the release by its download links then, with every
+ * check it makes otherwise.
+ */
 TEST_F(
   SetupInstallTest,
   DownloadLinksWhenTheApiRefuses
@@ -542,7 +555,9 @@ TEST_F(
   EXPECT_EQ(Read(s.installDir / "main_x64.exe"), "engine");
 
   // No package for this system, and a version that the links don't have.
-  EXPECT_FALSE(ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{}).has_value());
+  const auto none = ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{});
+  ASSERT_FALSE(none.has_value());
+  EXPECT_TRUE(none.error().contains("lists no package for this system. An older release may have it")) << none.error();
   EXPECT_FALSE(resolve("2026.12.005").has_value());
 
   // The checks hold: the two lists disagree, the signature is another's, release.json or its signature is missing.
@@ -574,7 +589,9 @@ TEST_F(
   EXPECT_EQ(linksAsked, 0);
 }
 
-// When the links fail too, the player reads what each answered and, for a refusal, what to do about it.
+/**
+ * When the links fail too, the player reads what each answered and, for a refusal, what to do about it.
+ */
 TEST_F(
   SetupInstallTest,
   SaysWhatToDoWhenGithubRefuses
@@ -598,8 +615,10 @@ TEST_F(
   }
 }
 
-// A release without its signed release.json, or without the signature, isn't installed: a page somebody changed would
-// otherwise only have to leave them out. The releases from before signing go only by their own version.
+/**
+ * A release without its signed release.json, or without the signature, isn't installed: a page somebody changed would
+ * otherwise only have to leave them out. The releases from before signing go only by their own version.
+ */
 TEST_F(
   SetupInstallTest,
   AReleaseMustBeSigned
@@ -657,8 +676,10 @@ TEST_F(
   }
 }
 
-// An update (--no-shortcut, as the game's updater runs it) remakes the shortcuts an earlier install made while the
-// player still has one, and removes the old ones the new set doesn't hold; a player who deleted them gets none back.
+/**
+ * An update (--no-shortcut, as the game's updater runs it) remakes the shortcuts an earlier install made while the
+ * player still has one, and removes the old ones the new set doesn't hold; a player who deleted them gets none back.
+ */
 TEST_F(
   SetupInstallTest,
   UpdateRefreshesShortcuts
@@ -695,8 +716,10 @@ TEST_F(
   EXPECT_FALSE(Exists(links / "newer.lnk"));
 }
 
-// Each folder for itself: a player who keeps the menu's shortcut and removed the desktop's doesn't find the desktop's
-// again after an update. A desktop that moved with its shortcut (OneDrive takes it over) still has its own.
+/**
+ * Each folder for itself: a player who keeps the menu's shortcut and removed the desktop's doesn't find the desktop's
+ * again after an update. A desktop that moved with its shortcut (OneDrive takes it over) still has its own.
+ */
 TEST_F(
   SetupInstallTest,
   UpdateRemakesOnlyTheShortcutsThatAreStillThere
@@ -748,8 +771,10 @@ TEST_F(
   EXPECT_FALSE(Exists(menu / "game.lnk"));
 }
 
-// A faf-uid an older setup put next to the engine (recorded in extras) goes with the next install; other extras stay,
-// and an uninstall still removes them.
+/**
+ * A faf-uid an older setup put next to the engine (recorded in extras) goes with the next install; other extras stay,
+ * and an uninstall still removes them.
+ */
 TEST_F(
   SetupInstallTest,
   InstallRemovesTheOldUid
@@ -775,8 +800,10 @@ TEST_F(
   EXPECT_FALSE(Exists(s.installDir / "keep.txt"));
 }
 
-// A signed release.json gives the package's checksum; a changed file, another key's signature, another release's
-// manifest, or a manifest that disagrees with SHA256SUMS.txt is refused.
+/**
+ * A signed release.json gives the package's checksum; a changed file, another key's signature, another release's
+ * manifest, or a manifest that disagrees with SHA256SUMS.txt is refused.
+ */
 TEST_F(
   SetupInstallTest,
   ManifestChecks
@@ -846,7 +873,9 @@ TEST_F(
   EXPECT_TRUE(ReadAll(s.installDir).empty());
 }
 
-// No relaunch file: nothing starts. A file that names nothing: an error, and the file goes.
+/**
+ * No relaunch file: nothing starts. A file that names nothing: an error, and the file goes.
+ */
 TEST_F(
   SetupInstallTest,
   RelaunchFile
@@ -882,8 +911,10 @@ TEST_F(
   EXPECT_EQ(result->String("tag"), "");
 }
 
-// An install from a signed release keeps its release.json and signature next to the exe, byte for byte (the engine
-// checks them before another program may run its lobby); an install without one leaves neither, nor does uninstall.
+/**
+ * An install from a signed release keeps its release.json and signature next to the exe, byte for byte (the engine
+ * checks them before another program may run its lobby); an install without one leaves neither, nor does uninstall.
+ */
 TEST_F(
   SetupInstallTest,
   InstallKeepsSignedReleaseJson
@@ -927,8 +958,10 @@ TEST_F(
   EXPECT_TRUE(ReadAll(s.installDir).empty());
 }
 
-// A system without a release package (macOS) gets FAF's game files only: setup checks those files and the game's
-// folder, and nothing about an install folder, its room or an engine running there.
+/**
+ * A system without a release package (macOS) gets FAF's game files only: setup checks those files and the game's
+ * folder, and nothing about an install folder, its room or an engine running there.
+ */
 TEST_F(
   SetupInstallTest,
   AGameFilesOnlySystemChecksNoInstallFolder

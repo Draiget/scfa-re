@@ -82,8 +82,10 @@ CSimConVarInstanceBase* Sim::GetSimVar(
 namespace moho
 {
   CSyncObserver* sSyncObserver = nullptr;
-  // Held by `Sync` from its walk to `OnSyncWalkDone`, so a caller that removes the observer
-  // knows no call into it is still running on the sim's thread.
+  /**
+   * Held by `Sync` from its walk to `OnSyncWalkDone`, so a caller that removes the observer
+   * knows no call into it is still running on the sim's thread.
+   */
   std::mutex sSyncObserverLock;
   ISyncRouting* sSyncRouting = nullptr;
 } // namespace moho
@@ -139,6 +141,26 @@ CSyncObserver* Sim::SyncObserver() noexcept
 #endif
 
 /**
+ * Added in our engine implementation (sim_SkipUnreadSync). On x86 the memory that the records and their poses take is
+ * part of the simulation, so they are always written there.
+ */
+bool moho::SYNC_WritesRecords()
+{
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+  if (!sim_SkipUnreadSync || SYNC_RecordsRead() || sim_SyncWalkCheck || sim_SyncUnitDeltaCheck) {
+    return true;
+  }
+#if SCFA_SERVER_MODE
+  return Sim::SyncObserver() != nullptr;
+#else
+  return false;
+#endif
+#else
+  return true;
+#endif
+}
+
+/**
  * Builds one checksum-log file path as `<prefix>beat%05d.log`.
  */
 [[nodiscard]] static fa::string FormatBeatLogFilePath(
@@ -191,8 +213,10 @@ void Sim::FlushLog()
 }
 namespace
 {
-  // EntId family nibble 3 is the recon-blip family (EntityDb.cpp's
-  // kAllUnitsMidFamilyBoundaryKey / kAllUnitsShieldFamilyBoundaryKey pair).
+  /**
+   * EntId family nibble 3 is the recon-blip family (EntityDb.cpp's
+   * kAllUnitsMidFamilyBoundaryKey / kAllUnitsShieldFamilyBoundaryKey pair).
+   */
   constexpr std::uint32_t kReconBlipFamilyBeginId = 0x30000000u;
   constexpr std::uint32_t kReconBlipFamilyEndId = 0x40000000u;
 } // namespace
@@ -204,7 +228,9 @@ namespace moho
    * Live; same digests.
    */
   bool sim_ParallelCoords = true;
-  // The trace is text only: the checksum is the same with it or without it.
+  /**
+   * The trace is text only: the checksum is the same with it or without it.
+   */
   bool dbg_RulesTraceAlways = false;
 
   bool sim_ReconOverlap = true;
@@ -280,8 +306,10 @@ namespace moho
 
 namespace
 {
-  // sim_BlipRefreshPrefetch: how many blips ahead the walk asks for a blip's own lines, and for its unit's (which
-  // needs the blip's source link in cache already).
+  /**
+   * sim_BlipRefreshPrefetch: how many blips ahead the walk asks for a blip's own lines, and for its unit's (which
+   * needs the blip's source link in cache already).
+   */
   constexpr std::size_t kBlipRefreshFar = 8u;
   constexpr std::size_t kBlipRefreshNear = 4u;
 
@@ -640,6 +668,7 @@ namespace
     RRuleGameRules* const rules
   )
   {
+    const scfa::RefusalEndsGame refusals; // as on the sim's own thread
     auto* const state = new LuaPlus::LuaState(LuaPlus::LuaState::LIB_BASE);
     lua::NameLuaVm(state->m_state, "Sim"); // diagnostics label only
 
@@ -668,14 +697,18 @@ namespace
     LuaPlus::LuaState* state = nullptr; // written by `builder`, read after joining it
   };
 
-  // Never destroyed: a thread still joinable at exit would terminate the process.
+  /**
+   * Never destroyed: a thread still joinable at exit would terminate the process.
+   */
   PreparedSimLuaState& Prepared()
   {
     static auto* const prepared = new PreparedSimLuaState();
     return *prepared;
   }
 
-  // With `prepared.lock` held: waits for the builder and hands over what it built, or null.
+  /**
+   * With `prepared.lock` held: waits for the builder and hands over what it built, or null.
+   */
   LuaPlus::LuaState* TakePreparedLocked(
     PreparedSimLuaState& prepared
   )
@@ -687,7 +720,9 @@ namespace
     return std::exchange(prepared.state, nullptr);
   }
 
-  // With `prepared.lock` held: drops what the builder made, export binding first.
+  /**
+   * With `prepared.lock` held: drops what the builder made, export binding first.
+   */
   void DiscardPreparedLocked(
     PreparedSimLuaState& prepared
   )
@@ -699,7 +734,9 @@ namespace
     }
   }
 
-  // The state prepared for `rules`, once its builder is done, or null.
+  /**
+   * The state prepared for `rules`, once its builder is done, or null.
+   */
   LuaPlus::LuaState* TakePreparedLuaState(
     const RRuleGameRules* const rules
   )
@@ -758,7 +795,9 @@ void moho::SIM_DiscardPreparedLuaState(
   }
 }
 
-// Global "current sim" singleton and reflection type descriptor.
+/**
+ * Global "current sim" singleton and reflection type descriptor.
+ */
 Sim* Sim::sInstance = nullptr;
 
 /**

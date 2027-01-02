@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -199,8 +200,10 @@ namespace
     EXPECT_EQ(paint.strongest[2], 0);
   }
 
-  // Moving a layer: the strata between shift one place, each carries its paint, and a weight keeps its meaning on a
-  // stratum the shader reads remapped.
+  /**
+   * Moving a layer: the strata between shift one place, each carries its paint, and a weight keeps its meaning on a
+   * stratum the shader reads remapped.
+   */
   TEST(
     LayerMove,
     TheLayersBetweenShiftOnePlace

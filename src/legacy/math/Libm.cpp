@@ -112,7 +112,9 @@ namespace fa::libm
 
     constexpr double kExpPoly[4] =
       {0x1.ffffffffffdbdp-2, 0x1.555555555543cp-3, 0x1.55555cf172b91p-5, 0x1.1111167a4d017p-7};
-    // 2^(k/N) ~= H[k]*(1 + T[k]): [2k] = bits of T[k], [2k+1] = bits of H[k] - (k << 52)/N.
+    /**
+     * 2^(k/N) ~= H[k]*(1 + T[k]): [2k] = bits of T[k], [2k+1] = bits of H[k] - (k << 52)/N.
+     */
     constexpr std::uint64_t kExpTable[2 * kExpTableSize] = {
       0x0,
       0x3ff0000000000000,

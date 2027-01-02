@@ -51,12 +51,16 @@ namespace moho
   struct SSyncData;
   struct SExtraUnitData;
   struct UserCommandIssueHelper;
-  // The `moho::UserTarget` command-target payload (UserUnit.h). Only used as an
-  // incomplete by-const-ref parameter type here; ISSUE_SetCommandTarget's
-  // definition (Sim.cpp) and its callers need the full UserUnit.h include.
+  /**
+   * The `moho::UserTarget` command-target payload (UserUnit.h). Only used as an
+   * incomplete by-const-ref parameter type here; ISSUE_SetCommandTarget's
+   * definition (Sim.cpp) and its callers need the full UserUnit.h include.
+   */
   struct UserTarget;
-  // Opaque cross-TU handle to the runtime command-graph anchor-history object
-  // (see UserUnit.h). Only used as an incomplete pointer by the dock worker bridge.
+  /**
+   * Opaque cross-TU handle to the runtime command-graph anchor-history object
+   * (see UserUnit.h). Only used as an incomplete pointer by the dock worker bridge.
+   */
   enum EMauiEventModifier : std::uint32_t;
   class LaunchInfoBase;
   class RRuleGameRules;
@@ -111,9 +115,11 @@ namespace moho
 
     std::uint8_t mHitValid;
     moho::math::Vector3f mMouseWorldPos;
-    // Weak reference to the hovered entity: owner slot (points at
-    // `UserEntity::mIUnitChainHead`), next-in-owner. The copy ctor,
-    // `Copy` and dtor are this member's link/relink/unlink.
+    /**
+     * Weak reference to the hovered entity: owner slot (points at
+     * `UserEntity::mIUnitChainHead`), next-in-owner. The copy ctor,
+     * `Copy` and dtor are this member's link/relink/unlink.
+     */
     WeakPtr<UserEntity> mUnitHover;
     std::int32_t mIsDragger;
     moho::math::Vector2f mMouseScreenPos;
@@ -732,6 +738,7 @@ namespace moho
     int32_t ourCmdSource;
     bool IsReplay;
     bool IsBeingRecorded;
+    bool ReplayWanted; // added in our engine implementation: SWldSessionInfo::mReplayWanted, for a restart
     bool IsMultiplayer;
     bool IsObservingAllowed;
     int32_t FocusArmy;
@@ -1010,6 +1017,11 @@ namespace moho
 
   [[nodiscard]] EWldFrameAction WLD_GetFrameAction();
 
+  /**
+   * Whether a game is being loaded.
+   */
+  [[nodiscard]] bool WLD_IsLoading();
+
   void WLD_SetFrameAction(EWldFrameAction action);
 
   /**
@@ -1133,8 +1145,10 @@ namespace moho
   extern bool UI_SelectAnything;
 
   extern float UI_StrategicProjectileLOD;
-  // Gates the mass/hydro resource splats CUIWorldView::Render draws through
-  // CWldSession::RenderResources. Ships enabled.
+  /**
+   * Gates the mass/hydro resource splats CUIWorldView::Render draws through
+   * CWldSession::RenderResources. Ships enabled.
+   */
   extern bool UI_RenResources;
   extern bool UI_RenProjectileIcons;
   extern bool UI_RenProjectileGlow;
@@ -1198,7 +1212,7 @@ namespace moho
 
   /**
    * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above its unit's feet a strategic icon
-   * sits, for everything that is drawn with the icons. 0 with the switch off.
+   * sits, for everything that is drawn with the icons. 0 for a building and with the switch off.
    */
   [[nodiscard]] float StrategicIconLift(const UserEntity& entity, const REntityBlueprint& blueprint);
 

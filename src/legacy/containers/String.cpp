@@ -10,12 +10,14 @@
 #include <stdexcept>
 #include <utility>
 
-// All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the
-// inline buffer, anything longer gets a heap block of its own.
+/**
+ * All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the
+ * inline buffer, anything longer gets a heap block of its own.
+ */
 void fa::string::InitHeap(
   const char* const p,
   const std::size_t n
-) noexcept
+)
 {
   const std::size_t size = std::min<std::size_t>(n, std::numeric_limits<uint32_t>::max());
   auto* const block = static_cast<char*>(::operator new(size + 1U));
@@ -28,7 +30,7 @@ void fa::string::InitHeap(
 
 void fa::string::CopySlow(
   const string& other
-) noexcept
+)
 {
   if (other.basic_sanity() && other.mySize > 15U) {
     InitHeap(other.bx.ptr, other.mySize);
@@ -46,7 +48,7 @@ void fa::string::CopySlow(
 
 fa::string& fa::string::AssignSlow(
   const string& other
-) noexcept
+)
 {
   if (this == &other) {
     return *this;
@@ -103,7 +105,7 @@ namespace
   [[nodiscard]] fa::string Concat(
     const std::string_view a,
     const std::string_view b
-  ) noexcept
+  )
   {
     fa::string out;
     out.reserve(a.size() + b.size());
@@ -141,12 +143,11 @@ void fa::string::assign_owned(
     }
   }
 
-  tidy(true, 0U);
-
   const std::size_t boundedSize =
     std::min<std::size_t>(value.size(), static_cast<std::size_t>(std::numeric_limits<uint32_t>::max()));
 
   if (boundedSize <= 15U) {
+    tidy(true, 0U);
     if (boundedSize != 0U) {
       std::copy_n(value.data(), boundedSize, bx.buf);
     }
@@ -159,6 +160,7 @@ void fa::string::assign_owned(
   auto* const ownedBuffer = static_cast<char*>(::operator new(boundedSize + 1U));
   std::copy_n(value.data(), boundedSize, ownedBuffer);
   ownedBuffer[boundedSize] = '\0';
+  tidy(true, 0U); // behind the request: a text whose growth is refused keeps what it has
 
   bx.ptr = ownedBuffer;
   mySize = static_cast<uint32_t>(boundedSize);
@@ -302,11 +304,13 @@ bool fa::string::equals_no_case(
   return true;
 }
 
-// MSVC8's `basic_string::_Copy`. The requested size is rounded up with `| 15` so the first heap block is a whole
-// allocation quantum, and a request that would grow the buffer by less than half is bumped to 1.5x instead.
+/**
+ * MSVC8's `basic_string::_Copy`. The requested size is rounded up with `| 15` so the first heap block is a whole
+ * allocation quantum, and a request that would grow the buffer by less than half is bumped to 1.5x instead.
+ */
 bool fa::string::ensure_capacity(
   const std::size_t need
-) noexcept
+)
 {
   if (!basic_sanity()) {
     return false;
@@ -325,10 +329,7 @@ bool fa::string::ensure_capacity(
     newCapacity = static_cast<std::size_t>(myRes) + myRes / 2U;
   }
 
-  auto* const grown = static_cast<char*>(::operator new(newCapacity + 1U, std::nothrow));
-  if (grown == nullptr) {
-    return false;
-  }
+  auto* const grown = static_cast<char*>(::operator new(newCapacity + 1U));
 
   const char* const old = raw_data_unsafe();
   if (mySize != 0U) {
@@ -348,7 +349,7 @@ bool fa::string::ensure_capacity(
 bool fa::string::resize(
   const std::size_t newSize,
   const char ch
-) noexcept
+)
 {
   if (!ensure_capacity(newSize)) {
     return false;
@@ -365,7 +366,7 @@ bool fa::string::resize(
 bool fa::string::AppendSlow(
   const char* s,
   const std::size_t n
-) noexcept
+)
 {
   if (!basic_sanity() || s == nullptr) {
     return false;
@@ -397,7 +398,7 @@ bool fa::string::AppendSlow(
 bool fa::string::AppendSlow(
   const std::size_t count,
   const char ch
-) noexcept
+)
 {
   if (!basic_sanity()) {
     return false;
@@ -421,7 +422,7 @@ bool fa::string::AppendSlow(
 
 void fa::string::reserve(
   const std::size_t newCap
-) noexcept
+)
 {
   // MSVC8's reserve never shrinks below the current size, and a request that
   // already fits is a no-op; ensure_capacity covers both.
@@ -496,7 +497,7 @@ bool fa::string::replace(
   const std::size_t pos,
   std::size_t count,
   const std::string_view repl
-) noexcept
+)
 {
   if (!basic_sanity()) {
     return false;
@@ -533,7 +534,7 @@ bool fa::string::replace(
 
 fa::string& fa::string::operator=(
   const char* s
-) noexcept
+)
 {
   // Accept nullptr as "clear"
   if (!s) {
@@ -574,14 +575,15 @@ fa::string& fa::string::operator=(
  */
 fa::string& fa::string::reset_and_assign(
   const string& other
-) noexcept
+)
 {
   if (this == &other) {
     return *this;
   }
 
-  tidy(true, 0U);
-  return assign(other, 0U, npos);
+  string fresh;
+  (void)fresh.assign(other, 0U, npos);
+  return *this = std::move(fresh);
 }
 
 fa::string& fa::string::assign(
@@ -630,35 +632,29 @@ fa::string& fa::string::assign(
   // capacity happened to be there silently caps the result at 15 bytes for
   // any string still in its small buffer - which is how the preferences path
   // came out as "C:\Users\Draige".
-  (void)ensure_capacity(len);
+  if (!ensure_capacity(len)) {
+    assign_owned(other.view().substr(pos, len)); // storage that was never a string, or a text no string can hold
+    return *this;
+  }
 
-  // Destination pointer and capacity, read after any reallocation.
+  // Destination pointer, read after any reallocation.
   char* dst = raw_data_mut_unsafe();
-  const auto dstCap = myRes;
 
   // Source pointer (to substring start). Taken after the grow too: `other`
   // is a different object here (the self-assign case returned above), so it
   // cannot have moved, but reading it late keeps the two in step.
   const char* src = other.raw_data_unsafe() + pos;
 
-  // Only clamp if the grow failed.
-  const std::size_t ncopy = (len <= dstCap) ? len : dstCap;
-
-  if (ncopy) {
-    // Use memmove, not memcpy, to be robust in rare aliasing cases.
-    std::memmove(dst, src, ncopy);
-  }
-
-  // Always NUL-terminate within available space.
-  dst[ncopy] = '\0';
-  mySize = static_cast<uint32_t>(ncopy);
+  std::memmove(dst, src, len);
+  dst[len] = '\0';
+  mySize = static_cast<uint32_t>(len);
   return *this;
 }
 
 fa::string& fa::string::assign(
   const char* data,
   const std::size_t size
-) noexcept
+)
 {
   if (!data || size == 0) {
     clear();
@@ -691,21 +687,21 @@ fa::string& fa::string::assign(
 
 fa::string fa::string::operator+(
   const string& rhs
-) const noexcept
+) const
 {
   return Concat(view(), rhs.view());
 }
 
 fa::string fa::string::operator+(
   const std::string_view rhs
-) const noexcept
+) const
 {
   return Concat(view(), rhs);
 }
 
 fa::string fa::string::operator+(
   const char* rhs
-) const noexcept
+) const
 {
   return Concat(view(), std::string_view(rhs ? rhs : ""));
 }

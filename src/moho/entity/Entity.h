@@ -167,6 +167,7 @@ namespace moho
   [[nodiscard]] moho::math::Vector3f
   COORDS_GridSnap(const STIMap* map, const SCoordsVec2& worldPos, const SFootprint& footprint, ELayer layer) noexcept;
 
+  struct SSyncWalkResult;
   class EntitySetBase;
 
   /**
@@ -534,7 +535,6 @@ namespace moho
   {
   public:
     static void* operator new(std::size_t size);
-    static void* operator new(std::size_t size, std::nothrow_t) noexcept;
     static void operator delete(void* ptr, std::size_t size) noexcept;
 
     static void* operator new[](std::size_t) = delete;
@@ -880,6 +880,20 @@ namespace moho
      */
     void SyncEntityRecord(SSyncData* syncData, bool mayBeShort);
 
+    /**
+     * Brings the ids of the entity it is attached to and of those attached to it up to date in `mVarDat`. Returns
+     * whether any are attached to it.
+     */
+    bool RefreshAttachmentIds();
+
+#if SCFA_ARCH_64BIT // sim_SyncWalkWide
+    /**
+     * Added in our engine implementation (`sim_SyncWalkWide`, on a sim worker): what `Entity::Sync` does to this entity
+     * itself. For projectiles, shields and script entities; who leaves the dirty list is left to the caller.
+     */
+    void PrepareEntitySyncWalk(SSyncWalkResult& result);
+#endif
+
     virtual void UpdateVisibility();
 
     /**
@@ -978,6 +992,12 @@ namespace moho
      */
     void LinkDirty(Sim& sim);
     void UnlinkDirty() noexcept;
+
+    /**
+     * Added in our engine implementation (`sim_SkipUnreadSync`): what `Sync` does for the simulation, without the
+     * records it writes for a client: the entity leaves the dirty list when `Sync` would take it out.
+     */
+    void SettleUnsynced();
     /**
      * The list's own calls would leave the array behind.
      */
@@ -1044,9 +1064,11 @@ namespace moho
      */
     [[nodiscard]] static const char* LayerToString(const ELayer layer) noexcept;
 
-    // Entity data begins after the CScriptObject (0x34), CTask (
-    // 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
-    // 0x08) subobjects.
+    /**
+     * Entity data begins after the CScriptObject (0x34), CTask (
+     * 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
+     * 0x08) subobjects.
+     */
     EntId id_;
 #if SCFA_ARCH_64BIT
     /**
@@ -1063,11 +1085,13 @@ namespace moho
     std::uint8_t mOnDestroyDispatched;
     std::uint8_t mInterfaceCreated;
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_HotHints, 64-bit): the padding after the flags above holds hints that
-    // let per-step checks skip a cache line. Each is set by every writer that may add and cleared only where the set
-    // was just seen empty.
-    // Bit kHintShooters: mShooters may hold entries. sim_TaskTickHint: kHintScroller, mScroller may be set;
-    // kHintAttached, the attachment may have a target. Other entities' tasks set bits: atomic_ref access.
+    /**
+     * Added in our engine implementation (sim_HotHints, 64-bit): the padding after the flags above holds hints that
+     * let per-step checks skip a cache line. Each is set by every writer that may add and cleared only where the set
+     * was just seen empty.
+     * Bit kHintShooters: mShooters may hold entries. sim_TaskTickHint: kHintScroller, mScroller may be set;
+     * kHintAttached, the attachment may have a target. Other entities' tasks set bits: atomic_ref access.
+     */
     std::uint8_t mShootersHint = 0u;
     std::uint8_t mGuardedByHint = 0u; // units: GuardedByList may hold entries
     std::uint8_t mAttrFlagsHint = 0u; // units: bit 0 valid, bit 1 reclaimable, bit 2 capturable (atomic_ref access)
@@ -1086,11 +1110,16 @@ namespace moho
     static constexpr std::uint8_t kHintAttached = 4u;
     static constexpr std::uint8_t kHintChildren =
       8u; // sim_SyncAttachHint: may have attached entities or attachment ids
+    static constexpr std::uint8_t kHintAsleep = 16u; // sim_FallenTreeSleep: its task asked to sleep (SleepUntilInput)
     void SetTaskHint(
       const std::uint8_t bits
     ) noexcept
     {
-      std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+      const std::uint8_t before =
+        std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+      if ((before & kHintAsleep) != 0u) [[unlikely]] {
+        WakeFromSleep();
+      }
       if ((bits & ~kHintChildren) != 0) {
         UNIT_NoteOwnInput(*this); // the bit may have been set before, and what is behind it still changed
       }
@@ -1102,11 +1131,32 @@ namespace moho
       std::atomic_ref<std::uint8_t>(mShootersHint)
         .fetch_and(static_cast<std::uint8_t>(~bits), std::memory_order_relaxed);
     }
+    /**
+     * Added in our engine implementation (sim_FallenTreeSleep): this tick and every one after it, until an input of
+     * the entity changes, does nothing but note its number, so the task leaves the walk.
+     */
+    void SleepUntilInput() noexcept;
+    /**
+     * Added in our engine implementation (sim_FallenTreeSleep): an input of the entity changes. Cheap when awake.
+     */
+    void WakeIfAsleep() noexcept
+    {
+      if ((std::atomic_ref<std::uint8_t>(mShootersHint).load(std::memory_order_relaxed) & kHintAsleep) != 0u)
+        [[unlikely]] {
+        WakeFromSleep();
+      }
+    }
+    void WakeFromSleep() noexcept;
+    /**
+     * Added in our engine implementation (sim_FallenTreeSleep): the tick that `mLastTickProcessed` would hold had the
+     * task never slept.
+     */
+    [[nodiscard]] std::uint32_t LastTickProcessed() const noexcept;
 #endif
     SSTIEntityVariableData mVarDat;
     VTransform mPendingTransform;
     float mPendingVelocityScale;
-    std::uint32_t mLastTickProcessed;
+    std::uint32_t mLastTickProcessed; // while kHintAsleep is set: that tick less its walk's number (LastTickProcessed)
     std::uint32_t mTickCreated;
     PositionHistory* mPositionHistory;
     CColPrimitiveBase* CollisionExtents;
@@ -1130,8 +1180,10 @@ namespace moho
     Motor* mMotor;
   };
 
-  // Defined here rather than in the class: the body reads `Entity::id_`,
-  // which needs `Entity` complete.
+  /**
+   * Defined here rather than in the class: the body reads `Entity::id_`,
+   * which needs `Entity` complete.
+   */
   template <class T>
   template <class Slot>
   Slot* EntitySetTemplate<T>::LowerBound(
@@ -1899,8 +1951,10 @@ namespace moho
    */
   int ENTSCR_ResolveBoneIndex(Entity* entity, LuaPlus::LuaStackObject& boneIdentifier, bool allowNilAndSpecialIndices);
 
-  // `SEntAttachInfo`'s weak link to its parent needs `Entity` complete: linking
-  // and decoding are the casts to and from the entity's `WeakObject`.
+  /**
+   * `SEntAttachInfo`'s weak link to its parent needs `Entity` complete: linking
+   * and decoding are the casts to and from the entity's `WeakObject`.
+   */
   inline SEntAttachInfo::SEntAttachInfo(
     Entity* const parent,
     const std::int32_t childBoneIndex,

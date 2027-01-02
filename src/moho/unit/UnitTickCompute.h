@@ -75,6 +75,7 @@ namespace moho
     VertEvent,
     FuelEmpty,
     Wobble,
+    Diving,
     Count
   };
 
@@ -197,7 +198,18 @@ namespace moho
   {
     surface_motion::SHoverSway mSway;
     moho::math::Vector3f mWobbleTarget;
-    float mElevation; // above the surface
+    float mElevation;  // above the surface
+    bool mDrawsWobble; // this step draws a new target at random
+  };
+
+  /**
+   * The state of a hull on or under the water.
+   */
+  struct SUnitWaterState
+  {
+    surface_motion::SWaterRoll mRoll;
+    float mDepth; // under the surface, negative
+    float mDivingSpeed;
   };
 
   struct SUnitTickInput
@@ -225,13 +237,17 @@ namespace moho
     bool mHasHeadCommand;
     bool mCollisionsOff;
 
-    // The unit's attributes.
+    /**
+     * The unit's attributes.
+     */
     float mMoveSpeedMult;
     float mAccelerationMult;
     float mTurnMult;
     float mRegenRate;
 
-    // Hints that say "may have", where the unit was just seen to have none.
+    /**
+     * Hints that say "may have", where the unit was just seen to have none.
+     */
     std::uint8_t mEmptyTaskHints;
     bool mGuardedByEmpty;
     bool mEconomyEventsEmpty;
@@ -249,19 +265,25 @@ namespace moho
     CPathPoint mWaypoint;
     bool mNavigatorIdle;
 
-    // A weapon whose target the body turns to.
+    /**
+     * A weapon whose target the body turns to.
+     */
     bool mHasSlavedTarget;
     bool mSlavedWeaponKnown; // the weapon has a blueprint
     float mSlavedArcRange;
     moho::math::Vector3f mSlavedTargetPosition;
 
-    // What the collision box touches now (`mGathers`), else what it touched when the unit last looked.
+    /**
+     * What the collision box touches now (`mGathers`), else what it touched when the unit last looked.
+     */
     bool mGathers;
     bool mClearsContacts; // the unit looks, but may not gather this tick
     std::uint32_t mContactCount;
     SUnitContact mContacts[kMaxContacts];
 
-    // The economy.
+    /**
+     * The economy.
+     */
     bool mConsumes; // the unit has a request and its consumption is on
     bool mHasRequest;
     bool mProduces;
@@ -278,6 +300,9 @@ namespace moho
     SUnitFlightInput mFlight; // set for an aircraft
     bool mHovers;
     SUnitHoverInput mHover; // set for a hovering unit
+    bool mFloats;           // on the water or under it, and not hovering
+    SUnitWaterState mWater; // set for a unit that floats
+    bool mDives;            // it can, and doesn't now
   };
 
   /**
@@ -309,11 +334,23 @@ namespace moho
     std::int32_t mSustainedTurnTicks;
   };
 
+  /**
+   * What is left of a hovering unit's step until its new wobble target is drawn, in the unit's turn.
+   */
+  struct SUnitWobbleRest
+  {
+    moho::math::Vector3f mSurfaceNormal; // under it, without the sway
+    bool mDraws;                         // the step draws a target: `UNIT_FinishWobble` ends it
+    bool mTilts;                         // the unit stands on the surface and sways on its normal
+  };
+
   struct SUnitTickRecord
   {
     static constexpr std::size_t kMaxPushes = 12u;
 
-    // The unit's new state.
+    /**
+     * The unit's new state.
+     */
     bool mScrolls;
     SScrollState mScroll;
     SOpaqueHandle mFormationLayer;
@@ -334,7 +371,9 @@ namespace moho
     bool mClearsGuardedByHint;
     bool mClearsEconomyHint;
 
-    // What it does to others, in this order.
+    /**
+     * What it does to others, in this order.
+     */
     SOpaqueHandle mFormationLeader; // the unit's link to its leader
     bool mRelinksContacts;          // the links to the contacts are dropped and, with `mLinksContacts`, made anew
     bool mLinksContacts;
@@ -349,6 +388,8 @@ namespace moho
     VTransform mPending;
     SUnitFlightRecord mFlight;        // set for an aircraft
     surface_motion::SHoverSway mSway; // set for a hovering unit
+    SUnitWobbleRest mWobble;          // set for a hovering unit
+    SUnitWaterState mWater;           // set for a unit that floats
     // Here the unit's animation runs, from the transform just handed over.
     bool mHealthChanges;
     float mHealth;
@@ -363,4 +404,16 @@ namespace moho
    */
   [[nodiscard]] EUnitTickSerial
   UNIT_ComputeTick(const SUnitTickInput& input, SUnitTickRecord& record, SMapBox* asked = nullptr);
+
+  /**
+   * Ends the step of a hovering unit that drew `target`: its `sway`, and how it stands in `pending`. False: no valid
+   * orientation came out.
+   */
+  [[nodiscard]] bool UNIT_FinishWobble(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& target,
+    const SUnitWobbleRest& rest,
+    surface_motion::SHoverSway& sway,
+    VTransform& pending
+  ) noexcept;
 } // namespace moho

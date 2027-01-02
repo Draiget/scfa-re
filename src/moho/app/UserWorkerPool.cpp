@@ -25,6 +25,7 @@
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/WorkerJobChunks.h"
 #include "platform/GiveWay.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -33,12 +34,16 @@ namespace moho
     constexpr unsigned int kMaxUserWorkers = 32u;
     constexpr unsigned int kDefaultUserWorkers = 6u;
 
-    // Set on pool workers, and on the dispatcher while it runs chunks, so a nested dispatch runs
-    // serially instead of waiting on itself.
+    /**
+     * Set on pool workers, and on the dispatcher while it runs chunks, so a nested dispatch runs
+     * serially instead of waiting on itself.
+     */
     thread_local bool tInsideUserJob = false;
 
-    // Static initialisation runs on the main thread. (`THREAD_InitInvoke`, which would record it
-    // too, has no caller.)
+    /**
+     * Static initialisation runs on the main thread. (`THREAD_InitInvoke`, which would record it
+     * too, has no caller.)
+     */
     const DWORD sDispatcherThreadId = ::GetCurrentThreadId();
   } // namespace
 
@@ -74,6 +79,7 @@ namespace moho
     {
       CUserSideTask* task = nullptr;
       SFpuControlState fpu{};
+      scfa::RefusalRule refusal; ///< the waiting thread's
     };
     std::vector<SSide> side; // started and taken by no thread yet, the oldest first
 
@@ -86,6 +92,7 @@ namespace moho
       std::size_t grain = 1;
       std::size_t chunkCount = 0;
       SFpuControlState fpu{};
+      scfa::RefusalRule refusal; ///< the waiting thread's
     };
     SJob job; // the current one, under `mutex`; every thread works from its own copy
     CWorkerJobChunks chunks;
@@ -114,6 +121,7 @@ namespace moho
           .grain = grain,
           .chunkCount = (count + grain - 1u) / grain,
           .fpu = SFpuControlState::Capture(),
+          .refusal = scfa::RefusalRule::Here(),
         };
         firstError = nullptr;
         chunks.Begin(job.number, job.chunkCount);
@@ -175,6 +183,7 @@ namespace moho
     {
       SCFA_PROFILE_ZONE_NAMED("UserWorker Side Task");
       taken.fpu.Apply();
+      const scfa::WithRefusalRule refusals(taken.refusal);
       std::exception_ptr error;
       try {
         taken.task->mFunction(taken.task->mContext);
@@ -235,6 +244,7 @@ namespace moho
         }
 
         own.fpu.Apply();
+        const scfa::WithRefusalRule refusals(own.refusal);
         RunChunks(own);
       }
     }
@@ -395,7 +405,7 @@ namespace moho
     }
     {
       const std::lock_guard<std::mutex> lock(impl.mutex);
-      impl.side.push_back({.task = &task, .fpu = SFpuControlState::Capture()});
+      impl.side.push_back({.task = &task, .fpu = SFpuControlState::Capture(), .refusal = scfa::RefusalRule::Here()});
     }
     impl.wake.notify_one();
   }

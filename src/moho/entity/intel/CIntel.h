@@ -69,7 +69,9 @@ namespace moho
      */
     CIntel();
 
-    // Compiler-generated teardown of the nine owning handle slots.
+    /**
+     * Compiler-generated teardown of the nine owning handle slots.
+     */
     ~CIntel();
 
     /**
@@ -116,9 +118,11 @@ namespace moho
     static void BoolFieldInit(CIntelToggleState* toggleState);
 
   public:
-    // Indexed by EIntel: slot 0 is unused; Vision through CloakField occupy
-    // slots 1 through 8. Owned handles are destroyed in reverse array order, as
-    // in Entity's teardown.
+    /**
+     * Indexed by EIntel: slot 0 is unused; Vision through CloakField occupy
+     * slots 1 through 8. Owned handles are destroyed in reverse array order, as
+     * in Entity's teardown.
+     */
     IntelHandle mIntelHandles[kHandleCount];
 
     /**

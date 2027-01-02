@@ -9,7 +9,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class SteamDownloadTest {
-    /** Steam's names of the languages that Forged Alliance has files in there. */
+    /**
+     * Steam's names of the languages that Forged Alliance has files in there.
+     */
     private static final Set<String> ON_STEAM = Set.of("english", "french", "italian", "german", "spanish", "tchinese",
         "czech", "polish", "russian");
 
@@ -30,7 +32,9 @@ public class SteamDownloadTest {
         assertEquals("english", AppLanguage.KO.steamName);
     }
 
-    /** The numbers of src/steampipe/Failure.h, which SteamAndroid.cpp holds on its side. */
+    /**
+     * The numbers of src/steampipe/Failure.h, which SteamAndroid.cpp holds on its side.
+     */
     @Test public void problemsHaveTheNumbersOfTheNativeSide() {
         SteamDownload.Problem[] inOrder = {SteamDownload.Problem.NETWORK, SteamDownload.Problem.PASSWORD,
             SteamDownload.Problem.CODE, SteamDownload.Problem.TOO_MANY, SteamDownload.Problem.EXPIRED,
@@ -56,16 +60,16 @@ public class SteamDownloadTest {
         int code = SteamDownload.GUARD_CODE;
         int mail = SteamDownload.GUARD_MAIL;
         int approval = SteamDownload.GUARD_APPROVAL;
-        assertEquals(R.string.steam_confirm_app, SteamDialog.how(approval));
-        assertEquals(R.string.steam_confirm_app_or_code, SteamDialog.how(code | approval));
-        assertEquals(R.string.steam_confirm_code, SteamDialog.how(code));
-        assertEquals(R.string.steam_confirm_mail, SteamDialog.how(code | mail));
-        assertEquals(R.string.steam_confirm_other, SteamDialog.how(0));
+        assertEquals(R.string.steam_confirm_app, SteamSignInActivity.how(approval));
+        assertEquals(R.string.steam_confirm_app_or_code, SteamSignInActivity.how(code | approval));
+        assertEquals(R.string.steam_confirm_code, SteamSignInActivity.how(code));
+        assertEquals(R.string.steam_confirm_mail, SteamSignInActivity.how(code | mail));
+        assertEquals(R.string.steam_confirm_other, SteamSignInActivity.how(0));
     }
 
     @Test public void aPasswordGoesOutAsUtf8() {
         String password = "pä$$ wörd 密 \uD83D\uDE00";
-        assertArrayEquals(password.getBytes(StandardCharsets.UTF_8), SteamDialog.utf8(password));
-        assertArrayEquals(new byte[0], SteamDialog.utf8(""));
+        assertArrayEquals(password.getBytes(StandardCharsets.UTF_8), SteamSignInActivity.utf8(password));
+        assertArrayEquals(new byte[0], SteamSignInActivity.utf8(""));
     }
 }

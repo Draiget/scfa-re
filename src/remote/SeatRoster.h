@@ -16,6 +16,11 @@
 // knows them, whole, which the client's `CRemoteClientManager` answers the user code's roster questions from. `Chat`:
 // one chat message between two clients, through the server (a server client has no peers of its own).
 
+namespace scfa::remote::net
+{
+  struct ChannelStats;
+}
+
 namespace scfa::remote
 {
   /**
@@ -31,6 +36,12 @@ namespace scfa::remote
    * Empty unless `message` is a whole `Roster`.
    */
   [[nodiscard]] std::optional<wire::SRoster> DecodeRosterMessage(std::span<const std::uint8_t> message);
+
+  /**
+   * `SRosterEntry::ping` for a player's connection: whole milliseconds, what changes by less isn't worth a message. A
+   * shorter one counts as 1, since 0 says that nothing is measured yet (issue #1478).
+   */
+  [[nodiscard]] float RosterPing(const net::ChannelStats& stats) noexcept;
 
   /**
    * The same clients, names, sources, rates, connection and votes; ping and quiet time may differ.

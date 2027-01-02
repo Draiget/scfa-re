@@ -36,8 +36,10 @@ namespace moho
 
 namespace moho
 {
-  // Address lanes:
-  // as process-global convar-backed toggles used by selection paths.
+  /**
+   * Address lanes:
+   * as process-global convar-backed toggles used by selection paths.
+   */
   bool ui_DebugAltClick = false;
   bool ui_AssistConstructionOrders = false;
   namespace

@@ -757,13 +757,15 @@ extern POINT sMouseMoveStart;
 extern POINT sMouseScrubDelta;
 extern bool sInvertMidMouseScrub;
 extern POINT sMouseScrubAnchor;
-// Added in our engine implementation: where the latest
-// SetCursorPos(sMouseScrubAnchor) actually put the cursor, re-read after every
-// warp. Under DPI scaling, or when the anchor falls outside the window's
-// ClipCursor rect, the cursor lands elsewhere, and not always on the same spot;
-// measuring against the requested anchor counted that gap as mouse motion on
-// every warp (a tiny drag spun the camera by hundreds of pixels). Where the
-// warp lands exactly, this equals the anchor and nothing changes.
+/**
+ * Added in our engine implementation: where the latest
+ * SetCursorPos(sMouseScrubAnchor) actually put the cursor, re-read after every
+ * warp. Under DPI scaling, or when the anchor falls outside the window's
+ * ClipCursor rect, the cursor lands elsewhere, and not always on the same spot;
+ * measuring against the requested anchor counted that gap as mouse motion on
+ * every warp (a tiny drag spun the camera by hundreds of pixels). Where the
+ * warp lands exactly, this equals the anchor and nothing changes.
+ */
 extern POINT sMouseScrubLanded;
 
 extern fa::vector<moho::WeakPtr<moho::CMauiControl>> sInputCapture;
@@ -891,8 +893,10 @@ namespace
 // there).
 void func_OnCommandDragEnd(moho::SMauiEventData* eventData, std::int32_t commandId, LuaPlus::LuaState* state);
 
-// Forward declaration: defined later in this file (see its own doc comment
-// there).
+/**
+ * Forward declaration: defined later in this file (see its own doc comment
+ * there).
+ */
 [[maybe_unused]] static void func_OnCommandDragBegin(LuaPlus::LuaState* state);
 
 /**
@@ -980,15 +984,16 @@ static IMauiDragger* func_GetCurrentDragger2()
     }
   }
 
-  // Changed in our engine implementation (issue #879): the control is laid out in the picture's pixels, and the cursor
-  // moves in the window's.
+  // Changed in our engine implementation (issues #879, #1113): the control is laid out in units of the interface, its
+  // placement turns them into the picture's pixels, and the cursor moves in the window's.
   const float top = control->Layout(moho::CMauiControl::kLayoutTop);
   const float height = control->Layout(moho::CMauiControl::kLayoutHeight);
   const float left = control->Layout(moho::CMauiControl::kLayoutLeft);
   const float width = control->Layout(moho::CMauiControl::kLayoutWidth);
-  const scfa::view::Point middle = moho::APP_ScreenSpaces().ToWindow(
-    {static_cast<int>(left + (width * 0.5f)), static_cast<int>(top + (height * 0.5f))}
-  );
+  const moho::math::Vector2f inPicture =
+    moho::UI_PlacementOf(control).ToScreen(left + (width * 0.5f), top + (height * 0.5f));
+  const scfa::view::Point middle =
+    moho::APP_ScreenSpaces().ToWindow({static_cast<int>(inPicture.x), static_cast<int>(inPicture.y)});
   sMouseScrubAnchor.x = viewportRect.left + middle.x;
   sMouseScrubAnchor.y = viewportRect.top + middle.y;
   ::SetCursorPos(sMouseScrubAnchor.x, sMouseScrubAnchor.y);

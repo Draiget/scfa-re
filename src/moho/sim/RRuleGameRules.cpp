@@ -34,6 +34,7 @@
 #include "scfa/core/algorithms/MD5.h"
 #include "legacy/containers/Vector.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/time/Timer.h"
 #include "scfa/core/utils/Logging.h"
@@ -825,6 +826,8 @@ namespace moho
     CBackgroundTaskControl* const initHandler
   )
   {
+    // Added in our engine implementation: the simulation reads them, so a script here may not go on without memory.
+    const scfa::RefusalEndsGame refusals;
     auto* const storage = static_cast<RRuleGameRulesImpl*>(::operator new(sizeof(RRuleGameRulesImpl)));
 
     return new (storage) RRuleGameRulesImpl(activeMods, initHandler);
@@ -1595,10 +1598,6 @@ namespace moho
       scfa::STR_InitFilename(&id.name, name);
       return (rules->*get)(id);
     }
-
-    thread_local BlueprintNameCache tEmitterNames;
-    thread_local BlueprintNameCache tTrailNames;
-    thread_local BlueprintNameCache tProjectileNames;
   } // namespace
 
   REmitterBlueprint* RULE_FindEmitterBlueprintByName(
@@ -1606,7 +1605,9 @@ namespace moho
     const char* const name
   )
   {
-    return tEmitterNames.Find<REmitterBlueprint>(rules, name, [&] {
+    // In the function: outside of one it is made at every thread's start, and its table asks for memory.
+    thread_local BlueprintNameCache tNames;
+    return tNames.Find<REmitterBlueprint>(rules, name, [&] {
       return LookupByName<REmitterBlueprint>(rules, name, &RRuleGameRules::GetEmitterBlueprint);
     });
   }
@@ -1616,7 +1617,8 @@ namespace moho
     const char* const name
   )
   {
-    return tTrailNames.Find<RTrailBlueprint>(rules, name, [&] {
+    thread_local BlueprintNameCache tNames;
+    return tNames.Find<RTrailBlueprint>(rules, name, [&] {
       return LookupByName<RTrailBlueprint>(rules, name, &RRuleGameRules::GetTrailBlueprint);
     });
   }
@@ -1626,7 +1628,8 @@ namespace moho
     const char* const name
   )
   {
-    return tProjectileNames.Find<RProjectileBlueprint>(rules, name, [&] {
+    thread_local BlueprintNameCache tNames;
+    return tNames.Find<RProjectileBlueprint>(rules, name, [&] {
       return LookupByName<RProjectileBlueprint>(rules, name, &RRuleGameRules::GetProjectileBlueprint);
     });
   }

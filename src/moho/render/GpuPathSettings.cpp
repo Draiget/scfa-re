@@ -108,9 +108,8 @@ namespace moho
       "d3d_ShowAhead",
       "Direct3D 12: 1 has the draw thread of d3d_DrawThread finish and show a frame right after its last "
       "draw, while the frame thread goes on with the interface; not with vertical sync, a frame limit, exclusive full "
-      "screen or the performance panel. 0 (default) shows it from the frame thread when the next frame starts. Taken "
-      "up at each "
-      "frame's end.",
+      "screen or the performance panel. 0 (default) shows it from the frame thread: a match's when the next frame "
+      "starts, a menu's at once. Taken up at each frame's end.",
       &scfa::gal::gD3D12ShowAhead
     );
 
@@ -379,6 +378,17 @@ namespace moho
       "created, reading the cached ones and compiling the rest into the cache (1, the default), instead of opening the "
       "cache file or compiling in the frame that first draws with a shader (0). Read when an effect is created.",
       &scfa::gal::effects::gBackgroundShaders
+    );
+
+    /**
+     * Added in our engine implementation: `ren_SettledShaders` (see scfa/gal/effects/SettledConstants.h).
+     */
+    TConVar<int> gTConVar_ren_SettledShaders(
+      "ren_SettledShaders",
+      "Direct3D 12: a pixel or compute shader whose switches kept the values 0 or 1 for a while is compiled once more "
+      "with them written in, on a background thread, and draws with that shorter version while its constants have "
+      "exactly those values (1, the default). 0: every draw uses the shader as it is. Same picture.",
+      &scfa::gal::effects::gSettledShaders
     );
 
     /**

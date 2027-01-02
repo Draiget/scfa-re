@@ -31,7 +31,9 @@ namespace
   using scfa::steam::Failure;
   using scfa::steam::Problem;
 
-  // The order of SteamDownload.java's Problem, which gets the number.
+  /**
+   * The order of SteamDownload.java's Problem, which gets the number.
+   */
   static_assert(
     static_cast<int>(Problem::kNetwork) == 0 && static_cast<int>(Problem::kPassword) == 1 &&
     static_cast<int>(Problem::kCode) == 2 && static_cast<int>(Problem::kTooMany) == 3 &&
@@ -40,12 +42,15 @@ namespace
     static_cast<int>(Problem::kStopped) == 8 && static_cast<int>(Problem::kRefused) == 9 &&
     static_cast<int>(Problem::kMalformed) == 10
   );
-  // SteamDownload.java's DONE and WAITING, beside the problems' numbers, and its GUARD_ bits.
+  /**
+   * SteamDownload.java's DONE and WAITING, beside the problems' numbers, and its GUARD_ bits.
+   */
   constexpr jint kDone = -1;
   constexpr jint kWaiting = -2;
   constexpr jint kGuardCode = 1;
   constexpr jint kGuardMail = 2;
   constexpr jint kGuardApproval = 4;
+  constexpr jint kGuardMailApproval = 8;
 
   /**
    * Overwrites a secret's bytes before they are given back.
@@ -66,7 +71,8 @@ namespace
     std::optional<scfa::steam::SignIn> signIn;
     std::optional<scfa::steam::Account> account;
     scfa::steam::Plan plan;
-    std::string detail; ///< why the last call failed, in English
+    std::string plannedLanguage; ///< language `plan` was built for; empty until planned
+    std::string detail;          ///< why the last call failed, in English
     std::atomic<bool> stop = false;
     std::mutex lock;
     scfa::steam::Session* session = nullptr; ///< while MakePlan talks to Steam; under `lock`
@@ -204,14 +210,20 @@ namespace
     const std::string& language
   )
   {
+    const auto stopped = [] {
+      return std::unexpected(Failure{Problem::kStopped, "stopped"});
+    };
+    if (download.stop) {
+      return stopped();
+    }
+    if (!download.plan.files.empty() && download.plannedLanguage == language) {
+      return kDone;
+    }
     if (!download.account) {
       return std::unexpected(Failure{Problem::kExpired, "nobody is signed in"});
     }
     StoppableSession held(download);
     scfa::steam::Session& session = held.Get();
-    const auto stopped = [] {
-      return std::unexpected(Failure{Problem::kStopped, "stopped"});
-    };
     if (download.stop) {
       return stopped();
     }
@@ -233,7 +245,7 @@ namespace
       return std::unexpected(plan.error());
     }
     download.plan = std::move(*plan);
-    download.ForgetAccount(); // the content servers don't ask for it
+    download.plannedLanguage = language;
     return kDone;
   }
 
@@ -293,6 +305,18 @@ extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_halt(
 )
 {
   Of(handle).Stop();
+}
+
+/**
+ * SteamDownload.resume: clears a previous halt before starting another download or verification on this session.
+ */
+extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_resume(
+  JNIEnv* /*env*/,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  Of(handle).stop = false;
 }
 
 /**
@@ -416,7 +440,34 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_guards(
     return 0;
   }
   return (download.signIn->WantsCode() ? kGuardCode : 0) | (download.signIn->CodeByMail() ? kGuardMail : 0) |
-    (download.signIn->WantsApproval() ? kGuardApproval : 0);
+    (download.signIn->WantsApproval() ? kGuardApproval : 0) |
+    (download.signIn->MailApproval() ? kGuardMailApproval : 0);
+}
+
+/**
+ * SteamDownload.guardHint: Steam's hint for the confirmation (such as the masked e-mail domain), UTF-8.
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_guardHint(
+  JNIEnv* const env,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return Bytes(env, download.signIn ? std::string_view(download.signIn->GuardHint()) : std::string_view());
+}
+
+/**
+ * SteamDownload.hadInteraction: whether Steam saw the player scan the QR or interact on another device.
+ */
+extern "C" JNIEXPORT jboolean JNICALL Java_dev_draiget_scfare_SteamDownload_hadInteraction(
+  JNIEnv* /*env*/,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return download.signIn && download.signIn->HadRemoteInteraction() ? JNI_TRUE : JNI_FALSE;
 }
 
 /**
@@ -430,6 +481,19 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_pause(
 {
   const Download& download = Of(handle);
   return download.signIn ? static_cast<jlong>(download.signIn->Pause().count()) : 0;
+}
+
+/**
+ * SteamDownload.accountName: the signed-in account's name, UTF-8 (empty before sign-in).
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_accountName(
+  JNIEnv* const env,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return Bytes(env, download.account ? std::string_view(download.account->name) : std::string_view());
 }
 
 /**
@@ -461,7 +525,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_planned
 }
 
 /**
- * SteamDownload.fetch: the plan's files into `part`, with `kept` bytes of the device's room left free.
+ * SteamDownload.fetch: the plan's files into `folder`, removing extra files only when `removeOthers` is true.
  */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
   JNIEnv* const env,
@@ -469,7 +533,8 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
   const jlong handle,
   const jbyteArray part,
   const jlong kept,
-  const jobject watch
+  const jobject watch,
+  const jboolean removeOthers
 )
 {
   Download& download = Of(handle);
@@ -505,7 +570,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
     if (const auto done = scfa::steam::DownloadGame(download.plan, folder, how); !done) {
       return std::unexpected(done.error());
     }
-    RemoveOthers(download.plan, folder);
+    if (removeOthers == JNI_TRUE) {
+      RemoveOthers(download.plan, folder);
+    }
     return kDone;
   });
 }

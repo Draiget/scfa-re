@@ -18,7 +18,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_ShadingRate): see ShadingRate.h.
+  /**
+   * Added in our engine implementation (ren_ShadingRate): see ShadingRate.h.
+   */
   int ren_ShadingRate = 4;
   int ren_WeatherSnowRate = 1;
 

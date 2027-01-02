@@ -8,7 +8,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 |---|---|
 | `--allow-sim-mods` | Runs the sim mods the match's `GameMods` names, and lets a player-hosted lobby launch with sim mods<br><sub>Default: off</sub> |
 | `--away-pause-seconds <n>` | With `--listen`: when a player loses the connection the game pauses for them, from a budget of this many seconds each player has for the whole game, and resumes when they're back or their budget is spent<br><sub>Default: 0</sub> |
-| `--checksum-events` | Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a shadow verifier: `tools/server-shadow/shadow.py` plays the ...<br><sub>Default: off</sub> |
+| `--checksum-events` | Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a verifier: `scfa_replays server-watch` plays the game live ...<br><sub>Default: off</sub> |
 | `--checksum-period <beats>` | How often the sim takes its checksum<br><sub>Default: 50 (`sim_ChecksumPeriod`)</sub> |
 | `--control <ip:port>` | The control API, for the control service only: TCP, up to 4 connections at once (an event stream beside requests), each proving the key<br><sub>Default: off</sub> |
 | `--control-key <file>` | With `--control`: the control key, 64 hex digits |
@@ -25,6 +25,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--listen <ip:port>` | Take players over UDP<br><sub>Default: off</sub> |
 | `--live-replay gpgnet://host[:port]/path` | The game's live replay to a replay service, as a game client sends its own (`'P'`, the path, then the replay; port 15000 without one), each byte the spectators' delay (as `--observe`) after the server wrote it, and the ...<br><sub>Default: off</sub> |
 | `--lobby-away-seconds <n>` | In the lobby: a participant heard nothing from for this long counts as away<br><sub>Default: 6</sub> |
+| `--lobby-only` | This server runs the lobby alone, and the game is played on another one<br><sub>Default: off</sub> |
 | `--lobby-seconds <n>` | With `--listen`: a lobby before the game, open at most this long<br><sub>Default: 0</sub> |
 | `--match <file>` | The match to play<br><sub>Default: required</sub> |
 | `--meeting-folder <dir>` | With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there<br><sub>Default: off</sub> |
@@ -47,11 +48,11 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--stats-every <beats>` | With `--listen`: how often each unit's stats (what the UI reads from the session tables) are read<br><sub>Default: 4</sub> |
 | `--status-minutes <n>` | A status line this often<br><sub>Default: 10</sub> |
 | `--stop-beat <n>` | Stop at this beat (a beat is a tenth of a second of game time)<br><sub>Default: none</sub> |
-| `--sync-policy <file>` | The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `tools/sync-routing/policy_gen.py` writes them) instead of the compiled table<br><sub>Default: the compiled table</sub> |
+| `--sync-policy <file>` | The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `scfa_replays sync-rules generate` writes them) instead of the compiled table<br><sub>Default: the compiled table</sub> |
 | `--team-views` | With `--listen`: allies share one team view<br><sub>Default: off</sub> |
 | `--timeout <minutes>` | Give up after this much real time<br><sub>Default: 240</sub> |
 | `--timeout-copy-ms <ms>` | Issue #529: each reliable range a player's channel resends after a resend timeout goes once more this long after the resend, unless acked by then (`ChannelConfig::timeoutCopyUs`)<br><sub>Default: 20</sub> |
-| `--unvalidated-policy` | Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncRouting.h`: 3835, 3840, 3841)<br><sub>Default: off</sub> |
+| `--unvalidated-policy` | Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncPolicy.h`: 3835, 3840, 3841)<br><sub>Default: off</sub> |
 | `--view-audit` | With `--listen`: `srv_ViewAudit 1` (Server mode, above): every player's view is checked against the rules for it as it is sent<br><sub>Default: off</sub> |
 | `--view-compression <level>` | With `--listen`, everything the server sends a player on the reliable stream (views, Lua sync, session tables, the rest) goes through one zstd stream per player channel at this level, flushed after each message, on the ...<br><sub>Default: 3 (`srv_ViewCompression`)</sub> |
 | `--view-repeat-max-loss-rise <percent>`<br>`--view-repeat-stop-ms <ms>`<br>`--view-repeat-stop-max-ms <ms>` | Issue #529: the view repeats stop when the share of a player's last 256 datagrams lost (over those resolved two of the link's shortest round trips ago, 250 ms at least, without the ones a late acknowledgement showed ...<br><sub>Default: 20, 60000, 960000</sub> |

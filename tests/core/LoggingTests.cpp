@@ -261,7 +261,7 @@ TEST(
   CapturingTarget target;
 
   scfa::SetMemHook(&FailingAllocationHook);
-  EXPECT_THROW(scfa::Logf("%s lost", kMarker), std::bad_alloc);
+  EXPECT_NO_THROW(scfa::Logf("%s lost", kMarker)) << "nothing depends on a line, so the game goes on without it";
   scfa::SetMemHook(nullptr);
 
   std::promise<void> written;
@@ -308,8 +308,10 @@ TEST(
   EXPECT_EQ(target.mSeen[3].context, (std::vector<std::string>{""}));
 }
 
-// The stream target writes each context label not yet shown on its own line, four spaces deeper per level, then
-// "<severity>: " and the message; later lines of the message line up under its first character.
+/**
+ * The stream target writes each context label not yet shown on its own line, four spaces deeper per level, then
+ * "<severity>: " and the message; later lines of the message line up under its first character.
+ */
 TEST(
   Logging,
   StreamTargetIndentsContextsAndContinuationLines
@@ -407,8 +409,10 @@ TEST(
   scfa::g_LogScopeDepthScale = savedScale;
 }
 
-// Microseconds since 1601 to local "HH:MM:SS.mmm". Time zones move whole minutes, so seconds and milliseconds are
-// fixed: 1970-01-01 00:00:45.678900 UTC prints ":45.678" wherever the test runs.
+/**
+ * Microseconds since 1601 to local "HH:MM:SS.mmm". Time zones move whole minutes, so seconds and milliseconds are
+ * fixed: 1970-01-01 00:00:45.678900 UTC prints ":45.678" wherever the test runs.
+ */
 TEST(
   Logging,
   FileTimeToStringPrintsLocalClockWithMilliseconds
@@ -419,7 +423,9 @@ TEST(
   EXPECT_TRUE(std::regex_match(text, std::regex(R"(\d\d:\d\d:45\.678)"))) << text;
 }
 
-// Issue #913: the program ends the log's thread before its static objects go, and what they log is not lost.
+/**
+ * Issue #913: the program ends the log's thread before its static objects go, and what they log is not lost.
+ */
 TEST(
   BackgroundLog,
   AMessageAfterTheStopIsWrittenByWhoLogsIt

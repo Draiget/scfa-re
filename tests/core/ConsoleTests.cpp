@@ -845,7 +845,9 @@ TEST(
   EXPECT_EQ(value, 7);
 }
 
-// The first of two commands with one name goes first: its name goes with it, and the refused one has none to remove.
+/**
+ * The first of two commands with one name goes first: its name goes with it, and the refused one has none to remove.
+ */
 TEST(
   ConsoleRegistry,
   TheRegisteredCommandTakesItsNameWithItAndTheRefusedOneWarns
@@ -862,7 +864,9 @@ TEST(
   EXPECT_TRUE(log.Has("Removing an unrecognised console command: \"test_ConsoleFirst\""));
 }
 
-// The sim's own commands: the later of two with one name replaces the first, whose end must not take it away.
+/**
+ * The sim's own commands: the later of two with one name replaces the first, whose end must not take it away.
+ */
 TEST(
   ConsoleRegistry,
   AReplacedCommandOfTheSimLeavesTheOneThatReplacedIt

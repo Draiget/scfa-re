@@ -202,7 +202,9 @@ namespace
      "scfa_run(\"\" nice cmake)"},
   };
 
-  // The words of a script stand in one line here, so each program is asked for right before its options.
+  /**
+   * The words of a script stand in one line here, so each program is asked for right before its options.
+   */
   const std::vector<Never> kGivesUp{
     {R"(.*\.(sh|ya?ml|psm?1))",
      "sh",
@@ -971,7 +973,8 @@ namespace
   }
 
   /**
-   * Builds of the tests in which the linker optimizes the engine again for each test program.
+   * Builds of the tests in which the linker optimizes the engine again for each test program. `test shipped` is made of
+   * what people download, so it does, and the linker's cache keeps what the programs have in common.
    */
   Breaches TestsOptimizedAtTheLink(
     const Texts& texts
@@ -989,7 +992,8 @@ namespace
       const bool tests = targets != nullptr && std::ranges::any_of(targets->items, [](const auto& target) {
         return target.text == "scfa_tests";
       });
-      if (!tests || !presets.launch.contains(configure) || !presets.On(configure, "THINLTO")) {
+      const bool shipped = presets.On(configure, "RELEASED") && presets.On(configure, "LINKER_CACHE");
+      if (!tests || !presets.launch.contains(configure) || !presets.On(configure, "THINLTO") || shipped) {
         continue;
       }
       breaches.push_back(
@@ -1024,10 +1028,20 @@ namespace
       kPresets,
       "ThinLTO"
     );
+    for (const char* const without : {R"("SCFA_MODE": "RELEASE")", R"("SCFA_MODE": "PLAY")"}) {
+      ExpectFound(
+        TestsOptimizedAtTheLink,
+        Planted(Checkout(), kPresets, R"("SCFA_MODE": "SHIPPED")", without),
+        kPresets,
+        "-shipped builds the tests with ThinLTO"
+      );
+    }
   }
 
-  // Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
-  // are looked at themselves.
+  /**
+   * Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
+   * are looked at themselves.
+   */
   const std::regex kShortLists{
     R"(cmake/ScfaBuildOnceRun\.cmake run_recipe (environment|ARGN))" // the few variables that a recipe names
     R"(|cmake/ScfaApplySettings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake
@@ -1050,6 +1064,8 @@ namespace
     R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"                 // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)"     // one for each process of one game
     R"(|tools/release/Release\.cmake (look|unpack|ask_git|read_log) ARGN)" // the packages or programs of one release
+    R"(|tools/coverage/Report\.cmake run_llvm ARGV)"                       // the lists that grow are in files
+    R"(|tools/fa-lua/Refresh\.cmake ask_fa ARGN)" // four branches, and the pull requests that we wait for
     R"(|cmake/launch/steps\.cmake scfa_(try|run|run_logged|configure|build_profile|run_tests) ARGN)"
   };
 
@@ -1449,61 +1465,6 @@ namespace
     }
   }
 
-  constexpr const char* kSampler = "scripts/perf/sampler64.py";
-
-  /**
-   * The sampler of Windows measures with the clock that nobody sets, and looks at the game in every round.
-   */
-  Breaches SamplerThatMissesTheEnd(
-    const Texts& texts
-  )
-  {
-    Breaches breaches;
-    const std::string& text = texts.at(kSampler);
-    if (const std::size_t at = text.find("time.time()"); at != std::string::npos) {
-      breaches.push_back(
-        {kSampler,
-         1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(at), '\n')),
-         "time.time()",
-         "when the computer's clock is set back, `perf` goes on for as long after the game has ended",
-         "Use time.monotonic()"}
-      );
-    }
-    static const std::regex look(
-      R"(\n    while not ended:\n        now = [^\n]*\n        exited = k32\.WaitForSingleObject\(hp, 0\) == 0\n        ended = exited or )"
-    );
-    if (!std::regex_search(text, look)) {
-      breaches.push_back(
-        {kSampler,
-         1,
-         "a round does not begin with a look whether the game has ended",
-         "`perf` ends only when something else in the round happens to come",
-         "Ask WaitForSingleObject first in each round"}
-      );
-    }
-    return breaches;
-  }
-
-  TEST(
-    ScriptRules,
-    TheSamplerEndsWithTheGame
-  )
-  {
-    ExpectKept(SamplerThatMissesTheEnd);
-    ExpectFound(
-      SamplerThatMissesTheEnd,
-      Planted(Checkout(), kSampler, "now = time.monotonic()", "now = time.time()"),
-      kSampler,
-      "time.time()"
-    );
-    ExpectFound(
-      SamplerThatMissesTheEnd,
-      Planted(Checkout(), kSampler, "ended = exited or ", "ended = "),
-      kSampler,
-      "a round does not begin"
-    );
-  }
-
   // ---- What is left "for now" ----
 
   /**
@@ -1664,7 +1625,7 @@ namespace
       LeftForNow, with(".github/workflows/asan.yml", "# a hack"), ".github/workflows/asan.yml", "no issue is named"
     );
     ExpectFound(
-      LeftForNow, with("scripts/perf/sampler.py", "x = 1  # for now"), "scripts/perf/sampler.py", "no issue is named"
+      LeftForNow, with("tools/docs/build.py", "x = 1  # for now"), "tools/docs/build.py", "no issue is named"
     );
     for (const char* const said :
          {"# A workaround for https://github.com/llvm/llvm-project/issues/1",
@@ -1771,9 +1732,7 @@ namespace
           "from send2trash import send2trash"}) {
       ExpectFound(FillsATrash, with(script, line), script, "the system's trash");
     }
-    ExpectFound(
-      FillsATrash, with("scripts/perf/sampler.py", "os.system('gio trash x')"), "scripts/perf/sampler.py", "trash"
-    );
+    ExpectFound(FillsATrash, with("tools/docs/build.py", "os.system('gio trash x')"), "tools/docs/build.py", "trash");
     for (const char* const line :
          {"# Never call gio trash",
           "set(trash \"${dir}\")",

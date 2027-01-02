@@ -22,7 +22,9 @@ namespace scfa::online
 {
   struct SimulatingProgramSpec
   {
-    // Paths here are UTF-8 text (update/Utf8Path.h), as platform::process takes them.
+    /**
+     * Paths here are UTF-8 text (update/Utf8Path.h), as platform::process takes them.
+     */
     std::string program;   ///< the simulating program: the game's own exe, or a program beside it
     std::string matchFile; ///< the game's match: its players, options, tokens and who carries whom
     std::int32_t uid = 0;  ///< this PC's player in the match
@@ -48,6 +50,11 @@ namespace scfa::online
      * Where the recording goes instead: a file, or a launcher's replay stream; empty: game.scfareplay in `folder`.
      */
     std::string recording;
+    /**
+     * Where the program keeps the seal of that recording (moho/misc/ReplaySeal.h), for this game's Save Replay; empty:
+     * nobody asks.
+     */
+    std::string recordingSeal;
     /**
      * net_KeepSimulating: this game's process, whose crash the program outlives, and the file that says how to start
      * a new window for it (`WindowStartText`). 0: the program ends with this game's process, however that ends.

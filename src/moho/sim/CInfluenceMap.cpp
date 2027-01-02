@@ -12,8 +12,10 @@
 #include <limits>
 #include <map>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <typeinfo>
+#include <vector>
 
 #include "scfa/core/algorithms/MD5.h"
 #include "moho/console/CConCommand.h"
@@ -1557,6 +1559,78 @@ namespace moho
     return &out;
   }
 
+#if SCFA_ARCH_64BIT
+  extern bool sim_DirtyWalkPrefetch;
+
+  namespace
+  {
+    /**
+     * Added in our engine implementation (sim_DirtyWalkPrefetch): finds the entities of the next cells' blips a few
+     * cells at a time, so that their lines load together. A threat map update neither makes nor destroys entities.
+     */
+    class CBlipScout
+    {
+    public:
+      CBlipScout(
+        const CArmyImpl* const viewer,
+        const EntityDB* const entities
+      ) noexcept
+        : mViewer(viewer)
+        , mEntities(entities)
+      {}
+
+      /**
+       * Before the walk of `cell`: finds the entities of it and of the cells behind it when they are not found yet.
+       */
+      void Reach(
+        const InfluenceGrid* const cell,
+        const InfluenceGrid* const end
+      )
+      {
+        if (cell < mNextCell) {
+          return;
+        }
+        mFound.clear();
+        mTaken = 0u;
+        const InfluenceGrid* it = cell;
+        for (; it != end && mFound.size() < kBatch; ++it) {
+          for (const auto& [blipId, entry] : it->entries) {
+            Entity* const entity =
+              IsAlliedOrSameArmy(mViewer, entry.sourceArmy) ? nullptr : mEntities->FindEntityById(entry.entityId);
+            if (entity != nullptr) {
+              __builtin_prefetch(static_cast<const void*>(entity));
+              __builtin_prefetch(&entity->mVarDat.mLayerMask);
+            }
+            mFound.push_back(entity);
+          }
+        }
+        mNextCell = it;
+        for (Entity* const entity : mFound) {
+          if (const ReconBlip* const blip = entity != nullptr ? entity->IsReconBlip() : nullptr) {
+            __builtin_prefetch(blip->GetPerArmyReconInfo(mViewer->mConstDat.mArmyIndex));
+          }
+        }
+      }
+
+      /**
+       * The entity of the next blip of the walk; null for one of an ally.
+       */
+      [[nodiscard]] Entity* Take() noexcept
+      {
+        return mFound[mTaken++];
+      }
+
+    private:
+      static constexpr std::size_t kBatch = 48u;
+      const CArmyImpl* mViewer;
+      const EntityDB* mEntities;
+      const InfluenceGrid* mNextCell = nullptr;
+      std::vector<Entity*> mFound;
+      std::size_t mTaken = 0u;
+    };
+  } // namespace
+#endif
+
   void CInfluenceMap::Update()
   {
     Sim* const sim = mArmy ? mArmy->GetSim() : nullptr;
@@ -1576,6 +1650,10 @@ namespace moho
     if (zeroCells && mCellThreatsZero.size() != mMapEntries.size()) {
       mCellThreatsZero.assign(mMapEntries.size(), 0u);
     }
+    std::optional<CBlipScout> scout;
+    if (sim_DirtyWalkPrefetch && mArmy != nullptr && sim != nullptr && sim->mEntityDB != nullptr) {
+      scout.emplace(mArmy, sim->mEntityDB);
+    }
 #endif
     for (InfluenceGrid* cell = mMapEntries.begin(); cell != mMapEntries.end(); ++cell) {
       cell->DecayInfluence();
@@ -1593,8 +1671,16 @@ namespace moho
       cell->ClearPerArmyThreats();
 #endif
 
+#if SCFA_ARCH_64BIT // sim_DirtyWalkPrefetch
+      if (scout.has_value()) {
+        scout->Reach(cell, mMapEntries.end());
+      }
+#endif
       for (auto it = cell->entries.begin(); it != cell->entries.end();) {
         InfluenceMapEntry& entry = it->second;
+#if SCFA_ARCH_64BIT // sim_DirtyWalkPrefetch
+        Entity* const scouted = scout.has_value() ? scout->Take() : nullptr;
+#endif
 
         // `ticks = max(ticks - 1, 0)` (cmovg).
         entry.decayTicks = std::max(entry.decayTicks - 1, 0);
@@ -1626,7 +1712,12 @@ namespace moho
         if (sim && sim->mEntityDB) {
           // The layer is copied from any entity found under the id, blip or
           // not.
+#if SCFA_ARCH_64BIT // sim_DirtyWalkPrefetch
+          Entity* const entity =
+            scout.has_value() ? scouted : sim->mEntityDB->FindEntityById(static_cast<std::uint32_t>(entry.entityId));
+#else
           Entity* const entity = sim->mEntityDB->FindEntityById(static_cast<std::uint32_t>(entry.entityId));
+#endif
           if (entity) {
             blip = entity->IsReconBlip();
             entry.sourceLayer = std::to_underlying(entity->mVarDat.mLayerMask);

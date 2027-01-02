@@ -34,8 +34,10 @@ namespace moho
 
   namespace
   {
-    // gal / engine format codes of the head's targets (WRenViewport: kViewportHeadTargetFormat 2,
-    // kViewportHeadDepthStencilFormat 3).
+    /**
+     * gal / engine format codes of the head's targets (WRenViewport: kViewportHeadTargetFormat 2,
+     * kViewportHeadDepthStencilFormat 3).
+     */
     constexpr int kColorFormat = 2;
     constexpr int kDepthFormat = 3;
 
@@ -106,7 +108,9 @@ namespace moho
       }
     }
 
-    // What the scaled drawing keeps between frames, per head.
+    /**
+     * What the scaled drawing keeps between frames, per head.
+     */
     struct HeadState
     {
       std::shared_ptr<scfa::gal::RenderTarget> galColor; ///< the pass's targets the wrappers were made for
@@ -121,8 +125,10 @@ namespace moho
     };
     HeadState gHeads[2];
 
-    // The graphics memory a larger world may take its share of, asked once for a device: a graphics chip without its
-    // own has half of what it shares with the processor. 0 when the API can't say.
+    /**
+     * The graphics memory a larger world may take its share of, asked once for a device: a graphics chip without its
+     * own has half of what it shares with the processor. 0 when the API can't say.
+     */
     scfa::gal::Device* gMemoryDevice = nullptr;
     std::uint64_t gMemory = 0U;
 
@@ -150,8 +156,10 @@ namespace moho
 
   namespace
   {
-    // HDR lighting is drawn at the size of the world, so a scale the player chose applies to it too. Default, which
-    // nobody chose, leaves HDR its full size, unless temporal anti-aliasing runs, which does its own scaling.
+    /**
+     * HDR lighting is drawn at the size of the world, so a scale the player chose applies to it too. Default, which
+     * nobody chose, leaves HDR its full size, unless temporal anti-aliasing runs, which does its own scaling.
+     */
     [[nodiscard]] bool HdrKeepsDefaultFullSize(
       const bool temporal
     )
@@ -211,6 +219,19 @@ namespace moho
     );
   }
 
+  void REN_AddWorld(
+    scfa::view::ScreenChoices& choices,
+    scfa::view::ScreenAbilities& can,
+    const scfa::view::Extent picture
+  )
+  {
+    ApplyCommandLine();
+    choices.worldShare = REN_RenderScaleSetting();
+    choices.adaptive = ren_RenderScale == 0.0f && choices.worldShare >= 1.0f; // else it is not measured yet
+    can.defaultIsWhole = HdrKeepsDefaultFullSize(TemporalAA::Get().IsActive());
+    can.largestShare = scfa::gal::LargestRenderShareFor(picture.width, picture.height, GraphicsMemory());
+  }
+
   std::string REN_DefaultPictureText()
   {
     CD3DDevice* const device = D3D_GetDevice();
@@ -222,15 +243,14 @@ namespace moho
     if (width <= 0 || height <= 0) {
       return std::string();
     }
-    const scfa::gal::PictureSizeShare picture = REN_PictureShare(width, height);
-    const float share = scfa::gal::RenderScaleWithin(
-      HdrKeepsDefaultFullSize(TemporalAA::Get().IsActive())
-        ? picture.ofWindow
-        : scfa::gal::RequestedRenderScale(
-            -1.0f, picture, width, height, static_cast<float>(width), static_cast<float>(height)
-          ),
-      picture
-    );
+    scfa::view::ScreenChoices choices;
+    scfa::view::ScreenAbilities can;
+    REN_AddWorld(choices, can, {width, height});
+    choices.worldShare = -1.0f;
+    choices.adaptive = false;
+    can.switchesDisplay = false; // a size chosen for the 3D picture alone counts, and only that
+    REN_GetPictureSize(&choices.resolution.width, &choices.resolution.height);
+    const float share = scfa::view::ResolveScreen(choices, {}, can, {width, height}).worldShare;
     const auto side = [share](const int pixels) {
       return std::to_string(scfa::gal::RenderScaleExtent(static_cast<std::uint32_t>(pixels), share));
     };

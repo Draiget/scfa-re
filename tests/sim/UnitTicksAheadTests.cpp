@@ -9,6 +9,7 @@
 
 #if SCFA_ARCH_64BIT
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -18,8 +19,10 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -27,12 +30,15 @@
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
+#include "moho/ai/CAiNavigatorAir.h"
 #include "moho/ai/CAiPathSpline.h"
 #include "moho/ai/CAiSteeringImpl.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/animation/IAniManipulator.h"
 #include "moho/animation/PoseJobs.h"
+#include "moho/entity/EntityCategoryReflection.h"
 #include "moho/script/CScriptObject.h"
+#include "moho/sim/Sim.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimWorkerPool.h"
@@ -44,6 +50,11 @@
 #include "moho/unit/UnitTickPlace.h"
 #include "moho/unit/UnitTickStamps.h"
 #include "moho/unit/core/UnitWeapon.h"
+
+namespace moho
+{
+  extern bool sim_CategoryCallInPlace; // SimLuaFunctions.cpp
+} // namespace moho
 
 namespace
 {
@@ -88,7 +99,8 @@ namespace
     }
     bool FollowingLeader() const override
     {
-      return false;
+      return mAircraft != nullptr &&
+        moho::CAiNavigatorAir::FollowsLeader(*mAircraft, mAircraft->mInfoCache.mFormationLeadRef.GetObjectPtr());
     }
     void IgnoreFormation(
       bool
@@ -122,6 +134,8 @@ namespace
     {
       return false;
     }
+
+    const moho::Unit* mAircraft = nullptr; // whose navigator it is, or none for a unit on the ground
   };
 
   /**
@@ -199,6 +213,63 @@ namespace
 
     std::array<moho::Unit*, 2> units;
     moho::Unit& guarded;
+    void* memory = std::memset(
+      moho::SimBlockLane::AllocateObject(sizeof(moho::CAiFormationInstance)),
+      0,
+      sizeof(moho::CAiFormationInstance)
+    );
+    moho::CAiFormationInstance* formation;
+    StandingNavigator navigator;
+  };
+
+  /**
+   * The first unit, an aircraft, and the second, on the ground, move in one formation, each in a group of its own. With
+   * `farGroupFirst` a ground group far from both comes before the second unit's.
+   */
+  struct MixedFormationScene
+  {
+    MixedFormationScene(
+      World& world,
+      const bool overlap,
+      const bool farGroupFirst
+    )
+      : aircraft(*world.first->unit)
+      , ground(*world.second->unit)
+      , formation(new (memory) moho::CAiFormationInstance())
+    {
+      moho::SimBlockLane::SetNumber(formation, 1u);
+      formation->mCommandType = moho::EUnitCommandType::UNITCOMMAND_FormMove;
+      if (farGroupFirst) {
+        moho::SOffsetInfo apart;
+        apart.mCenter.x = 200.0f;
+        formation->mOffsetInfo[formation->GetLayer(&ground)].push_back(apart);
+      }
+      for (moho::Unit* const unit : {&aircraft, &ground}) {
+        formation->mUnits.push_back(moho::WeakPtr<moho::IUnit>(unit));
+        moho::SOffsetInfo group;
+        group.mSpeed = 4.0f;
+        moho::SUnitOffsetInfo& slot = group.mUnitOffsets[unit->GetEntityId()];
+        slot.mUnit.Set(unit);
+        slot.mLeaderPriority = 1;
+        const std::int32_t layer = formation->GetLayer(unit);
+        group.mCenter.x = layer == 0 && !overlap ? 100.0f : 0.0f;
+        formation->mOffsetInfo[layer].push_back(group);
+      }
+      aircraft.AiNavigator = &navigator;
+      aircraft.GuardedUnitRef.Set(&ground); // the shortest way to a formation without an order
+      ground.GuardFormation = formation;
+    }
+    ~MixedFormationScene()
+    {
+      ground.GuardFormation = nullptr;
+      aircraft.GuardedUnitRef.Set(nullptr);
+      aircraft.AiNavigator = nullptr;
+      formation->CFormationInstance::~CFormationInstance(); // the whole one leaves a formation database, too
+      moho::SimBlockLane::FreeObject(memory);
+    }
+
+    moho::Unit& aircraft;
+    moho::Unit& ground;
     void* memory = std::memset(
       moho::SimBlockLane::AllocateObject(sizeof(moho::CAiFormationInstance)),
       0,
@@ -759,6 +830,140 @@ TEST_F(
   EXPECT_TRUE(Stage(world)) << "what was noted in one stage says nothing in the next";
 }
 
+/**
+ * `EntityCategoryContains` with the values on top of the stack: what it returned or the error's text.
+ */
+std::string CategoryCall(
+  LuaPlus::LuaState& lua,
+  const std::vector<LuaPlus::LuaObject>& arguments
+)
+{
+  lua_State* const state = lua.m_state;
+  const int top = lua_gettop(state);
+  lua_pushcclosure(state, &moho::cfunc_EntityCategoryContainsSim, 0);
+  for (const LuaPlus::LuaObject& argument : arguments) {
+    argument.PushStack(&lua);
+  }
+  const int failed = LuaCallProtected(state, static_cast<int>(arguments.size()), LUA_MULTRET);
+  std::string answer = failed != 0 ? "error" : std::to_string(lua_gettop(state) - top) + " result";
+  for (int at = top + 1; at <= lua_gettop(state); ++at) {
+    answer += lua_type(state, at) == LUA_TBOOLEAN ? (lua_toboolean(state, at) != 0 ? " true" : " false")
+      : lua_type(state, at) == LUA_TSTRING        ? std::string(" ") + lua_tostring(state, at)
+                                                  : std::string(" type ") + std::to_string(lua_type(state, at));
+  }
+  lua_settop(state, top);
+  return answer;
+}
+
+/**
+ * The same call read in place and the whole way; `expected` is compared too unless it is null.
+ */
+void ExpectSameCategoryCall(
+  LuaPlus::LuaState& lua,
+  const std::vector<LuaPlus::LuaObject>& arguments,
+  const char* const expected
+)
+{
+  const bool was = moho::sim_CategoryCallInPlace;
+  moho::sim_CategoryCallInPlace = false;
+  const std::string whole = CategoryCall(lua, arguments);
+  moho::sim_CategoryCallInPlace = true;
+  EXPECT_EQ(CategoryCall(lua, arguments), whole);
+  moho::sim_CategoryCallInPlace = was;
+  if (expected != nullptr) {
+    EXPECT_EQ(whole, expected);
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  ACategoryCallInPlaceAnswersAndNotesAsTheWholeOne
+)
+{
+  LuaPlus::LuaState lua(LuaPlus::LuaState::LIB_BASE);
+  World world(mBlueprint);
+  const auto handle = [&](moho::CScriptObject* pointer) {
+    LuaPlus::LuaObject made;
+    (void)made.AssignNewUserData(&lua, scfa::RRef{&pointer, moho::CScriptObject::GetPointerType()});
+    return made;
+  };
+  const auto category = [&](const std::vector<unsigned int>& ordinals) {
+    moho::EntityCategorySet set{};
+    // Never read, unless a category is taken for a script object: then it is a unit, which gets another answer.
+    set.mUniverse.mRules =
+      reinterpret_cast<moho::RRuleGameRules*>(static_cast<moho::CScriptObject*>(world.first->unit.get()));
+    for (const unsigned int ordinal : ordinals) {
+      (void)set.mBits.Add(ordinal);
+    }
+    LuaPlus::LuaObject made;
+    (void)moho::func_NewEntityCategory(&lua, &made, &set);
+    return made;
+  };
+  const auto table = [&](const char* const name, const LuaPlus::LuaObject& value) {
+    LuaPlus::LuaObject made;
+    made.AssignNewTable(&lua, 0, 0);
+    made.SetObject("first", value);
+    made.SetObject(name, value);
+    return made;
+  };
+  moho::Unit* const unit = world.first->unit.get();
+  const int was = mBlueprint.mBlueprintOrdinal;
+  const LuaPlus::LuaObject userdata = handle(unit);
+  const LuaPlus::LuaObject held = table("_c_object", userdata);
+  std::size_t in = 0;
+  for (const int ordinal : {0, 31, 32, 63, 200, 3000}) {
+    mBlueprint.mBlueprintOrdinal = ordinal;
+    for (const unsigned int other : {0u, 31u, 32u, 64u, 200u, 3000u}) {
+      const bool contains = other == static_cast<unsigned int>(ordinal);
+      in += contains ? 1u : 0u;
+      ExpectSameCategoryCall(lua, {category({other, 500u}), held}, contains ? "1 result true" : "1 result false");
+    }
+    ExpectSameCategoryCall(lua, {category({}), held}, "1 result false");
+  }
+  EXPECT_EQ(in, 5u);
+  mBlueprint.mBlueprintOrdinal = was;
+
+  const LuaPlus::LuaObject set = category({static_cast<unsigned int>(was)});
+  ExpectSameCategoryCall(lua, {set, held}, "1 result true");
+  ExpectSameCategoryCall(lua, {set, userdata}, "1 result true");                             // without its table
+  ExpectSameCategoryCall(lua, {set, table("_c_object", handle(nullptr))}, "1 result false"); // the unit is gone
+  for (const char* const name : {"_c_objecu", "`c_object", "_c_objec", "_c_object_"}) {
+    ExpectSameCategoryCall(lua, {set, table(name, userdata)}, "1 result false");
+  }
+  LuaPlus::LuaObject text;
+  text.AssignString(&lua, "uel0001");
+  LuaPlus::LuaObject number;
+  number.AssignNumber(&lua, 3.0f);
+  LuaPlus::LuaObject nothing;
+  nothing.AssignNil(&lua);
+  for (const LuaPlus::LuaObject& odd :
+       {text, number, nothing, set, table("_c_object", text), table("_c_object", set)}) {
+    ExpectSameCategoryCall(lua, {set, odd}, nullptr);
+  }
+  for (const LuaPlus::LuaObject& odd : {userdata, held}) {
+    ExpectSameCategoryCall(lua, {odd, held}, nullptr);
+  }
+  ExpectSameCategoryCall(lua, {}, nullptr);
+  ExpectSameCategoryCall(lua, {set}, nullptr);
+  ExpectSameCategoryCall(lua, {set, held, held}, nullptr);
+
+  // The unit counts as handed to a script, as with every other call.
+  const bool inPlace = moho::sim_CategoryCallInPlace;
+  for (const bool way : {false, true}) {
+    moho::sim_CategoryCallInPlace = way;
+    (void)Stage(world);
+    Ready(world);
+    EXPECT_FALSE(
+      Stage(world, [&] {
+      EXPECT_EQ(CategoryCall(lua, {set, held}), "1 result true");
+    })
+    ) << way;
+    Ready(world);
+    EXPECT_TRUE(Stage(world));
+  }
+  moho::sim_CategoryCallInPlace = inPlace;
+}
+
 TEST_F(
   UnitTicksAhead,
   AStepToNowhereIsNotComputedAhead
@@ -888,6 +1093,30 @@ TEST_F(
   EXPECT_FALSE(holds({-40, -40, 15, 17})) << "a corner off the map";
   EXPECT_FALSE(holds({-300, -300, 300, 300})) << "over more than one word of the table";
   EXPECT_FALSE(holds({0, 0, 4096, 4096})) << "larger than the table";
+}
+
+TEST_F(
+  UnitTicksAhead,
+  ARectangleOfTerrainTypesDropsTheTicksThere
+)
+{
+  const auto holds = [this](const scfa::Rect2i& cells) {
+    World world(mBlueprint);
+    (void)Stage(world);
+    Ready(world);
+    const std::uint64_t dropped = moho::UNIT_TicksAheadCounts().mOutOfDate;
+    const std::uint64_t stale = moho::UNIT_TicksAheadCounts().mStale;
+    const bool ahead = Stage(world, [&] {
+      world.map.SetTerrainTypeRect(cells, 7u);
+    });
+    EXPECT_TRUE(ahead || moho::UNIT_TicksAheadCounts().mOutOfDate > dropped) << "the tick was computed ahead at all";
+    EXPECT_EQ(moho::UNIT_TicksAheadCounts().mStale, stale) << "only the check saw the change";
+    return ahead;
+  };
+  EXPECT_TRUE(holds({14, 16, 14, 17})) << "no cell";
+  EXPECT_TRUE(holds({-40, -40, 0, 0})) << "off the map";
+  EXPECT_FALSE(holds({14, 16, 15, 17}));
+  EXPECT_FALSE(holds({-40, -40, 4096, 4096}));
 }
 
 TEST_F(
@@ -1091,6 +1320,45 @@ TEST_F(
   }
 }
 
+/**
+ * Over a ground group of its formation an aircraft follows that group's leader, else its own group's.
+ */
+TEST_F(
+  UnitTicksAhead,
+  AnAircraftFollowsTheLeaderOfTheGroundGroupBelow
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const bool overlap : {true, false}) {
+    for (const bool farGroupFirst : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "overlap " << overlap << ", far group first " << farGroupFirst);
+      World world(mBlueprint, kApart);
+      const Flight flight(world);
+      const MixedFormationScene scene(world, overlap, farGroupFirst);
+      const moho::Unit* const leader = overlap ? &scene.ground : &scene.aircraft;
+      moho::SOffsetInfo& own = *scene.formation->GetOffsetInfo(&scene.aircraft);
+      moho::SOffsetInfo& below = *scene.formation->GetOffsetInfo(&scene.ground);
+      const std::uint64_t stale = counts.mStale;
+      EXPECT_FALSE(
+        Stage(world, [&] {
+        EXPECT_FALSE(own.mLeader.HasValue()) << "a worker elected the group's leader";
+        EXPECT_FALSE(below.mLeader.HasValue()) << "a worker elected the ground group's leader";
+      })
+      ) << "the unit's own turn elects them";
+      EXPECT_TRUE(own.mLeader.HasValue());
+      EXPECT_EQ(below.mLeader.HasValue(), overlap);
+      EXPECT_EQ(flight.unit.mInfoCache.mFormationLeadRef.GetObjectPtr(), leader);
+      for (int tick = 0; tick < 3; ++tick) {
+        SCOPED_TRACE(tick);
+        const bool ahead = Stage(world);
+        EXPECT_EQ(ahead, !overlap) << "one that follows a ground unit ticks as before";
+        EXPECT_EQ(flight.unit.mInfoCache.mFormationLeadRef.GetObjectPtr(), leader);
+      }
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
 TEST_F(
   UnitTicksAhead,
   AFlightThatReadSomethingChangedSinceIsDropped
@@ -1194,10 +1462,14 @@ TEST_F(
 {
   const auto& counts = moho::UNIT_TicksAheadCounts();
   SetUpHoverBlueprint(mBlueprint);
-  for (const bool check : {false, true}) {
-    for (const bool drives : {false, true}) {
-      SCOPED_TRACE(::testing::Message() << "check " << check << ", drives " << drives);
+  for (const int mode : {0, 1, 2, 3, 4, 5, 6, 7}) {
+    {
+      const bool check = (mode & 1) != 0;
+      const bool drives = (mode & 2) != 0;
+      const bool wobbles = (mode & 4) != 0;
+      SCOPED_TRACE(::testing::Message() << "check " << check << ", drives " << drives << ", wobbles " << wobbles);
       moho::sim_UnitTicksAheadCheck = check;
+      moho::sim_UnitTicksAheadWobble = wobbles;
       World whole(mBlueprint);
       World ahead(mBlueprint);
       for (World* const world : {&whole, &ahead}) {
@@ -1216,8 +1488,8 @@ TEST_F(
         moho::POSE_FinishStage();
         const std::uint64_t before = counts.mHovers;
         (void)Stage(ahead);
-        if (ahead.sim->mCurTick % 5u == 0u) {
-          EXPECT_EQ(counts.mHovers, before) << "a tick that draws random numbers";
+        if (ahead.sim->mCurTick % 5u == 0u && tick != 0) {
+          EXPECT_EQ(counts.mHovers > before, wobbles) << "a tick that draws random numbers";
         }
         const moho::CUnitMotion& a = whole.first->motion;
         const moho::CUnitMotion& b = ahead.first->motion;
@@ -1233,6 +1505,7 @@ TEST_F(
       EXPECT_EQ(counts.mStale, stale);
     }
   }
+  moho::sim_UnitTicksAheadWobble = true;
 }
 
 TEST_F(
@@ -1244,6 +1517,12 @@ TEST_F(
     {},
     [](GroundUnit& g) {
     g.motion.mBodyTiltOffset.x += 0.01f; // a weapon's recoil
+  },
+    [](GroundUnit& g) {
+    g.motion.mWobbleOffset.x += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mWobbleVelocity.z += 0.01f;
   },
     [](GroundUnit& g) {
     g.motion.mWobbleTarget.z += 0.01f;
@@ -1268,6 +1547,316 @@ TEST_F(
     EXPECT_EQ(ahead, !change);
     EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
     EXPECT_EQ(counts.mStale, stale);
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  ThePoseOfAHoveringUnitThatDrawsItsWobbleIsAtItsFinalPlace
+)
+{
+  moho::sim_UnitTicksAheadCheck = false; // with the check on the ordinary tick runs as well and poses the unit
+  SetUpHoverBlueprint(mBlueprint);
+  enum
+  {
+    Stands,
+    Drives,
+    HeldUntilItDraws // its pose sleeps by then, at the place it has before it sways on
+  };
+  for (const int does : {Stands, Drives, HeldUntilItDraws}) {
+    SCOPED_TRACE(does);
+    World whole(mBlueprint, kApart);
+    World ahead(mBlueprint, kApart);
+    for (World* const world : {&whole, &ahead}) {
+      Sway(*world->first);
+      if (does == Drives) {
+        world->first->Drive(0.35f);
+      } else if (does == HeldUntilItDraws) { // so that its height does not depend on how it stands
+        moho::CHeightField& field = *world->map.mHeightField;
+        std::fill_n(field.data, field.width * field.height, std::uint16_t{1280});
+      }
+    }
+    std::uint64_t drawn = 0u;
+    for (int tick = 0; tick < 21; ++tick) {
+      SCOPED_TRACE(tick);
+      if (does == HeldUntilItDraws) {
+        const bool held = tick >= 2 && whole.sim->mCurTick + 1u < 20u;
+        EXPECT_EQ(ahead.first->actor.mPoseAsleep, tick >= 4 && tick <= 8);
+        for (World* const world : {&whole, &ahead}) {
+          world->first->unit->mUnitVarDat.mUnitStates =
+            held ? std::uint64_t{1} << moho::UNITSTATE_Immobile : std::uint64_t{0};
+        }
+      }
+      ++whole.sim->mCurTick;
+      (void)whole.first->unit->TaskTick();
+      (void)whole.second->unit->TaskTick(); // it draws, too
+      moho::POSE_FinishStage();
+      const bool computed = Stage(ahead);
+      drawn += computed && ahead.sim->mCurTick % 5u == 0u ? 1u : 0u;
+      if (does == HeldUntilItDraws && ahead.sim->mCurTick == 20u) {
+        EXPECT_TRUE(computed) << "the first tick it is let go in";
+      }
+      const moho::VTransform& place = ahead.first->actor.mPose->mLocalTransform;
+      EXPECT_EQ(BytesOf(whole.first->actor.mPose->mLocalTransform), BytesOf(place));
+      EXPECT_EQ(BytesOf(place), BytesOf(ahead.first->unit->mPendingTransform));
+      for (World* const world : {&whole, &ahead}) { // as the sim does after all turns
+        moho::SSTIEntityVariableData& data = world->first->unit->mVarDat;
+        data.mLastTransform = data.mCurTransform;
+        data.mCurTransform = world->first->unit->mPendingTransform;
+      }
+    }
+    EXPECT_GE(drawn, does == Drives ? 1u : 3u) << "too few of the ticks that draw were written back to mean anything";
+  }
+}
+
+/**
+ * What the check compares after a tick that was written back: where its planned pose update was run from.
+ */
+TEST_F(
+  UnitTicksAhead,
+  APosePlanKnowsThePlaceItWasRunFrom
+)
+{
+  World world(mBlueprint);
+  (void)Stage(world);
+  const moho::Unit& unit = *world.first->unit;
+  const moho::VTransform before = unit.mPendingTransform;
+  moho::VTransform after = before;
+  after.pos_.x += 1.0f;
+  const moho::SPosePlanMotion motion{before, unit.GetVelocity(), {}, 0.0f, false, false};
+  alignas(std::max_align_t) std::byte memory[moho::kPosePlanBytes];
+  for (const bool asleep : {false, true}) {
+    SCOPED_TRACE(asleep);
+    if (asleep) { // the update changes nothing there, and the pose sleeps on
+      moho::CAniActor& actor = world.first->actor;
+      for (int i = 0; i < 4; ++i) {
+        ASSERT_EQ(moho::POSE_PlanUpdate(unit, motion, memory), moho::EPosePlan::Job);
+        moho::POSE_RunPlanFrom(memory, after);
+        moho::POSE_FinishStage();
+      }
+      EXPECT_TRUE(actor.mPoseAsleep);
+    }
+    ASSERT_EQ(moho::POSE_PlanUpdate(unit, motion, memory), moho::EPosePlan::Job);
+    EXPECT_TRUE(moho::POSE_RanFrom(memory, before));
+    moho::POSE_RunPlanFrom(memory, after);
+    moho::POSE_FinishStage();
+    EXPECT_TRUE(moho::POSE_RanFrom(memory, after));
+    EXPECT_FALSE(moho::POSE_RanFrom(memory, before));
+  }
+}
+
+/**
+ * The height under a hovering unit and under a ship changes after their ticks were computed.
+ */
+TEST_F(
+  UnitTicksAhead,
+  ChangedGroundDropsTheTicksOfAHoveringUnitAndOfAShip
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const bool ship : {false, true}) {
+    for (const int run : {0, 1, 2}) {
+      SCOPED_TRACE(::testing::Message() << (ship ? "ship" : "hovering unit") << ", run " << run);
+      if (ship) {
+        SetUpShipBlueprint(mBlueprint, moho::RULEUMT_Water);
+      } else {
+        SetUpHoverBlueprint(mBlueprint);
+      }
+      World world(mBlueprint, kApart);
+      if (ship) {
+        Float(world);
+      } else {
+        Sway(*world.first);
+      }
+      (void)Stage(world);
+      const std::uint64_t dropped = counts.mOutOfDate;
+      const std::uint64_t stale = counts.mStale;
+      const bool ahead = Stage(world, [&] {
+        if (run != 0) {
+          const float height = ship ? 15.5f : 12.0f; // over the water, or higher than it was
+          world.map.mHeightField->SetElevationRect(scfa::Rect2i{12, 14, 17, 18}, &height);
+        }
+      }, run == 2);
+      EXPECT_EQ(ahead, run == 0);
+      EXPECT_EQ(counts.mOutOfDate > dropped, run != 0) << "the tick was computed ahead at all";
+      EXPECT_EQ(counts.mStale, stale + (run == 2 ? 1u : 0u)) << "only a change without its note is a fault";
+    }
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  TheTickOfAUnitInTheWaterWrittenBackIsTheOrdinaryOne
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const auto type : {moho::RULEUMT_Water, moho::RULEUMT_AmphibiousFloating, moho::RULEUMT_SurfacingSub}) {
+    SetUpShipBlueprint(mBlueprint, type);
+    for (const int mode : {0, 1, 2, 3, 4, 5, 6, 7}) {
+      const bool check = (mode & 1) != 0;
+      const bool drives = (mode & 2) != 0;
+      const bool naval = (mode & 4) != 0;
+      SCOPED_TRACE(
+        ::testing::Message() << "type " << type << ", check " << check << ", drives " << drives << ", on " << naval
+      );
+      moho::sim_UnitTicksAheadCheck = check;
+      moho::sim_UnitTicksAheadNaval = naval;
+      World whole(mBlueprint);
+      World ahead(mBlueprint);
+      for (World* const world : {&whole, &ahead}) {
+        Float(*world, type == moho::RULEUMT_SurfacingSub ? -2.0f : 0.0f);
+        if (drives) {
+          world->first->Drive(0.35f);
+        }
+      }
+      const std::uint64_t floats = counts.mFloats;
+      const std::uint64_t stale = counts.mStale;
+      for (int tick = 0; tick < 8; ++tick) {
+        SCOPED_TRACE(tick);
+        const bool dove = type == moho::RULEUMT_SurfacingSub && tick == 4;
+        for (World* const world : {&whole, &ahead}) {
+          if (dove) { // deeper than the ground lets it, and still with the speed of its dive
+            world->first->motion.mSubElevation = -9.0f;
+            world->first->motion.mDivingSpeed = 0.1f;
+          }
+        }
+        ++whole.sim->mCurTick;
+        (void)whole.first->unit->TaskTick();
+        (void)whole.second->unit->TaskTick();
+        moho::POSE_FinishStage();
+        const bool computed = Stage(ahead);
+        if (dove) {
+          EXPECT_EQ(computed, naval);
+          EXPECT_GT(whole.first->motion.mSubElevation, -5.0f) << "the ground keeps it up";
+          EXPECT_EQ(whole.first->motion.mDivingSpeed, 0.0f);
+        }
+        const moho::CUnitMotion& a = whole.first->motion;
+        const moho::CUnitMotion& b = ahead.first->motion;
+        EXPECT_EQ(BytesOf(a.mBodyTiltOffset), BytesOf(b.mBodyTiltOffset));
+        EXPECT_EQ(BytesOf(a.mRecoilImpulse), BytesOf(b.mRecoilImpulse));
+        EXPECT_EQ(BytesOf(a.mDiveRoll), BytesOf(b.mDiveRoll));
+        EXPECT_EQ(a.mSubElevation, b.mSubElevation);
+        EXPECT_EQ(a.mDivingSpeed, b.mDivingSpeed);
+        EXPECT_EQ(BytesOf(a.mVelocity), BytesOf(b.mVelocity));
+        EXPECT_EQ(BytesOf(whole.first->unit->mPendingTransform), BytesOf(ahead.first->unit->mPendingTransform));
+      }
+      if (naval) {
+        EXPECT_GE(counts.mFloats, floats + 3u) << "too few were written back to mean anything";
+      } else {
+        EXPECT_EQ(counts.mFloats, floats) << "with the switch off they tick as before";
+      }
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  AShipWhoseRollChangedSinceTicksAsBefore
+)
+{
+  const std::function<void(GroundUnit&)> changes[] = {
+    {},
+    [](GroundUnit& g) {
+    g.motion.mRecoilImpulse.x += 0.01f; // its guns fired
+  },
+    [](GroundUnit& g) {
+    g.motion.mBodyTiltOffset.z += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mDiveRoll.x += 0.01f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mSubElevation -= 0.5f;
+  },
+    [](GroundUnit& g) {
+    g.motion.mDivingSpeed = 0.5f;
+  },
+    [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mAttributes.spawnElevationOffset = -1.0f;
+  },
+    [](GroundUnit& g) {
+    g.unit->mUnitVarDat.mUnitStates |= std::uint64_t{1} << moho::UNITSTATE_MovingUp;
+  },
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  SetUpShipBlueprint(mBlueprint, moho::RULEUMT_SurfacingSub);
+  for (std::size_t i = 0u; i < std::size(changes); ++i) {
+    SCOPED_TRACE(i);
+    const auto& change = changes[i];
+    World world(mBlueprint, kApart);
+    Float(world, -2.0f);
+    (void)Stage(world);
+    const std::uint64_t dropped = counts.mOutOfDate;
+    const std::uint64_t stale = counts.mStale;
+    const bool ahead = Stage(world, [&] {
+      if (change) {
+        change(*world.first);
+      }
+    });
+    EXPECT_EQ(ahead, !change);
+    EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
+    EXPECT_EQ(counts.mStale, stale);
+  }
+}
+
+/**
+ * In the tick that changes an aircraft's leader its speed and heading are those of the new leader's group, computed
+ * ahead or not: its navigator still answers for the leader of the tick before.
+ */
+TEST_F(
+  UnitTicksAhead,
+  AnAircraftFollowsItsNewLeaderInTheTickThatChangesIt
+)
+{
+  enum class Leader
+  {
+    Nobody,
+    Itself,
+    Another,
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const Leader before : {Leader::Nobody, Leader::Itself, Leader::Another}) {
+    for (const Leader now : {Leader::Itself, Leader::Another}) {
+      std::vector<unsigned char> heading;
+      for (const bool ordinary : {true, false}) { // the ordinary tick comes first
+        SCOPED_TRACE(
+          ::testing::Message() << "before " << static_cast<int>(before) << ", now " << static_cast<int>(now)
+                               << ", ordinary " << ordinary
+        );
+        World world(mBlueprint, kApart);
+        World elsewhere(mBlueprint, kApart);
+        moho::Unit& another = *elsewhere.first->unit;
+        another.mIsAir = true; // one on the ground keeps the aircraft's tick from being computed ahead
+        const Flight flight(world);
+        (void)Stage(world);
+        MixedFormationScene scene(world, false, false);
+        const auto unitOf = [&](const Leader leader) -> moho::Unit* {
+          return leader == Leader::Nobody ? nullptr : leader == Leader::Itself ? &scene.aircraft : &another;
+        };
+        scene.navigator.mAircraft = &scene.aircraft;
+        scene.aircraft.mInfoCache.mFormationLeadRef.Set(unitOf(before));
+        moho::SOffsetInfo& group = *scene.formation->GetOffsetInfo(&scene.aircraft);
+        group.mLeader.Set(unitOf(now));
+        group.mAvgDistToTarget = 2.0f;
+        moho::SUnitOffsetInfo& slot = group.mUnitOffsets[scene.aircraft.GetEntityId()];
+        slot.mTargetPos = {3.0f, 0.0f, 5.0f};
+        slot.mDistToTarget = 2.0f;
+
+        const std::uint64_t stale = counts.mStale;
+        moho::sim_UnitTicksAhead = !ordinary;
+        EXPECT_EQ(Stage(world), !ordinary);
+        moho::sim_UnitTicksAhead = true;
+        EXPECT_EQ(counts.mStale, stale);
+        const auto& cache = scene.aircraft.mInfoCache;
+        EXPECT_EQ(cache.mFormationLeadRef.GetObjectPtr(), unitOf(now));
+        EXPECT_EQ(cache.mFormationTopSpeed, 4.0f) << "at the average distance the group's whole speed";
+        if (ordinary) {
+          heading = BytesOf(cache.mFormationHeadingHint);
+        }
+        EXPECT_EQ(BytesOf(cache.mFormationHeadingHint), heading);
+      }
+    }
   }
 }
 

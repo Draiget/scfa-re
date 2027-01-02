@@ -30,6 +30,7 @@
 #include "moho/render/DynamicResolution.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/PerformanceJson.h"
+#include "moho/render/PerformancePanelPlace.h"
 #include "moho/render/PerformancePlace.h"
 #include "moho/render/PerformanceReading.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -42,6 +43,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/ISessionListener.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -104,7 +106,9 @@ namespace moho::perfpanel
     };
     Style sStyle;
 
-    // The colours of the score panel's meter for a frame rate that is good, fair and bad.
+    /**
+     * The colours of the score panel's meter for a frame rate that is good, fair and bad.
+     */
     constexpr std::uint32_t kGood = 0xFF8FE06Au;
     constexpr std::uint32_t kLow = 0xFFFFC04Au;
     constexpr std::uint32_t kVeryLow = 0xFFFF5A4Au;
@@ -215,7 +219,9 @@ namespace moho::perfpanel
       const CWldSession* session;
     };
     std::optional<DumpRequest> sDump;
-    // Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
+    /**
+     * Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
+     */
     [[clang::no_destroy]] std::future<void> sWriting;
 
     void ReportDump(
@@ -324,7 +330,7 @@ namespace moho::perfpanel
     Pointer sPointer;
 
     /**
-     * The panel as it was last drawn. Behind sHitsMutex, as are the drag and the place.
+     * The panel as it was last drawn. Behind sHitsMutex.
      */
     struct Drawn
     {
@@ -333,93 +339,59 @@ namespace moho::perfpanel
       Size screen;
     };
     Drawn sDrawn;
-    std::optional<Drag> sDrag;
-    std::optional<Place> sPlace; ///< where the player has put it; nothing: the panel finds its place itself
-    bool sPlaceRead = false;     ///< sPlace is what the preferences say, or newer
+    PanelPlace sPlace;
 
     constexpr const char* kPlacePreference = "Windows.PerformancePanel";
     constexpr const char* kPlaceRightPreference = "Windows.PerformancePanel.right";
     constexpr const char* kPlaceTopPreference = "Windows.PerformancePanel.top";
 
-    /**
-     * The place that the preferences hold, once.
-     */
-    void ReadPlace()
+    class PreferredPlace final : public PlaceStore
     {
-      if (sPlaceRead) {
-        return;
+    public:
+      [[nodiscard]] std::optional<Place> Read() override
+      {
+        IUserPrefs* const prefs = USER_GetPreferences();
+        return prefs == nullptr
+          ? std::nullopt
+          : PlaceFrom(prefs->GetNumber(kPlaceRightPreference, -1.0f), prefs->GetNumber(kPlaceTopPreference, -1.0f));
       }
-      sPlaceRead = true;
-      if (IUserPrefs* const prefs = USER_GetPreferences(); prefs != nullptr) {
-        sPlace =
-          PlaceFrom(prefs->GetNumber(kPlaceRightPreference, -1.0f), prefs->GetNumber(kPlaceTopPreference, -1.0f));
+
+      /**
+       * Writes the place at once, as the interface does with its options: a game that crashes keeps it too.
+       */
+      void Keep(
+        const std::optional<Place> place
+      ) override
+      {
+        IUserPrefs* const prefs = USER_GetPreferences();
+        if (prefs == nullptr) {
+          return;
+        }
+        if (place) {
+          prefs->SetNumber(kPlaceRightPreference, place->right);
+          prefs->SetNumber(kPlaceTopPreference, place->top);
+        } else {
+          const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // the nil is of its Lua state
+          LuaPlus::LuaObject nothing;
+          nothing.AssignNil(static_cast<LuaPlus::LuaState*>(prefs->GetState()));
+          prefs->SetObject(kPlacePreference, &nothing);
+        }
+        USER_SavePreferences();
       }
-    }
+    };
+    PreferredPlace sPreferredPlace;
 
     /**
-     * Writes the place at once, as the interface does with its options: a game that crashes keeps it too.
-     */
-    void SavePlace(
-      const std::optional<Place> place
-    )
-    {
-      IUserPrefs* const prefs = USER_GetPreferences();
-      if (prefs == nullptr) {
-        return;
-      }
-      if (place) {
-        prefs->SetNumber(kPlaceRightPreference, place->right);
-        prefs->SetNumber(kPlaceTopPreference, place->top);
-      } else {
-        const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock()); // the nil is of its Lua state
-        LuaPlus::LuaObject nothing;
-        nothing.AssignNil(static_cast<LuaPlus::LuaState*>(prefs->GetState()));
-        prefs->SetObject(kPlacePreference, &nothing);
-      }
-      USER_SavePreferences();
-    }
-
-    /**
-     * The mouse holds nothing of the panel any more; a place that it has dragged the panel to is kept.
+     * The mouse holds nothing of the panel any more.
      */
     void LetGo()
     {
-      std::optional<Place> moved;
       {
         const std::lock_guard lock(sHitsMutex);
-        if (sDrag && sDrag->Moved()) {
-          moved = sPlace;
-        }
-        sDrag.reset();
         sPressed.reset();
       }
-      if (moved) {
-        SavePlace(moved);
-      }
+      sPlace.LetGo(sPreferredPlace);
     }
-
-    /**
-     * Back to the place that the panel finds itself, also after a restart.
-     */
-    void ResetPlace()
-    {
-      {
-        const std::lock_guard lock(sHitsMutex);
-        sDrag.reset();
-        sPlace.reset();
-        sPlaceRead = true;
-      }
-      SavePlace(std::nullopt);
-    }
-
-    CConFunc gCConFunc_ren_PerformancePanelReset(
-      "ren_PerformancePanelReset",
-      "Puts the performance panel back to its own place, after it was moved by the dots beside its arrow. So does a "
-      "double click on the dots.",
-      [](const fa::vector<fa::string>&) {
-        ResetPlace();
-      }
-    );
 
     Page sShownPage = Page::Overview;
 
@@ -505,7 +477,9 @@ namespace moho::perfpanel
       if (lanes.active) {
         ServerLink server;
         if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
-          server.pingMs = link->rttMs;
+          if (link->roundTrip) {
+            server.pingMs = link->roundTrip->ms;
+          }
           server.lossPercent = link->lossPercent;
           server.reconnects = static_cast<unsigned>(link->reconnects);
         }
@@ -550,8 +524,8 @@ namespace moho::perfpanel
         for (const std::uint64_t bytes : lanes.total) {
           net.bytes += bytes;
         }
-        if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
-          net.pingMs = static_cast<float>(std::max(0.0, static_cast<double>(link->rttMs)));
+        if (const auto link = scfa::remote::ServerSessionLinkView(); link && link->roundTrip) {
+          net.pingMs = static_cast<float>(link->roundTrip->ms);
         }
         return net;
       }
@@ -631,14 +605,10 @@ namespace moho::perfpanel
           .here = peer.mClient == sample.mLocalClient
         };
         if (!player.here) {
-          player.pingMs = static_cast<double>(peer.mPingMs);
-          const auto link = std::ranges::find(links.peers, peer.mName, &SNetlinkPeerInfo::login);
-          if (link != links.peers.end() && link->connected) {
-            player.lossPercent = link->received > 0 ? link->lossPercent : -1.0;
-            player.resends = link->resends;
-            player.relayed = link->Relayed();
-            player.steam = link->onSteam;
+          if (peer.mPingMs > 0.0f) { // 0: nothing of theirs was timed yet
+            player.pingMs = static_cast<double>(peer.mPingMs);
           }
+          ReadPlayerLink(player, links.peers, peer.mUid);
           player.behind = std::max(0, peer.mBehind);
         }
         scene.players.push_back(std::move(player));
@@ -770,7 +740,7 @@ namespace moho::perfpanel
         , mScreen(screen)
         , mPlace(place)
         , mScale(
-            std::clamp(UiShapeGlobalScale(), 0.5f, 8.0f)
+            std::clamp(UiShapeGlobalScale() * UI_PixelsPerUnit(), 0.5f, 8.0f)
           ) // the interface's own, so a change of it is followed at once
         , mFont(CD3DFont::Create(std::max(8, static_cast<int>(std::lround(10.0f * mScale))), sStyle.face.c_str()))
       {
@@ -813,20 +783,24 @@ namespace moho::perfpanel
 
       /**
        * Finds the place for a window of this size and returns its left edge: where the player has put it, else left of
-       * the score, never past the screen's edge. On a narrow screen it would lie on the game's own buttons in the
-       * middle of the upper edge, so it goes under them there.
+       * the score, never past the edge of the interface, which keeps off a phone's camera hole. On a narrow screen it
+       * would lie on the game's own buttons in the middle of the upper edge, so it goes under them there.
        */
       [[nodiscard]] float Stand(
         const Size panel
       ) noexcept
       {
-        float left = std::round(std::max(Pixels(8.0f), mScreen.width - 430.0f * mScale - panel.width));
-        const bool onButtons = left < mScreen.width * 0.5f + 85.0f * mScale;
-        top = Pixels(onButtons ? 72.0f : 8.0f);
+        const UiPlacement interfacePlace = UI_InterfacePlacement();
+        const math::Vector2f units = UI_UnitsIn(mScreen.width, mScreen.height);
+        const math::Vector2f first = interfacePlace.ToScreen(0.0f, 0.0f);
+        const math::Vector2f last = interfacePlace.ToScreen(units.x, units.y);
+        float left = std::round(std::max(first.x + Pixels(8.0f), last.x - 430.0f * mScale - panel.width));
+        const bool onButtons = left < (first.x + last.x) * 0.5f + 85.0f * mScale;
+        top = first.y + Pixels(onButtons ? 72.0f : 8.0f);
         if (mPlace) {
           const Corner corner = CornerAt(*mPlace, panel, mScreen);
-          left = std::round(corner.right - panel.width);
-          top = std::round(corner.top);
+          left = std::round(std::max(first.x, std::min(corner.right, last.x) - panel.width));
+          top = std::round(std::max(first.y, std::min(corner.top, last.y - panel.height)));
         }
         drawn = {{left + panel.width, top}, panel, mScreen};
         return left;
@@ -1440,6 +1414,7 @@ namespace moho::perfpanel
     const float y
   )
   {
+    ApplyPlaceReset(); // before a new drag, which counts from there on
     std::optional<Hit> clicked;
     bool reset = false;
     bool dropped = false;
@@ -1463,15 +1438,11 @@ namespace moho::perfpanel
         if (message == WM_LBUTTONDBLCLK) {
           reset = true;
         } else {
-          sDrag.emplace(x, y, sDrawn.corner);
+          sPlace.Take(x, y, sDrawn.corner);
         }
         break;
       case WM_MOUSEMOVE:
-        if (sDrag) {
-          if (const std::optional<Place> place = sDrag->To(x, y, sDrawn.panel, sDrawn.screen)) {
-            sPlace = place;
-          }
-        }
+        sPlace.Move(x, y, sDrawn.panel, sDrawn.screen);
         return false; // the game goes on following the mouse
       case WM_LBUTTONUP:
         if (!sPressed) {
@@ -1491,7 +1462,7 @@ namespace moho::perfpanel
       }
     }
     if (reset) {
-      ResetPlace();
+      sPlace.Reset(sPreferredPlace);
     }
     if (dropped) {
       LetGo();
@@ -1530,6 +1501,11 @@ namespace moho::perfpanel
       sLimitWaitMs += std::chrono::duration<float, std::milli>(Clock::now() - sHeldSince).count();
       sHeldSince = {};
     }
+  }
+
+  void measured::ResetPlace()
+  {
+    sPlace.ResetIfAsked(sPreferredPlace);
   }
 
   void measured::Sample()
@@ -1634,11 +1610,9 @@ namespace moho::perfpanel
 
     std::vector<Hit> hits;
     Pointer pointer;
-    std::optional<Place> place;
+    const std::optional<Place> place = sPlace.Get(sPreferredPlace);
     {
       const std::lock_guard lock(sHitsMutex);
-      ReadPlace();
-      place = sPlace;
       pointer = sPointer;
       if (sPressed) {
         pointer.pressed = sPressed->tab;

@@ -8,8 +8,10 @@
 #include <optional>
 #include <vector>
 
-// Added in our engine implementation: what the performance panel (PerformanceReading.h) and the benchmark
-// (FrameTimes.h) call the slowest frames and the thing that holds the frame rate back. Numbers alone.
+/**
+ * Added in our engine implementation: what the performance panel (PerformanceReading.h) and the benchmark
+ * (FrameTimes.h) call the slowest frames and the thing that holds the frame rate back. Numbers alone.
+ */
 namespace moho::framerate
 {
   /**

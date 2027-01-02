@@ -165,8 +165,10 @@ namespace
   {
     return static_cast<std::int32_t>(std::floor(value));
   }
-  // Sentinel water-elevation value bound when the active map has no water
-  // enabled.
+  /**
+   * Sentinel water-elevation value bound when the active map has no water
+   * enabled.
+   */
   constexpr float kWaterElevationSentinel = -10000.0f;
   constexpr int kNoiseFillTextureFormat = 2;
   constexpr const char* kNoiseFillName = "NoiseFill";
@@ -230,8 +232,10 @@ namespace
 
 namespace moho
 {
-  // Defined in moho/app/WxRuntimeTypes.cpp; folds in both the map and terrain
-  // null checks.
+  /**
+   * Defined in moho/app/WxRuntimeTypes.cpp; folds in both the map and terrain
+   * null checks.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   extern bool ren_Terrain;

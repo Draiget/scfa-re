@@ -23,7 +23,9 @@ namespace
     return text;
   }
 
-  // The game's network window (data/scfa/modules/lua/ui/game/netglass.lua): what its Mode and Links chips say.
+  /**
+   * The game's network window (data/scfa/modules/lua/ui/game/netglass.lua): what its Mode and Links chips say.
+   */
   class LuaNetworkWindow : public scfa_lua_tests::LuaFixture
   {};
 
@@ -49,6 +51,46 @@ namespace
     EXPECT_TRUE(
       Bool("local mode, by = LinkChips({ mode = 'server' }) return mode == 'Game server' and by == 'The server'")
     );
+  }
+
+  /**
+   * Issue #1478: a client's ping is 0 until something of it was timed.
+   */
+  TEST_F(
+    LuaNetworkWindow,
+    APingThatIsNotMeasuredIsADash
+  )
+  {
+    Run("function import() return {} end");
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    EXPECT_EQ(Str("return PingText(0)"), "\xE2\x80\x93");
+    EXPECT_EQ(Str("return PingText(nil)"), "\xE2\x80\x93");
+    EXPECT_EQ(Str("return PingText(100)"), "100 ms");
+    EXPECT_EQ(Str("return PingText(0.4)"), "0 ms");      // measured, between two PCs in one house
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/connglass.lua")); // the window for a player who doesn't answer
+    EXPECT_EQ(Num("return PingBars({ ping = 0 })"), 0.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 0, ['local'] = true })"), 4.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 40 })"), 4.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 100 })"), 3.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 400, ['local'] = true })"), 1.0);
+  }
+
+  TEST_F(
+    LuaNetworkWindow,
+    ARenamedPlayersRowShowsTheirOwnLink
+  )
+  {
+    Run("function import() return {} end");
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    // The lobby cut the name of the player 42 to 24 bytes, and that is just what the player 7 is called.
+    Run(R"(
+      local cut = 'abcdefghijklmnopqrstuvwx'
+      local links = { peers = { { id = '7', login = cut }, { id = '42', login = cut .. 'y' } } }
+      assert(PeerOf(links, { uid = '42', name = cut }) == links.peers[2])
+      assert(PeerOf(links, { uid = '7', name = 'abcdefghijklmnopqrstuv.1' }) == links.peers[1])
+      assert(PeerOf(links, { uid = '9', name = cut }) == nil)
+      assert(PeerOf({}, { uid = '42', name = cut }) == nil)
+    )");
   }
 
   class LuaGlassLevel : public scfa_lua_tests::LuaFixture

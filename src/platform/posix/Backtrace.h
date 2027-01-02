@@ -26,7 +26,8 @@
  * - **Use:** moho::PLAT_GetCallStack in the engine.
  * - **Never:** anything of the game by it: the addresses differ in every build.
  * - **Test:** CrashReport.EndsWhileAnotherThreadHoldsTheHeapLock,
- *   CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack
+ *   CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack,
+ *   CrashReportDeathTest.ABrokenHeapEndsTheProgramBeforeItsHooks
  */
 namespace platform::posix
 {
@@ -43,7 +44,9 @@ namespace platform::posix
    */
   void BacktraceSymbolsFd(void* const* frames, int count, int fd) noexcept;
 #else
-  // Inlined, so that frame 0 stays in the caller, as with backtrace(3) itself.
+  /**
+   * Inlined, so that frame 0 stays in the caller, as with backtrace(3) itself.
+   */
   [[nodiscard, gnu::always_inline]] inline int Backtrace(
     void** const frames,
     const int maxFrames

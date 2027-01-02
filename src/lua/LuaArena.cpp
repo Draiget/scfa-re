@@ -3,6 +3,7 @@
 #include "lua/LuaArena.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/LargePageAdvice.h"
 
 #if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 
@@ -27,8 +28,10 @@ namespace
 {
   constexpr std::size_t kSpanBytes = 64u * 1024u;
   constexpr std::size_t kCommitChunkBytes = 1024u * 1024u;
-  // Far above any game seen: Lua holds 117 MB live on a 6v6 game on a server. The range only reserves.
-  // Windows keeps a page just below 2 GB in every process, so nothing larger is free below 4 GB.
+  /**
+   * Far above any game seen: Lua holds 117 MB live on a 6v6 game on a server. The range only reserves.
+   * Windows keeps a page just below 2 GB in every process, so nothing larger is free below 4 GB.
+   */
   constexpr std::size_t kMaxReserveBytes = 2uz << 30;
   constexpr std::size_t kMinReserveBytes = 1uz << 29;
   constexpr std::uintptr_t kAddressStep = std::uintptr_t{1} << 24;
@@ -130,9 +133,11 @@ namespace
   std::uintptr_t gBase = 0;
   std::size_t gReserveBytes = 0;
   std::once_flag gReserveOnce;
-  // The arena's locks are never destroyed: Lua states that other statics own (the preferences,
-  // CUserPrefs) are closed during static destruction, after this file's objects would be, and
-  // libc++ on macOS throws when a destroyed mutex is locked (std::terminate in a noexcept path).
+  /**
+   * The arena's locks are never destroyed: Lua states that other statics own (the preferences,
+   * CUserPrefs) are closed during static destruction, after this file's objects would be, and
+   * libc++ on macOS throws when a destroyed mutex is locked (std::terminate in a noexcept path).
+   */
   [[clang::no_destroy]] std::mutex gSpanLock;
   std::size_t gNextSpan = 0;
   std::size_t gCommittedBytes = 0;
@@ -141,7 +146,9 @@ namespace
   // Each free run owns at least one arena span; freeing needs no host-heap allocation.
   LargeRun gFreeRuns[kSpanCount]{};
   std::size_t gFreeRunCount = 0;
-  // A read-only summary of the free list; rebuilt only after its contents change.
+  /**
+   * A read-only summary of the free list; rebuilt only after its contents change.
+   */
   std::uint32_t gAdjacentSpans[kSpanCount]{};
   std::size_t gLargestAdjacentRun = 0;
   bool gFreeRunsChanged = true;
@@ -260,9 +267,9 @@ namespace
     if (::mprotect(start, commit, PROT_READ | PROT_WRITE) != 0) {
       return false;
     }
-#if SCFA_PLATFORM_LINUX // MADV_HUGEPAGE is Linux's transparent huge page advice
+#if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
     if (hugePages) {
-      (void)::madvise(start, commit, MADV_HUGEPAGE);
+      scfa::AskForLargePages(start, commit);
     }
 #endif
 #endif
@@ -286,7 +293,9 @@ namespace
     return first;
   }
 
-  // Preserve the old first-fit / swap-pop choice until it cannot satisfy a request.
+  /**
+   * Preserve the old first-fit / swap-pop choice until it cannot satisfy a request.
+   */
   [[nodiscard]] std::size_t TakeFreeRun(
     const std::size_t spans
   ) noexcept
@@ -438,8 +447,10 @@ namespace
     (void)&tExitGuard;
   }
 
-  // Do not reorder the list for an unsatisfiable request: Lua hashes pointer keys.
-  // The summary costs O(arena spans + free runs), once per changed free-list state.
+  /**
+   * Do not reorder the list for an unsatisfiable request: Lua hashes pointer keys.
+   * The summary costs O(arena spans + free runs), once per changed free-list state.
+   */
   void SummarizeAdjacentRuns() noexcept
   {
     if (!gFreeRunsChanged) {
@@ -936,7 +947,7 @@ namespace lua
         return nullptr;
       }
       if (gArenaHugePages) {
-        (void)::madvise(block, mapped, MADV_HUGEPAGE);
+        scfa::AskForLargePages(block, mapped);
       }
       return block;
     }

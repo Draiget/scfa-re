@@ -117,9 +117,11 @@ namespace scfa::gal
     void Reset(DeviceContext* context) override;
     void Reset() override;
     int TestCooperativeLevel() override;
+    void WaitForDisplay() override;
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    std::shared_ptr<RenderTarget> FitHead(std::uint32_t head) override;
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -151,7 +153,9 @@ namespace scfa::gal
     void BeginTechnique() override;
     void EndTechnique() override;
 
-    // GPU-driven additions (scfa/gal/GpuDriven.h), implemented by GpuDrivenD3D11.
+    /**
+     * GPU-driven additions (scfa/gal/GpuDriven.h), implemented by GpuDrivenD3D11.
+     */
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override;
     [[nodiscard]] std::uint32_t GetGpuDrivenVerified() const override;
     /**
@@ -308,6 +312,9 @@ namespace scfa::gal
     dxgi::Factory mFactory;
     std::uint32_t mAdapterIndex = 0;
     std::vector<std::unique_ptr<dxgi::SwapChain>> mSwapChains;
+    DisplayWait mDisplayWait;
+    [[nodiscard]] dxgi::SwapChainDesc DescribeChain(const Head& head) const;
+    void PresentSwapChains(bool vsync);
     Microsoft::WRL::ComPtr<ID3D11Device> mDevice;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> mImmediate;
     D3D_FEATURE_LEVEL mFeatureLevel = D3D_FEATURE_LEVEL_10_0;
@@ -324,7 +331,9 @@ namespace scfa::gal
     const void* mPassVertexShader = nullptr;
     SIZE_T mPassVertexShaderLength = 0U;
     bool mInputLayoutDirty = true;
-    // The viewport-sized clear (ClearViewportWithDraw).
+    /**
+     * The viewport-sized clear (ClearViewportWithDraw).
+     */
     Microsoft::WRL::ComPtr<ID3D11VertexShader> mClearVertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> mClearPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> mClearConstants;
@@ -332,18 +341,23 @@ namespace scfa::gal
     Microsoft::WRL::ComPtr<ID3D11BlendState> mClearBlend[2];
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> mClearDepthStencil[4];
     std::uint32_t mFrameIndex = 0U;
-    // A present a head's chain keeps refusing asks the engine for a Reset
-    // (TestCooperativeLevel answers 1), which builds that head's chain again,
-    // three times in a row at most for each head.
+    /**
+     * A present a head's chain keeps refusing asks the engine for a Reset
+     * (TestCooperativeLevel answers 1), which builds that head's chain again,
+     * three times in a row at most for each head.
+     */
     bool mRecoverRequested = false;
+    dxgi::AskOnce mAskedToFollow;               // the first head's chain, for the display's signal
     std::vector<bool> mRecoverHeads;            // per head: its chain is made again by the next Reset
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
     bool mTracing = false;
     std::uint32_t mDumpSequence = 0U;
     std::int32_t mStreamFrequencies[16]{};
     std::vector<OutputContext> mHeadOutputContexts;
-    // Per head: the swap chain's image where the head draws into an image of its own, which mFit draws into it
-    // (dxgi::HasOwnImage), else null: it is the head's surface then.
+    /**
+     * Per head: the swap chain's image where the head draws into an image of its own, which mFit draws into it
+     * (dxgi::HasOwnImage), else null: it is the head's surface then.
+     */
     std::vector<std::shared_ptr<RenderTarget>> mWindowImages;
     FitPass mFit;
     WindowsCursor mCursor;
@@ -352,7 +366,9 @@ namespace scfa::gal
     Microsoft::WRL::ComPtr<ID3D11InfoQueue> mInfoQueue; // with /d3d11debug
     std::set<int> mLoggedDebugMessages;
     std::unique_ptr<GpuDrivenD3D11> mGpuDriven;
-    // GetTexture2D's decoder: a WARP device of its own (the prefetch thread calls it).
+    /**
+     * GetTexture2D's decoder: a WARP device of its own (the prefetch thread calls it).
+     */
     std::mutex mDecodeMutex;
     Microsoft::WRL::ComPtr<ID3D11Device> mDecodeDevice;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> mDecodeContext;

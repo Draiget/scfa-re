@@ -317,24 +317,31 @@ do
                 end
             end
         end
-        button.OnClick = function(self, ...)
+        button.OnClick = function(self, modifiers)
             -- FAF's own request (the host gives any free seat) while the open seats aren't known yet (before FAF's
             -- first slot update for the map) and while a restored game holds empty seats for its saved players.
             if not IsObserver(localPlayerID) or not gameInfo.firstUpdateAvailableSlotsDone or Restoring() then
-                return click(self, unpack(arg))
+                return click(self, modifiers)
             end
-            local items = {}
             local seats = OpenSeats()
-            for _, slot in seats do
-                table.insert(items, { ScfaT('Slot %s', tostring(slot)), slot = slot })
-            end
-            if table.getn(items) == 0 then
+            if table.getn(seats) == 0 then
                 AddChatText(ScfaT('No open player slots.'))
                 return
             end
+            -- Modern lobby: left-click takes the first free slot immediately, right-click opens the slot picker menu.
+            -- Classic lobby: standard buttons only fire OnClick on left-click, so keep the slot picker menu there.
             local view = import('/scfa/modules/lua/ui/room/roomview.lua').Current()
+            local modernRoom = view and not view.classic
+            local wantMenu = not modernRoom or (type(modifiers) == 'table' and modifiers.Right == true)
+            if not wantMenu then
+                return Pick(seats[1])
+            end
+            local items = {}
+            for _, slot in seats do
+                table.insert(items, { ScfaT('Slot %s', tostring(slot)), slot = slot })
+            end
             local menu = import('/scfa/modules/lua/ui/launcher/widgets.lua').Dropdown(
-                view and not view.classic and view.observe or button, items, function(item) Pick(item.slot) end)
+                modernRoom and view.observe or button, items, function(item) Pick(item.slot) end)
             -- The room view's own test picks from the list as a click on a row would.
             screen.scfaSeatList = { menu = menu, seats = seats, Pick = Pick }
         end
@@ -913,42 +920,42 @@ do
     api.SetMods = function(simMods, uiMods)
         OnModsChanged(simMods, uiMods)
     end
+    local WindowLook = import('/scfa/modules/lua/ui/windowlook.lua')
     --- The mod manager as FAF opens it: the host picks the game's mods, everyone else sees them and picks UI mods.
     api.OpenMods = function()
         if api.IsHost() then
-            import('/lua/ui/lobby/modsmanager.lua').CreateDialog(GUI, true, availableMods, OnModsChanged)
+            WindowLook.Open('mods', import('/lua/ui/lobby/modsmanager.lua').CreateDialog, GUI, true, availableMods, OnModsChanged)
         elseif GUI.gameoptionsButton then
-            GUI.gameoptionsButton.OnClick(GUI.gameoptionsButton)
+            WindowLook.Open('mods', GUI.gameoptionsButton.OnClick, GUI.gameoptionsButton)
         end
     end
     --- FAF's unit manager: the host changes the restrictions as the map dialog's Unit Manager does (they go out with
     --- SetGameOptions); everyone else sees them, as FAF's client button shows them.
     api.OpenRestrictions = function()
-        local unitsManager = import('/lua/ui/lobby/unitsmanager.lua')
-        if api.IsHost() then
-            unitsManager.CreateDialog(GUI, gameInfo.GameOptions.RestrictedCategories, function(restricted)
-                SetGameOptions({ RestrictedCategories = restricted })
-            end, function() end, true)
-        else
-            unitsManager.CreateDialog(GUI, gameInfo.GameOptions.RestrictedCategories, function() end, function() end, false)
-        end
+        local isHost = api.IsHost()
+        WindowLook.Open('restrictions', import('/lua/ui/lobby/unitsmanager.lua').CreateDialog, GUI,
+            gameInfo.GameOptions.RestrictedCategories, function(restricted)
+                if isHost then
+                    SetGameOptions({ RestrictedCategories = restricted })
+                end
+            end, function() end, isHost)
     end
     --- FAF's presets dialog (host only).
     api.OpenPresets = function()
         if api.IsHost() and not singlePlayer then
-            import('/lua/ui/lobby/presets.lua').CreateUI(GUI)
+            WindowLook.Open('presets', import('/lua/ui/lobby/presets.lua').CreateUI, GUI)
         end
     end
     --- FAF's window of saved skirmishes, as its lobby's own Load button opens it.
     api.OpenLoad = function()
         if singlePlayer and GUI.loadButton then
-            GUI.loadButton.OnClick(GUI.loadButton)
+            WindowLook.Open('saves', GUI.loadButton.OnClick, GUI.loadButton)
         end
     end
     --- FAF's own map and options dialog (the host's): every option page, presets and more.
     api.OpenAdvanced = function()
         if api.IsHost() and GUI.gameoptionsButton then
-            GUI.gameoptionsButton.OnClick(GUI.gameoptionsButton)
+            WindowLook.Open('advanced', GUI.gameoptionsButton.OnClick, GUI.gameoptionsButton)
         end
     end
     ScfaLobbyApi = api
@@ -973,6 +980,13 @@ do
                         return import('/scfa/modules/lua/ui/launcher/widgets.lua').CloseNewest()
                             or import('/lua/ui/controls/popups/popup.lua').CloseNewest()
                             or (browser and browser.Escape and browser.Escape())
+                            or (view.ConfirmExit and view.ConfirmExit(function()
+                                view.LeaveLobby(ReturnToMenu)
+                            end, function()
+                                if GUI and GUI.chatEdit and not IsDestroyed(GUI.chatEdit) then
+                                    GUI.chatEdit:AcquireFocus()
+                                end
+                            end))
                             or escPressed(self, text)
                     end
                 end
@@ -1519,18 +1533,74 @@ do
         end
         CreateLobby = function(protocol, localPort, desiredPlayerName, localPlayerUID, natTraversalProvider, over,
                                exitBehavior, playerHasSupcom)
-            createLobby(protocol, localPort, desiredPlayerName, localPlayerUID, natTraversalProvider, over, exitBehavior,
-                playerHasSupcom)
+            local EscapeHandler = import('/lua/ui/dialogs/eschandler.lua')
+            local pushEscape = EscapeHandler and EscapeHandler.PushEscapeHandler
+            if type(pushEscape) == 'function' then
+                EscapeHandler.PushEscapeHandler = function(handler)
+                    if GUI and handler == GUI.exitLobbyEscapeHandler then
+                        local wrappedHandler = function()
+                            local ok, shown = pcall(function()
+                                local view = import('/scfa/modules/lua/ui/room/roomview.lua')
+                                if view.ConfirmExit then
+                                    return view.ConfirmExit(function()
+                                        view.LeaveLobby(ReturnToMenu)
+                                    end, function()
+                                        if GUI and GUI.chatEdit and not IsDestroyed(GUI.chatEdit) then
+                                            GUI.chatEdit:AcquireFocus()
+                                        end
+                                    end)
+                                end
+                                return false
+                            end)
+                            if ok and shown then
+                                if GUI and GUI.chatEdit and not IsDestroyed(GUI.chatEdit) then
+                                    GUI.chatEdit:AbandonFocus()
+                                end
+                                return
+                            end
+                            return handler()
+                        end
+                        GUI.exitLobbyEscapeHandler = wrappedHandler
+                        return pushEscape(wrappedHandler)
+                    end
+                    return pushEscape(handler)
+                end
+            end
+            local ok, why = pcall(createLobby, protocol, localPort, desiredPlayerName, localPlayerUID,
+                natTraversalProvider, over, exitBehavior, playerHasSupcom)
+            if type(pushEscape) == 'function' then
+                EscapeHandler.PushEscapeHandler = pushEscape
+            end
+            if not ok then
+                error(why, 0)
+            end
             local launcher = rawget(_G, '__modules') and __modules['/scfa/modules/lua/ui/launcher/launcher.lua']
-            if not rawget(_G, 'ServerLobbySession') or not launcher or not GUI or not GUI.connectdialog then
+            if not launcher or not (launcher.Wanted and launcher.Wanted()) or not GUI or not GUI.connectdialog then
+                return
+            end
+            if rawget(_G, 'ServerLobbySession') then
+                local shown, why = pcall(function()
+                    local box = launcher.ShowServerJoinScreen(GUI,
+                        ScfaT('Opening the lobby'), ScfaT('Connected to the game server; the lobby screen loads.'),
+                        function()
+                            returnToMenu(false)
+                        end)
+                    GUI.connectdialog:Close()
+                    GUI.connectdialog = box
+                end)
+                if not shown then
+                    WARN('scfa-re lobby: FAF\'s connect dialog stays: ' .. tostring(why))
+                end
                 return
             end
             local shown, why = pcall(function()
-                local box = launcher.ShowServerJoinScreen(GUI,
-                    ScfaT('Opening the lobby'), ScfaT('Connected to the game server; the lobby screen loads.'),
-                    function()
-                        returnToMenu(false)
-                    end)
+                local view = import('/scfa/modules/lua/ui/room/roomview.lua')
+                if not view.Wanted or not view.Wanted() or not view.ShowConnecting then
+                    return
+                end
+                local box = view.ShowConnecting(function()
+                    returnToMenu(false)
+                end, ScfaT('Connecting...'), ScfaT('Joining the lobby...'))
                 GUI.connectdialog:Close()
                 GUI.connectdialog = box
             end)

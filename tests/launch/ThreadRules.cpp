@@ -326,13 +326,21 @@ namespace
   {
     const auto lines = Lines(texts.at(file));
     std::string comment;
+    bool block = false; // between the end and the begin of a /* comment, going up
     for (int above = line - 1; above > 0; --above) {
-      const std::string& text = lines[static_cast<std::size_t>(above) - 1].second;
-      const std::size_t begin = text.find_first_not_of(' ');
-      if (begin == std::string::npos || text.compare(begin, 2, "//") != 0) {
+      const std::string& whole = lines[static_cast<std::size_t>(above) - 1].second;
+      const std::size_t begin = whole.find_first_not_of(' ');
+      if (begin == std::string::npos) {
         break;
       }
-      comment = text.substr(begin + 2) + comment;
+      const std::string text = whole.substr(begin, whole.find_last_not_of(" \r") + 1 - begin);
+      block = block || (text.ends_with("*/") && (text.starts_with("/*") || text.starts_with('*')));
+      if (!block && !text.starts_with("//")) {
+        break;
+      }
+      const std::size_t words = text.find_first_not_of("/* ");
+      comment = (words == std::string::npos ? "" : ' ' + text.substr(words)) + comment;
+      block = block && !text.starts_with("/*");
     }
     static const std::regex issue(R"(https://github\.com/Draiget/scfa-re/issues/\d+)");
     static const std::regex stop(R"(Stopped before the end by `(\w+)`)");
@@ -531,6 +539,10 @@ namespace
      Work::Frame,
      "PlaceCurrentThread(placement); PlacementFor(EThreadRole::UserWorker"},
     {"src/moho/audio/AudioEngine.cpp", "readers.emplace_back(", Work::Sound, "no placement call at its start"},
+    {"src/moho/audio/AudioEngine.cpp",
+     "sKeepAliveThread = std::thread(",
+     Work::Sound,
+     "initializes COM only; no placement call"},
     {"src/moho/audio/AudioEngine.cpp", "std::thread creator(", Work::Sound, "initializes COM only; no placement call"},
     {"src/moho/audio/CUserSoundManager.cpp",
      "early.builder = std::thread(",
@@ -574,6 +586,11 @@ namespace
      "registry.mThread = std::thread(",
      Work::Loader,
      "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)"},
+    {"src/moho/render/mappicture/MapPictureWork.cpp", "helpers.emplace_back(", Work::Loader, "nobody waits for it"},
+    {"src/moho/render/mappicture/MapPictureWork.cpp",
+     "mShared->worker = std::thread(",
+     Work::Loader,
+     "nobody waits for it"},
     {"src/moho/render/lights/LightFeeds.cpp",
      "gWarmup.threads.emplace_back(",
      Work::Loader,
@@ -629,10 +646,6 @@ namespace
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/platform/posix/ClientMainPosix.cpp", "std::thread(", Work::Frame, "RunClient places the main thread inside"},
     {"src/platform/posix/FpEnvPosix.cpp",
-     "return __real_pthread_create(",
-     Work::NotPlacedYet,
-     "wrapper forwards the routine; its own row owns its placement"},
-    {"src/platform/posix/FpEnvPosix.cpp",
      "const int result = __real_pthread_create(",
      Work::NotPlacedYet,
      "wrapper forwards the routine; its own row owns its placement"},
@@ -651,7 +664,7 @@ namespace
     {"src/platform/posix/NetPosix.cpp", "std::thread(", Work::Network, "signals readiness only, no packets"},
     {"src/platform/posix/ProcessPosix.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/platform/posix/SystemPosix.cpp",
-     "if(::pthread_create(",
+     "return::pthread_create(",
      Work::Loader,
      "watcher blocks in kevent; no placement call"},
     {"src/platform/windows/HttpWindows.cpp", "std::thread(", Work::Network, "says goodbye on a connection that ends"},
@@ -1303,6 +1316,12 @@ private:
     finds("// Stopped before the end by `Stop`.\nstd::thread gOne;\nvoid Stop();\n", 2, "gOne");
     finds("// Stopped before the end by `Stop`.\nstd::thread gOne;\nint x = (Stop(), std::atexit(Stop));\n", 2, "gOne");
     finds("// Stopped before the end.\nstd::thread gOne;\n", 2, "gOne");
+    finds("/**\n * Stopped before the end by `Stop`.\n */\nstd::thread gOne;\nvoid Stop();\n", 4, "gOne");
+    finds(
+      "/**\n * Stopped before the end by `Stop`.\n */\nint x;\nstd::thread gOne;\nvoid End()\n{\n  Stop();\n}\n",
+      5,
+      "gOne"
+    );
     const std::string given = "// On Windows its threads build no static object: `PlacementFor(role)`, "
                               "`Place(placement);`.\nstd::thread gOne;\n";
     finds(given + "void Start() { auto placement = PlacementFor(role); }\n// Place(placement);\n", 2, "gOne");
@@ -1317,6 +1336,8 @@ private:
     passes("[[clang::no_destroy]] std::thread gOne;\n");
     passes("void Run()\n{\n  [[clang::no_destroy]] static std::thread sOne;\n  std::thread two;\n}\n");
     passes("// Stopped before the end by `Stop`.\nstd::thread gOne;\nvoid End()\n{\n  Stop();\n}\n");
+    passes("/**\n * Stopped before the end by `Stop`.\n */\nstd::thread gOne;\nvoid End()\n{\n  Stop();\n}\n");
+    passes("/** Stopped before the end by `Stop`. */\nstd::thread gOne;\nvoid End()\n{\n  Stop();\n}\n");
     passes("// It has work to do: https://github.com/Draiget/scfa-re/issues/1\nstd::thread gOne;\n");
     passes("struct Loader\n{\n  std::unique_ptr<fa::thread> thread;\n};\nLoader gLoader;\n");
     passes(given + "void Main() { Place(placement); }\nauto placement = PlacementFor( role );\n");

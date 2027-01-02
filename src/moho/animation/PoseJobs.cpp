@@ -104,11 +104,15 @@ namespace moho
 
   namespace
   {
-    // Pose jobs held at once; at this many the stream is finished and started again. A heavy
-    // 12-player beat queues ~1,800 between closes; small enough that the jobs and the ticket table
-    // (128 KB) stay in cache, since every queued update looks its actor up.
+    /**
+     * Pose jobs held at once; at this many the stream is finished and started again. A heavy
+     * 12-player beat queues ~1,800 between closes; small enough that the jobs and the ticket table
+     * (128 KB) stay in cache, since every queued update looks its actor up.
+     */
     constexpr std::size_t kJobCapacity = 1u << 12;
-    // Actor -> ticket table, open addressing; twice the job capacity keeps probes short.
+    /**
+     * Actor -> ticket table, open addressing; twice the job capacity keeps probes short.
+     */
     constexpr std::size_t kTableSize = kJobCapacity * 2u;
 
     struct SPoseJob
@@ -136,8 +140,10 @@ namespace moho
       std::uint64_t mInline = 0;
       std::uint64_t mStages = 0;
 
-      // Jobs the sim thread ran or waited for, by who asked: a pose reader, an engine call from Lua
-      // (the gate), or a close (end of stage A, a Lua collection, the stream full).
+      /**
+       * Jobs the sim thread ran or waited for, by who asked: a pose reader, an engine call from Lua
+       * (the gate), or a close (end of stage A, a Lua collection, the stream full).
+       */
       std::uint64_t mReaderTaken = 0;
       std::uint64_t mGateTaken = 0;
       std::uint64_t mCloseTaken = 0;
@@ -273,8 +279,10 @@ namespace moho
         type == &typeid(CStorageManipulator);
     }
 
-    // Set by this thread's last CanQueue walk: the unit walked; whether the actor has a
-    // storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
+    /**
+     * Set by this thread's last CanQueue walk: the unit walked; whether the actor has a
+     * storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
+     */
     thread_local const Unit* sQueueUnit = nullptr;
     thread_local bool sSawStorage = false;
     thread_local std::uint32_t sAimCount = 0;
@@ -721,6 +729,20 @@ namespace moho
       inputs.mMotionYawTorque = after.mYawTorque;
       inputs.mUnitBits = POSE_SleepUnitBits(unit.IsDead(), after.mStunned, unit.IsBeingBuilt());
     }
+
+    /**
+     * Whether a pose that sleeps goes on sleeping, seen from a plan.
+     */
+    [[nodiscard]] bool SleepsOn(
+      const CAniActor& actor,
+      const SPoseSleepInputs& inputs,
+      const VTransform& world
+    ) noexcept
+    {
+      return actor.mPoseAsleep && actor.mPoseWatched && actor.mPoseEdited == 0u &&
+        SameSleepInputs(inputs, actor.mPoseSleepInputs) &&
+        std::memcmp(&actor.mSteadyWorld, &world, sizeof(VTransform)) == 0;
+    }
   } // namespace
 
   EPosePlan POSE_PlanUpdate(
@@ -740,11 +762,7 @@ namespace moho
     }
     SPoseSleepInputs inputs{};
     CapturePlannedSleepInputs(unit, after, inputs);
-    if (
-      actor->mPoseAsleep && actor->mPoseWatched && actor->mPoseEdited == 0u &&
-      SameSleepInputs(inputs, actor->mPoseSleepInputs) &&
-      std::memcmp(&actor->mSteadyWorld, &after.mWorld, sizeof(VTransform)) == 0
-    ) {
+    if (after.mWorldKnown && SleepsOn(*actor, inputs, after.mWorld)) {
       return EPosePlan::Asleep;
     }
     if (!CanQueue(unit) || sSawStorage) {
@@ -779,6 +797,27 @@ namespace moho
     ++sPoseJobs.mQueued;
     RememberTicket(plan.mJob.mActor, ticket);
     SetGate();
+  }
+
+  void POSE_RunPlanFrom(
+    void* const memory,
+    const VTransform& world
+  )
+  {
+    SPosePlan& plan = *static_cast<SPosePlan*>(memory);
+    plan.mJob.mTransform = world;
+    if (SleepsOn(*plan.mJob.mActor, plan.mSleepInputs, world)) {
+      return;
+    }
+    POSE_RunPlan(memory);
+  }
+
+  bool POSE_RanFrom(
+    const void* const memory,
+    const VTransform& world
+  ) noexcept
+  {
+    return std::memcmp(&static_cast<const SPosePlan*>(memory)->mJob.mTransform, &world, sizeof(VTransform)) == 0;
   }
 
   const char* POSE_PlanDiffers(

@@ -10,6 +10,7 @@
 #include "moho/entity/EntityPrivate.h"
 #include "moho/entity/EntityMemoryManager.h"
 #include "moho/entity/EntityPool.h"
+#include "moho/entity/MotorFallDown.h"
 #include "moho/sim/SimConVarAccess.h"
 #include "moho/unit/UnitTickAhead.h"
 #include "platform/NanSign.h"
@@ -807,8 +808,10 @@ namespace moho
     cloak = EncodeIntelRangeLane(blueprint->Intel.CloakFieldRadius);
   }
 
-  // Added in our engine implementation (sim_EntityPool, sim_EntityPools): see EntityPool and EntityMemoryManager. With
-  // sim_EntityPools on, a size that has a slab pool comes from a 64 KB slab; everything else goes through EntityPool.
+  /**
+   * Added in our engine implementation (sim_EntityPool, sim_EntityPools): see EntityPool and EntityMemoryManager. With
+   * sim_EntityPools on, a size that has a slab pool comes from a 64 KB slab; everything else goes through EntityPool.
+   */
   void* Entity::operator new(
     std::size_t size
   )
@@ -817,18 +820,6 @@ namespace moho
       return block;
     }
     return EntityPool::sInstance->Allocate(size);
-  }
-
-  void* Entity::operator new(
-    std::size_t size,
-    std::nothrow_t
-  ) noexcept
-  {
-    try {
-      return Entity::operator new(size);
-    } catch (...) {
-      return nullptr;
-    }
   }
 
   void Entity::operator delete(
@@ -991,7 +982,11 @@ namespace moho
     archive->WritePointer<moho::PositionHistory>(mPositionHistory, scfa::TrackedPointerState::Owned, owner);
 
     archive->WriteFloat(mPendingVelocityScale);
+#if SCFA_ARCH_64BIT // sim_FallenTreeSleep
+    archive->WriteInt(static_cast<int>(LastTickProcessed()));
+#else
     archive->WriteInt(static_cast<int>(mLastTickProcessed));
+#endif
 
     // Collision-primitive pointer (OWNED).
     archive->WritePointer<moho::CColPrimitiveBase>(CollisionExtents, scfa::TrackedPointerState::Owned, owner);
@@ -1757,6 +1752,65 @@ namespace moho
     return true;
   }
 
+#if SCFA_ARCH_64BIT // sim_FallenTreeSleep
+  void Entity::SleepUntilInput() noexcept
+  {
+    if ((!sim_TaskSleep && !sim_TaskSleepCheck) || mOwnerThread == nullptr) {
+      return;
+    }
+    TaskSleepRequest(mOwnerThread);
+    // The sim's tick and the stage's walk go up together: from here the walks tell how far the tick would be.
+    mLastTickProcessed -= mOwnerThread->mStage->mWalkCount;
+    std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(kHintAsleep, std::memory_order_relaxed);
+  }
+
+  std::uint32_t Entity::LastTickProcessed() const noexcept
+  {
+    const std::uint8_t hints =
+      std::atomic_ref<std::uint8_t>(const_cast<Entity*>(this)->mShootersHint).load(std::memory_order_relaxed);
+    if ((hints & kHintAsleep) == 0u || mOwnerThread == nullptr) {
+      return mLastTickProcessed;
+    }
+    return mLastTickProcessed + mOwnerThread->mStage->LastWalkPast(mOwnerThread);
+  }
+
+  [[gnu::noinline]] void Entity::WakeFromSleep() noexcept
+  {
+    mLastTickProcessed = LastTickProcessed();
+    ClearTaskHint(kHintAsleep);
+    TaskSleepWake(mOwnerThread);
+  }
+
+  /**
+   * The first tick after a sleep. In check mode every tick of a sleeper comes here, and finds what nobody woke it for.
+   */
+  [[gnu::noinline]] static void EndSleepAtTick(
+    Entity& entity
+  ) noexcept
+  {
+    if ((entity.mShootersHint & Entity::kHintAsleep) == 0u) {
+      return; // sim_TaskTickHint is off
+    }
+    CTaskThread* const thread = entity.mOwnerThread;
+    const bool checked = thread->mCheckAsleep;
+    // This walk is at its place, but the tick it stands for has only begun.
+    entity.mLastTickProcessed += thread->mStage->mWalkCount - 1u;
+    entity.ClearTaskHint(Entity::kHintAsleep);
+    thread->mCheckAsleep = false;
+    if (!checked || (TREE_StaysDown(entity) && entity.mLastTickProcessed + 1u == entity.SimulationRef->mCurTick)) {
+      return;
+    }
+    if (++TREE_MissedWakes() <= 20u) {
+      scfa::Warnf(
+        "TASKSLEEP-CHECK: fallen tree 0x%08x has something to do without a wake (tick %u after %u)",
+        static_cast<unsigned>(entity.id_),
+        static_cast<unsigned>(entity.SimulationRef->mCurTick),
+        static_cast<unsigned>(entity.mLastTickProcessed)
+      );
+    }
+  }
+#endif
+
   /**
    * The original secondary vtable invokes TaskTick directly through the CTask
    * subobject.
@@ -1783,6 +1837,9 @@ namespace moho
     const bool taskHints = sim_TaskTickHint;
     const std::uint8_t hints =
       taskHints ? std::atomic_ref<std::uint8_t>(mShootersHint).load(std::memory_order_relaxed) : std::uint8_t{0xFFu};
+    if ((hints & kHintAsleep) != 0u) [[unlikely]] {
+      EndSleepAtTick(*this); // sim_FallenTreeSleep
+    }
 #else
     constexpr bool taskHints = false;
     constexpr std::uint8_t hints = 0xFFu;
@@ -2135,6 +2192,9 @@ namespace moho
     const float pendingVelocityScale
   )
   {
+#if SCFA_ARCH_64BIT // sim_FallenTreeSleep
+    WakeIfAsleep();
+#endif
     mPendingTransform = transform;
     mPendingVelocityScale = pendingVelocityScale;
 
@@ -2235,10 +2295,7 @@ namespace moho
     SyncEntityRecord(syncData, true);
   }
 
-  void Entity::SyncEntityRecord(
-    SSyncData* const syncData,
-    [[maybe_unused]] const bool mayBeShort // read by the 64-bit short record only
-  )
+  bool Entity::RefreshAttachmentIds()
   {
     constexpr std::uint32_t kInvalidEntityId = ToRaw(EEntityIdSentinel::Invalid);
 
@@ -2273,8 +2330,18 @@ namespace moho
     if (attachLines && sim_SyncAttachHint && mAttachedEntities.empty() && mVarDat.mAuxValueVector.empty()) {
       ClearTaskHint(kHintChildren); // sim_SyncAttachHint: seen empty
     }
+#endif
+    return attachLines && !mAttachedEntities.empty();
+  }
+
+  void Entity::SyncEntityRecord(
+    SSyncData* const syncData,
+    [[maybe_unused]] const bool mayBeShort // read by the 64-bit short record only
+  )
+  {
+    [[maybe_unused]] const bool noIds = !RefreshAttachmentIds();
+#if SCFA_ARCH_64BIT // sim_SyncEntityDelta
     if (syncData != nullptr && SyncEntityDeltaForPacket()) {
-      const bool noIds = !attachLines || mAttachedEntities.empty();
       if (mayBeShort && noIds && mEntityColdSent != 0u) {
         QueueEntityHotUpdate(syncData, id_, mVarDat, mVarDat.mRequestRefreshUI);
         return;
@@ -2348,6 +2415,9 @@ namespace moho
     if (mOwnerThread != nullptr && mOwnerThread->mStaged) {
       TaskResume(false, 0);
     }
+#if SCFA_ARCH_64BIT // sim_FallenTreeSleep
+    WakeIfAsleep();
+#endif
 
     ApplyAttachInfo(mAttachInfo, attachInfo);
 #if SCFA_ARCH_64BIT
@@ -2626,6 +2696,9 @@ namespace moho
 
     mAABox = CollisionExtents->GetBoundingBox();
 #if SCFA_ARCH_64BIT
+    if (mSpatialGrid != nullptr) {
+      mSpatialGrid->mUnitCells.SetBounds(*this, mAABox); // sim_GridUnitCells
+    }
     // Added in our engine implementation (sim_MotionPrepass): a unit's or prop's bounds changed. Workers only get
     // here while the beat's coordinates advance, outside any prepass.
     if ((mBucketFlags & 0x300u) != 0u && !IsSimWorkerThread()) {
@@ -3055,6 +3128,31 @@ namespace moho
 #endif
   }
 
+#if SCFA_ARCH_64BIT // sim_SyncWalkWide
+  void Entity::PrepareEntitySyncWalk(
+    SSyncWalkResult& result
+  )
+  {
+    result.mKind = SSyncWalkResult::EKind::Serial;
+    Entity::UpdateVisibility();
+    const bool published = mOnDestroyDispatched == 0u && mVarDat.mVisibilityHidden != 0u;
+    if (published != (mInterfaceCreated != 0u)) {
+      return; // the client's entity is made or removed first
+    }
+    if (published) {
+      result.mKind = SSyncWalkResult::EKind::EntityOnly;
+      result.mEntityHasIds = RefreshAttachmentIds();
+      result.mEntityHot = !result.mEntityHasIds && mEntityColdSent != 0u && SyncEntityDeltaForPacket();
+      result.mRequestRefreshUI = mVarDat.mRequestRefreshUI;
+      result.mEntityId = id_;
+      result.mEntityData = &mVarDat;
+    } else {
+      result.mKind = SSyncWalkResult::EKind::Nothing;
+    }
+    mVarDat.mRequestRefreshUI = 0u;
+  }
+#endif
+
   void Entity::UnlinkDirty() noexcept
   {
     TDatListItem<Entity, EntityDirtyList>::ListUnlink();
@@ -3063,6 +3161,17 @@ namespace moho
       SimulationRef->mDirtyOrder.Remove(mDirtyPlace);
     }
 #endif
+  }
+
+  void Entity::SettleUnsynced()
+  {
+    if (mQueueRelinkBlocked != 0u) {
+      return; // units, projectiles and blips stay in it for life
+    }
+    if (const Prop* const prop = IsProp(); prop != nullptr && !prop->IsAtRest()) {
+      return;
+    }
+    UnlinkDirty();
   }
 
   void Entity::AdvanceCoordsOwn(

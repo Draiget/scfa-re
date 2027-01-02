@@ -17,7 +17,9 @@ namespace scfa::gates::math
 {
   namespace
   {
-    // Each with the endings f and l too.
+    /**
+     * Each with the endings f and l too.
+     */
     constexpr auto kFunctions = std::to_array<std::string_view>({
       "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "exp2", "expm1", "log", "log2", "log10", "log1p",
       "logb", "pow", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "cbrt", "erf", "erfc", "hypot", "lgamma",
@@ -28,13 +30,17 @@ namespace scfa::gates::math
       // Apple's own names.
       "__sinpi", "__cospi", "__tanpi", "__exp10",
     });
-    // sin and cos of one argument, which LLVM merges into one call when math functions don't set errno.
+    /**
+     * sin and cos of one argument, which LLVM merges into one call when math functions don't set errno.
+     */
     constexpr auto kWhole = std::to_array<std::string_view>({
       "sincos", "sincosf", "sincosl", "__sincos", "__sincosf", "__sincos_stret", "__sincosf_stret",
       "__sincospi_stret", "__sincospif_stret", "lgamma_r", "lgammaf_r", "lgammal_r",
     });
-    // The compiler's own operations (llvm.sin.f64), which become a call of the C library only in the machine code: nm
-    // does not list them.
+    /**
+     * The compiler's own operations (llvm.sin.f64), which become a call of the C library only in the machine code: nm
+     * does not list them.
+     */
     constexpr auto kOperations = std::to_array<std::string_view>({
       "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "sincos", "exp", "exp2", "exp10",
       "log", "log2", "log10", "pow",

@@ -26,10 +26,12 @@ namespace scfa::remote
 {
   namespace
   {
-    // Neighbour cells tested around an entity's cell. The cell is computed exactly as
-    // `ViewCanSeePoint` computes it, so 0 would do while `Build` and the query run under the
-    // same FPU mode; the margin keeps a one-cell difference in the float-to-cell step (x87
-    // precision or rounding control) from dropping a candidate.
+    /**
+     * Neighbour cells tested around an entity's cell. The cell is computed exactly as
+     * `ViewCanSeePoint` computes it, so 0 would do while `Build` and the query run under the
+     * same FPU mode; the margin keeps a one-cell difference in the float-to-cell step (x87
+     * precision or rounding control) from dropping a candidate.
+     */
     constexpr std::int32_t kCellMargin = 1;
 
     [[nodiscard]] bool IsReconGrid(

@@ -13,6 +13,7 @@
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/IAiReconDB.h"
+#include "moho/ai/ReconBlipIndex.h"
 #include "moho/entity/EntityCategoryLookupResolver.h"
 #include "moho/entity/Entity.h"
 #include "moho/misc/WeakPtr.h"
@@ -48,9 +49,11 @@ namespace moho
     [[nodiscard]] static bool operator()(const SReconKey& lhs, const SReconKey& rhs) noexcept;
   };
 
-  // The value is `pair<const SReconKey, ReconBlip*>`, and the size guard is that
-  // value type's `max_size`. The insert links at the leaf without an
-  // equivalence probe, so this is a multimap, not a map.
+  /**
+   * The value is `pair<const SReconKey, ReconBlip*>`, and the size guard is that
+   * value type's `max_size`. The insert links at the leaf without an
+   * equivalence probe, so this is a multimap, not a map.
+   */
   using ReconBlipMap = fa::multimap<SReconKey, ReconBlip*, SReconKeyLess>;
 
   /**
@@ -406,13 +409,8 @@ namespace moho
     std::shared_ptr<CIntelGrid> mVCIGrid;
     EntityCategorySet mVisibleToReconCategory;
     std::uint8_t mFogOfWar;
+    mutable ReconBlipIndex mBlipIndex; // Added in our engine implementation, sim_ReconBlipIndex
   };
-
-  /**
-   * Added in our engine implementation (`sim_ReconBlipIndex`): forgets `db`'s blip id index
-   * (rebuilt on next use).
-   */
-  void RECON_DropBlipIndex(const CAiReconDBImpl* db);
 
   /**
    * Added in our engine implementation (`sim_ReconQueryCache`): the detection query of each unit in

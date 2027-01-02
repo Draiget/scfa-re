@@ -46,6 +46,7 @@
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/DisplayedFrames.h"
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/OutputContext.hpp"
@@ -137,9 +138,11 @@ namespace scfa::gal
     void Reset(DeviceContext* context) override;
     void Reset() override;
     int TestCooperativeLevel() override;
+    void WaitForDisplay() override;
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    std::shared_ptr<RenderTarget> FitHead(std::uint32_t head) override;
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -173,14 +176,23 @@ namespace scfa::gal
     bool GetRuntimeInfo(DeviceRuntimeInfo& out) override;
     void GetAdapterNames(std::vector<std::string>& outNames) const override;
 
-    // GPU-driven additions (GpuDrivenVulkan.cpp)
+    /**
+     * GPU-driven additions (GpuDrivenVulkan.cpp)
+     */
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override;
     [[nodiscard]] std::uint32_t GetGpuDrivenVerified() const override;
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
+    std::shared_ptr<RenderTarget> CreateWritableTarget(
+      std::uint32_t width,
+      std::uint32_t height,
+      GpuTargetFormat format,
+      std::uint32_t levels
+    ) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
+    void DispatchManyTextures(const GpuTextureDispatch& dispatch) override;
     void BeginProfileRegion(std::uint32_t region) override;
     void EndProfileRegion(std::uint32_t region) override;
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
@@ -202,7 +214,9 @@ namespace scfa::gal
      * Destroys a GPU program's modules and pipelines once the GPU is done with them.
      */
     void RetireProgram(GpuProgramVulkan& program);
-    // Ray tracing (RayTracingVulkan.cpp)
+    /**
+     * Ray tracing (RayTracingVulkan.cpp)
+     */
     RayGeometryId CreateRayGeometry(const RayGeometryDesc& desc) override;
     void DestroyRayGeometry(RayGeometryId geometry) override;
     bool SetRayInstances(
@@ -212,7 +226,9 @@ namespace scfa::gal
       std::uint32_t textureCount
     ) override;
 
-    // effects::PassBinder
+    /**
+     * effects::PassBinder
+     */
     void BindPass(effects::EffectProgram& program, std::uint32_t technique, std::uint32_t pass) override;
     void UnbindPass() override;
 
@@ -305,6 +321,8 @@ namespace scfa::gal
 
     struct SwapChain
     {
+      std::uint64_t presentNumber = 0U; ///< given out last; one that a refused present used up is not used again
+      std::uint64_t presented = 0U;     ///< the number of the last image presented
       VkSurfaceKHR surface = VK_NULL_HANDLE;
       VkSwapchainKHR swapchain = VK_NULL_HANDLE;
       VkFormat format = VK_FORMAT_UNDEFINED;
@@ -323,15 +341,21 @@ namespace scfa::gal
       bool scaled = false;
       std::uint32_t headWidth = 0; // the size the engine draws the head at
       std::uint32_t headHeight = 0;
-      // `images` as a target, for a head whose picture is fitted into them (IsFitted): made at the first Present after
-      // the swap chain was.
+      /**
+       * `images` as a target, for a head whose picture is fitted into them (IsFitted): made at the first Present after
+       * the swap chain was.
+       */
       std::shared_ptr<RenderTargetVulkan> windowImages;
-      // Out of date for the window, or suboptimal where SuboptimalSwapChainIsStale says so: made again at the
-      // window's size before the next acquire.
+      /**
+       * Out of date for the window, or suboptimal where SuboptimalSwapChainIsStale says so: made again at the
+       * window's size before the next acquire.
+       */
       bool stale = false;
-      // The surface went (VK_ERROR_SURFACE_LOST_KHR from an acquire, a present or a surface query), or no swap
-      // chain could be made again for it: TestCooperativeLevel lets go of it and takes the next. It goes with the
-      // surface (DestroySwapChain).
+      /**
+       * The surface went (VK_ERROR_SURFACE_LOST_KHR from an acquire, a present or a surface query), or no swap
+       * chain could be made again for it: TestCooperativeLevel lets go of it and takes the next. It goes with the
+       * surface (DestroySwapChain).
+       */
       bool surfaceLost = false;
       void* window = nullptr;
     };
@@ -406,6 +430,10 @@ namespace scfa::gal
      */
     [[nodiscard]] bool DrawsIntoImageOfItsOwn(std::size_t headIndex) const;
     /**
+     * The swap chain's images of a fitted head, as a target; null while it has none to show.
+     */
+    [[nodiscard]] std::shared_ptr<RenderTarget> WindowImages(std::size_t headIndex);
+    /**
      * Whether mFit draws the head's image into the swap chain's, which has another size: no copy then.
      */
     [[nodiscard]] bool IsFitted(std::size_t headIndex) const;
@@ -423,9 +451,16 @@ namespace scfa::gal
      */
     [[nodiscard]] bool SuboptimalSwapChainIsStale(const SwapChain& swapChain);
     /**
-     * A device-local colour image with a view, usable as a target, a texture and a copy source or destination.
+     * A device-local colour image with a view, usable as a target, a texture and a copy source or destination; with
+     * more mip levels than one, each has a view of its own too.
      */
-    RenderTargetVulkan::Buffer CreateColorTargetImage(VkFormat format, std::uint32_t width, std::uint32_t height);
+    RenderTargetVulkan::Buffer CreateColorTargetImage(
+      VkFormat format,
+      std::uint32_t width,
+      std::uint32_t height,
+      VkImageUsageFlags use = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+      std::uint32_t levels = 1U
+    );
     /**
      * The heads' targets. `sizes`: the size asked for each head; none at the start, when it is its window's.
      */
@@ -617,6 +652,7 @@ namespace scfa::gal
     void LogMemoryIfDue();
     // ---- GPU-driven programs (GpuDrivenVulkan.cpp) ------------------------------
     void CreateGpuDrivenObjects();
+    void CreateManyTexturesLayout();
     void ReleaseGpuDrivenObjects() noexcept;
     /**
      * Writes one descriptor set (b0 uploaded, t0..t5, u0..u1, s0) for a GPU-driven call, and notes its buffers as
@@ -624,6 +660,14 @@ namespace scfa::gal
      */
     [[nodiscard]] VkDescriptorSet
     PrepareGpuBindings(const GpuBindings& bindings, GpuSampler sampler, bool compute, bool ahead);
+    /**
+     * The set of a program that writes targets (GpuProgramDesc::writesTargets), with their images ready for it.
+     */
+    [[nodiscard]] VkDescriptorSet PrepareGpuTargets(const GpuBindings& bindings);
+    /**
+     * An empty set of this layout from the frame's GPU-driven pools.
+     */
+    [[nodiscard]] VkDescriptorSet AllocateGpuSet(VkDescriptorSetLayout layout);
     /**
      * Whether a dispatch with these bindings can run before the frame's own commands (ren_VulkanWorkAhead).
      */
@@ -662,11 +706,20 @@ namespace scfa::gal
     VkQueue mQueue = VK_NULL_HANDLE;
     vulkan::SubmissionTracker mSubmissions;
     bool mAnisotropy = false;
-    bool mBlockCompression = false; // BC textures; without, BC1 to BC3 decode on the CPU (CreateTexture)
+    bool mImagesWithoutFormat = false; // shaders read and write storage images without naming their format
+    bool mBlockCompression = false;    // BC textures; without, BC1 to BC3 decode on the CPU (CreateTexture)
     bool mWireframeSupported = false;
     bool mTessellationSupported = false; // Added in our engine implementation: tessellated passes draw only with it
     bool mDepthBiasClamp = false;        // the depthBiasClamp feature: pipelines keep the rasterizer state's clamp
     bool mMemoryBudget = false;          // VK_EXT_memory_budget enabled
+    /**
+     * VK_KHR_present_wait enabled: waits until the display has taken an image.
+     */
+    PFN_vkWaitForPresentKHR mWaitForPresent = nullptr;
+    DisplayWait mDisplayWait;
+    std::chrono::steady_clock::duration mCardWaited{}; ///< in WaitForDisplay, for the frame's gpuWaitMs
+    SilentDisplay mSilentDisplay;
+
     /**
      * VK_GOOGLE_display_timing enabled: which presented images reached the screen (CountDisplayedFrames).
      */
@@ -699,8 +752,10 @@ namespace scfa::gal
     bool mAfterBindPools = false; ///< mTextureLayout's sets need update-after-bind pools (CreateLayouts)
     VkDescriptorSetLayout mConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mPipelineLayout = VK_NULL_HANDLE;
-    // Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
-    // bound with an offset.
+    /**
+     * Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
+     * bound with an offset.
+     */
     VkDescriptorSetLayout mDynamicConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mDynamicPipelineLayout = VK_NULL_HANDLE;
     bool mDynamicConstants = false; ///< latched from gVulkanDynamicConstants between frames
@@ -715,12 +770,16 @@ namespace scfa::gal
     std::map<std::pair<std::uint64_t, std::uint64_t>, VkShaderModule> mLinkedModules;
     std::unordered_map<std::uint64_t, effects::SpirvInterface> mInterfaces;
     std::unordered_map<std::string, VkPipeline> mPipelines;
-    // Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
-    // worker threads, by key.
+    /**
+     * Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
+     * worker threads, by key.
+     */
     std::unordered_map<std::string, PipelineBuild<VkPipeline>> mPendingPipelines;
     void CollectPendingPipelines() noexcept;
-    // Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines' builds
-    // have their own places, so that they never keep a draw's from starting.
+    /**
+     * Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines' builds
+     * have their own places, so that they never keep a draw's from starting.
+     */
     PipelineList mPipelineList;
     PipelineBuildWatch mBuildWatch;
     std::mutex mOneBuild; // kOnePipelineAtATime
@@ -780,7 +839,9 @@ namespace scfa::gal
     std::shared_ptr<IndexBuffer> mIndexBuffer;
     bool mPreparingDraw = false;
 
-    // Dynamic rendering: what the open rendering scope draws into.
+    /**
+     * Dynamic rendering: what the open rendering scope draws into.
+     */
     bool mRendering = false;
     bool mPassDropsDepth = false; ///< the pass doesn't store its depth, which no draw of it has written
     VkImageView mRenderingColor = VK_NULL_HANDLE;
@@ -823,8 +884,10 @@ namespace scfa::gal
       VkAccelerationStructureKHR structure = VK_NULL_HANDLE;
       VkDeviceAddress address = 0U;
       RayRange range;
-      // Added in our engine implementation (ren_RayAlphaMeshes): where an alpha-tested piece's indices and texture
-      // coordinates sit in mRayAttributes; ~0 for an opaque piece.
+      /**
+       * Added in our engine implementation (ren_RayAlphaMeshes): where an alpha-tested piece's indices and texture
+       * coordinates sit in mRayAttributes; ~0 for an opaque piece.
+       */
       VkDeviceSize indexOffset = ~0ULL;
       VkDeviceSize uvOffset = ~0ULL;
     };
@@ -862,15 +925,19 @@ namespace scfa::gal
     bool mRayTracingHardware = false; // ray queries are there, set up (mRayQuery) or not
     bool mRayQuery = false;
     VkDescriptorSetLayout mRayLayout = VK_NULL_HANDLE;
-    // mRayLayout's bindings (CreateLayouts), which the pipeline layouts that hold it count against the limits;
-    // none without ray queries.
+    /**
+     * mRayLayout's bindings (CreateLayouts), which the pipeline layouts that hold it count against the limits;
+     * none without ray queries.
+     */
     std::vector<VkDescriptorSetLayoutBinding> mRaySceneBindings;
     VkDescriptorPool mRayPool = VK_NULL_HANDLE;
     VkDescriptorSet mRaySet = VK_NULL_HANDLE;
-    // Added in our engine implementation (ren_RayAlphaMeshes): set 2's bindings 1-4 (RayTracingVulkan.cpp
-    // WriteRaySet): the alpha-tested pieces' indices and texture coordinates (host-visible storage buffer), one record
-    // per scene instance (index offset, uv offset, texture slot, 1 when alpha-tested), their textures, a linear
-    // wrapping sampler.
+    /**
+     * Added in our engine implementation (ren_RayAlphaMeshes): set 2's bindings 1-4 (RayTracingVulkan.cpp
+     * WriteRaySet): the alpha-tested pieces' indices and texture coordinates (host-visible storage buffer), one record
+     * per scene instance (index offset, uv offset, texture slot, 1 when alpha-tested), their textures, a linear
+     * wrapping sampler.
+     */
     RayBuffer mRayAttributes;
     std::vector<RayBuffer> mRayAttributesOld; // grown out of; retired once set 2 no longer points at them
     VkDeviceSize mRayAttributesUsed = 0U;
@@ -895,13 +962,17 @@ namespace scfa::gal
     std::unordered_map<RayGeometryId, RayGeometryVulkan> mRayGeometries;
     RayGeometryId mNextRayGeometry = 1U;
     std::vector<VkAccelerationStructureInstanceKHR> mRayInstances;
-    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
-    // the scratch room that takes.
+    /**
+     * Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+     * the scratch room that takes.
+     */
     RaySceneAge mRaySceneAge;
     VkDeviceSize mRayRefitScratch = 0U;
-    // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
-    // the textures of the last build, and a count of the pieces made or destroyed since (a piece's memory can be
-    // reused by another one at the same address, which the instance list alone would not show).
+    /**
+     * The top-level structure is kept while nothing it was built from changed: the instance list, the records and
+     * the textures of the last build, and a count of the pieces made or destroyed since (a piece's memory can be
+     * reused by another one at the same address, which the instance list alone would not show).
+     */
     std::uint64_t mRayGeometryChanges = 0U;
     std::uint64_t mRayBuiltChanges = ~0ULL;
     std::vector<VkAccelerationStructureInstanceKHR> mRayBuiltInstances;
@@ -910,6 +981,13 @@ namespace scfa::gal
     VkDescriptorSetLayout mGpuSetLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout mGpuEmptySetLayout = VK_NULL_HANDLE; // set 1 of mGpuPipelineLayout, which no program uses
     VkPipelineLayout mGpuPipelineLayout = VK_NULL_HANDLE;
+    /**
+     * For programs that write targets: their images are set 1, the rest is as in mGpuPipelineLayout.
+     */
+    VkDescriptorSetLayout mGpuTargetSetLayout = VK_NULL_HANDLE;
+    VkDescriptorSetLayout mGpuManySetLayout = VK_NULL_HANDLE; // GpuProgramDesc::manyTextures
+    VkPipelineLayout mGpuManyPipelineLayout = VK_NULL_HANDLE;
+    VkPipelineLayout mGpuTargetPipelineLayout = VK_NULL_HANDLE;
     VkSampler mGpuSamplers[3]{};          // by GpuSampler
     vulkan::TrackedBuffer mGpuNullBuffer; // unbound t0..t3 and u0..u1
 

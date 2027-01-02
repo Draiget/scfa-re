@@ -333,7 +333,9 @@ namespace scfa::remote::client
       return mEffects.contains(id);
     }
 
-    // moho::IEffectHost
+    /**
+     * moho::IEffectHost
+     */
     [[nodiscard]] moho::SParticleBuffer* ParticleBuffer() override;
     [[nodiscard]] std::uint32_t CurTick() const override
     {
@@ -351,7 +353,9 @@ namespace scfa::remote::client
     [[nodiscard]] float WaterElevationAt(float x, float z) const override;
     [[nodiscard]] float TerrainElevationAt(float x, float z) const override;
 
-    // IEffectLaneTarget
+    /**
+     * IEffectLaneTarget
+     */
     [[nodiscard]] bool HoldsEntity(std::int32_t entity, bool orRemoved) const override;
     [[nodiscard]] bool Create(
       std::uint32_t id,
@@ -388,7 +392,9 @@ namespace scfa::remote::client
     std::unique_ptr<moho::CHostedEffectManager> mManager;
     std::function<void(std::uint32_t)> mEnded;
     LeadFn mLead;
-    // By server id and back; looked up only (their order reaches nothing).
+    /**
+     * By server id and back; looked up only (their order reaches nothing).
+     */
     std::unordered_map<std::uint32_t, moho::IEffect*> mEffects;
     std::unordered_map<const moho::IEffect*, std::uint32_t> mIds;
     std::unordered_map<std::uint32_t, TargetPtr> mTargets; // by client entity id, while held

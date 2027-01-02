@@ -49,6 +49,14 @@ local function Clock(seconds)
 end
 
 -- FAF's test for the dialog: a player quiet for over 5 s, or votes to eject someone.
+-- How many of the four bars a client's link has. The ping is 0 until it is measured: no bar yet, but one's own PC, which
+-- a game without a server never measures, has them all.
+function PingBars(client)
+    local ping = client.ping or 0
+    if ping <= 0 then return client['local'] and 4 or 0 end
+    return ping < 80 and 4 or ping < 150 and 3 or ping < 300 and 2 or 1
+end
+
 local function Needed(clients)
     local stillin = {}
     for index, client in clients do
@@ -295,7 +303,7 @@ local function Paint(dialog, clients)
             end
         else
             local ping = client.ping or 0
-            local bars = ping < 80 and 4 or ping < 150 and 3 or ping < 300 and 2 or 1
+            local bars = PingBars(client)
             local pc = ping < 150 and '8fe06a' or ping < 300 and 'ffc04a' or 'ff5a4a'
             c.Picture(list, x + 53, y + 37, 20, 15, 8, 'cping' .. bars, function()
                 local s = ''
@@ -306,7 +314,7 @@ local function Paint(dialog, clients)
                 end
                 return s
             end)
-            c.Text(list, x + 80, y + 50, LangUI.T('%d ms', math.floor(ping)), 14, Argb(T.soft))
+            c.Text(list, x + 80, y + 50, ping > 0 and LangUI.T('%d ms', math.floor(ping)) or '–', 14, Argb(T.soft))
         end
         -- The votes to eject a quiet player: a meter; a click lights up who voted.
         if quiet and table.getn(voters) > 0 then

@@ -401,7 +401,9 @@ namespace moho
       std::string SDesyncDumpTexts::* text;
     };
 
-    // The files in their order: these, the beats with beats.csv, the rest, notes.txt.
+    /**
+     * The files in their order: these, the beats with beats.csv, the rest, notes.txt.
+     */
     constexpr TextFile kBeforeBeats[] = {
       {"header.json", &SDesyncDumpTexts::mHeader},
       {"hashes.csv", &SDesyncDumpTexts::mHashes}

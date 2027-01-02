@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "lua/LuaGcSweepAfter.h"
 #include "lua/LuaGcSwitches.h"
 #include "lua/LuaJoinedOps.h"
 #include "lua/LuaRuntimeTypes.h"
@@ -38,8 +39,10 @@ namespace
     }
   };
 
-  // `t[k] = nil` leaves the key in its slot until the next collection, and setting it again before that reuses the
-  // slot. The saved game did not run the collection that ends a restore.
+  /**
+   * `t[k] = nil` leaves the key in its slot until the next collection, and setting it again before that reuses the
+   * slot. The saved game did not run the collection that ends a restore.
+   */
   TEST_F(
     LuaKeyframe,
     RestoreCollectionKeepsTheSlotsOfRemovedKeys
@@ -71,7 +74,9 @@ namespace
     EXPECT_EQ(Str(orderAfterSettingThemAgain), expected);
   }
 
-  // The keys are kept for that one collection only: the next one frees them, as in the saved game.
+  /**
+   * The keys are kept for that one collection only: the next one frees them, as in the saved game.
+   */
   TEST_F(
     LuaKeyframe,
     RemovedKeysGoAtTheNextCollection
@@ -84,8 +89,10 @@ namespace
     EXPECT_LT(lua_getgccount(L()), kept - 500);
   }
 
-  // GetPlatoonUnits' table stays with the platoon after a change makes it out of date, and with it the Lua objects of
-  // units that have died: they leave the weak tables that name them only once the platoon lets go of the table.
+  /**
+   * GetPlatoonUnits' table stays with the platoon after a change makes it out of date, and with it the Lua objects of
+   * units that have died: they leave the weak tables that name them only once the platoon lets go of the table.
+   */
   TEST_F(
     LuaKeyframe,
     PlatoonKeepsItsOutdatedUnitTable
@@ -182,8 +189,10 @@ namespace
     return found;
   }
 
-  // A function keeps the local of a coroutine that was loaded waiting and is dropped before the next collection, as it
-  // does in the saved game.
+  /**
+   * A function keeps the local of a coroutine that was loaded waiting and is dropped before the next collection, as it
+   * does in the saved game.
+   */
   TEST_F(
     LuaKeyframe,
     ALoadedCoroutinesLocalStaysForTheFunctionThatUsesIt
@@ -238,8 +247,16 @@ namespace
           while sum + 1 < 4 do sum = sum + list[2] / 4 end
           if t.name.on == true and list[sum - 1] == 5 - 1 then return got, t.name.x, sum end
         end)
-        pair[2] = function(k) local on = t.name.on if on == true then return t[k].n[k], yield end end
-        pair[3] = function(t, k) local on = t.name.on if on == true then return t[k].n[k] end end
+        pair[2] = function(k)
+          local on = t.name.on
+          for _, v in t do if v.n then on = on and v.x == nil end end
+          if on == true then return t[k].n[k], yield end
+        end
+        pair[3] = function(t, k)
+          local on = t.name.on
+          for _, v in t do if v.n then on = on and v.x == nil end end
+          if on == true then return t[k].n[k] end
+        end
         coroutine.resume(pair[1], 2))");
       const auto text = std::make_shared<std::stringstream>();
       moho::gSimExactArchive.store(true);
@@ -268,6 +285,10 @@ namespace
         return static_cast<int>(i & 0x3Fu) >= lua::joined_ops::kFirst;
       };
       EXPECT_EQ(std::any_of(proto.code, proto.code + proto.sizecode, isJoined), loader && SCFA_ARCH_64BIT != 0);
+      const auto namesValues = [](const Instruction i) { // lua_LoopAhead
+        return (i & 0x3Fu) == lua::joined_ops::kLoopOpcode && (i & lua::joined_ops::kLoopNameBits) != 0u;
+      };
+      EXPECT_EQ(std::any_of(proto.code, proto.code + proto.sizecode, namesValues), loader && SCFA_ARCH_64BIT != 0);
       run(R"(
         assert(dumped == string.dump(pair[3]))
         assert(pair[2](1) == 4)
@@ -278,8 +299,10 @@ namespace
     return bytes;
   }
 
-  // Instructions that run as one (lua_JoinedOps) are saved as Lua's compiler wrote them, so a save is the same with and
-  // without them, and a function loaded with either goes on the same.
+  /**
+   * Instructions that run as one (lua_JoinedOps) are saved as Lua's compiler wrote them, so a save is the same with and
+   * without them, and a function loaded with either goes on the same.
+   */
   TEST_F(
     LuaKeyframe,
     JoinedInstructionsAreSavedAsLuaWroteThem
@@ -297,5 +320,83 @@ namespace
       }
     }
     moho::lua_JoinedOps = joined;
+  }
+
+  /**
+   * lua_GcMarkAtLoad: the marks made at the end of a load change no byte of a save made after it. What only a weak
+   * table holds, a dead coroutine and the values above a waiting one's stack stay until the next collection, as without
+   * them.
+   */
+  TEST_F(
+    LuaKeyframe,
+    MarksAtTheEndOfALoadLeaveTheSameSave
+  )
+  {
+    const int workers = moho::sim_Workers;
+    for (const int count : {0, 3}) {
+      SCOPED_TRACE(count);
+      moho::sim_Workers = count;
+      std::thread sim([] {
+        moho::tIsSimThread = true;
+        LuaPlus::LuaState state(LuaPlus::LuaState::LIB_BASE);
+        lua_State* const lua = state.GetCState();
+        const auto run = [lua](const char* const source) {
+          ASSERT_EQ(luaL_loadbuffer(lua, source, std::char_traits<char>::length(source), "=test"), 0);
+          ASSERT_EQ(LuaCallProtected(lua, 0, 0), 0) << lua_tostring(lua, -1);
+        };
+        run(R"(
+          collectgarbage(1048576)
+          __serialize_name_for_object = {[coroutine.yield] = 'yield', [_G] = 'globals'}
+          __serialize_object_for_name = {yield = coroutine.yield, globals = _G}
+          local function deep(n) local a, b, c = {n}, {n}, {n} if n > 0 then return deep(n - 1) + a[1] end return 0 end
+          pair = {weak = setmetatable({}, {__mode = 'v'}), keys = setmetatable({}, {__mode = 'k'})}
+          for i = 1, 40 do
+            pair[i] = coroutine.create(function(a)
+              local kept = {name = 'kept' .. i}
+              pair.weak[i + 100] = kept
+              deep(i)
+              coroutine.yield(kept)
+              return a
+            end)
+            coroutine.resume(pair[i], {i})
+            pair.weak[i] = {i}
+            pair.keys[{i}] = {i}
+          end)");
+        const auto save = [&state] {
+          const auto text = std::make_shared<std::stringstream>();
+          moho::gSimExactArchive.store(true);
+          {
+            moho::CPlatoon saved; // it has a table to save
+            saved.mLuaUnitList = state.GetGlobal("pair");
+            const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateTextWriteArchive(text));
+            archive->PreCreatedPtr(scfa::MakeRRef<LuaPlus::LuaState>(&state));
+            saved.MemberSerialize(archive.get());
+            archive->Close();
+          }
+          moho::gSimExactArchive.store(false);
+          return text->str();
+        };
+        const std::string before = save();
+        const auto blocks = lua->l_G->nblocks;
+        EXPECT_EQ(lua::MarkLoadedHeap(&state), SCFA_ARCH_64BIT != 0);
+        EXPECT_EQ(lua->l_G->nblocks, blocks);
+        EXPECT_TRUE(save() == before);
+        run(R"(
+          for i = 1, 40 do assert(pair.weak[i][1] == i and pair.weak[i + 100].name == 'kept' .. i) end
+          for i = 2, 40, 2 do pair[i] = nil end
+          collectgarbage()
+          for i = 1, 40 do
+            assert(pair.weak[i] == nil)
+            assert((pair.weak[i + 100] ~= nil) == (math.mod(i, 2) == 1))
+          end
+          assert(next(pair.keys) == nil)
+          for i = 1, 39, 2 do
+            local ok, a = coroutine.resume(pair[i])
+            assert(ok and a[1] == i)
+          end)");
+      });
+      sim.join();
+    }
+    moho::sim_Workers = workers;
   }
 } // namespace

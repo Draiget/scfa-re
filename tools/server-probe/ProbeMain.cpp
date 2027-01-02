@@ -43,6 +43,7 @@
 #include "ProbeRebuild.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "lua/LuaObject.h"
+#include "lua/LuaTableIterator.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/net/CMessage.h"
@@ -83,14 +84,18 @@ using namespace scfa::remote::net;
 
 namespace
 {
-  // moho/net/ECmdStreamOp.h.
+  /**
+   * moho/net/ECmdStreamOp.h.
+   */
   constexpr std::uint8_t kOpAdvance = 0;
   constexpr std::uint8_t kOpRequestPause = 4;
   constexpr std::uint8_t kOpResume = 5;
   constexpr std::uint8_t kOpEndGame = 23;
   constexpr auto kOpIssueCommand = static_cast<std::uint8_t>(moho::ECmdStreamOp::CMDST_IssueCommand);
 
-  // A renumbered family's id no view is ever given: the serial runs out long before this.
+  /**
+   * A renumbered family's id no view is ever given: the serial runs out long before this.
+   */
   constexpr std::uint32_t kForgedBlipId = 0x3FFFFFFFu;
   constexpr std::uint32_t kGroundTarget = 0xFFFFFFFFu;
   constexpr std::uint32_t kNoTarget = 0xFFFFFFFEu; // an order without a target (a Stop)
@@ -285,11 +290,15 @@ namespace
     int saveAnswer = -1;     // issue #577: answers a vote it is asked in: 1 yes, 0 no, -1 not at all
     double rateEvery = 0.0;  // > 0: every this many seconds, the view bytes of that interval as KB/s (plan WPR.7)
     double orderAt = -1.0;
-    // > 0: after the first order, another every this many seconds, each a short move beside the unit (so it stays
-    // out of the fight), with the latency figures of all of them summed up at the end.
+    /**
+     * > 0: after the first order, another every this many seconds, each a short move beside the unit (so it stays
+     * out of the fight), with the latency figures of all of them summed up at the end.
+     */
     double orderEvery = 0.0;
-    // docs/servers/CLIENT_SERVER.md (`--stop-after`, with `--order-every`): a Stop for the ordered units this long
-    // after each order, so the prediction's stops are measured against the server's.
+    /**
+     * docs/servers/CLIENT_SERVER.md (`--stop-after`, with `--order-every`): a Stop for the ordered units this long
+     * after each order, so the prediction's stops are measured against the server's.
+     */
     double stopAfter = -1.0;
     double attackBlipAt = -1.0;
     double forgeIdAt = -1.0;
@@ -314,11 +323,15 @@ namespace
     // Plan WP10.9, WPR.14: each view's arrival to this file, and at the end the game client's display played over them
     // (remote/client/DisplayModel.h) with the view buffer off, as before it, and on.
     std::string displayModel;
-    // Issue #529: orders from a schedule shared with the lockstep players (tools/netcompare/schedule.py), each line
-    // "<seconds after the first view> <orders>"; per order and per beat what each design is measured by.
+    /**
+     * Issue #529: orders from a schedule shared with the lockstep players (tools/netcompare/schedule.py), each line
+     * "<seconds after the first view> <orders>"; per order and per beat what each design is measured by.
+     */
     std::string ordersPath;
-    // docs/servers/CLIENT_SERVER.md (`--predict`): the client's prediction of its own units on what this probe
-    // receives; the CSV of the ordered unit's places, and how many beats the display stands behind the newest view.
+    /**
+     * docs/servers/CLIENT_SERVER.md (`--predict`): the client's prediction of its own units on what this probe
+     * receives; the CSV of the ordered unit's places, and how many beats the display stands behind the newest view.
+     */
     std::string predictPath;
     std::int32_t predictDepth = 2;
     bool predictPaths = true; // issue #795: the server's routes go into the prediction (0: they don't, to compare)
@@ -342,14 +355,18 @@ namespace
     // held to the facing (SPredictConfig::stepKeepsFacing), n none of them. Empty: one, by --predict-paths and
     // --predict-guess.
     std::string predictVariants;
-    // Issue #795: <s>:<dx>:<dz>,... further moves of the first order's units, that many seconds after it, to the
-    // commander's place then plus (dx, dz): quick re-orders as a player gives them.
+    /**
+     * Issue #795: <s>:<dx>:<dz>,... further moves of the first order's units, that many seconds after it, to the
+     * commander's place then plus (dx, dz): quick re-orders as a player gives them.
+     */
     std::string reorders;
     std::string orderLogPath; // one line per scheduled order
     std::string beatLogPath;  // one line per beat: when its view came and when the game client's display showed it
     bool luaKeys =
       false; // plan WP14.1: each `Sync` key of the Lua lane the first time it comes (again after a partition)
-    // Plan WP11 step 1: rebuild each beat's game data from the views alone, with this match file's rules.
+    /**
+     * Plan WP11 step 1: rebuild each beat's game data from the views alone, with this match file's rules.
+     */
     std::string rebuild;
     bool hostEffects = false; // plan WP9.3: `--rebuild` hosts the effects under a camera that sees the whole map
     std::string
@@ -357,20 +374,28 @@ namespace
     int fuzzCount = 2000;
     CImpairedPath::SConfig path;
     bool noLoad = false;
-    // Plan WP2.2, WP2.13: print the lobby signals the server sends (Host, Join, ConnectToPeer, DisconnectFromPeer), and
-    // send one direct script message through the relay to another participant at a time.
+    /**
+     * Plan WP2.2, WP2.13: print the lobby signals the server sends (Host, Join, ConnectToPeer, DisconnectFromPeer), and
+     * send one direct script message through the relay to another participant at a time.
+     */
     std::string lobbyName;
     std::int32_t lobbySayTo = 0;
     double lobbySayAt = -1.0;
-    // Plan WP2.14: send the lobby's launch to the server at a time, with `MatchConfig` from a match file as the
-    // configuration (the host's `CMatchLobby::LaunchGame` sends what FAF's lobby built).
+    /**
+     * Plan WP2.14: send the lobby's launch to the server at a time, with `MatchConfig` from a match file as the
+     * configuration (the host's `CMatchLobby::LaunchGame` sends what FAF's lobby built).
+     */
     std::string lobbyLaunch;
     double lobbyLaunchAt = -1.0;
-    // As the host's game says which map its lobby changes to (`kLobbyMapPick`): when, and the scenario file.
+    /**
+     * As the host's game says which map its lobby changes to (`kLobbyMapPick`): when, and the scenario file.
+     */
     std::vector<std::pair<double, std::string>> lobbyMaps;
-    // Plan WPR.49: as a logical host would: change game options (`key=value,...`, FAF lobby.lua's
-    // `{Type = 'GameOptions', Options = {...}}` broadcast) and eject a participant (`LOBMSG_Rejected`, as
-    // `CMatchLobby::KickPeer` sends), each to `--lobby-say-to` at a time.
+    /**
+     * Plan WPR.49: as a logical host would: change game options (`key=value,...`, FAF lobby.lua's
+     * `{Type = 'GameOptions', Options = {...}}` broadcast) and eject a participant (`LOBMSG_Rejected`, as
+     * `CMatchLobby::KickPeer` sends), each to `--lobby-say-to` at a time.
+     */
     std::string lobbyOptions;
     double lobbyOptionsAt = -1.0;
     std::string lobbyPlayerOptions; // plan WP17.6: `{Type = 'PlayerOptions', Slot = 1, Options = {...}}` broadcast
@@ -384,8 +409,10 @@ namespace
     double lobbyEjectAt = -1.0;
     double lobbyEstablishedAt =
       -1.0; // `LOBMSG_EstablishedPeers` naming the host, to the host (`CMatchLobby::PushTask`)
-    // Plan WP2.6: the content report sent before `Loaded`: "rules" (the `--rebuild` match's rules, as the game
-    // client reports them), "wrong" (made-up hashes), or none.
+    /**
+     * Plan WP2.6: the content report sent before `Loaded`: "rules" (the `--rebuild` match's rules, as the game
+     * client reports them), "wrong" (made-up hashes), or none.
+     */
     std::string contentReport;
     std::string uiMods; // plan WP17.8: `--ui-mods uid,uid` (or `none`) sends a mod report with those UI mods
     // Plan WP11.4: once the server's roster lists other players and this many seconds have gone (`--chat`: 0,
@@ -996,22 +1023,28 @@ namespace
     // the one of a beat the sim didn't tick), and how many views had none.
     bool ticked = true;
     std::uint64_t untickedViews = 0;
-    // Issue #795: the views' path lanes (remote/wire/PathLane.h), decoded; the paths wait for the predictor.
+    /**
+     * Issue #795: the views' path lanes (remote/wire/PathLane.h), decoded; the paths wait for the predictor.
+     */
     std::uint64_t pathBytes = 0;
     std::uint64_t pathLanes = 0; // with any path
     std::uint64_t pathUnits = 0; // paths named, changes and clears
     std::uint64_t pathFailed = 0;
     std::vector<scfa::remote::wire::SPathLane> pendingPaths;
-    // Plan WP5.14: the views' command-records lanes (remote/wire/CommandLane.h), each applied as the game client's view
-    // client applies them: a record of a command it wasn't sent is dropped and counted (must stay 0).
+    /**
+     * Plan WP5.14: the views' command-records lanes (remote/wire/CommandLane.h), each applied as the game client's view
+     * client applies them: a record of a command it wasn't sent is dropped and counted (must stay 0).
+     */
     scfa::remote::wire::CCommandLaneReceiver commands;
     scfa::remote::wire::CCommandLaneReceiver::SBeat commandBeat;
     std::uint64_t commandLaneViews = 0; // views with the lane
     std::uint64_t commandMaxLane = 0;
-    // Plan WP9.3: the lanes applied as the game client applies them (remote/client/EffectLaneApplier.h), against the
-    // entities this probe's frames hold: ops on an effect it doesn't hold and creates on an entity it doesn't hold
-    // (routing and the server's id translation must make both 0), creates of one held already (sent whole again after
-    // its entity left the view and came back). The probe has no rules here, so it takes every blueprint as known.
+    /**
+     * Plan WP9.3: the lanes applied as the game client applies them (remote/client/EffectLaneApplier.h), against the
+     * entities this probe's frames hold: ops on an effect it doesn't hold and creates on an entity it doesn't hold
+     * (routing and the server's id translation must make both 0), creates of one held already (sent whole again after
+     * its entity left the view and came back). The probe has no rules here, so it takes every blueprint as known.
+     */
     struct SEffectTarget final : scfa::remote::client::IEffectLaneTarget
     {
       SEffectTarget(
@@ -1444,14 +1477,18 @@ namespace
     bool queued = false;
     bool moved = false;
     bool active = false;
-    // Plan WPR.13: when it was sent (s since the probe started, the view beat then), and the server's answer.
+    /**
+     * Plan WPR.13: when it was sent (s since the probe started, the view beat then), and the server's answer.
+     */
     double sentAt = 0.0;
     std::uint32_t sentBeat = 0;
     double answeredAt = -1.0;
     std::uint64_t answerBeat = 0;
   };
 
-  // Issue #529: one moment of the order schedule, and one order given from it.
+  /**
+   * Issue #529: one moment of the order schedule, and one order given from it.
+   */
   struct SScheduled
   {
     double at = 0.0;
@@ -1612,6 +1649,19 @@ namespace
         break;
       case ERoomSignal::Notice:
         std::println("probe {}: {:.1f} s: lobby: told: {}", uid, elapsed, signal.text);
+        break;
+      case ERoomSignal::LaunchHeld:
+        std::println("probe {}: {:.1f} s: lobby: launch held: {}", uid, elapsed, signal.text);
+        break;
+      case ERoomSignal::Handoff:
+        std::println(
+          "probe {}: {:.1f} s: lobby: go to {} with token {} as uid {}",
+          uid,
+          elapsed,
+          signal.text,
+          signal.name,
+          signal.uid
+        );
         break;
       }
       return;
@@ -1940,7 +1990,9 @@ int main(
     std::int32_t leadDrift = 0;
     std::unique_ptr<scfa::remote::client::COwnUnitPredictor> predictor =
       std::make_unique<scfa::remote::client::COwnUnitPredictor>();
-    // Its own, so each variant's guess counts and times are its own (no answers cached for another variant).
+    /**
+     * Its own, so each variant's guess counts and times are its own (no answers cached for another variant).
+     */
     std::unique_ptr<scfa::remote::client::COwnRouteGuesser> guesser =
       std::make_unique<scfa::remote::client::COwnRouteGuesser>();
   };
@@ -2193,6 +2245,7 @@ int main(
     if (options.rateEvery > 0.0 && elapsed >= rateNextAt) {
       const double span = elapsed - rateFromAt;
       const std::optional<scfa::remote::net::ChannelStats> channel = link.LiveChannelStats();
+      const bool measured = channel.has_value() && channel->RoundTrip().has_value();
       const std::uint64_t wireIn = channel.has_value() ? channel->bytesReceived : 0u;
       const std::uint64_t wireOut = channel.has_value() ? channel->bytesSent : 0u;
       const auto wireRate = [span](const std::uint64_t now, const std::uint64_t from) {
@@ -2210,10 +2263,10 @@ int main(
         span > 0.0 && views.views > 0 ? static_cast<double>(views.bytes - rateFromBytes) / 1024.0 / span : 0.0,
         wireRate(wireIn, rateFromWireIn),
         wireRate(wireOut, rateFromWireOut),
-        channel.has_value() ? static_cast<double>(channel->rttLatestUs) / 1000.0 : -1.0,
-        channel.has_value() ? static_cast<double>(channel->rttSmoothedUs) / 1000.0 : -1.0,
-        channel.has_value() ? static_cast<double>(channel->rttMinUs) / 1000.0 : -1.0,
-        channel.has_value() ? static_cast<double>(channel->rttVarUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttLatestUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttSmoothedUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttMinUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttVarUs) / 1000.0 : -1.0,
         channel.has_value() ? channel->lossRecent * 100.0 : -1.0,
         static_cast<unsigned long long>(channel.has_value() ? channel->datagramsReceived : 0u),
         static_cast<unsigned long long>(channel.has_value() ? channel->inboundMissing : 0u),
@@ -2468,6 +2521,23 @@ int main(
         );
       }
     }
+    // Issue #854: as the game does with each change of the setup (`CMatchLobby::BroadcastScriptData`).
+    const auto sendSetupChange = [&](const char* const type, LuaPlus::LuaObject& table) {
+      std::vector<std::string> keys;
+      for (LuaPlus::LuaTableIterator it(&table, 1); !it.m_isDone; it.Next()) {
+        keys.emplace_back(it.GetKey().GetString());
+      }
+      if (!scfa::remote::net::ChangesLobbySetup(type, keys)) {
+        return;
+      }
+      const std::vector<std::uint8_t> message = scfa::remote::net::EncodeSetupChange();
+      std::vector<std::uint8_t> frame;
+      scfa::remote::net::ByteWriter writer(frame);
+      writer.Byte(static_cast<std::uint8_t>(ESeatMessage::Lobby));
+      writer.Varint(0u);
+      writer.Bytes(message.data(), message.size());
+      (void)link.SendReliable(frame.data(), frame.size());
+    };
     if (Due(options.lobbyOptionsAt, elapsed) && options.lobbySayTo != 0) {
       // `{Type = 'GameOptions', Options = {key = value, ...}}`, as FAF lobby.lua's `SetGameOptions` broadcasts it.
       static LuaPlus::LuaState sOptionsState(LuaPlus::LuaState::LIB_BASE);
@@ -2506,6 +2576,7 @@ int main(
           options.lobbySayTo,
           options.lobbyOptions
         );
+        sendSetupChange("GameOptions", table);
       }
     }
     // Plan WP17.6: a player's own options, and a request to the host, as FAF lobby.lua sends them.
@@ -2551,6 +2622,7 @@ int main(
       data.SetObject("Options", table);
       const std::string what = "player options " + list;
       sendScript(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
+      sendSetupChange("PlayerOptions", table);
     };
     if (Due(options.lobbyPlayerOptionsAt, elapsed) && options.lobbySayTo != 0) {
       sendPlayerOptions(options.lobbyPlayerOptions);

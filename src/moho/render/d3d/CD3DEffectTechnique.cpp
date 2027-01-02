@@ -31,6 +31,7 @@
 #include "scfa/gal/TextureContext.h"
 #include "moho/console/CConCommand.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/mesh/MeshDepthFirstPatch.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/EffectCoverPatch.h"
 #include "moho/render/GroundSlope.h"
@@ -1581,7 +1582,7 @@ technique EditorMeshFill
           std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
         }
         std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
-        lightVariant = ".dynlights6";
+        lightVariant = ".dynlights7";
       };
       assembleLit();
 
@@ -1599,6 +1600,7 @@ technique EditorMeshFill
       //   - ParticleTrim.h (`ren_ParticleTrim`): the vertex shaders that draw particles as polygons, before the merged
       //     techniques, which are written from them.
       //   - ParticleRamp.h (`ren_ParticleRampOnce`): the ramp colour read in the vertex shaders, between those two.
+      //   - `ren_ParticleCoarse`: the merged techniques say which particles are shaded in blocks of pixels.
       EffectAdditions built;
       particlemerge::Techniques merged;
       std::vector<particletrim::Technique> trimmed;
@@ -1688,7 +1690,8 @@ technique EditorMeshFill
           );
         }
         if (wanted.merge) {
-          built.merge = particlemerge::AddMergedParticleTechniques(text, merged);
+          built.merge = particlemerge::AddMergedParticleTechniques(text, merged, wanted.coarse);
+          built.coarse = merged.coarse;
           scfa::Logf(
             "ParticleMerge: %s has %zu techniques that %zu merged ones draw",
             effectBaseName.c_str(),
@@ -1716,7 +1719,8 @@ technique EditorMeshFill
             effectcover::Wanted(),
             particleEffect && particlelowres::MergeWanted(),
             particleEffect && particlelowres::TrimWanted(),
-            particleEffect && particlelowres::RampWanted()
+            particleEffect && particlelowres::RampWanted(),
+            particleEffect && particlelowres::CoarseWanted()
           }
         );
       } else {
@@ -1845,6 +1849,35 @@ technique EditorMeshFill
             scfa::Warnf("Weather: %s's normals can't be drawn in blocks under snow", effectFilePath);
           }
         }
+        // Added in our engine implementation (MeshDepthFirstPatch.h): copies of mesh.fx's techniques that write the
+        // depth before they light. On the text as it is built, after the passes of the other patches, which the
+        // copies take over; its hash names the cache.
+        const scfa::MemBuffer<char> withoutCopies = source;
+        bool depthFirstCopies = false;
+        if (
+          deviceContext != nullptr && std::strcmp(mName.c_str(), "mesh") == 0 &&
+          (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+           deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan) &&
+          !water::TerrainWaterLevelsAdditionsDisabled()
+        ) {
+          std::string text(source.data(), source.Size());
+          if (const depthfirst::PatchResult trees = depthfirst::PatchTreesDepthFirst(text); trees.patched) {
+            depthFirstCopies = true;
+            scfa::Logf("%s: %d tree techniques can write their depth first", effectFilePath, trees.techniques);
+          } else {
+            scfa::Warnf("%s: the trees' depth is not drawn first: %s", effectFilePath, trees.error.c_str());
+          }
+          if (const depthfirst::PatchResult units = depthfirst::PatchUnitsDepthFirst(text); units.patched) {
+            depthFirstCopies = true;
+            scfa::Logf("%s: %d unit techniques can write their depth first", effectFilePath, units.techniques);
+          } else {
+            scfa::Warnf("%s: the units' depth is not drawn first: %s", effectFilePath, units.error.c_str());
+          }
+          if (depthFirstCopies) {
+            source = scfa::AllocMemBuffer(text.size());
+            std::memcpy(source.data(), text.data(), text.size());
+          }
+        }
         // the snow pass's text is ours, not a file whose date the cache checks: its hash names its cache
         char snowVariant[24]{};
         if (snowAppend) {
@@ -1882,7 +1915,8 @@ technique EditorMeshFill
             shadowVariant.c_str() + lightVariant.c_str() + (built.lowResolution ? ".lowres" : "") +
             (built.vertices ? ".vertices" : "") + (built.cover ? (frameEffect ? ".bloomroom1" : ".cover1") : "") +
             (built.merge ? ".merged" : "") + (built.trim ? ".trim1" : "") + (built.ramp ? ".ramp1" : "") +
-            waterVariant.c_str() + weatherVariant + snowVariant + extraVariant + textVariant + variant + engineVersion;
+            (built.coarse ? ".coarse1" : "") + waterVariant.c_str() + weatherVariant + snowVariant + extraVariant +
+            textVariant + variant + engineVersion;
           SDiskFileInfo cacheInfo{};
           const bool useCachePayload = waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false);
           const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), text, effectMacros);
@@ -1923,7 +1957,16 @@ technique EditorMeshFill
           }
         }
         if (!builtWithBones) {
-          buildFrom(source, "");
+          try {
+            buildFrom(source, "");
+          } catch (const std::exception& exception) {
+            if (!depthFirstCopies) {
+              throw;
+            }
+            mEffect.reset();
+            scfa::Warnf("%s: %s; built without the depth-first techniques", effectFilePath, exception.what());
+            buildFrom(withoutCopies, "");
+          }
         }
         if (std::strcmp(mName.c_str(), "mesh") == 0) {
           meshbones::SetPatched(builtWithBones);
@@ -2245,7 +2288,7 @@ technique EditorMeshFill
             const lights::EffectPatchResult patch = lights::PatchWaterEffect(lit);
             if (patch.patched) {
               text = std::move(lit);
-              tags += ".waterl2";
+              tags += ".waterl3";
               scfa::Logf("DynLights: %s patched, the water is lit by the light field", effectBaseName.c_str());
             } else {
               scfa::Warnf("DynLights: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
@@ -2497,7 +2540,7 @@ technique EditorMeshFill
               return had && !has ? what : "";
             };
             scfa::Warnf(
-              "%s: %s; building it without%s%s%s%s%s%s",
+              "%s: %s; building it without%s%s%s%s%s%s%s",
               effectFilePath,
               exception.what(),
               dropped(wanted.lowResolution, less.lowResolution, " [low-resolution and soft particles]"),
@@ -2505,7 +2548,8 @@ technique EditorMeshFill
               dropped(wanted.cover, less.cover, " [effects that cover bright ground]"),
               dropped(wanted.merge, less.merge, " [particle buckets in one draw]"),
               dropped(wanted.trim, less.trim, " [particles as polygons]"),
-              dropped(wanted.ramp, less.ramp, " [ramp colours read once a corner]")
+              dropped(wanted.ramp, less.ramp, " [ramp colours read once a corner]"),
+              dropped(wanted.coarse, less.coarse, " [soft particles shaded in blocks of pixels]")
             );
             assembleAdditions(less);
           }

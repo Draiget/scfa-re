@@ -277,7 +277,9 @@ namespace scfa::gal::effects
       }
     }
 
-    // Diagnostics: SCFA_GAL_D3D10_ALPHA_BLEND=1 keeps the state packs' alpha blend.
+    /**
+     * Diagnostics: SCFA_GAL_D3D10_ALPHA_BLEND=1 keeps the state packs' alpha blend.
+     */
     [[nodiscard]] bool UseDirect3D9AlphaBlend() noexcept
     {
       static const bool keepPacks = [] {
@@ -312,7 +314,9 @@ namespace scfa::gal::effects
       }
     }
 
-    // Unset fields of an FX state object take the Direct3D 10 defaults.
+    /**
+     * Unset fields of an FX state object take the Direct3D 10 defaults.
+     */
     [[nodiscard]] BlendDesc ParseBlendState(
       std::string_view body
     )

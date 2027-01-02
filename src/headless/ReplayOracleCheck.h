@@ -23,7 +23,7 @@
 // about: "beat army entities visible digest", the digest over every entity's id, publication,
 // mode, `CanViewSee` and `ViewShowsMesh`. Unfocused (-1) it asks about every army, as the server will; focused,
 // about the focus army only. Each army's lines from an unfocused run must equal its lines from
-// the run focused on it (scripts/server/oracle_digest_compare.py).
+// the run focused on it (tools/replays/Views.h).
 //
 // Every beat it also builds the spatial oracle (remote/SpatialOracle.h, plan WPR.44) and checks
 // that its set for each army it asks about (every army unfocused, the focus army otherwise)

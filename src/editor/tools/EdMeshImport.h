@@ -50,7 +50,9 @@ namespace scfa::editor
     bool flipX = false;
     bool flipZ = false;
     float tile = 256.0f;
-    // FAF Studio's OBJ import options.
+    /**
+     * FAF Studio's OBJ import options.
+     */
     bool zUp = false;            // the file's Z is up (Blender): Y and Z swapped
     float offset[3] = {0, 0, 0}; // added after the scale (map units)
     bool flipWinding = false;    // the triangles turned inside out

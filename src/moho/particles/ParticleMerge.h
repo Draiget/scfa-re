@@ -10,15 +10,17 @@
 #include <string_view>
 #include <vector>
 
-// Added in our engine implementation (`ren_ParticleMerge`): gathered particle buckets that follow one another and draw
-// with the same blend, depth and raster state go to the card in one instanced draw. What else tells the buckets apart
-// (the two textures, the drag flag, the vertex and the pixel shader) is looked up per bucket: the shaders find the run
-// of instances they are in from the instance's number, and with it the bucket's textures in a list of up to 48.
-//
-// Buckets only join their neighbours, so every particle keeps its place in the order they are blended in.
-//
-// AddMergedParticleTechniques (ParticleMergePatch.cpp) writes the shaders from the ones particle.fx has, when the
-// effect is built; a technique it doesn't know keeps its own draws. ParticleRenderBuckets.cpp gathers and draws.
+/**
+ * Added in our engine implementation (`ren_ParticleMerge`): gathered particle buckets that follow one another and draw
+ * with the same blend, depth and raster state go to the card in one instanced draw. What else tells the buckets apart
+ * (the two textures, the drag flag, the vertex and the pixel shader) is looked up per bucket: the shaders find the run
+ * of instances they are in from the instance's number, and with it the bucket's textures in a list of up to 48.
+ *
+ * Buckets only join their neighbours, so every particle keeps its place in the order they are blended in.
+ *
+ * AddMergedParticleTechniques (ParticleMergePatch.cpp) writes the shaders from the ones particle.fx has, when the
+ * effect is built; a technique it doesn't know keeps its own draws. ParticleRenderBuckets.cpp gathers and draws.
+ */
 namespace moho::particlemerge
 {
   constexpr std::uint32_t kMaxRuns = 64U;        // buckets in one draw; the shaders' search takes exactly this many
@@ -53,6 +55,7 @@ namespace moho::particlemerge
   {
     std::vector<Variant> variants;
     std::vector<std::string> families; // names of the merged techniques, one for each pass state
+    bool coarse = false;               // their vertex shader gives a shading rate (`ren_ParticleCoarse`)
 
     /**
      * The variant of technique `name`; nullptr when that keeps its own draws.
@@ -63,8 +66,10 @@ namespace moho::particlemerge
   /**
    * Adds the merged techniques to particle.fx's text, behind everything else that is added to it, and says in
    * `techniques` which ones they stand for; false with the text untouched when it isn't what they are written from.
+   * With `coarse` (`ren_ParticleCoarse`), and the polygons of ParticleTrim.h in the text, their vertex shader also says
+   * which particles are shaded by blocks of 2x2 pixels: shader model 6.4, for Direct3D 12 alone.
    */
-  bool AddMergedParticleTechniques(std::string& source, Techniques& techniques);
+  bool AddMergedParticleTechniques(std::string& source, Techniques& techniques, bool coarse = false);
 
   /**
    * The merged techniques of the effect that is loaded now, set as it is built.
@@ -109,7 +114,9 @@ namespace moho::particlemerge
     std::uint32_t count = 0U; // particles
     std::uint32_t runs = 0U;
     std::uint32_t textures = 0U;
-    // Two floats a run, as the shaders read them: its first particle and PackRun.
+    /**
+     * Two floats a run, as the shaders read them: its first particle and PackRun.
+     */
     std::array<float, 2U * kMaxRuns> table;
     std::array<TextureSource, kMaxTextures> sources;
   };
@@ -131,4 +138,52 @@ namespace moho::particlemerge
    * state and it has room for their run and textures.
    */
   void MakeGroup(std::span<const Candidate> candidates, std::uint32_t first, Group& group) noexcept;
+
+  /**
+   * Whether shared draws pay now. They take about 0.3 ms from the frame thread and cost an older card about as much or
+   * more, as each pixel finds its texture in a list: worth it unless the frame waits for the card.
+   */
+  class Payoff
+  {
+  public:
+    /**
+     * A frame of `frameMs` was shown, and the frame thread stood `cardWaitMs` of it waiting for the card (below 0: not
+     * measured). Without merging the wait gets shorter by about 0.7 ms, so the two limits lie further apart than that.
+     * Where it changes by more, the choice would swing: each change soon after the last one makes the next wait longer.
+     */
+    void Frame(
+      const float frameMs,
+      const float cardWaitMs
+    ) noexcept
+    {
+      if (!(cardWaitMs >= 0.0f) || !(frameMs > 0.0f)) {
+        return;
+      }
+      constexpr float kMostWait = 4.0f; // one long wait says little
+      constexpr float kMemory = 500.0f; // of time
+      const float wait = cardWaitMs < kMostWait ? cardWaitMs : kMostWait;
+      mWaitMs += (wait - mWaitMs) * (frameMs / (kMemory + frameMs));
+      mSinceMs += frameMs;
+      if ((mMerges ? mWaitMs < 2.0f : mWaitMs < 0.5f) == mMerges || mSinceMs < mHoldMs) {
+        return;
+      }
+      mMerges = !mMerges;
+      mHoldMs = mSinceMs > 8.0f * mHoldMs ? kShortestHold : (mHoldMs < kLongestHold ? 2.0f * mHoldMs : mHoldMs);
+      mSinceMs = 0.0f;
+    }
+
+    [[nodiscard]] bool Merges() const noexcept
+    {
+      return mMerges;
+    }
+
+  private:
+    static constexpr float kShortestHold = 1000.0f;
+    static constexpr float kLongestHold = 60000.0f;
+
+    float mWaitMs = 0.0f;
+    float mSinceMs = 0.0f; // the last change
+    float mHoldMs = kShortestHold;
+    bool mMerges = true;
+  };
 } // namespace moho::particlemerge

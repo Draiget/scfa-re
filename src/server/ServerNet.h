@@ -346,35 +346,55 @@ namespace scfa::server
       bool saysLoaded = false; // issue #720: its game said here that it has loaded (`loaded` also counts a recovery's)
       bool checksOnly = false; // issue #721: it plays from another host's views and takes only this host's checks
       bool away = false;       // quiet in the lobby
-      std::uint32_t pingMs = 0;
-      // Plan WP17.2, WP17.8: the server's verdicts on what the player's game reported ("" until judged): content
-      // "same", "differs" or "missing"; UI mods "allowed", "outside" or "missing"; and the UI mods it reported.
+      std::optional<std::uint32_t> pingMs; // none: not measured yet on its connection, or no connection
+      /**
+       * Plan WP17.2, WP17.8: the server's verdicts on what the player's game reported ("" until judged): content
+       * "same", "differs" or "missing"; UI mods "allowed", "outside" or "missing"; and the UI mods it reported.
+       */
       std::string content;
       std::string mods;
       std::vector<std::string> uiMods;
-      // Plan WP12.1: how far its game has loaded: "" before the launch, "loading", "rules" (its content report came, so
-      // the rules are loaded), "loaded" (at the start barrier).
+      /**
+       * Plan WP12.1: how far its game has loaded: "" before the launch, "loading", "rules" (its content report came, so
+       * the rules are loaded), "loaded" (at the start barrier).
+       */
       std::string load;
-      // Plan WP17.2: in the lobby, the ready state its own PlayerOptions last set: "yes", "no", or "" before it did.
+      /**
+       * Plan WP17.2: in the lobby, the ready state its own PlayerOptions last set: "yes", "no", or "" before it did.
+       */
       std::string ready;
-      // Plan WP17.2: the lobby slot the host's lobby put it in (lobby.lua's slot, not the match's army); 0 before.
+      /**
+       * Plan WP17.2: the lobby slot the host's lobby put it in (lobby.lua's slot, not the match's army); 0 before.
+       */
       int lobbySlot = 0;
-      // Its country code as the host's lobby shows it (the flag; from the player's own /country), or empty.
+      /**
+       * Its country code as the host's lobby shows it (the flag; from the player's own /country), or empty.
+       */
       std::string country;
-      // The address it last joined from ("ip:port"), or empty before it joined. For the operator and admins only.
+      /**
+       * The address it last joined from ("ip:port"), or empty before it joined. For the operator and admins only.
+       */
       std::string address;
-      // Plan WP10.7: the sim-speed limit its game last reported (remote/SpeedLimit.h); nothing before it did.
+      /**
+       * Plan WP10.7: the sim-speed limit its game last reported (remote/SpeedLimit.h); nothing before it did.
+       */
       std::optional<int> speedLimit;
-      // Plan WP11.1: camera updates its game sent (`SetGeomCams`, at most four a second).
+      /**
+       * Plan WP11.1: camera updates its game sent (`SetGeomCams`, at most four a second).
+       */
       std::uint64_t cameraUpdates = 0;
-      // Plan WP10.7: how far behind its link is: the reliable bytes it hasn't acked, and the beats between the newest
-      // view queued and the newest it has acked whole (an estimate: other messages share the stream).
+      /**
+       * Plan WP10.7: how far behind its link is: the reliable bytes it hasn't acked, and the beats between the newest
+       * view queued and the newest it has acked whole (an estimate: other messages share the stream).
+       */
       std::uint64_t backlogBytes = 0;
       std::uint32_t behindBeats = 0;
       double behindSeconds = 0.0; // how long the oldest view it hasn't acked whole has waited
       double silentSeconds = 0.0; // since its channel was last heard (0 before it joined, when lost or gone)
-      // Its link's datagram counts so far (remote/net/NetChannel.h `ChannelStats`): the log says them when the link
-      // stalls and moves again, so the two lines tell what got through in between.
+      /**
+       * Its link's datagram counts so far (remote/net/NetChannel.h `ChannelStats`): the log says them when the link
+       * stalls and moves again, so the two lines tell what got through in between.
+       */
       std::uint64_t datagramsSent = 0;
       std::uint64_t datagramsAcked = 0;
       std::uint64_t datagramsLost = 0;
@@ -524,16 +544,24 @@ namespace scfa::server
       bool saysLoaded = false; // as SSeatState's, on its link now
       bool lost = false;
       bool gone = false;
-      // A returning player has lost the frames the next one is encoded against, so it waits for a fresh one (WP14.1).
+      /**
+       * A returning player has lost the frames the next one is encoded against, so it waits for a fresh one (WP14.1).
+       */
       bool viewBroken = false;
-      // All that was queued to it until its game has loaded, for a new window after a crash (not with `resumeBeats`:
-      // such a host keeps the game's `beginning`, and its game gives a beat for a player who comes later).
+      /**
+       * All that was queued to it until its game has loaded, for a new window after a crash (not with `resumeBeats`:
+       * such a host keeps the game's `beginning`, and its game gives a beat for a player who comes later).
+       */
       std::vector<std::vector<std::uint8_t>> untilLoaded;
-      // Issue #721 (`resumeBeats`): the view messages nobody took; a player that just joined and may yet say what it
-      // holds (`ResumeViews`); one that wants only the checks (`WatchViews`).
+      /**
+       * Issue #721 (`resumeBeats`): the view messages nobody took; a player that just joined and may yet say what it
+       * holds (`ResumeViews`); one that wants only the checks (`WatchViews`).
+       */
       CViewTail tail;
-      // Issue #720 (`resumeBeats`): every view message until the first beat is played. The game waits for a player who
-      // comes then, so no later beat brings it a whole view: it gets these.
+      /**
+       * Issue #720 (`resumeBeats`): every view message until the first beat is played. The game waits for a player who
+       * comes then, so no later beat brings it a whole view: it gets these.
+       */
       CViewTail beginning;
       bool resumeWait = false;
       std::uint64_t resumeWaitSinceUs = 0;
@@ -559,7 +587,9 @@ namespace scfa::server
       std::uint64_t cameraUpdates = 0;
       std::uint64_t camerasAtUs = 0;
       double cameraTokens = 0.0; // plan WP11.1: the camera updates it may still send now (refilled at eight a second)
-      // Plan WP11.4: its client in the session, as every player's roster lists it.
+      /**
+       * Plan WP11.4: its client in the session, as every player's roster lists it.
+       */
       int clientIndex = -1;
       std::vector<std::uint8_t> sources;
       bool startSent = false;   // its launch has gone: its game takes rosters and chat from now on
@@ -675,7 +705,9 @@ namespace scfa::server
     std::uint64_t mChatRelayed = 0;
     std::uint64_t mChatDropped = 0;
     static constexpr double kResyncSeconds = 10.0;
-    // `OnMessage` runs inside the links' pass over their players, so they go once it's over.
+    /**
+     * `OnMessage` runs inside the links' pass over their players, so they go once it's over.
+     */
     std::vector<std::int32_t> mToUnlink;
 
     struct SQueuedMessage
@@ -686,10 +718,14 @@ namespace scfa::server
     std::atomic<std::uint64_t> mBytesSent{0};
     std::mutex mViewLock;
     std::map<std::int32_t, std::vector<SQueuedMessage>> mViewQueue;
-    // Each player's LaunchInfo and GameInfo, in the order queued, to send again on their return.
+    /**
+     * Each player's LaunchInfo and GameInfo, in the order queued, to send again on their return.
+     */
     std::map<std::int32_t, std::vector<std::vector<std::uint8_t>>> mStartMessages;
-    // Each player's session-table records (`SessionTables`), every one queued: a returning player, whose client may
-    // have missed some, gets a reset and all of them again before its whole view (plan WP11 step 4).
+    /**
+     * Each player's session-table records (`SessionTables`), every one queued: a returning player, whose client may
+     * have missed some, gets a reset and all of them again before its whole view (plan WP11 step 4).
+     */
     std::map<std::int32_t, std::vector<std::vector<std::uint8_t>>> mTableLogs;
     std::vector<SQueuedMessage> mViewSending;
     struct SForSession

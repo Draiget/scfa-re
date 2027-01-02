@@ -4,6 +4,7 @@
 
 #include "moho/console/CConCommand.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/FramePacing.h"
 #include "scfa/gal/LongFrameLog.h"
 
@@ -11,6 +12,18 @@ namespace moho
 {
   namespace
   {
+    /**
+     * Added in our engine implementation: `ren_FramesAhead` (see scfa/gal/DisplayPace.h).
+     */
+    TConVar<int> gTConVar_ren_FramesAhead(
+      "ren_FramesAhead",
+      "With vertical sync: how many finished pictures may wait for the display, 1 or 2. Each one more is a refresh "
+      "more between the mouse and the screen; with fewer, a slow picture is seen sooner. 0 (default) takes 1 in the "
+      "menus and 2 in a match, and one more where refreshes are missed. 3 is the original way: the system lets three "
+      "wait, and a picture is shown when the next frame starts, behind the mouse's messages.",
+      &scfa::gal::gFramesAhead
+    );
+
     /**
      * Added in our engine implementation: `ren_ReleaseThread` (see scfa/gal/FramePacing.h).
      */

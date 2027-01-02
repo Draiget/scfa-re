@@ -115,7 +115,9 @@ namespace moho
     void RenderToBackBuffer(std::shared_ptr<ID3DRenderTarget> texture, float room);
 
   public:
-    // Half the head's extent.
+    /**
+     * Half the head's extent.
+     */
     std::uint32_t mWidth;
     std::uint32_t mHeight;
     std::shared_ptr<ID3DRenderTarget> mRenderTargets[2];
@@ -336,14 +338,18 @@ namespace moho
     Shadow mShadowRenderer;
     Clutter mClutter;
     Silhouette mSilhouetteRenderer;
-    // The session Render is drawing: stored, read and cleared. The fog-of-war
-    // guard reads `CWldSession::FocusArmy` from it, which pins the type.
+    /**
+     * The session Render is drawing: stored, read and cleared. The fog-of-war
+     * guard reads `CWldSession::FocusArmy` from it, which pins the type.
+     */
     CWldSession* mSession;
     fa::vector<SWorldViewInfo> mWorldViews;
     std::shared_ptr<CD3DTextureBatcher> mTexBatcher;
     std::shared_ptr<CD3DPrimBatcher> mPrimBatcher;
-    // Concrete types, not the interfaces: D3DWindowOnDeviceInit fills them
-    // from ID3DDeviceResources::CreateRenderTarget / CreateDepthStencil.
+    /**
+     * Concrete types, not the interfaces: D3DWindowOnDeviceInit fills them
+     * from ID3DDeviceResources::CreateRenderTarget / CreateDepthStencil.
+     */
     std::shared_ptr<CD3DRenderTarget> mPrimaryTargetLocks[2];
     std::shared_ptr<CD3DRenderTarget> mSecondaryTargetLocks[2];
     std::shared_ptr<CD3DDepthStencil> mDepthStencilLocks[2];

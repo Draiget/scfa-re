@@ -26,6 +26,7 @@
 #include "moho/app/WinApp.h"
 #include "moho/client/Localization.h"
 #include "moho/core/ThreadPlacement.h"
+#include "moho/misc/ReplaySource.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CMessage.h"
@@ -62,9 +63,13 @@ namespace scfa
 
 namespace
 {
-  // The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
+  /**
+   * The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
+   */
   constinit bool sOwnExeSimulates = false;
-  // Issue #720: set the same way, by headless/SimulateInGame.cpp.
+  /**
+   * Issue #720: set the same way, by headless/SimulateInGame.cpp.
+   */
   constinit moho::SimulateInProcessStart sInProcessStart = nullptr;
 } // namespace
 
@@ -92,14 +97,18 @@ namespace
   constexpr const char* kProgramFile = "headless_live"; // headless built with its live player (SCFA_HEADLESS_LIVE)
 #endif
 
-  // A simulating program loads the game's data before it serves, and the other simulating programs' links come up
-  // within their own limit after that; a carried PC's host is no sooner there than its own program would be.
+  /**
+   * A simulating program loads the game's data before it serves, and the other simulating programs' links come up
+   * within their own limit after that; a carried PC's host is no sooner there than its own program would be.
+   */
   constexpr double kJoinSeconds = 300.0;
   constexpr double kRetrySeconds = 1.0;
   constexpr const char* kIceServersFile = "ice.json";
   constexpr auto kSignalScan = std::chrono::milliseconds(100);
-  // Issue #720, a game over the lobby's links: what a link may send a second (views are more than a lockstep game's
-  // orders), how much it may hold unsent before the tunnel drops instead of queueing, and how often it says its counts.
+  /**
+   * Issue #720, a game over the lobby's links: what a link may send a second (views are more than a lockstep game's
+   * orders), how much it may hold unsent before the tunnel drops instead of queueing, and how often it says its counts.
+   */
   constexpr std::int32_t kTunnelSendRate = 4 * 1024 * 1024;
   constexpr std::size_t kTunnelBacklog = 512u * 1024u;
   constexpr auto kTunnelSays = std::chrono::seconds(60);
@@ -396,7 +405,13 @@ namespace
 
   struct SState
   {
-    // The relay goes before the program: its links end first.
+    /**
+     * Issue #1473: the replay the program writes. It goes after the program.
+     */
+    std::optional<moho::CProgramRecording> replay;
+    /**
+     * The relay goes before the program: its links end first.
+     */
     std::unique_ptr<scfa::online::ISimulatingPart> program;
     std::unique_ptr<CSignalRelay> relay;
     scfa::remote::SServerConnectRequest request;
@@ -433,7 +448,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `SIMULATE_Stop`.
+  /**
+   * Stopped before the end by `SIMULATE_Stop`.
+   */
   std::unique_ptr<SState> sState;
 
   [[nodiscard]] double SecondsSince(
@@ -799,6 +816,7 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
   state->program = std::move(*program);
   state->stage = EStage::ProgramLoads;
   sState = std::move(state);
+  moho::REPLAY_SetMatchRecording(nullptr); // it is in the program's own folder, for the test that started it
   return ESimulateStart::Started;
 }
 
@@ -855,6 +873,12 @@ bool moho::SIMULATE_StartFromLobby(
     spec.signalFolder = moho::PathToUtf8(folder / "signal");
     spec.matchFile = moho::PathToUtf8(folder / "match.lua");
     spec.recording = ReplayTarget();
+    const std::filesystem::path seal = folder / "replay.seal";
+    const auto& replay = state->replay.emplace(spec.recording, seal).Get();
+    if (replay != nullptr && !replay->file.empty()) {
+      spec.recording = replay->file;
+      spec.recordingSeal = moho::PathToUtf8(seal);
+    }
     spec.tunnel = tunnelAt;
     spec.engineArgs = EngineArgs();
     state->iceServers = folder / kIceServersFile;
@@ -900,6 +924,7 @@ bool moho::SIMULATE_StartFromLobby(
     state->relay->RunOnOwnThread();
   }
   sState = std::move(state);
+  moho::REPLAY_SetMatchRecording(sState->replay ? sState->replay->Get() : nullptr); // none for a carried PC
   return true;
 }
 

@@ -26,9 +26,10 @@ namespace moho
   enum class EUnitTicksAhead : std::uint8_t
   {
     Off,
-    Compared, // sim_UnitComputeCheck: each unit's tick is computed in its turn and compared with the ordinary one
-    Noting,   // the units' turns run, and their order is noted for the next tick
-    Prepared  // so they do, and ticks computed ahead wait for theirs
+    Compared,  // sim_UnitComputeCheck: each unit's tick is computed in its turn and compared with the ordinary one
+    Noting,    // the units' turns run, and their order is noted for the next tick
+    Prepared,  // so they do, and ticks computed ahead wait for theirs
+    Navigators // sim_NavigatorsAhead: the armies tick, with answers for the navigators (NavigatorsAhead.h)
   };
   inline constinit thread_local EUnitTicksAhead tUnitTicksAhead = EUnitTicksAhead::Off;
   /**
@@ -40,6 +41,14 @@ namespace moho
   [[nodiscard]] inline bool UNIT_TicksPrepared() noexcept
   {
     return tUnitTicksAhead == EUnitTicksAhead::Prepared;
+  }
+
+  /**
+   * Whether anything worked out ahead wants the notes below.
+   */
+  [[nodiscard]] inline bool UNIT_WantsNotes() noexcept
+  {
+    return tUnitTicksAhead >= EUnitTicksAhead::Prepared;
   }
 
   /**
@@ -65,7 +74,7 @@ namespace moho
     const Entity& entity
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampOwn(entity);
     }
   }
@@ -77,7 +86,7 @@ namespace moho
     const Entity& entity
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampSeen(entity);
     }
   }
@@ -89,7 +98,7 @@ namespace moho
     const Entity& entity
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampGone(entity);
     }
   }
@@ -101,7 +110,7 @@ namespace moho
     const void* const object
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampObject(object);
     }
   }
@@ -114,7 +123,7 @@ namespace moho
     const std::uint64_t changed
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampStates(states, changed);
     }
   }
@@ -126,7 +135,7 @@ namespace moho
     const Entity& entity
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampShape(entity);
     }
   }
@@ -138,7 +147,7 @@ namespace moho
     const scfa::Rect2i& cells
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampGround(cells);
     }
   }
@@ -151,7 +160,7 @@ namespace moho
     const CScriptObject* const* const slot
   ) noexcept
   {
-    if (UNIT_TicksPrepared()) [[unlikely]] {
+    if (UNIT_WantsNotes()) [[unlikely]] {
       unit_ticks_detail::StampScriptObject(slot);
     }
   }

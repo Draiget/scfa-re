@@ -110,7 +110,7 @@ namespace
      {"lib/arm64-v8a/libscfa_client.so", "lib/arm64-v8a/libdxcompiler.so", "assets/engine/scfa-lua.nx2"},
      "Gradle packs what it finds, and does not say what it did not find"},
     {kWindows, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "windows"}, kLicences},
-    {kLinux, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "linux"}, kLicences},
+    {kLinux, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/licenses", "${package}"}, kLicences},
     {kAndroid, "scfa_release_pack", "scfa_release_has_licences", {"${folder}/assets/licenses", "android"}, kLicences},
     {kMac,
      "scfa_release_pack",
@@ -364,12 +364,11 @@ namespace
       "sets SCFA_THINLTO"
     );
     expect(R"("name": "release-linux-x64")", R"("name": "release-bsd-x64")", "release-bsd has no file");
-    ExpectFound(
-      PresetsThatAreNoRelease,
-      Planted(Checkout(), kPresets, R"("name": "release-linux-x64")", R"("name": "linux-x64")"),
-      kLinux,
-      "no preset"
-    );
+    Texts none = Checkout();
+    for (const std::string package : {"linux-x64", "linux-arm64"}) {
+      none = Planted(none, kPresets, "\"name\": \"release-" + package + "\"", "\"name\": \"" + package + "\"");
+    }
+    ExpectFound(PresetsThatAreNoRelease, none, kLinux, "no preset");
   }
 
   /**
@@ -415,7 +414,9 @@ namespace
       if (!name.starts_with("release-") || name == "release-base") {
         continue;
       }
-      const std::string system = name.substr(8, name.find('-', 8) - 8);
+      // linux-arm64 has a job apart, as a release goes out without it when that fails.
+      const std::string package = name.substr(8);
+      const std::string system = package == "linux-arm64" ? "linux_arm64" : package.substr(0, package.find('-'));
       if (
         !workflow.contains("fromJSON(needs.plan.outputs." + system + ")") ||
         !workflow.contains(" " + system + ": ${{ steps.packages.outputs." + system + " }}")
@@ -447,11 +448,11 @@ namespace
     expect(kNightly, "package $env:WORDS.Split(\" \")", "package game", "a job types `scfa package game` itself");
     expect(
       kNightly,
-      "      - uses: $/.github/actions/tools\n",
-      "      - uses: $/.github/actions/python\n",
+      "      - uses: $/.github/actions/tools\n        with:\n",
+      "      - uses: $/.github/actions/python\n        with:\n",
       "bring the pinned tools"
     );
-    for (const std::string system : {"windows", "linux", "android", "macos"}) {
+    for (const std::string system : {"windows", "linux", "linux_arm64", "android", "macos"}) {
       expect(
         kNightly,
         "fromJSON(needs.plan.outputs." + system + ")",
@@ -469,7 +470,7 @@ namespace
     const Texts& texts
   )
   {
-    static const std::regex head(R"(  ([a-z-]+):)");
+    static const std::regex head(R"(  ([a-z0-9-]+):)");
     std::map<std::string, std::string> jobs;
     std::string* job = nullptr;
     const std::string& workflow = texts.at(kNightly);
@@ -505,8 +506,17 @@ namespace
   const std::vector<Step> kSteps{
     {"build", "--version $env:TAG --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-linux", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
+    {"build-linux-arm64", "steps: *linux", "", kDirty},
     {"build-android", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-macos", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
+    {"plan",
+     "await release({ github, context, core });",
+     "HOLD: ${{ steps.tests.outputs.hold }}",
+     "a nightly would go out although the tests on the code that people download failed"},
+    {"plan",
+     "if [ \"$HOLD\" != false ]; then skip=true; fi",
+     "echo \"skip=$skip\"",
+     "the answer about the tests on the code that people download would change nothing"},
     {"plan", ".words", "", "the packages of an older commit would be made with the words of this one"},
     {"release", "run: cmake -P tools/release/Release.cmake unproved ", "release-sign", kUnseen},
     {"release", "run: cmake -P tools/release/Release.cmake version ", "release-sign", kUnseen},
@@ -518,7 +528,14 @@ namespace
     {"release", "needs.build-linux.result == 'success'", "    needs:", kWithout},
     {"release", "needs.check-linux.result == 'success'", "    needs:", kWithout},
     {"release", "needs.build-android.result == 'success'", "    needs:", kWithout},
-    {"release", " build, build-linux, check-linux, build-android, build-macos]", "    steps:", kWithout},
+    {"release",
+     " build, build-linux, check-linux, build-android, build-macos, check-linux-arm64]",
+     "    steps:",
+     kWithout},
+    {"release",
+     "if: needs.check-linux-arm64.result != 'success'",
+     "release-tools",
+     "a package that does not start would go out"},
     {"release", "for z in \"scfa-engine-$TAG-x64.zip\" \"scfa-engine-$TAG-x86.zip\"; do unzip", "", kNewest},
     {"build-android", "secrets.SCFA_ANDROID_KEYSTORE_BASE64", "", kPhone},
     {"build-android", "apksigner\" sign", "apksigner\" verify", kPhone},
@@ -554,11 +571,14 @@ namespace
   const std::vector<NotInJob> kNotInJobs{
     {"build", "data/fa-lua", kDirty},
     {"build-linux", "data/fa-lua", kDirty},
+    {"build-linux-arm64", "data/fa-lua", kDirty},
     {"build-android", "data/fa-lua", kDirty},
     {"build-macos", "data/fa-lua", kDirty},
     {"build-macos", "continue-on-error", "the run has to show that the Mac app failed"},
     {"retry", "build-macos", "a second attempt after a failed Mac app would publish the release again"},
     {"release", "needs.build-macos.result", "a failed Mac app would stop the release for everybody else"},
+    {"build-linux-arm64", "continue-on-error", "the run has to show that the package for Linux on ARM64 failed"},
+    {"retry", "linux-arm64", "a second attempt after a failed package for ARM64 would publish the release again"},
   };
 
   /**
@@ -597,7 +617,7 @@ namespace
     static const std::regex path(
       R"re(\n +(?:path: |apk=")?(\S*(?:scfa-engine-|scfa-re-setup|scfa-release-sign)\S*)(?=\n))re"
     );
-    for (const char* const name : {"build", "build-linux", "build-android", "build-macos"}) {
+    for (const char* const name : {"build", "build-linux", "build-linux-arm64", "build-android", "build-macos"}) {
       const std::string& job = jobs[name];
       for (std::sregex_iterator at(job.begin(), job.end(), path), end; at != end; ++at) {
         if (!(*at)[1].str().starts_with("tmp/release/")) {
@@ -611,7 +631,7 @@ namespace
   }
 
   /**
-   * The files that Release.cmake loads, by itself or through others, and that a release of an old commit lacks.
+   * The files that the programs of the nightly load, by themselves or through others, and that an old commit lacks.
    */
   Breaches FilesThatAnOlderCommitLacks(
     const Texts& texts
@@ -619,36 +639,41 @@ namespace
   {
     static const std::regex loaded(R"re("\$\{CMAKE_CURRENT_(?:FUNCTION_)?LIST_DIR\}/([^"$]+\.cmake)")re");
     const std::string& workflow = texts.at(kNightly);
-    const std::size_t begin = workflow.find("git checkout --quiet \"$GITHUB_WORKFLOW_SHA\"");
-    if (begin == std::string::npos) {
-      return {
-        {kNightly, 1, "fetches no program for an older commit", kUnseen, "Put the step of the job `release` back"}
-      };
-    }
-    const std::string fetched = workflow.substr(begin, workflow.find("\n          fi\n", begin) - begin) + "\n";
     Breaches breaches;
-    std::set<std::string> seen;
-    std::vector<std::string> files{"tools/release/Release.cmake"};
-    while (!files.empty()) {
-      const std::string file = files.back();
-      files.pop_back();
-      if (!seen.insert(file).second) {
+    for (const std::string program : {"tools/release/Release.cmake", "tools/fa-lua/Refresh.cmake"}) {
+      const std::size_t begin = workflow.find("git checkout --quiet \"$GITHUB_WORKFLOW_SHA\" -- " + program + " ");
+      if (begin == std::string::npos) {
+        breaches.push_back(
+          {kNightly, 1, "fetches no " + program + " for an older commit", kUnseen, "Put the step that fetches it back"}
+        );
         continue;
       }
-      if (!std::regex_search(fetched, std::regex("\\s" + std::regex_replace(file, std::regex("[.]"), "[.]") + "\\s"))) {
-        breaches.push_back(
-          {kNightly,
-           LineAt(workflow, begin),
-           "a release of an older commit does not get " + file,
-           "tools/release/Release.cmake loads it, so the job would stop before the packages are looked at",
-           "Add it to the files that `git checkout` takes there"}
-        );
-      }
-      const std::string& text = texts.at(file);
-      for (std::sregex_iterator at(text.begin(), text.end(), loaded), end; at != end; ++at) {
-        files.push_back(
-          (std::filesystem::path(file).parent_path() / (*at)[1].str()).lexically_normal().generic_string()
-        );
+      const std::string fetched = workflow.substr(begin, workflow.find("\n          fi\n", begin) - begin) + "\n";
+      std::set<std::string> seen;
+      std::vector<std::string> files{program};
+      while (!files.empty()) {
+        const std::string file = files.back();
+        files.pop_back();
+        if (!seen.insert(file).second) {
+          continue;
+        }
+        if (!std::regex_search(
+              fetched, std::regex("\\s" + std::regex_replace(file, std::regex("[.]"), "[.]") + "\\s")
+            )) {
+          breaches.push_back(
+            {kNightly,
+             LineAt(workflow, begin),
+             "a release of an older commit does not get " + file,
+             program + " loads it, so its job would stop there",
+             "Add it to the files that `git checkout` takes there"}
+          );
+        }
+        const std::string& text = texts.at(file);
+        for (std::sregex_iterator at(text.begin(), text.end(), loaded), end; at != end; ++at) {
+          files.push_back(
+            (std::filesystem::path(file).parent_path() / (*at)[1].str()).lexically_normal().generic_string()
+          );
+        }
       }
     }
     return breaches;
@@ -684,10 +709,18 @@ namespace
     );
     ExpectFound(
       FilesThatAnOlderCommitLacks,
-      Planted(Checkout(), kNightly, "\"$GITHUB_WORKFLOW_SHA\"", "x"),
+      Planted(Checkout(), kNightly, "cmake/ScfaNetwork.cmake \\\n", "\\\n"),
       kNightly,
-      "no program"
+      "cmake/ScfaNetwork.cmake"
     );
+    for (const std::string program : {"tools/release/Release.cmake", "tools/fa-lua/Refresh.cmake"}) {
+      ExpectFound(
+        FilesThatAnOlderCommitLacks,
+        Planted(Checkout(), kNightly, "\"$GITHUB_WORKFLOW_SHA\" -- " + program, "x"),
+        kNightly,
+        "no " + program
+      );
+    }
   }
 
   TEST(
@@ -708,7 +741,7 @@ namespace
       std::string workflow = Checkout().at(kNightly);
       const std::string head = "\n  " + job + ":\n";
       const std::size_t begin = workflow.find(head, workflow.find("\njobs:"));
-      static const std::regex next(R"(\n  [a-z-]+:\n)");
+      static const std::regex next(R"(\n  [a-z0-9-]+:\n)");
       std::smatch match;
       const std::string rest = begin == std::string::npos ? "" : workflow.substr(begin + head.size() - 1);
       std::string own = std::regex_search(rest, match, next) ? match.prefix().str() : rest;

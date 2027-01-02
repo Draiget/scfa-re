@@ -43,7 +43,7 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
   /**
-   * Added in our engine implementation (sim_FormationIndex): formations of 16 or more units answer
+   * Added in our engine implementation (sim_FormationIndex): formations of sim_FormationIndexMin or more units answer
    * membership from indexes.
    */
   extern bool sim_FormationIndex;
@@ -51,6 +51,10 @@ namespace moho
    * With sim_FormationIndex: every indexed answer is also walked and compared (FORMATIONINDEX mismatch lines).
    */
   extern bool sim_FormationIndexCheck;
+  /**
+   * With sim_FormationIndex: smaller formations walk their maps.
+   */
+  extern int sim_FormationIndexMin;
 #endif
 
   /**
@@ -422,7 +426,7 @@ namespace moho
 #if SCFA_ARCH_64BIT
     /**
      * Added in our engine implementation (sim_FormationIndex). For a formation of at least
-     * `kFormationIndexMinUnits` units: which group of each layer holds an entity id first (the group the walks
+     * `sim_FormationIndexMin` units: which group of each layer holds an entity id first (the group the walks
      * `Contains`, `GetOffsetInfo` and `RemoveUnit` stop at) and that group's slot for it, and where each unit
      * `mUnits` links sits in `mUnits`. Both are rebuilt on first use after the groups or the links change; a
      * smaller formation keeps the walks.
@@ -540,6 +544,12 @@ namespace moho
      * Base implementation: no leader, always null.
      */
     Unit* GetLeader(IUnit* unit, SOffsetInfo* info) override;
+
+    /**
+     * The group whose leader the units of `info`, a group of `layer`, follow: an air group that overlaps ground groups
+     * follows the first of them, any other group itself.
+     */
+    [[nodiscard]] SOffsetInfo& GetFollowedGroup(std::int32_t layer, SOffsetInfo& info);
 
     void AddUnit(IUnit* unit) override;
 
@@ -749,7 +759,6 @@ namespace moho
      * reused, instead of the general allocator.
      */
     [[nodiscard]] static void* operator new(std::size_t size);
-    [[nodiscard]] static void* operator new(std::size_t size, const std::nothrow_t&) noexcept;
     [[nodiscard]] static void* operator new(
       std::size_t,
       void* const place
@@ -758,7 +767,6 @@ namespace moho
       return place;
     }
     static void operator delete(void* block, std::size_t size) noexcept;
-    static void operator delete(void* block, const std::nothrow_t&) noexcept;
     static void operator delete(
       void*,
       void*

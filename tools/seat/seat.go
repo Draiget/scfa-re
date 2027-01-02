@@ -26,12 +26,13 @@ import (
 	"faf-main/tools/gpgnet"
 	"faf-main/tools/handoff"
 	"faf-main/tools/icebreaker"
+	"faf-main/tools/isolate"
 	"faf-main/tools/journal"
 	"faf-main/tools/procs"
 )
 
-// PrefsShared as Config.Prefs makes the game use the user's Game.prefs itself.
-const PrefsShared = "shared"
+// PrefsNone as Config.Prefs starts the game with empty preferences.
+const PrefsNone = "none"
 
 // Window is a game window's client size.
 type Window struct {
@@ -67,10 +68,11 @@ type Config struct {
 	Window   Window   `json:"window"`
 	NoSound  bool     `json:"nosound"`
 	Position []int    `json:"position,omitempty"` // /position x y
-	Prefs    string   `json:"prefs"`              // template path, or PrefsShared
+	Prefs    string   `json:"prefs"`              // template path, or PrefsNone
 	Spawn    bool     `json:"spawn"`
 	RunDir   string   `json:"runDir"`
-	// SaveReplay records this instance's replay as <RunDir>/replay-<uid>.
+	// SaveReplay keeps this instance's replay as a result of the run; a game with /savereplay
+	// records to <RunDir>/replay-<uid> either way, never into the player's replay folder.
 	SaveReplay bool `json:"saveReplay,omitempty"`
 	// PrivateCache gives the instance its own shader cache, <RunDir>/cache-<uid>
 	// (/cachedir, recovered engine only), so instances can load in parallel.
@@ -102,8 +104,8 @@ func CheckNoFullscreen(where string, args []string) error {
 	return nil
 }
 
-// PrefsDir is the folder the engine resolves /prefs names in
-// (USER_LoadPreferences; the default name is Game.prefs).
+// PrefsDir is the player's own preferences folder, read for the template and never written: a
+// seat's game resolves /prefs in its profile's folder (isolate.Profile.PrefsDir).
 func PrefsDir() string {
 	var base string
 	if runtime.GOOS == "windows" {
@@ -154,6 +156,8 @@ type Seat struct {
 	adapterPort int
 
 	mu       sync.Mutex
+	profile  *isolate.Profile // its private user profile, made at the first start
+	before   isolate.Snapshot // the player's own game folders then
 	external bool
 	game     *procs.Process
 	adapter  *procs.Process
@@ -424,16 +428,13 @@ func (c Config) launchArgs(link []string) []string {
 	if c.NoSound {
 		args = append(args, "/nosound")
 	}
-	if c.Prefs != PrefsShared {
-		args = append(args, "/prefs", PrefsName(c.UID)) // a name inside PrefsDir(), not a path
-	}
+	args = append(args, "/prefs", PrefsName(c.UID)) // a name inside the profile's PrefsDir(), not a path
 	if len(c.Position) == 2 {
 		args = append(args, "/position", strconv.Itoa(c.Position[0]), strconv.Itoa(c.Position[1]))
 	}
-	if c.SaveReplay && c.Handoff == nil {
+	if c.Handoff == nil && !isolate.HasReplayPath(c.Args) {
 		// A handed-over game's replay goes to the lobby's replay service
-		// instead (handoff.go). A path, so every instance records its own: instances sharing a
-		// profile otherwise all target LastGame and only the first gets it.
+		// instead (handoff.go). Always a path of its own: without one the game records over LastGame.
 		// The engine appends the replay extension (VCR_CreateReplay).
 		args = append(args, "/savereplay", filepath.Join(c.RunDir, fmt.Sprintf("replay-%d", c.UID)))
 	}
@@ -471,19 +472,20 @@ func (s *Seat) startGPGNetGame(gpgPort int) error {
 // environment (a handed-over game's stand-in lobby).
 func (s *Seat) startGame(args, env []string) error {
 	c, uid := s.cfg, s.cfg.UID
-	dir := c.Dir
-	if dir == "" {
-		dir = filepath.Dir(c.Exe)
+	profile, exe, dir, err := s.isolated(args)
+	if err != nil {
+		return err
 	}
-	if c.Prefs != PrefsShared {
-		if err := copyFile(c.Prefs, filepath.Join(PrefsDir(), PrefsName(uid))); err != nil {
+	env = append(profile.Env(), env...)
+	if prefs := filepath.Join(profile.PrefsDir(), PrefsName(uid)); c.Prefs != PrefsNone && !exists(prefs) {
+		if err := copyFile(c.Prefs, prefs); err != nil {
 			// The instance then starts from empty preferences; /windowed still
 			// keeps it off the full screen.
 			s.emit(journal.Record{Kind: journal.Warn, UID: uid, Text: "prefs template not copied: " + err.Error()})
 		}
 	}
-	cmdline := procs.CommandLine(c.Exe, args)
-	shownCmdline := procs.CommandLine(c.Exe, RedactArgs(args)) // the journal never holds a server token
+	cmdline := procs.CommandLine(exe, args)
+	shownCmdline := procs.CommandLine(exe, RedactArgs(args)) // the journal never holds a server token
 
 	// Always leave a way to start the same instance by hand.
 	var sets strings.Builder
@@ -500,7 +502,7 @@ func (s *Seat) startGame(args, env []string) error {
 		s.external = true
 		s.mu.Unlock()
 		s.emit(journal.Record{Kind: journal.ProcExternal, UID: uid, Text: "waiting for a game started by hand",
-			Data: map[string]any{"exe": c.Exe, "dir": dir, "args": procs.Arguments(RedactArgs(args)), "env": env}})
+			Data: map[string]any{"exe": exe, "dir": dir, "args": procs.Arguments(RedactArgs(args)), "env": env}})
 		fmt.Printf("\n== player %d (%s): start the game yourself ==\n   working dir : %s\n   command     : %s\n   VS args     : %s\n",
 			uid, c.Name, dir, cmdline, procs.Arguments(args))
 		for _, kv := range env {
@@ -510,7 +512,7 @@ func (s *Seat) startGame(args, env []string) error {
 		return nil
 	}
 
-	proc, err := procs.Start(procs.Spec{Name: fmt.Sprintf("game-%d", uid), Exe: c.Exe, Dir: dir, Args: args, Env: env}, s.job)
+	proc, err := procs.Start(procs.Spec{Name: fmt.Sprintf("game-%d", uid), Exe: exe, Dir: dir, Args: args, Env: env}, s.job)
 	if err != nil {
 		return err
 	}
@@ -552,10 +554,6 @@ func (s *Seat) Rejoin(peers string, source, keyOf int, launcher bool) error {
 		return s.rejoinHandoff()
 	}
 	c, uid := s.cfg, s.cfg.UID
-	dir := c.Dir
-	if dir == "" {
-		dir = filepath.Dir(c.Exe)
-	}
 	var args []string
 	gpgPort := s.endpoint.Port()
 	if c.Contract != nil {
@@ -592,7 +590,12 @@ func (s *Seat) Rejoin(peers string, source, keyOf int, launcher bool) error {
 	}
 	args = append(args, "/rejoin", peers, strconv.Itoa(source), strconv.Itoa(s.lobbyPort))
 
-	proc, err := procs.Start(procs.Spec{Name: fmt.Sprintf("game-%d-rejoin", uid), Exe: c.Exe, Dir: dir, Args: args}, s.job)
+	profile, exe, dir, err := s.isolated(args)
+	if err != nil {
+		return err
+	}
+	proc, err := procs.Start(procs.Spec{Name: fmt.Sprintf("game-%d-rejoin", uid), Exe: exe, Dir: dir, Args: args,
+		Env: profile.Env()}, s.job)
 	if err != nil {
 		return err
 	}
@@ -704,19 +707,61 @@ func (s *Seat) Close() {
 	if s.endpoint != nil {
 		s.endpoint.Close()
 	}
-	if s.cfg.Prefs == PrefsShared {
+	s.mu.Lock()
+	profile, before := s.profile, s.before
+	s.mu.Unlock()
+	if profile == nil {
 		return
 	}
 	for _, suffix := range []string{"", ".new"} {
-		src := filepath.Join(PrefsDir(), PrefsName(s.cfg.UID)+suffix)
-		if _, err := os.Stat(src); err != nil {
-			continue
-		}
-		dst := filepath.Join(s.cfg.RunDir, fmt.Sprintf("game-%d.prefs%s", s.cfg.UID, suffix))
-		if err := os.Rename(src, dst); err != nil && copyFile(src, dst) == nil {
-			_ = os.Remove(src)
+		if src := filepath.Join(profile.PrefsDir(), PrefsName(s.cfg.UID)+suffix); exists(src) {
+			_ = copyFile(src, filepath.Join(s.cfg.RunDir, fmt.Sprintf("game-%d.prefs%s", s.cfg.UID, suffix)))
 		}
 	}
+	_ = profile.Remove()
+	for _, line := range isolate.Changes(before, isolate.Player()) {
+		s.emit(journal.Record{Kind: journal.Warn, UID: s.cfg.UID,
+			Text: "the player's own files changed during the run (a game of theirs, or a hole in the isolation): " + line})
+	}
+}
+
+// isolated is the seat's private user profile, <RunDir>/profile-<uid>, the same one when the
+// player comes back, with the game to start and its working folder. Without a proof that the
+// game will use the profile no game starts.
+func (s *Seat) isolated(args []string) (*isolate.Profile, string, string, error) {
+	c := s.cfg
+	no := func(err error) (*isolate.Profile, string, string, error) {
+		return nil, "", "", fmt.Errorf("player %d is not started: %w", c.UID, err)
+	}
+	if err := isolate.CheckArgs(args); err != nil {
+		return no(err)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.profile == nil {
+		profile, err := isolate.New(filepath.Join(c.RunDir, fmt.Sprintf("profile-%d", c.UID)))
+		if err != nil {
+			return no(err)
+		}
+		if err := profile.Check(c.Exe); err != nil {
+			return no(err)
+		}
+		s.profile, s.before = profile, isolate.Player()
+	}
+	exe, err := s.profile.Program(c.Exe)
+	if err != nil {
+		return no(err)
+	}
+	dir := c.Dir
+	if dir == "" {
+		dir = filepath.Dir(exe)
+	}
+	return s.profile, exe, dir, nil
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 // Snapshot reports the seat's live state.

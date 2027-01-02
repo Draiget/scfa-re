@@ -4,6 +4,7 @@
 #include "moho/console/CConCommand.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
@@ -61,7 +62,7 @@ namespace moho
   bool sim_IntelGridBits = true;
   TConVar<bool> gTConVar_sim_IntelGridBits(
     "sim_IntelGridBits",
-    "Intel point tests read a bit per grid cell, kept next to the cell counts (same result, 64-bit).",
+    "Intel point and rectangle tests read a bit per grid cell, kept next to the cell counts (same result, 64-bit).",
     &sim_IntelGridBits
   );
 } // namespace moho
@@ -83,7 +84,9 @@ namespace
     typeInfo.bases_ = fa::vector<scfa::RField>{};
   }
 
-  // Then the inlined floor or ceil.
+  /**
+   * Then the inlined floor or ceil.
+   */
   [[nodiscard]] std::int32_t FloorScaledToGridCell(
     const std::int32_t value,
     const float reciprocal
@@ -343,6 +346,34 @@ namespace moho
       return false;
     }
 
+#if SCFA_ARCH_64BIT
+    if (sim_IntelGridBits) {
+      // Added in our engine implementation: a clear bit is a cell of 0, so only the cells of set bits are read, for the
+      // sign that a bit doesn't hold.
+      const std::uint32_t first = static_cast<std::uint32_t>(minX);
+      const std::uint32_t end = static_cast<std::uint32_t>(maxX);
+      for (std::uint32_t z = static_cast<std::uint32_t>(minZ); z < static_cast<std::uint32_t>(maxZ); ++z) {
+        const std::uint64_t* const words = mBits.get() + static_cast<std::size_t>(z) * mBitWords;
+        for (std::uint32_t word = first >> 6u; word <= (end - 1u) >> 6u; ++word) {
+          std::uint64_t set = words[word];
+          if (word == first >> 6u) {
+            set &= ~std::uint64_t{0} << (first & 63u);
+          }
+          if (word == (end - 1u) >> 6u) {
+            set &= ~std::uint64_t{0} >> (63u - ((end - 1u) & 63u));
+          }
+          for (; set != 0u; set &= set - 1u) {
+            const std::uint32_t x = (word << 6u) + static_cast<std::uint32_t>(std::countr_zero(set));
+            if (mGrid[static_cast<std::size_t>(z) * mWidth + x] > 0) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+#endif
+
     for (std::int32_t z = minZ; z < maxZ; ++z) {
       const std::size_t rowBase = static_cast<std::size_t>(z) * static_cast<std::size_t>(mWidth);
       for (std::int32_t x = minX; x < maxX; ++x) {
@@ -367,7 +398,9 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (sim_ParallelIntel): this thread's held writes, when it defers them.
+    /**
+     * Added in our engine implementation (sim_ParallelIntel): this thread's held writes, when it defers them.
+     */
     thread_local std::vector<CIntelGrid::SDeferredWrite>* tDeferredWrites = nullptr;
   } // namespace
 
@@ -464,8 +497,10 @@ namespace moho
 
   namespace
   {
-    // Limits of the row-major traversal: inputs where `gridPos.z +/- leg` cannot overflow and the per-column and
-    // per-row buffers fit.
+    /**
+     * Limits of the row-major traversal: inputs where `gridPos.z +/- leg` cannot overflow and the per-column and
+     * per-row buffers fit.
+     */
     constexpr std::int32_t kRowMajorMaxColumns = 1024;
     constexpr std::int32_t kRowMajorMaxRows = 1024;
     constexpr std::int32_t kRowMajorMaxRadius = 1 << 15;

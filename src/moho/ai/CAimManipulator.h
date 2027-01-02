@@ -352,7 +352,9 @@ namespace moho
     float mMaxPitch = 0.0f;
     float mPitchMaxSlew = 0.0f;
     bool mOnTarget = false;
-    // A steep watch-bone orientation: with both watch bones equal, Track pitches before heading.
+    /**
+     * A steep watch-bone orientation: with both watch bones equal, Track pitches before heading.
+     */
     bool mSteepWatchBone = false;
     std::int32_t mResetPoseTime = 0;
     std::int32_t mResetTime = 0;

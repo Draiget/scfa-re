@@ -11,7 +11,9 @@ import java.util.concurrent.TimeUnit;
  * the page's taps wait for it in a queue.
  */
 final class SteamSignIn {
-    /** Steam's side (SteamDownload); each call gives DONE, WAITING or a Problem's number. */
+    /**
+     * Steam's side (SteamDownload); each call gives DONE, WAITING or a Problem's number.
+     */
     interface Steam {
         int startQr();
 
@@ -23,29 +25,65 @@ final class SteamSignIn {
 
         String qrLink();
 
-        /** The GUARD_ bits of a sign-in by password. */
+        /**
+         * The GUARD_ bits of a sign-in by password.
+         */
         int guard();
+
+        /**
+         * Steam's hint for the confirmation (such as the masked e-mail domain), or empty.
+         */
+        default String guardHint() {
+            return "";
+        }
+
+        /**
+         * Whether Steam saw the player interact with the pending sign-in (such as scanning the QR code).
+         */
+        default boolean hadInteraction() {
+            return false;
+        }
 
         long pauseMs();
     }
 
-    /** What the player sees, told on the thread that runs the sign-in. */
+    /**
+     * What the player sees, told on the thread that runs the sign-in.
+     */
     interface Page {
-        /** The QR code to show, beside the fields for name and password; null: it is no longer good. */
+        /**
+         * The QR code to show, beside the fields for name and password; null: it is no longer good.
+         */
         void qr(String link);
 
-        /** The password was right: how to confirm the sign-in, as GUARD_ bits. */
+        /**
+         * The QR code was scanned or interacted with on another device: tell the player to tap Approve.
+         */
+        default void qrScanned() {}
+
+        /**
+         * The password was right: how to confirm the sign-in, as GUARD_ bits.
+         */
         void confirm(int guard);
+
+        /**
+         * Return to the name and password form (used when the dialog doesn't show QR by default).
+         */
+        default void passwordForm() {}
 
         void problem(SteamDownload.Problem problem);
     }
 
-    /** How often in a row Steam may not be reached before a sign-in ends: a phone changes its network meanwhile. */
+    /**
+     * How often in a row Steam may not be reached before a sign-in ends: a phone changes its network meanwhile.
+     */
     static final int MOST_MISSES = 5;
 
     private sealed interface Step {}
 
     private record NewQr() implements Step {}
+
+    private record CancelQr() implements Step {}
 
     private record Password(byte[] name, byte[] password) implements Step {}
 
@@ -55,24 +93,42 @@ final class SteamSignIn {
 
     private final Steam steam;
     private final Page page;
+    private final boolean autoQr;
     private final BlockingQueue<Step> steps = new LinkedBlockingQueue<>();
     private volatile boolean ended;
     private boolean byQr;
     private boolean waiting; // Steam waits for the player
+    private boolean interactionShown;
     private String shownLink;
     private int misses;
 
     SteamSignIn(Steam steam, Page page) {
-        this.steam = steam;
-        this.page = page;
+        this(steam, page, true);
     }
 
-    /** Begins again with a new QR code. */
+    SteamSignIn(Steam steam, Page page, boolean autoQr) {
+        this.steam = steam;
+        this.page = page;
+        this.autoQr = autoQr;
+    }
+
+    /**
+     * Begins again with a new QR code.
+     */
     void newQr() {
         steps.add(new NewQr());
     }
 
-    /** Both as UTF-8; `password` is overwritten once Steam has it. */
+    /**
+     * Stops waiting for a QR code and returns to the password form.
+     */
+    void cancelQr() {
+        steps.add(new CancelQr());
+    }
+
+    /**
+     * Both as UTF-8; `password` is overwritten once Steam has it.
+     */
     void password(byte[] name, byte[] password) {
         steps.add(new Password(name, password));
     }
@@ -81,16 +137,22 @@ final class SteamSignIn {
         steps.add(new Code(code));
     }
 
-    /** From any thread: run returns once what it asks Steam has an answer. */
+    /**
+     * From any thread: run returns once what it asks Steam has an answer.
+     */
     void end() {
         ended = true;
         steps.add(new End());
     }
 
-    /** Signs in; true once Steam approved it, false when it was ended before. */
+    /**
+     * Signs in; true once Steam approved it, false when it was ended before.
+     */
     boolean run() {
         try {
-            startQr();
+            if (autoQr) {
+                startQr();
+            }
             while (!ended) {
                 Step step = waiting ? steps.poll(steam.pauseMs(), TimeUnit.MILLISECONDS) : steps.take();
                 if (ended) {
@@ -102,6 +164,9 @@ final class SteamSignIn {
                     }
                 } else if (step instanceof NewQr) {
                     startQr();
+                } else if (step instanceof CancelQr) {
+                    resetWaiting();
+                    page.passwordForm();
                 } else if (step instanceof Password given) {
                     startPassword(given);
                 } else if (step instanceof Code given && waiting && giveCode(given.code()) && approved()) {
@@ -119,8 +184,12 @@ final class SteamSignIn {
     private void startQr() {
         byQr = true;
         misses = 0;
+        interactionShown = false;
         int answer = steam.startQr();
         waiting = answer == SteamDownload.DONE;
+        if (steps.peek() instanceof CancelQr) {
+            return;
+        }
         if (waiting) {
             showQr();
         } else {
@@ -147,7 +216,9 @@ final class SteamSignIn {
         }
     }
 
-    /** Whether Steam took the code. After a wrong one the sign-in waits on for another. */
+    /**
+     * Whether Steam took the code. After a wrong one the sign-in waits on for another.
+     */
     private boolean giveCode(String code) {
         int answer = steam.giveCode(code);
         if (answer == SteamDownload.DONE) {
@@ -169,6 +240,10 @@ final class SteamSignIn {
         }
         if (answer == SteamDownload.WAITING) {
             misses = 0;
+            if (byQr && steam.hadInteraction() && !interactionShown) {
+                interactionShown = true;
+                page.qrScanned();
+            }
             if (byQr && !steam.qrLink().equals(shownLink)) {
                 showQr();
             }
@@ -188,9 +263,22 @@ final class SteamSignIn {
         return false;
     }
 
-    /** Back to the QR code and the fields, with why. */
+    private void resetWaiting() {
+        waiting = false;
+        byQr = false;
+        interactionShown = false;
+    }
+
+    /**
+     * Back to the QR code (or the password form when autoQr is off), with why.
+     */
     private void startOver(SteamDownload.Problem problem) {
-        startQr();
+        if (autoQr) {
+            startQr();
+        } else {
+            resetWaiting();
+            page.passwordForm();
+        }
         page.problem(problem);
     }
 

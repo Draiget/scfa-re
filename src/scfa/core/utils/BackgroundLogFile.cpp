@@ -20,7 +20,9 @@ namespace scfa
 
   namespace
   {
-    // Past this much text waiting, the logging thread writes it itself (the writer thread fell behind).
+    /**
+     * Past this much text waiting, the logging thread writes it itself (the writer thread fell behind).
+     */
     constexpr std::size_t kMaxPendingBytes = 16U << 20U;
 
     /**
@@ -145,7 +147,9 @@ namespace scfa
         });
       }
 
-      // Called by mText alone, one thread at a time.
+      /**
+       * Called by mText alone, one thread at a time.
+       */
       void WriteText(
         const std::string& text
       ) noexcept

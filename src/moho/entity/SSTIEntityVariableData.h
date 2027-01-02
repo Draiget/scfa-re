@@ -102,12 +102,6 @@ namespace moho
     SSTIEntityVariableData& operator=(const SSTIEntityVariableData& rhs);
 
     /**
-     * Copies one variable payload lane from this object into `destination`
-     * and returns the destination pointer.
-     */
-    SSTIEntityVariableData* cpy(SSTIEntityVariableData* destination) const;
-
-    /**
      * Deserializes replicated variable payload lanes using reflection RTTI.
      * Rejects serializer versions older than 2.
      */
@@ -121,12 +115,18 @@ namespace moho
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
-    // Changed in our engine implementation: every member the short sync record reads
-    // (SSTIEntityHotData) sits in the first 152 bytes. The field x phase recording (109-mfp) showed the sync step
-    // reading a line of its own only for the scroll lanes and the attachment-id list: with those moved in front, a
-    // step's sync of an unattached entity reads fewer cache lines.
+    /**
+     * Changed in our engine implementation: every member the short sync record reads
+     * (SSTIEntityHotData) sits in the first 152 bytes. The field x phase recording (109-mfp) showed the sync step
+     * reading a line of its own only for the scroll lanes and the attachment-id list: with those moved in front, a
+     * step's sync of an unattached entity reads fewer cache lines.
+     */
     ELayer mLayerMask;
     std::uint8_t mUsingAltFootprint;
+    /**
+     * A script forces the second footprint (`Unit:ForceAltFootprint`). Changed in our engine implementation: every copy
+     * of the record takes it along.
+     */
     std::uint8_t mUsingAltFootprintSecondary;
     std::uint8_t mVisibilityHidden;
     VTransform mCurTransform;
@@ -140,7 +140,7 @@ namespace moho
     std::uint8_t mIsDead;
     std::uint8_t mRequestRefreshUI;
     /**
-     * Set by `Entity::Kill` so the client can tell a kill from an ordinary death.
+     * Would tell a kill from an ordinary death. Nothing sets it, so a copy of the record starts with 0 too.
      */
     std::uint8_t mDestroyedByKill;
     float mFractionComplete;
@@ -163,7 +163,9 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  // In 64-bit builds the short record's members fit in the first 152 bytes.
+  /**
+   * In 64-bit builds the short record's members fit in the first 152 bytes.
+   */
   static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(moho::math::Vector2f) <= 152);
 #endif
 

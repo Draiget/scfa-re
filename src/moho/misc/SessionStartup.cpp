@@ -41,6 +41,7 @@
 #include "moho/misc/CSaveGameRequestImpl.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/LaunchInfoBase.h"
+#include "moho/misc/ReplaySource.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/misc/StringUtils.h"
 #include "moho/net/NetConVars.h"
@@ -64,8 +65,10 @@
 #include "remote/client/RemoteClientManager.h"
 #endif
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   [[nodiscard]] moho::SSavedGameHeader BuildSavedGameHeader(
@@ -243,22 +246,26 @@ namespace moho
    * passes it into `SIM_CreateDriver` so every dispatched command is mirrored into it.
    */
   fa::auto_ptr<scfa::Stream> VCR_CreateReplay(
-    const SWldSessionInfo* const sessionInfo,
-    const scfa::StrArg name
+    SWldSessionInfo& sessionInfo,
+    const scfa::StrArg name,
+    CMatchStart& matchStart
   )
   {
-    LaunchInfoBase* const launchInfoBase = sessionInfo != nullptr ? sessionInfo->mLaunchInfo.get() : nullptr;
+    sessionInfo.mIsBeingRecorded = false;
+    LaunchInfoBase* const launchInfoBase = sessionInfo.mReplayWanted ? sessionInfo.mLaunchInfo.get() : nullptr;
     LaunchInfoNew* const launchInfo = launchInfoBase != nullptr ? launchInfoBase->GetNew() : nullptr;
     if (launchInfo == nullptr) {
       return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
     std::unique_ptr<scfa::Stream> replayStream;
+    std::shared_ptr<SMatchRecording> recording; // Added in our engine implementation (issue #1473): for Save Replay
     try { // Added in our engine implementation: without a folder for it the game isn't recorded, but it is played
       const fa::string replayPath = VCR_ReplayTarget(name);
       replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
       if (replayStream != nullptr) {
         scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
+        recording = REPLAY_Recording(replayPath.c_str());
       } else {
         // Two clients sharing one profile both target LastGame; the second open
         // fails and that client simply does not record.
@@ -267,26 +274,51 @@ namespace moho
     } catch (const std::runtime_error& error) {
       scfa::Warnf("This game is not recorded: %s", error.what());
     }
-    if (replayStream == nullptr) {
-      if (!sessionInfo->mIsMultiplayer || net_RejoinAccept == 0) {
-        return fa::auto_ptr<scfa::Stream>(nullptr);
-      }
-      // Issue #275: a player who comes back gets the match from the others' recordings, so it is kept in memory.
-      scfa::Logf("REJOIN: the match is recorded in memory only, for a player who comes back");
-      replayStream = std::make_unique<CNoReplayFile>();
-    }
-
-    // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
-    // a game that can be saved or rejoined keeps a copy of its recording.
-    replayStream = SESSIONSAVE_BeginRecording(
-      std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
+    fa::auto_ptr<scfa::Stream> replay(
+      VCR_BeginReplay(std::move(replayStream), std::move(recording), sessionInfo, matchStart).release()
     );
-    return fa::auto_ptr<scfa::Stream>(replayStream.release());
+    sessionInfo.mIsBeingRecorded = replay.get() != nullptr;
+    return replay;
+  }
+
+  std::unique_ptr<scfa::Stream> VCR_BeginReplay(
+    std::unique_ptr<scfa::Stream> sink,
+    std::shared_ptr<SMatchRecording> recording,
+    const SWldSessionInfo& sessionInfo,
+    CMatchStart& matchStart
+  )
+  {
+    // A player who comes back gets the match from the others' recordings (issue #275), and a save takes its replay from
+    // there (issue #608), so such a match is kept in memory, file or not.
+    const bool canBeSaved = sessionInfo.mIsMultiplayer && net_SessionSave != 0;
+    const bool inMemory = canBeSaved || (sessionInfo.mIsMultiplayer && net_RejoinAccept != 0);
+    const bool opened = sink != nullptr;
+    if (!opened && !inMemory) {
+      return nullptr;
+    }
+    // The header, or a restored game's saved replay so far.
+    std::unique_ptr<scfa::Stream> replay = SESSIONSAVE_BeginRecording(
+      opened ? REPLAY_WatchRecording(std::move(sink), recording) : std::make_unique<CNoReplayFile>(),
+      sessionInfo,
+      canBeSaved
+    );
+    if (replay == nullptr) {
+      return nullptr;
+    }
+    if (!opened || (recording != nullptr && recording->state == ERecordingState::Failed)) {
+      if (!inMemory) {
+        return nullptr;
+      }
+      scfa::Logf("The match is recorded in memory only, for its saves and for a player who comes back");
+      recording.reset();
+    }
+    matchStart.SetRecording(std::move(recording));
+    return replay;
   }
 
   /**
    * Seeds one local command source, applies it to all army launch source sets, and binds a one-client local
-   * client-manager lane for single-player startup. `WLD_SetupSessionInfo` and the session restart both use it.
+   * client-manager lane for single-player startup. `WLD_SetupSessionInfo` and `WLD_SetupRestart` both use it.
    */
   void SetupSinglePlayerCommandSourceLane(
     SWldSessionInfo& sessionInfo,
@@ -323,6 +355,27 @@ namespace moho
     if (sessionInfo.mClientManager != nullptr) {
       sessionInfo.mClientManager->CreateLocalClient(localPlayerName, 0, 0, sessionInfo.mSourceId);
     }
+  }
+
+  fa::auto_ptr<SWldSessionInfo> WLD_SetupRestart(
+    const CWldSession& session
+  )
+  {
+    fa::auto_ptr<SWldSessionInfo> sessionInfo(new SWldSessionInfo());
+    sessionInfo->mMapName = session.mMapName;
+    sessionInfo->mLaunchInfo = session.mLaunchInfo;
+    sessionInfo->mReplayWanted = session.ReplayWanted;
+    sessionInfo->mIsReplay = false;
+    sessionInfo->mIsMultiplayer = false;
+    sessionInfo->mClientManager = nullptr;
+    sessionInfo->mSourceId = kInvalidSourceIndex;
+
+    // A session without a local source would read past the vector.
+    const std::size_t localSourceIndex = static_cast<std::uint32_t>(session.ourCmdSource);
+    const char* const localName =
+      localSourceIndex < session.cmdSources.size() ? session.cmdSources[localSourceIndex].mName.c_str() : "";
+    SetupSinglePlayerCommandSourceLane(*sessionInfo, localName);
+    return sessionInfo;
   }
 
   bool gSessionCheats = false; // Added in our engine implementation, SessionStartup.h
@@ -379,7 +432,7 @@ namespace moho
     const char* const mapName = scenarioInfo["map"].GetString();
     sessionInfo->mMapName = mapName != nullptr ? mapName : "";
     sessionInfo->mLaunchInfo = std::static_pointer_cast<LaunchInfoBase>(launchInfo);
-    sessionInfo->mIsBeingRecorded = launchData["createReplay"].GetBoolean();
+    sessionInfo->mReplayWanted = launchData["createReplay"].GetBoolean();
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mClientManager = nullptr;
@@ -1144,7 +1197,7 @@ namespace moho
     fa::auto_ptr<SWldSessionInfo> sessionInfo(new SWldSessionInfo());
     sessionInfo->mMapName = mHeader.mMapName;
     sessionInfo->mLaunchInfo = std::static_pointer_cast<LaunchInfoBase>(launchInfo);
-    sessionInfo->mIsBeingRecorded = false;
+    sessionInfo->mReplayWanted = false;
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = false;
     sessionInfo->mClientManager = CLIENT_CreateClientManager(1u, nullptr, 0, true);
@@ -1222,8 +1275,10 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (issue #575): the save module is linked by headless and the server too,
-    // which have neither.
+    /**
+     * Added in our engine implementation (issue #575): the save module is linked by headless and the server too,
+     * which have neither.
+     */
     struct SSessionSaveHooks
     {
       SSessionSaveHooks()

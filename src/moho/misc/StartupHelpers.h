@@ -242,6 +242,12 @@ namespace moho
   [[nodiscard]] fa::string OPTIONS_GetString(scfa::StrArg key);
 
   /**
+   * The option as the profile itself holds it; empty where it holds none, for which OPTIONS_GetString gives the
+   * default.
+   */
+  [[nodiscard]] fa::string OPTIONS_GetSavedString(scfa::StrArg key);
+
+  /**
    * Reads one options value from `/lua/user/prefs.lua:GetOption` and returns it
    * as a boolean lane.
    */
@@ -267,7 +273,7 @@ namespace moho
   [[nodiscard]] fa::string OPTIONS_GetCurrentProfileName();
 
   /**
-   * Publishes primary-adapter option states for the startup options UI.
+   * Publishes the states and the defaults of the options Display mode and Resolution.
    */
   void SetupPrimaryAdapterSettings();
   /**
@@ -374,7 +380,9 @@ namespace moho
    */
   [[nodiscard]] float MOV_GetVolume();
 
-  // Address-backed startup window defaults from FA globals.
+  /**
+   * Address-backed startup window defaults from FA globals.
+   */
   extern std::int32_t wnd_MinCmdLineWidth;
   extern std::int32_t wnd_MinCmdLineHeight;
   extern std::int32_t wnd_MinDragWidth;
@@ -382,7 +390,9 @@ namespace moho
   extern std::int32_t wnd_DefaultCreateWidth;
   extern std::int32_t wnd_DefaultCreateHeight;
 
-  // Address-backed startup flags from FA globals.
+  /**
+   * Address-backed startup flags from FA globals.
+   */
   extern std::int32_t graphics_Fidelity;
   extern std::int32_t graphics_FidelitySupported;
   extern std::int32_t shadow_Fidelity;
@@ -469,6 +479,10 @@ namespace moho
    * Added in our engine implementation (issue #833): a path as the engine's text, UTF-8.
    */
   [[nodiscard]] std::string DISK_PathText(const std::filesystem::path& path);
+  /**
+   * Added in our engine implementation (issue #1462): the same with / between the folders on every system.
+   */
+  [[nodiscard]] std::string DISK_GenericPathText(const std::filesystem::path& path);
 
   /**
    * Added in our engine implementation (issue #633): true when the process's command line (`__argv`) holds `option`,
@@ -909,14 +923,33 @@ namespace moho
   [[nodiscard]] fa::string USER_GetScreenshotDir();
 
   /**
-   * ESpecialFileType, std::string &, std::string &, std::map<std::string,std::vector<std::string>> & Resolves
-   * special-file directory/extension lanes and groups matching profile-scoped filenames by profile name.
+   * Added in our engine implementation: a file of a special folder, as the folder's listing gives it.
+   */
+  struct SSpecialFile
+  {
+    fa::string name;               // with its extension
+    std::uint64_t written = 0u;    // a FILETIME: 100 ns since 1601, UTC
+    std::uint32_t size = 0u;       // the lower 32 bits of its bytes
+    std::uint32_t attributes = 0u; // FILE_ATTRIBUTE_*
+  };
+
+  /**
+   * The folder and extension of a type of special files, and the files in it by the profile they belong to.
    */
   void USER_GetSpecialFiles(
     ESpecialFileType specialFileType,
     std::string& outDirectory,
     std::string& outExtension,
-    fa::map<fa::string, fa::vector<fa::string>>& outFilesByProfile
+    fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
+  );
+
+  /**
+   * The files with `extension` in the folders of `directory`, which ends with a separator, by the folder's name.
+   */
+  void USER_ListSpecialFiles(
+    const std::string& directory,
+    const std::string& extension,
+    fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
   );
 
   /**
@@ -935,6 +968,13 @@ namespace moho
    * the persisted prefs file with the newly written snapshot.
    */
   void USER_SavePreferences();
+
+  /**
+   * Disables further preference saves in this process (for example after a
+   * replacement process has been spawned on restart) so a slow shutdown cannot
+   * overwrite newer preferences written by the new process.
+   */
+  void USER_SuppressPreferenceSaves(bool suppress) noexcept;
 
   /**
    * Returns `/maps/<map>/<map>_scenario.lua` for plain map tokens, or the

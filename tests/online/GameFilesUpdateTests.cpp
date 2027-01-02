@@ -452,7 +452,9 @@ TEST(
   std::filesystem::remove_all(faf);
 }
 
-// FAF's init file can't run on a fa_path.lua that a full disk cut short.
+/**
+ * FAF's init file can't run on a fa_path.lua that a full disk cut short.
+ */
 TEST(
   GameFilesUpdate,
   AFaPathThatCouldNotBeWrittenKeepsItsOldText

@@ -212,8 +212,7 @@ void lua_pushlstring(
 
   TString* const interned = luaS_newlstr(state, s, len);
   TObject* const top = state->top;
-  top->tt = static_cast<int>(interned->tt);
-  top->value.p = interned;
+  LuaSetWhole(top, static_cast<int>(interned->tt), LuaPointerWord(interned));
   api_incr_top(state);
 }
 
@@ -229,8 +228,7 @@ void lua_newtable(
 
   Table* const table = luaH_new(state, 0, 0);
   TObject* const top = state->top;
-  top->tt = static_cast<int>(table->tt);
-  top->value.p = table;
+  LuaSetWhole(top, static_cast<int>(table->tt), LuaPointerWord(table));
   api_incr_top(state);
 }
 
@@ -287,8 +285,7 @@ void lua_pushnumber(
 )
 {
   TObject* const top = state->top;
-  top->value.n = platform::NanToPc(static_cast<float>(n));
-  top->tt = LUA_TNUMBER;
+  LuaSetWholeNumber(top, platform::NanToPc(static_cast<float>(n)));
   api_incr_top(state);
 }
 
@@ -301,8 +298,7 @@ void lua_pushboolean(
 )
 {
   TObject* const top = state->top;
-  top->tt = LUA_TBOOLEAN;
-  top->value.b = (b != 0) ? 1 : 0;
+  LuaSetWhole(top, LUA_TBOOLEAN, (b != 0) ? 1u : 0u);
   api_incr_top(state);
 }
 
@@ -350,7 +346,7 @@ void lua_pushcclosure(
   luaC_checkGC(state);
 
   Closure* const closure = luaF_newCclosure(state, n);
-  closure->c.f = fn;
+  LuaSetCFunction(closure->c, fn);
   state->top -= n;
 
   for (int upvalueIndex = n - 1; upvalueIndex >= 0; --upvalueIndex) {

@@ -10,6 +10,7 @@
 
 #include <memory>
 #include "legacy/containers/Vector.h"
+#include "moho/mesh/MeshDepthFirst.h"
 
 namespace scfa::gal
 {
@@ -72,6 +73,14 @@ namespace moho
     void SelectAutoLevel(std::uint8_t level) noexcept;
 
     /**
+     * Added in our engine implementation: the triangles the next Render draws for each model.
+     */
+    [[nodiscard]] std::int32_t DrawnTriangles() const noexcept
+    {
+      return mDrawRange.count != 0U ? static_cast<std::int32_t>(mDrawRange.count / 3U) : mTriangleCount;
+    }
+
+    /**
      * A run of indices in the batch's index buffer.
      */
     struct IndexRange
@@ -81,7 +90,9 @@ namespace moho
     };
 
   protected:
-    // Slots 5-9 in MeshBatch vtable (implemented by concrete batchers).
+    /**
+     * Slots 5-9 in MeshBatch vtable (implemented by concrete batchers).
+     */
     virtual void PrepareBatch(std::int32_t instanceCount) = 0;
     virtual void BindBuffers() = 0;
     virtual void EndBatch() = 0;
@@ -110,6 +121,7 @@ namespace moho
     std::vector<IndexRange> mAutoLevelRanges;
     IndexRange mDrawRange{};
     std::uint8_t mDrawLevel = 0U;
+    depthfirst::OwnPassDrawn mOwnPassDrawn; // added in our engine implementation (ren_MeshDepthAhead)
   };
 
   /**
@@ -239,16 +251,26 @@ namespace moho
     void ReleaseGpuResources() noexcept;
 
   public:
-    // Static (all-instances) GPU vertex buffer built in Initialize.
+    /**
+     * Static (all-instances) GPU vertex buffer built in Initialize.
+     */
     std::shared_ptr<scfa::gal::VertexBuffer> mStaticVertexBuffer;
-    // Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
-    // FAF: stays empty; the records go to the shared instance ring buffer.
+    /**
+     * Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
+     * FAF: stays empty; the records go to the shared instance ring buffer.
+     */
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
-    // CPU scratch buffer for per-instance vertex staging.
+    /**
+     * CPU scratch buffer for per-instance vertex staging.
+     */
     void* mScratchVertexData = nullptr;
-    // Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+    /**
+     * Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+     */
     bool mIsWreckage = false;
-    // Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+    /**
+     * Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+     */
     bool mIsNoProp = false;
     /**
      * Added in our engine implementation: names this batch in the instances whose bones a frame wrote for it; an

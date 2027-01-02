@@ -48,10 +48,15 @@ scfa_tool(LINUX llvm RELEASE 23.1.7
   HELD "23.1.8 came without a compiler for Windows x64, and both systems take the same release"
   # LLVM's own archive, as https://apt.llvm.org/jammy/ keeps only the newest build of a release.
   URL linux-x64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/LLVM-<release>-Linux-X64.tar.xz
+  URL linux-arm64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/LLVM-<release>-Linux-ARM64.tar.xz
   URL zst-linux-x64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/LLVM-<release>-Linux-X64.tar.zst # as for Windows
+  URL zst-linux-arm64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/LLVM-<release>-Linux-ARM64.tar.zst
   FOLDER linux-x64 LLVM-<release>-Linux-X64/bin
+  FOLDER linux-arm64 LLVM-<release>-Linux-ARM64/bin
   SHA256 linux-x64 18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78
+  SHA256 linux-arm64 66cef051e42dd9b131130495079886549a51c6c03766636a7ec3d505c04ff153
   SHA256 zst-linux-x64 bfee2ae6c504a25959214f4af7bfaa7e29b4aaef54f98f59daa3385449c5baf0
+  SHA256 zst-linux-arm64 c857d14fc85529a275f37299592886b6e15054200c33694527a07f34fc216260
   # On another system: the packages of apt.llvm.org, only from an archive with this signature.
   SIGNED 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421)
 
@@ -162,6 +167,7 @@ scfa_tool(ALL python RELEASE 3.15.3
   JUDGED PSF-2026-54 "a second answer behind the first one: urllib.request, which our scripts call, closes after each"
   JUDGED PSF-2026-56 "in ssl.get_server_certificate, which nothing here calls"
   JUDGED CVE-2026-159501 "in asyncio, which no script here uses"
+  JUDGED PSF-2026-57 "in asyncio, which no script here uses"
   # The builds of Python that uv installs. The jobs take theirs with actions/setup-python, which compares no digest: it only
   # runs scripts there.
   URL linux-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
@@ -425,7 +431,7 @@ scfa_library(libplum RELEASE 0.6.0
   FOLDER libplum-<release>
   FILE libplum-<release>.tar.gz
   SHA256 any f8b2290f94b5b38ab26f5b07cb8204eb3af218adbf434a9f0a227e90d80a320c)
-scfa_library(libjuice RELEASE 1.7.6
+scfa_library(libjuice RELEASE 1.7.7
   PROOF "a match between this release and the one before it: players of both have to connect"
   NEWEST github:paullouisageneau/libjuice
   LICENSE "MPL-2.0"
@@ -437,20 +443,19 @@ scfa_library(libjuice RELEASE 1.7.6
   URL https://github.com/paullouisageneau/libjuice/archive/refs/tags/v<release>.tar.gz
   FOLDER libjuice-<release>
   FILE libjuice-<release>.tar.gz
-  SHA256 any eeff67ebd5c163e219d93dc1957ec0c60bf9d9e3df5fcf4e7560fdd71d4db062)
+  SHA256 any dd14e73b6d308d9101e56c5cea7444f8b002621a28465faa5c14d09ae0c4351a)
 # It names libjuice too, and gets the row above: their public headers have to be the same.
-scfa_library(libdatachannel RELEASE 0.25.0
+scfa_library(libdatachannel RELEASE 0.25.1
   PROOF "a match between this release and the one before it: players of both have to connect"
   NEWEST github:paullouisageneau/libdatachannel
   LICENSE "MPL-2.0"
   TEXT all libdatachannel/LICENSE
   FOR "the data channels of WebRTC, without media and WebSocket"
-  PATCH libdatachannel_scfa_algorithm_include
   URL https://github.com/paullouisageneau/libdatachannel/archive/refs/tags/v<release>.tar.gz
   FOLDER libdatachannel-<release>
   FILE libdatachannel-<release>.tar.gz
-  SHA256 any 319a49bce81255bbac4ee28d1e3a8e12b1466030705319de4a4ed566541dc34a)
-scfa_library(usrsctp RELEASE 6a768c4618ca2442cfda21064075f84ff94c1863
+  SHA256 any 52098c08ed791ccc7b9420dc6af7e3c1f179b4200337a4f690434ff398780d3d)
+scfa_library(usrsctp RELEASE b80710d09ae9e5921d32fa23d1f9db22fa851c83
   PROOF "a match between this release and the one before it: players of both have to connect"
   NEWEST pin:libdatachannel:deps/usrsctp
   LICENSE "BSD-3-Clause"
@@ -459,7 +464,7 @@ scfa_library(usrsctp RELEASE 6a768c4618ca2442cfda21064075f84ff94c1863
   URL https://github.com/sctplab/usrsctp/archive/<release>.tar.gz
   FOLDER usrsctp-<release>
   FILE usrsctp-<short>.tar.gz
-  SHA256 any ffa7076ee8b93d10a7048af9a45be38bf45f3b05cecfa4334c087120898be1ed)
+  SHA256 any aca2934d38e0b60150e7c76364ab974ffb7e7e69121ea9c3cb625c6c6aee4246)
 scfa_library(plog RELEASE 94899e0b926ac1b0f4750bfbd495167b4a6ae9ef
   FREE "writes the log of libdatachannel"
   NEWEST pin:libdatachannel:deps/plog
@@ -646,8 +651,9 @@ scfa_library(MoltenVK RELEASE 1.4.2
   FOLDER MoltenVK
   FILE MoltenVK-<release>-macos.tar
   SHA256 any f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e)
-# All systems have the same release, so that a shader becomes the same SPIR-V. Windows and Linux take the builds of
-# Microsoft, macOS and Android have none and compile the source, with the three commits below that this release names.
+# All systems have the same release, so that a shader becomes the same SPIR-V. Windows and Linux on x64 take the builds of
+# Microsoft; macOS, Android and Linux on ARM64 have none and compile the source, with the three commits below that this
+# release names.
 scfa_library(dxc RELEASE 1.10.2611
   FREE "drawing alone"
   NEWEST github:microsoft/DirectXShaderCompiler
@@ -655,10 +661,10 @@ scfa_library(dxc RELEASE 1.10.2611
   TEXT windows dxc/LICENSE-LLVM.txt
   TEXT windows dxc/LICENCE-MIT.txt
   TEXT windows dxc/LICENSE-MS.txt
-  TEXT linux dxc-linux/LICENSE-LLVM.txt
-  TEXT linux dxc-linux/LICENSE-MS.txt
-  TEXT macos,android dxc-source/LICENSE.TXT
-  TEXT macos,android dxc-source/ThirdPartyNotices.txt
+  TEXT linux-x64 dxc-linux/LICENSE-LLVM.txt
+  TEXT linux-x64 dxc-linux/LICENSE-MS.txt
+  TEXT macos,android,linux-arm64 dxc-source/LICENSE.TXT
+  TEXT macos,android,linux-arm64 dxc-source/ThirdPartyNotices.txt
   FOR "compiles the shaders"
   URL dxc https://github.com/microsoft/DirectXShaderCompiler/releases/download/v<release>/dxc_2026_11_26.zip
   SHA256 dxc c3a3a2ae487b80907671eb2b141749a875fe316f50de228d1bf20eb96374f113
@@ -672,7 +678,7 @@ scfa_library(dxc-spirv-headers RELEASE fb1379425b16e58dcbdda7be0f8604a7f5cdce78
   FREE "drawing alone"
   NEWEST pin:dxc:external/SPIRV-Headers
   LICENSE "MIT"
-  TEXT macos,android dxc-spirv-headers/LICENSE
+  TEXT macos,android,linux-arm64 dxc-spirv-headers/LICENSE
   FOR "the headers of SPIR-V for dxc-source"
   URL https://github.com/KhronosGroup/SPIRV-Headers/archive/<release>.tar.gz
   FOLDER SPIRV-Headers-<release>
@@ -682,7 +688,7 @@ scfa_library(dxc-spirv-tools RELEASE 340b4c41f92610d914abbf3754ba2354856a580f
   FREE "drawing alone"
   NEWEST pin:dxc:external/SPIRV-Tools
   LICENSE "Apache-2.0"
-  TEXT macos,android dxc-spirv-tools/LICENSE
+  TEXT macos,android,linux-arm64 dxc-spirv-tools/LICENSE
   FOR "checks and optimizes SPIR-V for dxc-source"
   URL https://github.com/KhronosGroup/SPIRV-Tools/archive/<release>.tar.gz
   FOLDER SPIRV-Tools-<release>
@@ -692,7 +698,7 @@ scfa_library(dxc-directx-headers RELEASE 980971e835876dc0cde415e8f9bc646e64667bf
   FREE "drawing alone"
   NEWEST pin:dxc:external/DirectX-Headers
   LICENSE "MIT"
-  TEXT macos,android dxc-directx-headers/LICENSE
+  TEXT macos,android,linux-arm64 dxc-directx-headers/LICENSE
   FOR "the headers of Direct3D for dxc-source"
   URL https://github.com/microsoft/DirectX-Headers/archive/<release>.tar.gz
   FOLDER DirectX-Headers-<release>
@@ -709,6 +715,16 @@ scfa_library(dxsdk RELEASE jun10
   URL https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe
   SHA256 any 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb
   SHA256 contents f89eaea8edc4572e4caf3285f82ebc7f7fbe352d640eea0cb20ff9a9adb30e96)
+scfa_library(flatbuffers RELEASE 26.12.11
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST github:google/flatbuffers
+  LICENSE "Apache-2.0"
+  UNTOLD "only our own checks use it"
+  FOR "the facts that tools/architecture-guard keeps from one run to the next"
+  URL https://github.com/google/flatbuffers/archive/refs/tags/v<release>.tar.gz
+  FOLDER flatbuffers-<release>
+  FILE flatbuffers-<release>.tar.gz
+  SHA256 any e08a67d118193cde575ad720f8c153984cfa2309971343cf7196612e689cb301)
 scfa_library(googletest RELEASE 1.18.0
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:google/googletest
@@ -774,13 +790,16 @@ scfa_library(map-java RELEASE faac2844d29d8d1419bf8bd9e291317641dbca47
   PROOF "the maps that it makes have to be the same for every player of a match"
   NEWEST commit:MojoLauncher/jre-download:components/jre-25
   LICENSE "GPL-2.0 with Classpath exception"
-  UNTOLD "it brings its own notices, which android/map_java.py packs with it"
-  FOR "Android: runs the map generator (android/map_java.py)"
+  UNTOLD "it brings its own notices, which cmake/ScfaMapJava.cmake packs with it"
+  FOR "Android: runs the map generator (cmake/ScfaMapJava.cmake)"
   URL universal https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/universal.tar.xz
+  FILE universal map-java-<short>-universal.tar.xz
   SHA256 universal b499d888d76a9c5d8fa16dad6515db3b3a706446c79d3bad5981f84cf09f3fab
   URL bin-arm64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-arm64.tar.xz
+  FILE bin-arm64 map-java-<short>-bin-arm64.tar.xz
   SHA256 bin-arm64 d72f8a4a6d48b170ee26638aa3c31970518cbc2af809df1eed024c5882fb7e09
   URL bin-x86_64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-x86_64.tar.xz
+  FILE bin-x86_64 map-java-<short>-bin-x86_64.tar.xz
   SHA256 bin-x86_64 36084873a2cecb700c396012c4d9aa92e83197668b8aef55b7d422e1859810f0)
 # The browser of whoever reads the website fetches it (tools/docs/website.py).
 scfa_library(mermaid RELEASE 13.0.0
@@ -869,12 +888,12 @@ scfa_image(linux-check-fedora RELEASE fedora:latest@sha256:a7d72ba2745b100a33510
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there")
-scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
+scfa_image(linux-check-arch RELEASE archlinux:latest@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
   FOR "the package of a release loads there: the base of SteamOS too")
-scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:132a1a56a2023327a8bcaabf65a689b2d9d2062c4749d8be837889d26ce29619
+scfa_image(linux-check-tumbleweed RELEASE opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03
   FREE "builds or checks, and is in nothing that a player gets"
   HELD "the tag stays: tool-updates.yml says when it has other bytes, and these images are raised together"
   UNASKED "an image of a whole system: OSV has its packages, not the image"
@@ -897,3 +916,5 @@ scfa_workflow_writes(asan "container: ubuntu:"
   "it seldom builds another commit than its own, and a job in front that reads the image would delay each run")
 scfa_workflow_writes(replay-check "-DSCFA_CALL_HASH_BUILD=ON"
   "it also builds commits from before a preset that has it")
+scfa_workflow_writes(android-client "-DSCFA_LINKER_CACHE=ON"
+  "the shipped Android client keeps RELEASE mode (which has no LINKER_CACHE) while caching ThinLTO objects to cut link time from ~6m to ~30s")

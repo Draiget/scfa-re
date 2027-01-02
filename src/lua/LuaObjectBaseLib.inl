@@ -496,6 +496,10 @@ extern "C" int lua_resume(
   } catch (const lua::lua_Error& error) {
     RestoreCoroutineAfterError(state, error.what(), savedAllowHook);
     return error.code;
+  } catch (const std::bad_alloc& refusal) { // Added in our engine implementation (issue #1415)
+    scfa::RefusalRule::Meet(refusal);
+    RestoreCoroutineAfterError(state, refusal.what(), savedAllowHook);
+    return LUA_ERRRUN;
   } catch (const std::exception& error) {
     RestoreCoroutineAfterError(state, error.what(), savedAllowHook);
     return LUA_ERRRUN;
@@ -1230,8 +1234,10 @@ void lua_settable(
 
 namespace
 {
-  // LUA_CFUNCTION (6) and LUA_TFUNCTION (7) are adjacent tags differing only in
-  // the low bit.
+  /**
+   * LUA_CFUNCTION (6) and LUA_TFUNCTION (7) are adjacent tags differing only in
+   * the low bit.
+   */
   [[nodiscard]] constexpr bool IsCallableTag(
     const int tag
   ) noexcept
@@ -1427,6 +1433,33 @@ namespace moho
     &lua_FastTableLength
   );
 
+  /**
+   * Added in our engine implementation: `lua_FastSort`. table.sort reads the array and the stack itself and opens the
+   * frame of an order function written in Lua, instead of up to eight API calls per comparison (LuaTableSort.inl).
+   */
+  bool lua_FastSort = true;
+
+  TConVar<bool> gTConVar_lua_FastSort(
+    "lua_FastSort",
+    "table.sort compares and moves the values without a Lua API call for each step (the same comparisons in the same "
+    "order, and the same result).",
+    &lua_FastSort
+  );
+
+  /**
+   * Added in our engine implementation: `lua_SortByKeys`. With lua_FastSort: an order function that only compares the
+   * same number of its two arguments is read, not run, and each number once (LuaTableSortKeys.inl).
+   */
+  bool lua_SortByKeys = true;
+  std::atomic<std::uint32_t> gLuaSortsByKeys{0u}; // sorts done that way, for the tests
+
+  TConVar<bool> gTConVar_lua_SortByKeys(
+    "lua_SortByKeys",
+    "With lua_FastSort: table.sort reads each element's number once when its order function only compares that number "
+    "(the same table and the same comparisons, without running the function for each).",
+    &lua_SortByKeys
+  );
+
   TConVar<bool> gTConVar_lua_LeanCCall(
     "lua_LeanCCall",
     "With lua_LeanInterpreter, open a C function's call frame in the interpreter instead of luaD_precall "
@@ -1472,6 +1505,131 @@ namespace moho
     "With lua_LeanInterpreter, run calls of the built-ins type, next, math.floor and math.abs inside the interpreter "
     "(the same results).",
     &lua_FastBuiltins
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickCalls`, with `lua_TailDispatch`: calls of engine functions have an
+   * instruction of their own, and more built-ins run in place (LuaExecuteCalls.inl).
+   */
+  bool lua_QuickCalls = true;
+
+  TConVar<bool> gTConVar_lua_QuickCalls(
+    "lua_QuickCalls",
+    "With lua_TailDispatch, call engine functions the short way, and run pairs, math.sin, cos, atan, sqrt, min and max "
+    "and the loops over a table inside the interpreter (the same results).",
+    &lua_QuickCalls
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickTables`: a list that gets its next element grows without a count of
+   * its elements by size, the engine changes a number that a table's array part holds in place, a new list takes its
+   * elements at once, and a read of a number that a table lacks fetches the next number's place ahead.
+   */
+  bool lua_QuickTables = true;
+
+  TConVar<bool> gTConVar_lua_QuickTables(
+    "lua_QuickTables",
+    "Grow a full list by its next element without counting it by size first, have the engine change numbers in lists "
+    "in place, fill new lists at once, and fetch ahead where a script looks through numbers that a table lacks (the "
+    "same tables and values).",
+    &lua_QuickTables
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickRehash`: a table that gets another size puts its entries into the new
+   * nodes without looking for each there first (LuaObjectCode.inl, resize).
+   */
+  bool lua_QuickRehash = true;
+
+  TConVar<bool> gTConVar_lua_QuickRehash(
+    "lua_QuickRehash",
+    "When a table's hash part gets another size, put its entries into the new one without looking for each there first "
+    "(the same tables, node for node).",
+    &lua_QuickRehash
+  );
+
+  bool lua_QuickRehashCheck = false;
+
+  TConVar<bool> gTConVar_lua_QuickRehashCheck(
+    "lua_QuickRehashCheck",
+    "With lua_QuickRehash, also look for each entry in the new hash part and log a REHASH mismatch when it is there "
+    "already (for tests).",
+    &lua_QuickRehashCheck
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickReturns`: a script function also returns by the short way while a
+   * function further out has a local that a closure uses, as most of a long-running coroutine does.
+   */
+  bool lua_QuickReturns = true;
+
+  TConVar<bool> gTConVar_lua_QuickReturns(
+    "lua_QuickReturns",
+    "With lua_TailDispatch, return the short way also while a closure uses a local of a function further out (the same "
+    "results).",
+    &lua_QuickReturns
+  );
+
+  /**
+   * Added in our engine implementation: `lua_LoopAhead`: a loop over a list of tables asks for the memory of the next
+   * ones while its body still works on this one.
+   */
+  bool lua_LoopAhead = true;
+
+  TConVar<bool> gTConVar_lua_LoopAhead(
+    "lua_LoopAhead",
+    "With lua_JoinedOps and lua_QuickCalls: a script's loop over a list of tables (units, mostly) loads the next "
+    "entries ahead, and where the names that its body reads first lie in them (the same results).",
+    &lua_LoopAhead
+  );
+
+  /**
+   * Added in our engine implementation: `lua_TypeTests`: `type(x) == 'text'` is done by one function.
+   */
+  bool lua_TypeTests = true;
+
+  TConVar<bool> gTConVar_lua_TypeTests(
+    "lua_TypeTests",
+    "With lua_JoinedOps and lua_FastBuiltins, make a script's type(x) and its comparison with a text in one go (the "
+    "same results and stack slots).",
+    &lua_TypeTests
+  );
+
+  /**
+   * Added in our engine implementation: `lua_DeepIndex`: a name that an object and its class both lack is looked for in
+   * the tables behind them without the calls of the general way.
+   */
+  bool lua_DeepIndex = true;
+
+  TConVar<bool> gTConVar_lua_DeepIndex(
+    "lua_DeepIndex",
+    "With lua_LeanIndex and lua_TailDispatch, follow a chain of __index tables to its end in place (the same values).",
+    &lua_DeepIndex
+  );
+
+  /**
+   * Added in our engine implementation: `lua_Profile`, what `debug.profiledata` does (LuaProfile.h).
+   */
+  bool lua_Profile = false;
+
+  TConVar<bool> gTConVar_lua_Profile(
+    "lua_Profile",
+    "The next debug.profiledata() of a script begins to count and time all calls of functions, and later ones report "
+    "them, for the reports of /lua/system/profile.lua. Off, it returns an empty table and nothing is measured.",
+    &lua_Profile
+  );
+
+  /**
+   * Added in our engine implementation: `lua_NameRecords`, with `lua_TailDispatch`: a constant name's hash lies beside
+   * it (LuaNameRecords.h). It is read when a function is loaded.
+   */
+  bool lua_NameRecords = true;
+
+  TConVar<bool> gTConVar_lua_NameRecords(
+    "lua_NameRecords",
+    "With lua_TailDispatch, a script function keeps what a lookup needs of each name it uses beside the name (the same "
+    "results). Holds for the scripts loaded from then on.",
+    &lua_NameRecords
   );
 
   /**
@@ -1702,6 +1860,30 @@ namespace moho
     "With lua_GcUpdate: a thread frees what a sim Lua collection found dead after the step that collects, and the "
     "memory goes back at the end of the so many-th step after it. 0: in the step that collects.",
     &lua_GcSweepAfter
+  );
+
+  /**
+   * Added in our engine implementation: `lua_GcMarkAtLoad`, see LuaGcSwitches.h. Live (next load).
+   */
+  bool lua_GcMarkAtLoad = true;
+
+  TConVar<bool> gTConVar_lua_GcMarkAtLoad(
+    "lua_GcMarkAtLoad",
+    "With lua_GcUpdate: the load of a keyframe or a saved match ends with the marks the first two sim Lua collections "
+    "would else make in full, each in its step (same objects kept, same frees and order).",
+    &lua_GcMarkAtLoad
+  );
+
+  /**
+   * Added in our engine implementation: `lua_GcBetweenYields`, see LuaGcSwitches.h. Live (its next work).
+   */
+  bool lua_GcBetweenYields = true;
+
+  TConVar<bool> gTConVar_lua_GcBetweenYields(
+    "lua_GcBetweenYields",
+    "With lua_GcUpdate, on Linux: the thread that works between two sim Lua collections doesn't push the sim's thread "
+    "aside when that one wakes it (same work, same results).",
+    &lua_GcBetweenYields
   );
 
   /**

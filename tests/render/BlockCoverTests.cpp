@@ -24,7 +24,9 @@ namespace
   constexpr UINT kSide = 8U;
   constexpr UINT kRow = D3D12_TEXTURE_DATA_PITCH_ALIGNMENT;
 
-  // One root constant: which pixel of its block a colour is for, as snowblocks::Packed.
+  /**
+   * One root constant: which pixel of its block a colour is for, as snowblocks::Packed.
+   */
   constexpr char kShader[] = SCFA_SNOW_BLOCKS_HLSL R"hlsl(
 cbuffer Turn : register(b0) { float turn; };
 float4 VS(uint id : SV_VertexID) : SV_Position { return float4(id == 1 ? 3 : -1, id == 2 ? -3 : 1, 0, 1); }

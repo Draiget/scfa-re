@@ -47,6 +47,7 @@
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/DisplayedFrames.h"
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/OutputContext.hpp"
@@ -146,7 +147,14 @@ namespace scfa::gal
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    std::shared_ptr<RenderTarget> FitHead(std::uint32_t head) override;
     bool EndFrame(bool paced) override;
+    void WaitForDisplay() override;
+    /**
+     * Added in our engine implementation (issue #1413): the display takes no picture that the card has not finished, so
+     * this part of the wait for the display is a wait for the card (FramePacing::gpuWaitMs, the performance panel).
+     */
+    void WaitForCardBeforeDisplay(int allowed);
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -180,7 +188,9 @@ namespace scfa::gal
     bool GetRuntimeInfo(DeviceRuntimeInfo& out) override;
     void GetAdapterNames(std::vector<std::string>& outNames) const override;
 
-    // GPU-driven additions (GpuDrivenD3D12.cpp)
+    /**
+     * GPU-driven additions (GpuDrivenD3D12.cpp)
+     */
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override;
     [[nodiscard]] std::uint32_t GetGpuDrivenVerified() const override;
     /**
@@ -190,8 +200,15 @@ namespace scfa::gal
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
+    std::shared_ptr<RenderTarget> CreateWritableTarget(
+      std::uint32_t width,
+      std::uint32_t height,
+      GpuTargetFormat format,
+      std::uint32_t levels
+    ) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
+    void DispatchManyTextures(const GpuTextureDispatch& dispatch) override;
     [[nodiscard]] std::uint32_t GetShadingRateTile() const override;
     void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes) override;
     void SetCoarseShading(CoarseShading how) override;
@@ -213,7 +230,9 @@ namespace scfa::gal
       std::uint32_t sourceOffset,
       std::uint32_t byteCount
     ) override;
-    // Ray tracing (RayTracingD3D12.cpp)
+    /**
+     * Ray tracing (RayTracingD3D12.cpp)
+     */
     RayGeometryId CreateRayGeometry(const RayGeometryDesc& desc) override;
     void DestroyRayGeometry(RayGeometryId geometry) override;
     bool SetRayInstances(
@@ -223,7 +242,9 @@ namespace scfa::gal
       std::uint32_t textureCount
     ) override;
 
-    // effects::PassBinder
+    /**
+     * effects::PassBinder
+     */
     void BindPass(effects::EffectProgram& program, std::uint32_t technique, std::uint32_t pass) override;
     void UnbindPass() override;
 
@@ -314,6 +335,7 @@ namespace scfa::gal
       effects::EffectProgram* program = nullptr;
       const effects::CompiledEntry* vertexShader = nullptr;
       const effects::CompiledEntry* pixelShader = nullptr;
+      const effects::CompiledEntry* settledPixel = nullptr; // it with this pass's settled constants, or null
       const effects::CompiledEntry* hullShader =
         nullptr; // Added in our engine implementation: a tessellated pass (both set)
       const effects::CompiledEntry* domainShader = nullptr;
@@ -449,6 +471,7 @@ namespace scfa::gal
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
     void CreateShadingRates();
+    void ApplyCoarseShading();
     void ReleaseShadingRates() noexcept;
     /**
      * Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene).
@@ -465,18 +488,29 @@ namespace scfa::gal
 
     // ---- GPU-driven programs (GpuDrivenD3D12.cpp) ------------------------------
     void CreateGpuDrivenObjects();
+    void CreateManyTexturesRoot();
     void ReleaseGpuDrivenObjects() noexcept;
     /**
-     * Uploads b0 and fills the SRV and UAV tables of one GPU-driven call.
+     * Before a compute program writes `resource`, one of CreateWritableTarget's.
+     */
+    void BeginTargetWrite(d3d12::TrackedResource& resource);
+    /**
+     * Uploads b0 and fills the SRV and UAV tables of one GPU-driven call; `targets`: with u2..u3.
      */
     void PrepareGpuBindings(
       const GpuBindings& bindings,
       bool compute,
+      bool targets,
       D3D12_GPU_VIRTUAL_ADDRESS& constants,
       D3D12_GPU_DESCRIPTOR_HANDLE& readTable,
       D3D12_GPU_DESCRIPTOR_HANDLE& writeTable
     );
     [[nodiscard]] ID3D12PipelineState* GpuPipelineFor(GpuProgramD3D12& program);
+    /**
+     * What the pipelines of a draw program differ in for the bound targets, and the pipeline's description for it.
+     */
+    [[nodiscard]] std::tuple<DXGI_FORMAT, DXGI_FORMAT, std::uint64_t> GpuDrawKey(const GpuProgramD3D12& program) const;
+    [[nodiscard]] D3D12_GRAPHICS_PIPELINE_STATE_DESC GpuDrawDesc(const GpuProgramD3D12& program) const;
     /**
      * Closes the frame's timestamps (before Present) and collects finished frames.
      */
@@ -509,8 +543,10 @@ namespace scfa::gal
     Microsoft::WRL::ComPtr<ID3D12InfoQueue> mInfoQueue;
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> mQueue;
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> mRealList;
-    // What every command is recorded through: the list itself, or a stream that a draw thread replays into it
-    // (CommandRecorderD3D12.h). mList2 and mList4 are the same recorder, set while the list has those interfaces.
+    /**
+     * What every command is recorded through: the list itself, or a stream that a draw thread replays into it
+     * (CommandRecorderD3D12.h). mList2 and mList4 are the same recorder, set while the list has those interfaces.
+     */
     d3d12::CommandRecorder mRecorder;
     d3d12::CommandRecorder* mList = &mRecorder;
     /**
@@ -520,7 +556,9 @@ namespace scfa::gal
     Microsoft::WRL::ComPtr<ID3D12Fence> mFence;
     HANDLE mFenceEvent = nullptr;
 
-    // d3d_ShowAhead. Between the record and WaitUntilShown the swap chains belong to the draw thread.
+    /**
+     * d3d_ShowAhead. Between the record and WaitUntilShown the swap chains belong to the draw thread.
+     */
     bool mShownAhead = false;       // the last frame went to the draw thread: the next Present has nothing to show
     bool mShowPending = false;      // and WaitUntilShown has not seen it through yet
     std::uint64_t mShownSerial = 0; // signalled behind that present
@@ -540,6 +578,8 @@ namespace scfa::gal
     std::uint32_t mFrameIndex = 0;
     std::uint64_t mFrameCount = 0;
     d3d12::FramePacingLog mFramePacingLog; // d3d_SlowFrameLog
+    DisplayWait mDisplayWait;
+    std::chrono::steady_clock::duration mCardWaited{}; ///< by WaitForCardBeforeDisplay, for the frame's gpuWaitMs
     DisplayFrameSample mDisplayBaseline{};
 
     struct Garbage
@@ -570,8 +610,10 @@ namespace scfa::gal
     // ---- heads ---------------------------------------------------------------
     std::vector<std::unique_ptr<dxgi::SwapChain>> mSwapChains;
     std::vector<OutputContext> mHeadOutputContexts;
-    // Per head: the swap chain's images where the head draws into an image of its own, which mFit draws into them
-    // (dxgi::HasOwnImage), else null: they are the head's surface then.
+    /**
+     * Per head: the swap chain's images where the head draws into an image of its own, which mFit draws into them
+     * (dxgi::HasOwnImage), else null: they are the head's surface then.
+     */
     std::vector<std::shared_ptr<RenderTarget>> mWindowImages;
     FitPass mFit;
     std::shared_ptr<PipelineStateD3D12> mPipelineState;
@@ -579,8 +621,10 @@ namespace scfa::gal
 
     // ---- pipeline state ------------------------------------------------------
     std::unordered_map<std::string, Microsoft::WRL::ComPtr<ID3D12PipelineState>> mPipelines;
-    // Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
-    // worker threads, by key.
+    /**
+     * Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
+     * worker threads, by key.
+     */
     std::unordered_map<std::string, std::future<Microsoft::WRL::ComPtr<ID3D12PipelineState>>> mPendingPipelines;
     void WaitForPendingPipelines() noexcept;
     /**
@@ -612,8 +656,25 @@ namespace scfa::gal
     MakePipelineJob(const PipelineInputs& inputs, const BoundPass& pass) const;
     [[nodiscard]] PipelineFuture BuildInBackground(std::shared_ptr<PipelineJob> job);
     [[nodiscard]] Microsoft::WRL::ComPtr<ID3D12PipelineState> BuildPipeline(const PipelineJob& job);
-    // Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines are built
-    // ahead of the draws that need them.
+    /**
+     * Added in our engine implementation (ren_SettledShaders): the pipeline of a pass with its settled pixel shader
+     * once a worker has built it, null until then. No draw waits for one.
+     */
+    [[nodiscard]] ID3D12PipelineState* SettledPipelineFor(const PipelineInputs& inputs, const BoundPass& pass);
+    /**
+     * The same for a GPU program and the constants of its next dispatch or draw.
+     */
+    [[nodiscard]] ID3D12PipelineState* SettledComputeFor(GpuProgramD3D12& program, const GpuBindings& bindings);
+    [[nodiscard]] ID3D12PipelineState* SettledDrawFor(GpuProgramD3D12& program, const GpuBindings& bindings);
+    /**
+     * Which of a GPU program's compiled versions fits these constants, -1 for none. Has one made when it is time.
+     */
+    [[nodiscard]] int SettledVersionFor(GpuProgramD3D12& program, const GpuBindings& bindings);
+    std::unordered_map<std::string, PipelineFuture> mSettledPipelines; // those being built
+    /**
+     * Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines are built
+     * ahead of the draws that need them.
+     */
     [[nodiscard]] static ListedPipeline DescribePipeline(const PipelineInputs& inputs, const BoundPass& pass);
     void BuildListedPipelines();
     PipelineList mPipelineList;
@@ -648,14 +709,18 @@ namespace scfa::gal
     bool mFrameStateDirty = true;
     bool mPreparingDraw = false;
 
-    // Built-in blit (StretchRect between targets of different size or format).
+    /**
+     * Built-in blit (StretchRect between targets of different size or format).
+     */
     std::string mBlitShaderKey;
     std::vector<std::uint8_t> mBlitVertexShader;
     std::vector<std::uint8_t> mBlitPixelShader;
     std::vector<std::uint8_t> mSolidPixelShader; // diagnostics (SCFA_GAL_SOLID_PS)
     std::map<DXGI_FORMAT, Microsoft::WRL::ComPtr<ID3D12PipelineState>> mBlitPipelines;
     D3D12_GPU_DESCRIPTOR_HANDLE mBlitSamplers{};
-    // What was last bound to the output merger and rasterizer (skips repeats).
+    /**
+     * What was last bound to the output merger and rasterizer (skips repeats).
+     */
     D3D12_CPU_DESCRIPTOR_HANDLE mBoundRenderTarget{};
     D3D12_CPU_DESCRIPTOR_HANDLE mBoundDepthStencil{};
     bool mTargetsDirty = true;
@@ -691,9 +756,11 @@ namespace scfa::gal
     {
       RayRange range;
       std::uint32_t triangles = 0U;
-      // Added in our engine implementation (ren_RayAlphaMeshes): where its triangle indices and texture
-      // coordinates sit in mRayAttributes (indices first, three per triangle, then two floats per vertex); ~0
-      // for an opaque piece.
+      /**
+       * Added in our engine implementation (ren_RayAlphaMeshes): where its triangle indices and texture
+       * coordinates sit in mRayAttributes (indices first, three per triangle, then two floats per vertex); ~0
+       * for an opaque piece.
+       */
       std::uint64_t indexOffset = ~0ULL;
       std::uint64_t uvOffset = ~0ULL;
     };
@@ -702,7 +769,9 @@ namespace scfa::gal
       std::uint64_t serial = 0U;
       RayRange range;
     };
-    // Added in our engine implementation: how coarsely the tiles of the target shade (SetShadingRates).
+    /**
+     * Added in our engine implementation: how coarsely the tiles of the target shade (SetShadingRates).
+     */
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList5> mRealList5;
     d3d12::TrackedResource mRateImage;
     std::uint32_t mRateImageX = 0U;
@@ -727,10 +796,12 @@ namespace scfa::gal
     std::uint64_t mTlasBytes = 0U;
     D3D12_GPU_VIRTUAL_ADDRESS mTlasAddress = 0U;
     std::uint32_t mRayInstanceCount = 0U;
-    // Added in our engine implementation (ren_RayAlphaMeshes): alpha-tested pieces. Their indices and
-    // texture coordinates (t1, space1, ByteAddressBuffer), one record per scene instance (t2, space1: index
-    // offset, uv offset, texture slot, 1 when alpha-tested) and a table of their textures (t0..63, space2),
-    // rebuilt in the frame's heap whenever the frame or the heap changes.
+    /**
+     * Added in our engine implementation (ren_RayAlphaMeshes): alpha-tested pieces. Their indices and
+     * texture coordinates (t1, space1, ByteAddressBuffer), one record per scene instance (t2, space1: index
+     * offset, uv offset, texture slot, 1 when alpha-tested) and a table of their textures (t0..63, space2),
+     * rebuilt in the frame's heap whenever the frame or the heap changes.
+     */
     d3d12::TrackedResource mRayAttributes;
     std::uint64_t mRayAttributesBytes = 0U;
     std::uint64_t mRayAttributesUsed = 0U;
@@ -762,13 +833,17 @@ namespace scfa::gal
       D3D12_STATIC_SAMPLER_DESC& sampler
     );
     std::vector<D3D12_RAYTRACING_INSTANCE_DESC> mRayInstanceDescs;
-    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
-    // the scratch room that takes.
+    /**
+     * Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+     * the scratch room that takes.
+     */
     RaySceneAge mRaySceneAge;
     std::uint64_t mRayRefitScratchBytes = 0U;
-    // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
-    // the textures of the last build, and a count of the pieces made or destroyed since (a piece's range can be
-    // reused by another one at the same address, which the instance list alone would not show).
+    /**
+     * The top-level structure is kept while nothing it was built from changed: the instance list, the records and
+     * the textures of the last build, and a count of the pieces made or destroyed since (a piece's range can be
+     * reused by another one at the same address, which the instance list alone would not show).
+     */
     std::uint64_t mRayGeometryChanges = 0U;
     std::uint64_t mRayBuiltChanges = ~0ULL;
     std::vector<D3D12_RAYTRACING_INSTANCE_DESC> mRayBuiltDescs;
@@ -779,11 +854,17 @@ namespace scfa::gal
     std::uint32_t mGpuFeatures = 0U;
     bool mIntegratedGpu = false;                                       // memory shared with the processor (UMA)
     Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuRootSignatures[3]; // by GpuSampler
+    /**
+     * The same for programs that write targets (GpuProgramDesc::writesTargets).
+     */
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuTargetRootSignatures[3];
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuManyRootSignature; // GpuProgramDesc::manyTextures
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndirectSignature;
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndexedIndirectSignature;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mGpuNullHeap;
     D3D12_CPU_DESCRIPTOR_HANDLE mNullBufferView{}; // unbound t0..t3
     D3D12_CPU_DESCRIPTOR_HANDLE mNullWriteView{};  // unbound u0..u1
+    D3D12_CPU_DESCRIPTOR_HANDLE mNullTargetView{}; // unbound u2..u3
 
     struct TimedRegion
     {
@@ -812,18 +893,21 @@ namespace scfa::gal
     bool mTracing = false;
     std::set<int> mLoggedMessages;
     bool mRemovalReported = false;
-    // A present a head's chain keeps refusing asks the engine for a Reset
-    // (TestCooperativeLevel answers 1), which builds that head's chain again,
-    // three times in a row at most for each head.
+    /**
+     * A present a head's chain keeps refusing asks the engine for a Reset
+     * (TestCooperativeLevel answers 1), which builds that head's chain again,
+     * three times in a row at most for each head.
+     */
     bool mRecoverRequested = false;
     std::vector<bool> mRecoverHeads;            // per head: its chain is made again by the next Reset
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
-    std::vector<std::uint32_t> mTriedImages;    // the number of images FollowSwapImages last asked a head's chain for
-    bool mChainsUndrawn = false;                // made again just before Present: that one Present is left out
+    std::vector<dxgi::AskOnce> mAskedImages;    // per head: FollowSwapImages' images and display signal
     bool mDredEnabled = false;
-    // With DRED: numbered markers around each draw, dispatch and copy, written
-    // by the GPU into system memory that survives a device removal (reached
-    // at [0], finished at [1]).
+    /**
+     * With DRED: numbered markers around each draw, dispatch and copy, written
+     * by the GPU into system memory that survives a device removal (reached
+     * at [0], finished at [1]).
+     */
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList2> mRealList2;
     d3d12::CommandRecorder* mList2 = nullptr;
     Microsoft::WRL::ComPtr<ID3D12Resource> mDrawMarkerBuffer;

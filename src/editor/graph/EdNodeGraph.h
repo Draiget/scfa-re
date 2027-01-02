@@ -26,8 +26,10 @@ namespace scfa::editor
     Curve,
     Emitter,
     Texture,
-    // The terrain graph's (Generate): heights and masks are both fields and link freely; a path's points; one number
-    // that overrides a parameter of the same name.
+    /**
+     * The terrain graph's (Generate): heights and masks are both fields and link freely; a path's points; one number
+     * that overrides a parameter of the same name.
+     */
     Height,
     Mask,
     Points,

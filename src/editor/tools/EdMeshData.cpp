@@ -832,7 +832,9 @@ namespace scfa::editor
 
     namespace
     {
-      // Moeller-Trumbore, both sides; t in units of the (unit) direction
+      /**
+       * Moeller-Trumbore, both sides; t in units of the (unit) direction
+       */
       bool RayTriangle(
         const float o[3],
         const float d[3],

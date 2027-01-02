@@ -91,8 +91,10 @@ namespace
     }
   };
 
-  // The wire tags: 0 number (a float follows), 1 string, 2 nil, 3 boolean (a byte follows),
-  // 4 table begin, 5 table end.
+  /**
+   * The wire tags: 0 number (a float follows), 1 string, 2 nil, 3 boolean (a byte follows),
+   * 4 table begin, 5 table end.
+   */
   TEST_F(
     LuaByteStream,
     ScalarEncodings
@@ -126,8 +128,10 @@ namespace
     EXPECT_TRUE(RoundTrip("{[true] = 'yes', [2.5] = 'float key'}", "rt[true] == 'yes' and rt[2.5] == 'float key'"));
   }
 
-  // Functions, userdata and threads cannot travel: inside a table their entries are left out and
-  // the call answers false; a table that contains itself is written once.
+  /**
+   * Functions, userdata and threads cannot travel: inside a table their entries are left out and
+   * the call answers false; a table that contains itself is written once.
+   */
   TEST_F(
     LuaByteStream,
     UnsupportedValuesAreLeftOut
@@ -170,7 +174,9 @@ namespace
     EXPECT_EQ(Num("return 1 + 1"), 2.0);
   }
 
-  // Tables nested deeper than 256 arrive cut at that depth; the local decoder rebuilds them whole.
+  /**
+   * Tables nested deeper than 256 arrive cut at that depth; the local decoder rebuilds them whole.
+   */
   TEST_F(
     LuaByteStream,
     NestingCapForRemoteStreams

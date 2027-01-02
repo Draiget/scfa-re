@@ -142,7 +142,9 @@ TEST(
   EXPECT_EQ(scfa::gal::gPipelineSettleFramesLeft.load(), 0);
 }
 
-// wld_GraphicsWait reads the draws that waited for their pipeline in the frame before.
+/**
+ * wld_GraphicsWait reads the draws that waited for their pipeline in the frame before.
+ */
 TEST(
   GalPipelineDefer,
   AFrameEndKeepsItsDeferredDrawsForTheNext

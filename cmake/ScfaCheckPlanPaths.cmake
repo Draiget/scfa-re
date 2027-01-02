@@ -35,7 +35,7 @@ foreach(entry IN LISTS entries)
   if(name STREQUAL "CMAKE_COMMAND")
     get_filename_component(value "${value}" DIRECTORY) # with ctest beside it
     list(APPEND folders "${value}")
-  elseif(name MATCHES "^(CMAKE_MAKE_PROGRAM|SCFA_GIT|SCFA_GREP|SCFA_MAKE|SCFA_PYTHON3|WAYLAND_SCANNER)$")
+  elseif(name MATCHES "^(CMAKE_MAKE_PROGRAM|SCFA_GIT|SCFA_GREP|SCFA_MAKE|WAYLAND_SCANNER)$")
     list(APPEND programs "${value}")
   elseif(name MATCHES "^SCFA_([A-Z0-9_]+_(DIR|NDK|ROOT)|PROFILE_RUNTIME)$") # an option of ours names it, as SCFA_WINSDK_DIR
     string(REGEX REPLACE "/$" "" value "${value}")

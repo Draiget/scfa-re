@@ -576,7 +576,12 @@ namespace scfa::netmodel
     // every 50 ms (the peer's beats and its acks of ours), so 25 ms on average after that.
     const double maskFrom = 3.0 * kBeatMs + link.RoundTrip() + ack;
     for (std::uint32_t i = 0; i < 12; ++i) {
-      const double gap = i == 0 && shipped.fast ? std::fmax(shipped.fastPings * ping, 10.0) : resend(i);
+      double gap = resend(i);
+      if (i == 0 && shipped.fast) {
+        // A peer whose acks come as late as the shipped game's gets time for them (CNetUDPConnection::PatientResendMs).
+        const double patient = shipped.fastAck < shipped.ackDelay ? 0.0 : std::fmin(ping + shipped.ackDelay + 5.0, gap);
+        gap = std::fmax(std::fmax(shipped.fastPings * ping, 10.0), patient);
+      }
       double next = t + gap;
       if (shipped.fast) {
         next = std::fmin(next, std::fmax(t + std::fmax(link.RoundTrip(), 5.0), maskFrom) + 25.0);

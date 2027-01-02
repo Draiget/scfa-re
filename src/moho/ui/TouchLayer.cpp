@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Added in our engine implementation (issue #480): the touch layer (TouchLayer.h, docs/playing/TOUCH_CONTROLS.md
 // "Fingers as a mouse", "Griff"). It works in the window's pixels; Griff measures its gestures in millimetres of the
-// glass, from the screen's short side the system gives (platform::window::touch::ScreenMillimetres).
+// glass, from the window's short side the system gives (platform::window::touch::GlassMillimetres).
 //
 // A finger on one of the pieces of Griff's that FAF's UI draws (Box, Plus, the undo's button, the draft's tick, its
 // cross and the tick with Plus's +) is the piece's, never the map's: their boxes as FAF's UI placed them are the hit
@@ -30,6 +30,7 @@
 #include "moho/ui/GriffShown.h"
 #include "moho/ui/TouchMenus.h"
 #include "moho/ui/TouchMouse.h"
+#include "moho/ui/TouchTimers.h"
 #include "moho/ui/TouchWorldView.h"
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/Covers.h"
@@ -44,7 +45,9 @@
 #include "platform/touch/TouchInput.h"
 #include "platform/touch/Undo.h"
 
-// The window system's touch host (src/platform/sdl/TouchSdl.h).
+/**
+ * The window system's touch host (src/platform/sdl/TouchSdl.h).
+ */
 namespace host = platform::window::touch;
 
 namespace
@@ -182,113 +185,7 @@ namespace
 
   constexpr Millis kPollMilliseconds = 500;
 
-  /**
-   * SDL's timers, which say their time by an event of the layer's in SDL's queue (`user.code` the timer, `user.data1`
-   * its round): a round stopped or started anew since counts for nothing when its event comes. The callback's pointer
-   * carries both, so nothing is left to free whether a timer fires or is taken back.
-   */
-  class Timers
-  {
-  public:
-    void Start(
-      const int name,
-      const Millis milliseconds
-    )
-    {
-      Stop(name);
-      Timer& timer = mTimers[static_cast<std::size_t>(name)];
-      timer.round = NextRound();
-      const Uint32 delay = static_cast<Uint32>(std::clamp<Millis>(milliseconds, 1, 60000));
-      const std::uintptr_t said = static_cast<std::uintptr_t>(name) | static_cast<std::uintptr_t>(timer.round) << 8;
-      timer.id = SDL_AddTimer(delay, &Fire, reinterpret_cast<void*>(said));
-      if (timer.id == 0) {
-        scfa::Warnf("Fingers: no timer: %s", SDL_GetError());
-      }
-    }
-
-    void Stop(
-      const int name
-    )
-    {
-      Timer& timer = mTimers[static_cast<std::size_t>(name)];
-      timer.round = NextRound();
-      if (timer.id != 0) {
-        // Whether or not it fired already, its round is over.
-        (void)SDL_RemoveTimer(timer.id);
-        timer.id = 0;
-      }
-    }
-
-    [[nodiscard]] bool Running(
-      const int name
-    ) const
-    {
-      return mTimers[static_cast<std::size_t>(name)].id != 0;
-    }
-
-    /**
-     * The timer whose time came with `event`, or -1: none, or a round that is over.
-     */
-    [[nodiscard]] int Came(
-      const SDL_Event& event
-    )
-    {
-      const auto said = reinterpret_cast<std::uintptr_t>(event.user.data1);
-      const int name = static_cast<int>(said & 0xFF);
-      if (name >= kTimers) {
-        return -1;
-      }
-      Timer& timer = mTimers[static_cast<std::size_t>(name)];
-      if (static_cast<std::uint32_t>(said >> 8) != timer.round) {
-        return -1;
-      }
-      timer.id = 0;
-      return name;
-    }
-
-    [[nodiscard]] static Uint32 EventType()
-    {
-      static const Uint32 type = SDL_RegisterEvents(1);
-      return type;
-    }
-
-  private:
-    struct Timer
-    {
-      SDL_TimerID id = 0;
-      std::uint32_t round = 0;
-    };
-
-    /**
-     * A round no timer of any layer had before (24 bits, beside the timer's 8): an event of a layer's that went comes
-     * to nothing in the next.
-     */
-    [[nodiscard]] static std::uint32_t NextRound()
-    {
-      static std::uint32_t round = 0;
-      round = (round + 1) & 0xFFFFFF;
-      return round == 0 ? NextRound() : round;
-    }
-
-    /**
-     * On SDL's timer thread: the time came.
-     */
-    static Uint32 SDLCALL Fire(
-      void* const said,
-      SDL_TimerID,
-      Uint32
-    )
-    {
-      SDL_Event event;
-      SDL_zero(event);
-      event.type = EventType();
-      event.user.data1 = said;
-      (void)SDL_PushEvent(&event);
-      return 0;
-    }
-
-    std::array<Timer, kTimers> mTimers{};
-  };
+  using Timers = moho::touch::Timers<kTimers>;
 
   // --- The layer -----------------------------------------------------------------------------------------------------
 
@@ -354,6 +251,7 @@ namespace
     void Deselect() override;
     void TwoAgain(float x, float y) override;
     bool OnGriff(float x, float y) override;
+    bool OnSelectedUnit(float x, float y) override;
     std::uint64_t OnCircle(float x, float y) override;
     void TakeCircle(std::uint64_t circle) override;
     void GriffTap() override;
@@ -455,7 +353,7 @@ namespace
       mTouch.SetGriff(mGriff);
       mTouch.SetMillimetre(Millimetre());
       mTouch.SetScreen(static_cast<float>(pictureWidth), static_cast<float>(pictureHeight));
-      mTimers.Start(kPollTimer, kPollMilliseconds);
+      StartTimer(kPollTimer, kPollMilliseconds);
       if (mGriff) {
         // Griff on from the start: Griff's Lua makes its pieces in FAF's UI only where Griff is wanted as the game's UI
         // is made. A game's start sets the sizes anew, at its HUD's factor (PollGriff).
@@ -499,18 +397,20 @@ namespace
     }
 
     /**
-     * The picture's size now: Griff's millimetre and sizes follow it.
+     * The picture's size now, and its short side on the glass: Griff's millimetre and sizes follow them.
      */
     void Picture(
       const int width,
-      const int height
+      const int height,
+      const float screenMm
     )
     {
-      if (width == mPictureWidth && height == mPictureHeight) {
+      if (width == mPictureWidth && height == mPictureHeight && screenMm == mScreenMm) {
         return;
       }
       mPictureWidth = width;
       mPictureHeight = height;
+      mScreenMm = screenMm;
       mTouch.SetMillimetre(Millimetre());
       // The slops are the picture's pixels, which a mm on the glass now has more or fewer of.
       mTouch.SetSlop(kSlopMm * Millimetre());
@@ -726,7 +626,7 @@ namespace
         break;
       case kPollTimer:
         FollowGame();
-        mTimers.Start(kPollTimer, kPollMilliseconds);
+        StartTimer(kPollTimer, kPollMilliseconds);
         break;
       default:
         break;
@@ -807,7 +707,7 @@ namespace
       const double mm
     ) const
     {
-      return static_cast<int>(std::lround(mm * mPictureHeight / mScreenMm));
+      return static_cast<int>(std::lround(mm * ShortSide() / mScreenMm));
     }
 
     /**
@@ -815,7 +715,22 @@ namespace
      */
     [[nodiscard]] float Millimetre() const
     {
-      return static_cast<float>(std::min(mPictureWidth, mPictureHeight)) / mScreenMm;
+      return static_cast<float>(ShortSide()) / mScreenMm;
+    }
+
+    [[nodiscard]] int ShortSide() const
+    {
+      return std::min(mPictureWidth, mPictureHeight);
+    }
+
+    void StartTimer(
+      const int name,
+      const Millis milliseconds
+    )
+    {
+      if (!mTimers.Start(name, milliseconds)) {
+        scfa::Warnf("Fingers: no timer: %s", SDL_GetError());
+      }
     }
 
     Timers& TimersOf()
@@ -825,7 +740,7 @@ namespace
 
     void LeaveSoon()
     {
-      mTimers.Start(kLeaveTimer, TouchInput::kLeaveMilliseconds);
+      StartTimer(kLeaveTimer, TouchInput::kLeaveMilliseconds);
     }
 
     void Stay()
@@ -864,6 +779,14 @@ namespace
       ReadGriff();
       return mHandle.Shown() && (RailCounting() & TouchInput::kRailBox) == 0 &&
         platform::touch::Hypot(x - mHandle.X(), y - mHandle.Y()) <= HandleRadius() + kHandleTouchMm * Millimetre();
+    }
+
+    [[nodiscard]] bool OnSelectedUnit(
+      const float x,
+      const float y
+    ) const
+    {
+      return mGriffPolling && moho::griff::input::OnSelectedUnit(PictureX(x), PictureY(y));
     }
 
     /**
@@ -1000,7 +923,7 @@ namespace
      */
     void SetGriff()
     {
-      const double pixels = mPictureHeight / static_cast<double>(mScreenMm);
+      const double pixels = ShortSide() / static_cast<double>(mScreenMm);
       const double factor = HudFactor();
       const double radius = kHandleSide / 2 * factor;
       moho::griff::input::Sizes sizes;
@@ -1816,7 +1739,7 @@ namespace
     const Millis milliseconds
   )
   {
-    mLayer.TimersOf().Start(kTouchTimer, milliseconds);
+    mLayer.StartTimer(kTouchTimer, milliseconds);
   }
 
   void GameMouse::StopTimer()
@@ -1880,6 +1803,14 @@ namespace
   )
   {
     return mLayer.OnHandle(x, y);
+  }
+
+  bool GameMouse::OnSelectedUnit(
+    const float x,
+    const float y
+  )
+  {
+    return mLayer.OnSelectedUnit(x, y);
   }
 
   std::uint64_t GameMouse::OnCircle(
@@ -2272,7 +2203,7 @@ namespace
     const Millis milliseconds
   )
   {
-    mLayer.TimersOf().Start(kPageTimer, milliseconds);
+    mLayer.StartTimer(kPageTimer, milliseconds);
   }
 
   void PageMouse::StopTimer()
@@ -2293,21 +2224,43 @@ namespace
   moho::touch::Scheme gScheme = moho::touch::Scheme::kGriff;
 
   /**
-   * The screen's short side in mm, as the system says it at the first ask; 0: not known, and the layer cannot measure.
+   * The window's short side in pixels that GlassMm measured last; 0: measure at the next finger.
    */
-  [[nodiscard]] float ScreenMm()
+  int gMeasuredPixels = 0;
+
+  /**
+   * How many mm of glass this many pixels of the window are. Asked anew for another number, and after the window went
+   * to another display: a phone that is unfolded shows the game on another screen, and beside another app the game has
+   * a part of one.
+   */
+  [[nodiscard]] float GlassMm(
+    const int pixels
+  )
   {
-    static const float mm = [] {
-      const float said = host::ScreenMillimetres();
-      if (!(said > 0)) {
+    static float mm = 0;
+    if (pixels != gMeasuredPixels) {
+      gMeasuredPixels = pixels;
+      mm = host::GlassMillimetres(pixels);
+    }
+    return mm;
+  }
+
+  /**
+   * Whether the system can measure its screen, as it says at the first ask.
+   */
+  [[nodiscard]] bool GlassKnown()
+  {
+    static const bool known = [] {
+      constexpr int kAnyPixels = 1000;
+      const bool said = host::GlassMillimetres(kAnyPixels) > 0;
+      if (!said) {
         scfa::Logf(
           "Touch: the screen's size is not known, so the touch layer cannot measure: fingers stay SDL's mouse"
         );
-        return 0.0f;
       }
       return said;
     }();
-    return mm;
+    return known;
   }
 
   /**
@@ -2315,7 +2268,7 @@ namespace
    */
   [[nodiscard]] bool LayerWanted()
   {
-    return gScheme != moho::touch::Scheme::kOff && ScreenMm() > 0;
+    return gScheme != moho::touch::Scheme::kOff && GlassKnown();
   }
 
   /**
@@ -2347,8 +2300,12 @@ namespace
     if (!SDL_GetWindowSizeInPixels(window, &width, &height) || width <= 0 || height <= 0) {
       return nullptr;
     }
+    const float mm = GlassMm(std::min(width, height));
+    if (!(mm > 0)) {
+      return gLayer.get(); // the screen was measured before: the layer goes on with what it knows
+    }
     if (gLayer == nullptr) {
-      gLayer = std::make_unique<Layer>(width, height, ScreenMm(), gScheme);
+      gLayer = std::make_unique<Layer>(width, height, mm, gScheme);
       scfa::Logf(
         "Touch: the touch layer takes the fingers, %s, on a picture of %dx%d, %.2f of its pixels a mm",
         gScheme == moho::touch::Scheme::kGriffEnhanced ? "Griff Enhanced"
@@ -2361,7 +2318,7 @@ namespace
       // What the engine and FAF's Lua said before it.
       gLayer->Read();
     } else {
-      gLayer->Picture(width, height);
+      gLayer->Picture(width, height, mm);
     }
     return gLayer.get();
   }
@@ -2600,6 +2557,10 @@ namespace
       return event.button.which == SDL_TOUCH_MOUSEID && LayerWanted();
     case SDL_EVENT_MOUSE_WHEEL:
       return event.wheel.which == SDL_TOUCH_MOUSEID && LayerWanted();
+    case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+    case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+      gMeasuredPixels = 0;
+      return false;
     // Android's, by host::PlayerLeft: a finger that came down before the player left is let go of, too.
     case SDL_EVENT_DID_ENTER_BACKGROUND:
       if (gLayer != nullptr) {

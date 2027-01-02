@@ -17,6 +17,8 @@
 #include <thread>
 #include <vector>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace scfa::gal::backend
 {
   /**
@@ -43,6 +45,7 @@ namespace scfa::gal::backend
     {
       // A detached thread runs this, where an exception would end the process.
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::CacheFile);
         const std::lock_guard<std::mutex> lock(mWriting);
         if (snapshot <= mWritten || Replace(path, bytes)) {
           mWritten = snapshot > mWritten ? snapshot : mWritten;

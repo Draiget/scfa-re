@@ -90,15 +90,23 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # audio output; FAudio for XACT and X3DAudio (issue #258).
 # Also FFmpeg, whose configure script must be there before the movie build below is added, and the submodule with the Vulkan
 # headers that the renderer compiles against.
+# Microsoft ships its shader compiler for Linux on x86-64 alone: for every other system here it is built from its source.
+if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID AND SCFA_ARCH_X64)
+  set(_scfa_dxc_from_source OFF)
+else()
+  set(_scfa_dxc_from_source ON)
+endif()
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg
+  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio DirectXTex DirectXMath stb freetype msdfgen lunasvg
     meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2)
-  if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source, its headers too: no macOS builds ship
-    list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
-    list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
-  elseif(SCFA_PLATFORM_ANDROID) # DXC from source, its headers too: no Android build of it ships
-    list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
+  if(_scfa_dxc_from_source) # its headers too
     list(APPEND SCFA_DEPENDENCIES_ONLY dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
+  else()
+    list(APPEND SCFA_DEPENDENCIES_ONLY dxc-linux)
+  endif()
+  if(SCFA_PLATFORM_MACOS) # MoltenVK, Vulkan over Metal
+    list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK)
+  elseif(SCFA_PLATFORM_ANDROID)
     # The setup page's import of Forged Alliance's files from an archive (scfa_import below).
     list(APPEND SCFA_DEPENDENCIES_ONLY libarchive xz)
   endif()
@@ -111,7 +119,7 @@ if(SCFA_PLATFORM_MACOS)
 elseif(SCFA_PLATFORM_ANDROID)
   scfa_write_licences(android)
 else()
-  scfa_write_licences(linux)
+  scfa_write_licences(linux-${SCFA_TARGET_ARCH})
 endif()
 
 # SDL3, static. Its X11, Wayland and audio backends load their system libraries at run time.
@@ -159,6 +167,7 @@ elseif(SCFA_PLATFORM_ANDROID)
 else()
   set(_scfa_speed_files "${PROJECT_SOURCE_DIR}/src/platform/linux/SpeedLinux.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/linux/SystemBus.cpp")
+  list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/linux/DrmConnectors.cpp")
 endif()
 list(APPEND _scfa_client_files ${_scfa_speed_files})
 # The XACT engine on FAudio's FACT (issue #258).
@@ -175,7 +184,7 @@ list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOver
 # client's files are compiled with (platform/PosixCompat.h), so the one file that includes them is
 # built on its own, without scfa_sim_settings. libdxcompiler.so is loaded at run time.
 add_library(scfa_client_dxc OBJECT "${PROJECT_SOURCE_DIR}/src/platform/posix/dxc/DxcGlue.cpp")
-if(SCFA_PLATFORM_ANDROID OR SCFA_PLATFORM_MACOS) # the headers of the sources DXC is built from (below), the same files
+if(_scfa_dxc_from_source) # the headers of the sources DXC is built from (below), the same files
   set(_scfa_dxc_include "${SCFA_DEPENDENCIES_DIR}/dxc-source/include")
 else()
   set(_scfa_dxc_include "${SCFA_DEPENDENCIES_DIR}/dxc-linux/include")
@@ -294,7 +303,7 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
@@ -333,7 +342,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 # The tables Lua passes to Bitmap:SetShapes and Control:Transition, the transitions' easing curves, and when a set of
 # a layout value changes nothing (moho/ui/UiLazyVar.h), read with the Lua VM from scfa_sim.
 add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiTransitionTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/ListRowsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeLuaTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiTransitionSpec.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiLazyVarTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiLazyVar.cpp")
@@ -405,6 +414,21 @@ target_include_directories(scfa_block_compression_tests PRIVATE
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
+# The sharp pictures of maps for the lobby and the launcher (moho/render/mappicture), without a window or a device.
+add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/ui/MapPictureTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureFile.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureSharpen.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureWork.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp")
+target_include_directories(scfa_map_picture_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+target_compile_options(scfa_map_picture_tests PRIVATE -pthread "SHELL:-include platform/PlatformDefines.h")
+target_link_options(scfa_map_picture_tests PRIVATE -pthread)
+target_link_libraries(scfa_map_picture_tests PRIVATE gtest_main)
+add_test(NAME map_picture COMMAND scfa_map_picture_tests)
+
 # Movies (moho/movie/sfd): the FFmpeg and the parts of it that Windows compiles too (cmake/deps/ffmpeg/Options.cmake). Here
 # its own configure and make build them as static libraries, with the pinned compiler and position-independent code for the
 # executable.
@@ -437,6 +461,13 @@ if(SCFA_PLATFORM_MACOS)
   # The SDK, a gigabyte, by the two files that name its version and its build: its path can stay when Xcode updates it.
   set(_scfa_macos_tools "${CMAKE_C_COMPILER}" "${_scfa_macos_resources}" "${CMAKE_AR}" "${CMAKE_RANLIB}" "${CMAKE_NM}"
     "${_scfa_macos_sdk}/SDKSettings.json" "${_scfa_macos_sdk}/System/Library/CoreServices/SystemVersion.plist")
+elseif(SCFA_PLATFORM_ANDROID)
+  # Cross-built FFmpeg and DXC take minutes, so a user's checkouts make them once (cmake/ScfaBuildOnce.cmake).
+  set(_scfa_android_environment PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=C)
+  set(_scfa_android_tools "${SCFA_ANDROID_NDK}/source.properties"
+    "${PROJECT_SOURCE_DIR}/cmake/toolchains/android-common.cmake"
+    "${PROJECT_SOURCE_DIR}/cmake/toolchains/ndk.cmake"
+    "${CMAKE_TOOLCHAIN_FILE}")
 endif()
 set(_scfa_ffmpeg "${SCFA_FFMPEG_DIR}")
 set(_scfa_ffmpeg_cc "")
@@ -460,6 +491,8 @@ elseif(SCFA_PLATFORM_ANDROID)
   # A cross build for the NDK's target, ABI and API level (cmake/toolchains/android-common.cmake); configure's own
   # helper programs take the build host's compiler.
   string(APPEND _scfa_ffmpeg_cflags " --target=${CMAKE_C_COMPILER_TARGET}")
+  # Keep checkout and build paths out of the shared archive (cmake/ScfaBuildOnce.cmake).
+  string(APPEND _scfa_ffmpeg_cflags " -ffile-prefix-map=src/=dependencies/ffmpeg/ -ffile-compilation-dir=.")
   set(_scfa_ffmpeg_ldflags "--target=${CMAKE_C_COMPILER_TARGET}")
   set(_scfa_ffmpeg_cross --enable-cross-compile --target-os=android "--arch=${CMAKE_SYSTEM_PROCESSOR}")
   if(SCFA_ARCH_X64) # x86-64's inline assembly addresses FFmpeg's tables directly, which a shared library can't link
@@ -526,6 +559,31 @@ if(SCFA_PLATFORM_MACOS)
     INPUTS "${_scfa_ffmpeg}" ${_scfa_macos_tools}
     ASK "${CMAKE_LINKER}" -v
     ASK "${SCFA_MAKE}" --version)
+elseif(SCFA_PLATFORM_ANDROID)
+  set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg/result")
+  scfa_build_once(scfa_ffmpeg_build
+    NAME ffmpeg
+    TITLE "FFmpeg, the movie decoder"
+    FOLDER "${CMAKE_BINARY_DIR}/deps/ffmpeg"
+    # The headers that the engine includes: what includes them is compiled again in the build that brings new ones.
+    FILES ${_scfa_ffmpeg_archives} include/libavcodec/avcodec.h include/libavformat/avformat.h
+      include/libavutil/channel_layout.h include/libavutil/error.h include/libswresample/swresample.h
+      include/libswscale/swscale.h
+    # configure writes the path it was started with into the library and takes none with a space in it.
+    COMMAND ln -s "${_scfa_ffmpeg}" src
+    ${_scfa_ffmpeg_links}
+    COMMAND src/configure --prefix=/ ${_scfa_ffmpeg_options}
+    COMMAND "${SCFA_MAKE}" -j<JOBS>
+    COMMAND "${SCFA_MAKE}" install-headers install-libs DESTDIR=<RESULT>
+    ENVIRONMENT ${_scfa_android_environment}
+    INPUTS "${_scfa_ffmpeg}" ${_scfa_android_tools}
+    ASK "${CMAKE_C_COMPILER}" --version
+    ASK "${CMAKE_AR}" --version
+    ASK "${CMAKE_RANLIB}" --version
+    ASK "${CMAKE_NM}" --version
+    ASK "${SCFA_MAKE}" --version
+    ASK cc --version
+    CROSS "${CMAKE_C_COMPILER_TARGET}")
 else()
   set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg")
   list(TRANSFORM _scfa_ffmpeg_archives PREPEND "${_scfa_ffmpeg_prefix}/")
@@ -576,8 +634,9 @@ add_subdirectory(src/platform/sdl/scripted-input/device)
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
 if(SCFA_PLATFORM_MACOS)
   # Cmd+Q or a logout (issue #881). On its own, as Apple's BOOL is another type than that of the POSIX <Windows.h>.
-  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp"
-    "${PROJECT_SOURCE_DIR}/src/platform/macos/RefreshRate.cpp")
+  add_library(scfa_mac_quit STATIC "${PROJECT_SOURCE_DIR}/src/platform/macos/DisplayFacts.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/macos/Quit.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/macos/RefreshRate.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/DisplayKind.cpp")
   target_include_directories(scfa_mac_quit PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit PRIVATE scfa_codegen)
   scfa_options_for(_scfa_options compile ours)
@@ -603,6 +662,9 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update scfa_scrip
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings scfa_zlib scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
   scfa_freetype scfa_msdfgen scfa_lunasvg scfa_meshoptimizer scfa_ffmpeg scfa_netlink)
+# AMD's shaders of ren_Upscaler (src/scfa/gal/upscale/Fsr3Sources.cpp).
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaFsr3.cmake")
+target_link_libraries(scfa_client_objs PRIVATE scfa_fsr3_shaders)
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
@@ -610,10 +672,15 @@ if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/b
   target_link_libraries(scfa_client_objs PUBLIC android)
 endif()
 
-# The sizes of a frame (src/scfa/view) and which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows
-# runs it (tests/view, tests/app): no window and no graphics card.
-add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/view/ScreenSpacesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
+# The sizes of a frame and the kind of a display (src/scfa/view), what a display says of itself (src/platform/Edid.h) and
+# which window sizes a profile may hold (src/moho/app/WindowSize.h), as Windows runs it (tests/view, tests/platform,
+# tests/app): no window and no graphics card.
+add_executable(scfa_display_rule_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/view/DisplayKindTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/view/ResolveScreenTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/view/ScreenSpacesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/app/WindowSizeTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/platform/DisplayFactsTests.cpp" "${PROJECT_SOURCE_DIR}/src/platform/Edid.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/linux/DrmConnectors.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/DisplayKind.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/view/ResolveScreen.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/view/ScreenSpaces.cpp")
 target_include_directories(scfa_display_rule_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_display_rule_tests PRIVATE gtest_main)
 set_target_properties(scfa_display_rule_tests PROPERTIES FOLDER "Tests/Shell")
@@ -638,8 +705,10 @@ set_target_properties(scfa_typing_keys_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME typing_keys COMMAND scfa_typing_keys_tests)
 set_tests_properties(typing_keys PROPERTIES LABELS "Shell")
 
-# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
-add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881), and which of the waiting
+# events a picture takes (src/platform/shell/WaitingEvents.h, issue #1413): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/WaitingEventsTests.cpp")
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
 set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
@@ -777,6 +846,7 @@ if(SCFA_PLATFORM_MACOS)
   scfa_ours(scfa_mac_quit_application)
   set_target_properties(scfa_mac_quit_application PROPERTIES FOLDER "Tests/Shell")
   add_executable(scfa_mac_quit_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/MacQuitTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/shell/MacDisplayFactsTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/shell/MacRefreshRateTests.cpp")
   target_include_directories(scfa_mac_quit_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_mac_quit_tests PRIVATE scfa_mac_quit scfa_mac_quit_application gtest_main)
@@ -817,8 +887,11 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_test(NAME simulate_in_game COMMAND scfa_simulate_in_game_tests)
   set_tests_properties(simulate_in_game PROPERTIES LABELS "Startup")
 endif()
-# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
+# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it), and what the
+# game's paint does with a device that wants a reset.
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/render/PaintAndResetTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/ShadowOfFrameTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/PackedParticleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")
@@ -884,7 +957,7 @@ scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 # scfa-ui.nx2, the typeface and the logo of the engine's own interface (cmake/ScfaUiArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiArchive.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
+if(_scfa_dxc_from_source)
   # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
@@ -953,36 +1026,64 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for mac
 elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for Android
   # DXC's build runs its table generators, so a cross build takes them from a build for the build machine, as
   # DXC's own ARM64 builds do (utils/hct/hctbuild.cmd: LLVM_TABLEGEN, CLANG_TABLEGEN). No toolchain file there:
-  # the build machine's own compiler.
-  set(_scfa_dxc_host "${_scfa_dxc_prefix}/host")
-  ExternalProject_Add(scfa_dxc_tablegen
-    SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
-    BINARY_DIR "${_scfa_dxc_host}"
-    DOWNLOAD_COMMAND ""
-    UPDATE_COMMAND ""
-    CMAKE_ARGS "-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>" ${_scfa_dxc_options} -DENABLE_SPIRV_CODEGEN=OFF
-    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target llvm-tblgen clang-tblgen -j${_scfa_external_jobs}
-    INSTALL_COMMAND ""
-    BUILD_BYPRODUCTS "${_scfa_dxc_host}/bin/llvm-tblgen" "${_scfa_dxc_host}/bin/clang-tblgen")
-  # DXC for the device with this build's toolchain (the NDK, the ABI, the API level and the C++ library). The
-  # library exports what dxcompiler.dll does (DXCompiler.def: DxcCreateInstance, DxcCreateInstance2); the static
-  # libraries' symbols, the C++ library's among them, stay its own. The app packages it beside the client, where
-  # DxcGlue.cpp finds it on the library path.
+  # the build machine's own compiler. DXC for the device exports what dxcompiler.dll does (DXCompiler.def:
+  # DxcCreateInstance, DxcCreateInstance2); the static libraries' symbols stay its own.
+  set(_scfa_dxc_flags "-w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
+  string(REPLACE " Multi-Config" "" _scfa_dxc_generator "${CMAKE_GENERATOR}") # one configuration, and one place for it
+  scfa_build_once(scfa_dxc_build
+    NAME dxc
+    TITLE "DXC, the shader compiler"
+    FOLDER "${_scfa_dxc_prefix}"
+    FILES libdxcompiler.so
+    COMMAND "${CMAKE_COMMAND}" -G "${_scfa_dxc_generator}" "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+      -S "${SCFA_DEPENDENCIES_DIR}/dxc-source" -B host ${_scfa_dxc_options} -DENABLE_SPIRV_CODEGEN=OFF
+      -DPython3_EXECUTABLE=/usr/bin/python3
+      -DHLSL_SUPPORT_QUERY_GIT_COMMIT_INFO=OFF
+    COMMAND "${CMAKE_COMMAND}" --build host --target llvm-tblgen clang-tblgen --parallel <JOBS>
+    COMMAND "${CMAKE_COMMAND}" -G "${_scfa_dxc_generator}" "-DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
+      -S "${SCFA_DEPENDENCIES_DIR}/dxc-source" -B build ${_scfa_dxc_options}
+      "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_ANDROID_NDK=${SCFA_ANDROID_NDK}"
+      "-DANDROID_PLATFORM=android-${SCFA_ANDROID_API_LEVEL}"
+      "-DCMAKE_C_FLAGS=${_scfa_dxc_flags}" "-DCMAKE_CXX_FLAGS=${_scfa_dxc_flags}"
+      # The build machine's table generators: DXC's cross build doesn't configure a native build of its own.
+      "-DLLVM_NATIVE_BUILD=<WORK>/host"
+      "-DLLVM_TABLEGEN=<WORK>/host/bin/llvm-tblgen" "-DCLANG_TABLEGEN=<WORK>/host/bin/clang-tblgen"
+      -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL
+      -DPython3_EXECUTABLE=/usr/bin/python3
+      -DHLSL_SUPPORT_QUERY_GIT_COMMIT_INFO=OFF
+    COMMAND "${CMAKE_COMMAND}" --build build --target dxcompiler --parallel <JOBS>
+    COMMAND "${CMAKE_COMMAND}" -E copy build/lib/libdxcompiler.so <RESULT>
+    ENVIRONMENT ${_scfa_android_environment}
+      PYTHONDONTWRITEBYTECODE=1 # nothing into the sources
+      FORCED_BUILD_VERSION_DESCRIPTION=scfa-re # SPIRV-Tools otherwise names a commit or the time
+    INPUTS "${SCFA_DEPENDENCIES_DIR}/dxc-source" "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-headers"
+      "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools" "${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers" ${_scfa_android_tools}
+    ASK "${CMAKE_C_COMPILER}" --version
+    ASK "${CMAKE_CXX_COMPILER}" --version
+    ASK "${CMAKE_AR}" --version
+    ASK "${CMAKE_COMMAND}" --version
+    ASK "${CMAKE_MAKE_PROGRAM}" --version
+    ASK /usr/bin/python3 --version
+    ASK cc --version
+    ASK c++ --version
+    CROSS "${CMAKE_C_COMPILER_TARGET}")
+  set(_scfa_dxc_library "${_scfa_dxc_prefix}/result/libdxcompiler.so")
+elseif(_scfa_dxc_from_source) # Linux on ARM64: built for the computer that builds
+  # The library exports what dxcompiler.dll does (DXCompiler.def: DxcCreateInstance, DxcCreateInstance2); the static
+  # libraries' symbols, the C++ library's among them, stay its own. The compiler, the linker and the C++ library are those
+  # of this build. Options named here take the place of the toolchain file's own, so those stand here too.
   ExternalProject_Add(scfa_dxc_build
     SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
     BINARY_DIR "${_scfa_dxc_prefix}/build"
     DOWNLOAD_COMMAND ""
     UPDATE_COMMAND ""
     CMAKE_ARGS "-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>" ${_scfa_dxc_options}
-      "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_ANDROID_NDK=${SCFA_ANDROID_NDK}"
-      # The build machine's table generators: DXC's cross build doesn't configure a native build of its own.
-      "-DLLVM_NATIVE_BUILD=${_scfa_dxc_host}"
-      "-DLLVM_TABLEGEN=${_scfa_dxc_host}/bin/llvm-tblgen" "-DCLANG_TABLEGEN=${_scfa_dxc_host}/bin/clang-tblgen"
-      -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--exclude-libs,ALL
+      "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_LINUX_LLVM_ROOT=${SCFA_LINUX_LLVM_ROOT}"
+      "-DCMAKE_CXX_FLAGS=-w ${CMAKE_CXX_FLAGS_INIT}"
+      "-DCMAKE_SHARED_LINKER_FLAGS=${CMAKE_SHARED_LINKER_FLAGS_INIT} -Wl,--exclude-libs,ALL"
     BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_scfa_external_jobs}
     INSTALL_COMMAND ""
-    BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so"
-    DEPENDS scfa_dxc_tablegen)
+    BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so")
   # cmake/ScfaDependencies.cmake writes this file with every version that it unpacks, so a new pin is built in a folder
   # that was kept. Sources that somebody put there by hand have none.
   # https://github.com/Draiget/scfa-re/issues/645
@@ -992,7 +1093,6 @@ elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for 
       list(APPEND _scfa_dxc_pins "${SCFA_DEPENDENCIES_DIR}/${_part}/.scfa-download")
     endif()
   endforeach()
-  ExternalProject_Add_StepDependencies(scfa_dxc_tablegen configure ${_scfa_dxc_pins})
   ExternalProject_Add_StepDependencies(scfa_dxc_build configure ${_scfa_dxc_pins})
   set(_scfa_dxc_library "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so")
 endif()
@@ -1045,7 +1145,8 @@ add_test(NAME vulkan_submissions COMMAND scfa_vulkan_submission_tests)
 # Vulkan's memory allocator (VulkanMemoryAllocator.cpp), as Windows runs it (tests/vulkan): over functions of the test's
 # own, no driver.
 add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/MemoryAllocatorTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp")
 target_include_directories(scfa_vulkan_allocator_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias"
@@ -1144,13 +1245,22 @@ endif()
 set_target_properties(scfa_quit_queue_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME quit_queue COMMAND scfa_quit_queue_tests)
 set_tests_properties(quit_queue PROPERTIES LABELS "Shell")
+# The window's mouse capture goes with the Maui event mapper that took it (moho/ui/CMauiEventMapper.cpp), as Windows runs
+# it (tests/CMakeLists.txt): here over the capture of platform/posix/Win32WindowPosix.cpp, which needs no window.
+add_executable(scfa_ui_capture_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/MouseCaptureTests.cpp")
+target_include_directories(scfa_ui_capture_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_ui_capture_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_ui_capture_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME ui_capture COMMAND scfa_ui_capture_tests)
+set_tests_properties(ui_capture PROPERTIES LABELS "UI")
 if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # The engine and SDL load the same Vulkan library, wherever the client is started (tests/vulkan). Only the start of
   # the window layer, the loader and what these two call, so that a workflow builds it in minutes. What they name of the
   # renderer the linker drops, as no code of this program reaches it.
   set(_scfa_library_sources platform/posix/FpEnvPosix.cpp platform/posix/SystemPosix.cpp platform/posix/Win32Shim.cpp
     platform/posix/Win32WindowPosix.cpp platform/posix/WindowSdlPosix.cpp ${SCFA_SCRIPTED_INPUT_SOURCES}
-    platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/utils/Global.cpp
+    platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/memory/LargePageRegion.cpp scfa/core/memory/MemoryRefusal.cpp scfa/core/utils/Global.cpp
     scfa/core/utils/Logging.cpp scfa/gal/backends/vulkan/Vulkan11.cpp scfa/gal/backends/vulkan/VulkanLoader.cpp
     legacy/containers/SlabAllocator.cpp legacy/containers/String.cpp)
   list(TRANSFORM _scfa_library_sources PREPEND "${PROJECT_SOURCE_DIR}/src/")

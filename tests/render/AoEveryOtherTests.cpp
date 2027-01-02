@@ -57,8 +57,10 @@ namespace
     EXPECT_EQ(moho::AoHalfAcross(961U), 481U);
   }
 
-  // A value taken over is never taken again: what a frame may take is what the frame before worked out, which is the
-  // other half of the board, and it lies in the buffer that frame wrote, not in the one written now.
+  /**
+   * A value taken over is never taken again: what a frame may take is what the frame before worked out, which is the
+   * other half of the board, and it lies in the buffer that frame wrote, not in the one written now.
+   */
   TEST(
     AoEveryOther,
     NothingIsOlderThanOneFrame

@@ -38,10 +38,12 @@ namespace scfa::gal::effects
   {
     Vertex,
     Pixel,
-    // Added in our engine implementation (tessellation, Direct3D 12 and Vulkan):
-    // a pass that names a hull and a domain function draws its triangles as
-    // 3-point patches. Both are plain functions; GenerateModernHlsl writes the
-    // attributed entry points.
+    /**
+     * Added in our engine implementation (tessellation, Direct3D 12 and Vulkan):
+     * a pass that names a hull and a domain function draws its triangles as
+     * 3-point patches. Both are plain functions; GenerateModernHlsl writes the
+     * attributed entry points.
+     */
     Hull,
     Domain,
   };
@@ -114,10 +116,14 @@ namespace scfa::gal::effects
   {
     std::string hlsl;
     std::vector<TextureSlot> textures; // register t<slot>
-    // Added in our engine implementation: how many textures the effect's texture array has, on the registers from
-    // kTextureListSlot on (Device::SetEffectTextureList); 0 without one.
+    /**
+     * Added in our engine implementation: how many textures the effect's texture array has, on the registers from
+     * kTextureListSlot on (Device::SetEffectTextureList); 0 without one.
+     */
     std::uint32_t textureList = 0;
-    // Samplers sit on register s<i> for EffectDescription::samplers[i].
+    /**
+     * Samplers sit on register s<i> for EffectDescription::samplers[i].
+     */
     std::vector<ShaderEntry> entries;
     ConstantLayout constants;
     std::vector<std::string> notes;

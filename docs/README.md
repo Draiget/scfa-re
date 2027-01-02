@@ -144,7 +144,12 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [From nothing to your first pull request, fast](development/DEVELOPING.md) | `DEVELOPING.md` | From an empty machine to a first pull request, with the smallest command that proves each step. <sub>guide</sub> |
 | [How to build right](development/BUILDING.md) | `BUILDING.md` | Which build command to use, which settings may change and which may not. <sub>guide</sub> |
 | [Architecture](development/ARCHITECTURE.md) | `ARCHITECTURE.md` | How the engine is put together, in diagrams, with links into the detail pages. <sub>design</sub> |
+| [Architecture guard: draw the border once](development/architecture-guard/README.md) | `README.md` | Say in one small file what a part of the engine may use, and every include that crosses the border is named before the game is compiled: a look at it, how to join, its speed and its limits. <sub>design</sub> |
+| [The rules and the words of a declaration](development/architecture-guard/RULES.md) | `RULES.md` | Every word of a declaration, and every refusal with its cause and its cure. <sub>reference</sub> |
+| [A worked declaration: one batch of unit motion](development/architecture-guard/EXAMPLE.md) | `EXAMPLE.md` | All files of a small example module, what each includes, and the declaration that they keep to. <sub>reference</sub> |
+| [How the checker grows](development/architecture-guard/GROWTH.md) | `GROWTH.md` | How to add a rule, a language, a kind of check or an output to the checker, each with a whole small example. <sub>design</sub> |
 | [Scripted input](development/SCRIPTED_INPUT.md) | `SCRIPTED_INPUT.md` | How to drive a client, detect a refused action and verify its effect. <sub>design</sub> |
+| [The room and the launcher's windows: one design](development/ROOM_AND_WINDOWS.md) | `ROOM_AND_WINDOWS.md` | A proposal for the room before a game and for every window of the launcher: which part gets which space at each display size, the five kinds of window with their movements, where each button stands, presets. <sub>plan</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
 | [Scripts beside the command](development/SCRIPTS.md) | `SCRIPTS.md` | The scripts that are no command of scfa: what each does, who starts it, and why it stays. <sub>reference</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |
@@ -177,6 +182,7 @@ Folder: [`measurements/`](measurements/). Numbers taken at a date, and experimen
 |---|---|---|
 | [Performance](measurements/PERFORMANCE.md) | `PERFORMANCE.md` | How fast the engine simulates and draws against the original game, and what each speed-up gave. <sub>report</sub> |
 | [Performance audit of the render stack](measurements/PERFORMANCE_AUDIT.md) | `PERFORMANCE_AUDIT.md` | What each render feature cost on three renderers, November 2026. <sub>report</sub> |
+| [Will this game slow down? The maths of the lobby's forecast](measurements/SIM_SPEED_FORECAST.md) | `SIM_SPEED_FORECAST.md` | The article behind the sim speed shown in the lobby, in English and Russian: the model, its tests and its limits. <sub>report</sub> |
 | [Simulation bottlenecks](measurements/RESEARCH_PERF_BOTTLENECKS.md) | `RESEARCH_PERF_BOTTLENECKS.md` | Where a simulation tick's time goes, and what the speed-up experiments found. <sub>report</sub> |
 | [Network: four ways to connect, a model of each, and bench measurements](measurements/NETWORK_MEASUREMENTS.md) | `NETWORK_MEASUREMENTS.md` | The four ways to connect players compared on simulated networks, with a model that predicts each figure. <sub>report</sub> |
 | [Four ways to connect: the same games, the same networks](measurements/NETWORK_COMPARISON.md) | `NETWORK_COMPARISON.md` | Whole 4-player games played four ways on the same simulated networks. <sub>report</sub> |

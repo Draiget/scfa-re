@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "ScreenModeModule.h"
 
 namespace
 {
@@ -20,7 +21,7 @@ namespace
     {
       Run(R"(
         function LOG(text) logged = text end
-        function import() return {} end
+        function import(path) return path == '/scfa/modules/lua/ui/screenmode.lua' and ScreenMode or {} end
         -- The preferences: one profile, and how often it was written to disk.
         profile = {}
         saves = 0
@@ -35,7 +36,9 @@ namespace
           GetFromCurrentProfile = function(field) return profile and Copy(profile[field]) end,
           SetToCurrentProfile = function(field, data) if profile then profile[field] = Copy(data) end end,
         }
-        function GetPreference(path) return path == 'profile.current' and profile and 1 or nil end
+        preferences = {}
+        function GetPreference(path) return path == 'profile.current' and profile and 1 or preferences[path] end
+        function SetPreference(path, value) preferences[path] = value end
         -- What applies the options, the start arguments, and what one Lua state leaves the next.
         function SetCurrent(wanted) Prefs.SetToCurrentProfile('options', wanted) end
         applied = 0
@@ -47,7 +50,8 @@ namespace
         -- FAF's optionslogic.lua: the options, their items by key, and GetCurrent, which stores missing defaults.
         local options = {
           video = { items = {
-            { key = 'primary_adapter', title = 'display', type = 'toggle', default = '1024,768,60' },
+            { key = 'display_mode', title = 'mode', type = 'toggle', default = 'fullscreen' },
+            { key = 'picture_resolution', title = 'resolution', type = 'toggle', default = 'display' },
             { key = 'display_monitor', title = 'monitor', type = 'toggle', default = 0 },
             { key = 'graphics_api', title = 'api', type = 'toggle', default = 'd3d12' },
             { key = 'fidelity', title = 'fidelity', type = 'toggle', default = 1 },
@@ -119,6 +123,7 @@ namespace
             .. tostring(held.mainmenu_bgmovie) .. ' ' .. tostring(held.scfa_menu_battle) .. ' '
             .. tostring(held.fidelity)
         end)");
+      Run(scfa_lua_tests::ScreenModeModule());
       std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/options/optionslogic.lua", std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
@@ -148,7 +153,9 @@ namespace
     EXPECT_TRUE(Bool("return optionItemMap.mainmenu_bgmovie.default"));
   }
 
-  // 3D resolution: a new profile starts on Default (-1), one that holds 100% keeps it.
+  /**
+   * 3D resolution: a new profile starts on Default (-1), one that holds 100% keeps it.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     DefaultIsForProfilesThatHoldNoRenderResolution
@@ -172,8 +179,10 @@ namespace
     EXPECT_EQ(Str("return optionItemMap.render_scale.custom.states[1].text"), "Default (1920x1080)");
   }
 
-  // Without a profile FAF's Prefs answers with the options' defaults (FAForever/fa#7454), which it takes from the list:
-  // what the hook asks for while it makes the list must not make it again.
+  /**
+   * Without a profile FAF's Prefs answers with the options' defaults (FAForever/fa#7454), which it takes from the list:
+   * what the hook asks for while it makes the list must not make it again.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     WithoutAProfileTheOptionsAreListedOnce
@@ -207,8 +216,10 @@ namespace
     EXPECT_EQ(Num("return made"), 3.0);
   }
 
-  // A phone or tablet without ray tracing hardware was in the Low class before there was a lowest one: the game's own
-  // settings follow, unless the player chose them.
+  /**
+   * A phone or tablet without ray tracing hardware was in the Low class before there was a lowest one: the game's own
+   * settings follow, unless the player chose them.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     AWeakPhonesProfileGoesDownToTheGamesOwnLow
@@ -223,8 +234,10 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps60 false false 2");
   }
 
-  // A computer that lost its driver, or had none when it was last started, and has one now: a computer's lowest class
-  // has settings of its own, which the class remembered in the profile stands for both ways.
+  /**
+   * A computer that lost its driver, or had none when it was last started, and has one now: a computer's lowest class
+   * has settings of its own, which the class remembered in the profile stands for both ways.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     AComputersProfileGoesDownWithoutADriverAndUpWithOne
@@ -248,8 +261,10 @@ namespace
     EXPECT_EQ(Str("return Held()"), "-1 fps60 true true 1");
   }
 
-  // The engine sets the entry up itself before the options are read, with one default for every device
-  // (SetupFidelitySettings).
+  /**
+   * The engine sets the entry up itself before the options are read, with one default for every device
+   * (SetupFidelitySettings).
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     TheEnginesOwnDefaultGivesWayToTheClasses
@@ -260,7 +275,9 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps60 false false 0");
   }
 
-  // "Reset to defaults" reads the items' defaults.
+  /**
+   * "Reset to defaults" reads the items' defaults.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     TheGamesOwnOptionsHaveTheClassesDefaults
@@ -272,7 +289,9 @@ namespace
     EXPECT_EQ(Num("return optionItemMap.fidelity.default"), 1.0);
   }
 
-  // The app's versions before the classes filled a phone's profile with what Medium has.
+  /**
+   * The app's versions before the classes filled a phone's profile with what Medium has.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     AnOlderPhoneProfileMovesWhereThePlayerLeftItAlone
@@ -318,8 +337,10 @@ namespace
     EXPECT_TRUE(Bool("return string.find(logged, 'render_scale') ~= nil and string.find(logged, 'fps_limit') == nil"));
   }
 
-  // As release 2026.12.004 leaves the profile of a player who chose nothing, on a computer of the High class: written
-  // by its own optionslogic.lua here, not taken from today's table.
+  /**
+   * As release 2026.12.004 leaves the profile of a player who chose nothing, on a computer of the High class: written
+   * by its own optionslogic.lua here, not taken from today's table.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     AnUntouchedProfileOfAnEarlierVersionMovesToo
@@ -339,7 +360,9 @@ namespace
     EXPECT_EQ(Str("return Held()"), "75 fps60 false false 1");
   }
 
-  // Up to 2026.12.005 Medium had FAF's Medium shaders, half-size textures and no colour grade.
+  /**
+   * Up to 2026.12.005 Medium had FAF's Medium shaders, half-size textures and no colour grade.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     AProfileOnTheOldMediumTakesTheNewOneOnce
@@ -372,7 +395,9 @@ namespace
     EXPECT_EQ(Str("return Look()"), "1 1 0");
   }
 
-  // The preset's own Medium goes by the device for the two rows a phone draws lighter.
+  /**
+   * The preset's own Medium goes by the device for the two rows a phone draws lighter.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     ThePresetsMediumIsLighterOnAPhone
@@ -383,7 +408,9 @@ namespace
     EXPECT_EQ(Num("return optionItemMap.fidelity.presetKeys.enhanced"), 2.0);
   }
 
-  // The options are first read while the graphics card is still unknown.
+  /**
+   * The options are first read while the graphics card is still unknown.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     NothingMovesBeforeTheGraphicsCardIsKnown
@@ -395,8 +422,10 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps60 false false 1");
   }
 
-  // /resetgraphics, the Android app's Reset graphics: what Defaults and Apply do on the Video tab, except for the
-  // displays. The Lua state of every game applies the options again, and the player may have changed them by then.
+  /**
+   * /resetgraphics, the Android app's Reset graphics: what Defaults and Apply do on the Video tab, except for the
+   * displays. The Lua state of every game applies the options again, and the player may have changed them by then.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     ResetGraphicsPutsTheVideoOptionsBackOnce
@@ -405,7 +434,7 @@ namespace
     const std::string chosen = R"(
       local held = GetCurrent()
       held.render_scale, held.fps_limit, held.fidelity, held.scfa_menu_battle = 75, 'off', 2, true
-      held.primary_adapter, held.display_monitor = 'windowed', 2
+      held.display_mode, held.primary_adapter, held.display_monitor = 'windowed', 'windowed', 2
       Prefs.SetToCurrentProfile('options', held))";
     Run(chosen);
     Run("Apply(true)");
@@ -425,8 +454,55 @@ namespace
     EXPECT_EQ(Num("return applied"), 4.0);
   }
 
-  // The menus can be in a window while the profile holds a full-screen mode (windowedmenu.lua). Alt+Enter
-  // and system fullscreen toggles go to that mode.
+  /**
+   * A profile from before Display mode and Resolution, or that another build of the game changed since: FAF's
+   * GetCurrent must not fill in the two rows' defaults before primary_adapter was read.
+   */
+  TEST_F(
+    LuaOptionsDeviceClass,
+    DisplayModeAndResolutionComeFromAnOlderProfile
+  )
+  {
+    const std::string keys = "local held = GetCurrent() return held.display_mode .. ' ' .. held.picture_resolution .. "
+                             "' ' .. held.primary_adapter";
+    Run("profile = { options = {} }");
+    EXPECT_EQ(Str(keys), "fullscreen display borderless") << "one that says nothing";
+    Run("profile = { options = { primary_adapter = 'borderless' } }");
+    EXPECT_EQ(Str(keys), "borderless display borderless");
+    EXPECT_EQ(Str("return profile.options.display_mode"), "borderless") << "saved";
+    Run("profile.options.primary_adapter = '2560,1440,60'");
+    EXPECT_EQ(Str(keys), "fullscreen 2560,1440,60 2560,1440,60");
+    Run("profile.options.primary_adapter = 'windowed'");
+    EXPECT_EQ(Str(keys), "windowed display windowed");
+    // Applied together with the other options, they save primary_adapter for those builds.
+    Run(
+      "local wanted = GetCurrent() wanted.display_mode, wanted.picture_resolution = 'borderless', '1920,1080,60' "
+      "SetCurrent(wanted)"
+    );
+    EXPECT_EQ(Str(keys), "borderless 1920,1080,60 1920,1080,60");
+  }
+
+  /**
+   * FAF's AdjustFrameRate (gamemain.lua) goes through the list of the row that Resolution replaced.
+   */
+  TEST_F(
+    LuaOptionsDeviceClass,
+    TheGamesInterfaceStillFindsTheListOfRates
+  )
+  {
+    Run(
+      "SetCustomData('picture_resolution', { states = { { key = 'display' }, { key = '1920,1080,144' } } }, 'display')"
+    );
+    EXPECT_EQ(Str("return preferences.options_overrides.primary_adapter.custom.states[2].key"), "1920,1080,144");
+    EXPECT_EQ(Str("return preferences.options_overrides.primary_adapter.default"), "borderless");
+    Run("SetCustomData('picture_resolution', { states = { { key = 'overridden' } } }, 'overridden')");
+    EXPECT_EQ(Str("return preferences.options_overrides.primary_adapter.default"), "overridden");
+  }
+
+  /**
+   * The menus can be in a window while the profile holds a full-screen mode (windowedmenu.lua). Alt+Enter
+   * and system fullscreen toggles go to that mode.
+   */
   TEST_F(
     LuaOptionsDeviceClass,
     FullScreenFromAWindowedMenuTakesTheProfilesMode
@@ -450,15 +526,61 @@ namespace
     Run("profile.options.primary_adapter = 'windowed' executed = {} ScfaToggleFullscreen(false, true)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
     // The command line set the window (/windowed): the profile's mode was not asked for, and stays as it is.
-    Run("profile.options.primary_adapter = '1024,768,60' executed = {} ScfaToggleFullscreen(false, false)");
+    Run("profile.options.primary_adapter = '1024,768,0' executed = {} ScfaToggleFullscreen(false, false)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
-    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,0");
     // Tiling switches the same option to Windowed. Going fullscreen again restores the previous resolution.
     Run("executed = {} ScfaToggleFullscreen(true, true)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
     EXPECT_EQ(Str("return profile.options.primary_adapter"), "windowed");
     Run("executed = {} ScfaToggleFullscreen(false, true)");
-    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1024,768,60");
-    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1024,768,0");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,0");
+  }
+  /**
+   * Ray traced, chosen on a card that traces rays, shows and runs as High on one that doesn't, and is still the
+   * player's choice when that card is back.
+   */
+  TEST_F(
+    LuaOptionsDeviceClass,
+    AStateTheDeviceLacksWaitsForTheDeviceThatHasIt
+  )
+  {
+    Run(R"(
+      class = 'high'
+      rays = true
+      local features = GetRenderFeatures
+      function GetRenderFeatures(options)
+        local out = features(options)
+        local states = {}
+        for index, key in { '0', '1', '2', 'rays' } do
+          if key ~= 'rays' or rays then
+            table.insert(states, { text = key, key = key, value = '', level = index - 1 })
+          end
+        end
+        table.insert(out.features, { key = 'ambient_occlusion', title = 'ao', tip = '', console = '', after = '',
+          numericKeys = false, restart = false, formerKey = '', default = '0', states = states,
+          standIns = rays and {} or { rays = '2' } })
+        return out
+      end
+      function Kept() return tostring(profile.options.ambient_occlusion) end
+      GetOptionsData()
+      local options = GetCurrent()
+      options.ambient_occlusion = 'rays'
+      SetCurrent(options))");
+    EXPECT_EQ(Str("return Kept()"), "rays");
+    // Another card, in another session: the list is made for it.
+    Run("rays = false api = 'd3d11' GetOptionsData()");
+    EXPECT_EQ(Str("return tostring(GetCurrent().ambient_occlusion)"), "2");
+    Run("local options = GetCurrent() options.fps_limit = 'fps120' SetCurrent(options)");
+    EXPECT_EQ(Str("return Kept() .. ' ' .. profile.options.fps_limit"), "rays fps120");
+    Run("rays = true api = 'vulkan' GetOptionsData()");
+    EXPECT_EQ(Str("return tostring(GetCurrent().ambient_occlusion)"), "rays");
+    // What the player picks on the other card instead is the new choice.
+    Run(
+      "rays = false api = 'd3d11' GetOptionsData() "
+      "local options = GetCurrent() options.ambient_occlusion = '1' SetCurrent(options)"
+    );
+    EXPECT_EQ(Str("return Kept()"), "1");
   }
 } // namespace

@@ -250,8 +250,10 @@ TEST(
 }
 
 #if SCFA_PLATFORM_POSIX // FD_CLOEXEC and O_NONBLOCK: what SOCK_CLOEXEC and accept4 set on Linux, fcntl on macOS
-// TcpSocket.h's promise on every POSIX system: no socket is inherited by a child process, an accepted one doesn't
-// block, and a send to a closed peer fails instead of raising SIGPIPE, which would end this test.
+/**
+ * TcpSocket.h's promise on every POSIX system: no socket is inherited by a child process, an accepted one doesn't
+ * block, and a send to a closed peer fails instead of raising SIGPIPE, which would end this test.
+ */
 TEST(
   ServerTcpSocket,
   SocketsCloseOnExecAndASendToAClosedPeerFails

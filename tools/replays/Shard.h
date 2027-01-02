@@ -34,13 +34,23 @@ namespace scfa::replays
     Checks checks;
     bool perf = false;
     bool loadTrace = false;
-    fs::path probeScript; ///< tools/simspeed/mkprobe.py
   };
 
   /**
    * Splits <text> as a shell does: at blanks, but not in '...' or "...", and \ takes the next letter as it is.
    */
   [[nodiscard]] Words ShellWords(std::string_view text);
+
+  /**
+   * What headless is told for every game: what it plays, its log, and <engineArgs>, where {id} becomes the replay's id.
+   */
+  [[nodiscard]] Words HeadlessWords(
+    const Prepared& prepared,
+    const fs::path& log,
+    long long minutes,
+    long long simWorkers,
+    std::string engineArgs
+  );
 
   /**
    * Plays the replays of one job and writes a result for each.
@@ -119,4 +129,9 @@ namespace scfa::replays
     Watch::time_point began_ = Watch::now();
     Watch::time_point shown_ = began_;
   };
+
+  /**
+   * The replays of a plan's shard.
+   */
+  [[nodiscard]] std::vector<Shard::Item> ItemsOf(const JsonNode& plan, long long number);
 } // namespace scfa::replays

@@ -36,7 +36,9 @@ namespace lua::script_end
 
     constinit thread_local SWish* tWish = nullptr;
 
-    // Under the lock.
+    /**
+     * Under the lock.
+     */
     void Point(
       const STable& table
     ) noexcept
@@ -47,7 +49,9 @@ namespace lua::script_end
       }
     }
 
-    // Under the lock.
+    /**
+     * Under the lock.
+     */
     void Add(
       const STable& table
     ) noexcept

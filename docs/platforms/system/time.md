@@ -19,7 +19,7 @@ A script of the simulation can read the clock, to measure.
 
 | | |
 |---|---|
-| **Place** | [`SimLuaGetters.cpp`](../../../src/moho/sim/SimLuaGetters.cpp) |
+| **Place** | [`SimLuaGetters.cpp`](../../../src/moho/sim/SimLuaGetters.cpp), [`LuaProfile.cpp`](../../../src/lua/LuaProfile.cpp) |
 | **Differs** | every computer, at every run. |
 | **Right** | nothing of the game follows from it. |
 | **Use** | it to print how long something took. |
@@ -32,7 +32,7 @@ What measures, waits or draws asks this clock, and nothing of the game follows f
 
 | | |
 |---|---|
-| **Place** | [`Timer.h`](../../../src/scfa/core/time/Timer.h), [`LuaScriptWatch.cpp`](../../../src/lua/LuaScriptWatch.cpp), [`PeerFeatures.h`](../../../src/moho/net/PeerFeatures.h), [`CWldSessionCore.cpp`](../../../src/moho/sim/CWldSessionCore.cpp), [`CWldSessionLoaderImpl.cpp`](../../../src/moho/sim/CWldSessionLoaderImpl.cpp), [`SimDriver.cpp`](../../../src/moho/sim/SimDriver.cpp), [`WldSessionControl.cpp`](../../../src/moho/sim/WldSessionControl.cpp), [`WldSessionInfo.cpp`](../../../src/moho/sim/WldSessionInfo.cpp) |
+| **Place** | [`Timer.h`](../../../src/scfa/core/time/Timer.h), [`LuaScriptWatch.cpp`](../../../src/lua/LuaScriptWatch.cpp), [`PeerFeatures.h`](../../../src/moho/net/PeerFeatures.h), [`PathTables.cpp`](../../../src/moho/path/PathTables.cpp), [`CWldSessionCore.cpp`](../../../src/moho/sim/CWldSessionCore.cpp), [`CWldSessionLoaderImpl.cpp`](../../../src/moho/sim/CWldSessionLoaderImpl.cpp), [`SimDriver.cpp`](../../../src/moho/sim/SimDriver.cpp), [`WldSessionControl.cpp`](../../../src/moho/sim/WldSessionControl.cpp), [`WldSessionInfo.cpp`](../../../src/moho/sim/WldSessionInfo.cpp) |
 | **Simulation** | it cannot reach it |
 | **Differs** | each system has clocks of its own, with other steps, and some go back when the time is set. |
 | **Right** | a clock that only goes forward. |

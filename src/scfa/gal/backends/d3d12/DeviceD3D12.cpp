@@ -76,8 +76,10 @@ namespace scfa::gal
       const char* value;
     };
 
-    // The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
-    // macros, plus one naming this backend.
+    /**
+     * The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
+     * macros, plus one naming this backend.
+     */
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -102,7 +104,9 @@ namespace scfa::gal
       {"DIRECT3D12", "1"},
     };
 
-    // D3D10's primitive topology per gal token.
+    /**
+     * D3D10's primitive topology per gal token.
+     */
     constexpr D3D_PRIMITIVE_TOPOLOGY kTopologyByToken[15] = {
       D3D_PRIMITIVE_TOPOLOGY_UNDEFINED,
       D3D_PRIMITIVE_TOPOLOGY_POINTLIST,
@@ -173,7 +177,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       LUID adapter{};
     };
 
-    // Never destroyed: a builder still joinable at exit would terminate the process.
+    /**
+     * Never destroyed: a builder still joinable at exit would terminate the process.
+     */
     SEarlyDevice& EarlyDevice()
     {
       static auto* const early = new SEarlyDevice();
@@ -534,8 +540,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     const effects::TextureBinding kNoTextureBinding{};
 
-    // A slot's handles are copied only when they changed: each copy is an atomic increment, and a
-    // decal draw keeps all but a few of its effect's textures.
+    /**
+     * A slot's handles are copied only when they changed: each copy is an atomic increment, and a
+     * decal draw keeps all but a few of its effect's textures.
+     */
     void KeepBinding(
       effects::TextureBinding& slot,
       const effects::TextureBinding& binding
@@ -567,6 +575,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::Shutdown() noexcept
   {
+    EndBackgroundWork();
     if (mQueue != nullptr && mFence != nullptr && mRealList != nullptr) {
       try {
         try {
@@ -892,20 +901,28 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     if (gD3D12SwapImages > 0 && !mDeviceContext.mVSync && !desc.fullscreen) {
       desc.bufferCount = static_cast<std::uint32_t>(std::clamp(gD3D12SwapImages, 2, 8));
     }
+    desc.followsDisplay = mDeviceContext.mVSync && FollowsDisplay(gFramesAhead) && !desc.fullscreen;
     return desc;
   }
 
   void DeviceD3D12::FollowSwapImages()
   {
+    constexpr std::uint32_t kFollowsDisplay = 1U << 16U; // beside the number of images
     mRecoverHeads.resize(mSwapChains.size(), false);
-    mTriedImages.resize(mSwapChains.size(), 0U);
+    mAskedImages.resize(mSwapChains.size());
+    const auto words = [](const std::uint32_t images, const bool followsDisplay) {
+      return images | (followsDisplay ? kFollowsDisplay : 0U);
+    };
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const dxgi::SwapChainDesc desc = DescribeChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)));
-      if (mSwapChains[headIndex]->AskedImages() == desc.bufferCount) {
-        mTriedImages[headIndex] = desc.bufferCount;
-      } else if (mTriedImages[headIndex] != desc.bufferCount && !dxgi::IsWindowMinimized(desc.window)) {
-        // Once: when the driver refuses that many, Reconfigure builds the chain that worked before, and it stays.
-        mTriedImages[headIndex] = desc.bufferCount;
+      const dxgi::SwapChain& chain = *mSwapChains[headIndex];
+      if (
+        mAskedImages[headIndex].MustAsk(
+          words(chain.AskedImages(), chain.AskedToFollowDisplay()),
+          words(desc.bufferCount, desc.followsDisplay),
+          !dxgi::IsWindowMinimized(desc.window)
+        )
+      ) {
         mRecoverHeads[headIndex] = true;
         mRecoverRequested = true;
       }
@@ -1342,9 +1359,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mTargetsDirty = true;
     mFrameStateDirty = true;
     if (mCoarseShading != CoarseShading::Off) {
-      mList->RSSetShadingRateImage(
-        mRateImage.resource.Get(), mCoarseShading == CoarseShading::Pairs
-      ); // a new list shades every pixel until told
+      ApplyCoarseShading(); // a new list shades every pixel until told
     }
   }
 
@@ -1660,6 +1675,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mPass.constantsCpu = previous.constantsCpu;
       mPass.constantsBytes = previous.constantsBytes;
       mPass.constantsSerial = previous.constantsSerial;
+      mPass.settledPixel = previous.settledPixel; // made for these constants, not for the parameters of now
     }
   }
 
@@ -3168,9 +3184,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }
     }
 
-    // What each chain has to do. Vsync is only the present interval: when no
-    // chain changes (a vsync or anti-aliasing option, a resolution set again)
-    // the back buffers stay as they are and nothing is released or flushed.
+    // What each chain has to do. When no chain changes (an anti-aliasing option, a resolution set again) the back
+    // buffers stay as they are and nothing is released or flushed. A chain that begins or ends to follow the display
+    // with vertical sync is made again between two frames (FollowSwapImages).
     std::vector<dxgi::SwapChainDesc> wanted;
     bool anyChange = force;
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
@@ -3232,9 +3248,6 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     ResetState();
     CreateRenderTargets();
-    // Asked for by TestCooperativeLevel, so Present comes before the next frame is drawn: it has nothing to show then,
-    // unless the last frame was shown ahead.
-    mChainsUndrawn = force && !mShownAhead;
   }
 
   void DeviceD3D12::Reset()
@@ -3402,6 +3415,18 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     WriteBmp(path, image);
   }
 
+  std::shared_ptr<RenderTarget> DeviceD3D12::FitHead(
+    const std::uint32_t head
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    if (head >= mWindowImages.size() || mWindowImages[head] == nullptr) {
+      return nullptr;
+    }
+    mFit.DrawEarly(*this, head, *mHeadOutputContexts[head].surface, mWindowImages[head]);
+    return mWindowImages[head];
+  }
+
   void DeviceD3D12::Present()
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
@@ -3420,7 +3445,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    if (mShownAhead || mChainsUndrawn || mSwapChains.empty()) {
+    mFramePacingLog.NoteDrawn(gInputTaken);
+    if (mShownAhead || mSwapChains.empty()) {
       return false;
     }
     d3d12::ShowAheadState state;
@@ -3516,7 +3542,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     for (std::size_t headIndex = 0U; headIndex < mWindowImages.size(); ++headIndex) {
       if (mWindowImages[headIndex] != nullptr) {
-        mFit.Draw(*this, *mHeadOutputContexts[headIndex].surface, mWindowImages[headIndex]);
+        mFit.DrawLast(*this, headIndex, *mHeadOutputContexts[headIndex].surface, mWindowImages[headIndex]);
       }
     }
     DumpBackBufferIfDue();
@@ -3565,7 +3591,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mFramePacingLog.NoteWaitBegin(serial, mFrames[mFrameIndex].serial, mFence->GetCompletedValue());
       const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
       WaitForSerial(mFrames[mFrameIndex].serial);
-      NoteFramePresented(waitStart);
+      NoteFramePresented(waitStart - std::exchange(mCardWaited, {}));
       mFramePacingLog.NoteWaitEnd(mFence->GetCompletedValue());
     }
     if (!ahead) {
@@ -3588,6 +3614,41 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }
       mSkippedDraws = 0U;
     }
+  }
+
+  void DeviceD3D12::WaitForDisplay()
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    if (!mDeviceContext.mVSync || mSwapChains.empty()) {
+      return;
+    }
+    mDisplayWait.Run([this](const int allowed) {
+      dxgi::SwapChain& swapChain = *mSwapChains.front();
+      if (swapChain.WaitsForDisplay(allowed)) {
+        WaitForCardBeforeDisplay(allowed);
+      }
+      const CpuProfileScope profileWait("DisplayWait"); // render profile: waiting for the display to take an image
+      const FramePartScope partPresent(FramePart::Present);
+      const DisplayWaitScope displayWait;
+      mFramePacingLog.NoteDisplayWaitBegin();
+      const bool followed = swapChain.WaitForDisplay(allowed);
+      mFramePacingLog.NoteDisplayWaitEnd();
+      return followed;
+    });
+  }
+
+  void DeviceD3D12::WaitForCardBeforeDisplay(
+    const int allowed
+  )
+  {
+    const CpuProfileScope profileWait("GpuFrameWait");
+    const FramePartScope partWait(FramePart::CardWait);
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    const auto back = static_cast<std::uint32_t>(std::clamp(allowed, 1, static_cast<int>(d3d12::kFramesInFlight)));
+    WaitForSerial(mFrames[(mFrameIndex + d3d12::kFramesInFlight - back) % d3d12::kFramesInFlight].serial);
+    const std::chrono::steady_clock::duration waited = std::chrono::steady_clock::now() - start;
+    mCardWaited += waited;
+    mFramePacingLog.NoteEarlyCardWait(waited);
   }
 
   void DeviceD3D12::ShowFromFrameThread()
@@ -3677,15 +3738,16 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::PresentSwapChains()
   {
-    if (std::exchange(mChainsUndrawn, false)) {
-      return; // the frame drawn before the Reset went with the old images; the new ones hold nothing to show yet
-    }
     const bool vsync = mDeviceContext.mVSync;
     mRecoverHeads.resize(mSwapChains.size(), false);
     mHeadRecoveries.resize(mSwapChains.size(), 0U);
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const std::unique_ptr<dxgi::SwapChain>& swapChain = mSwapChains[headIndex];
-      NotePresented(headIndex, swapChain->Present(vsync));
+      const dxgi::PresentResult present = swapChain->Present(vsync);
+      if (vsync && headIndex == 0U && present.status == dxgi::PresentStatus::Presented) {
+        mDisplayWait.Shown();
+      }
+      NotePresented(headIndex, present);
     }
   }
 
@@ -4270,6 +4332,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       bound.constantsCpu = state.constantsCpu;
       bound.constantsBytes = static_cast<std::uint32_t>(constants.size());
       bound.constantsSerial = state.constantsSerial;
+      if (effects::gSettledShaders != 0 && bound.valid && entries.pixel >= 0) {
+        bound.settledPixel = program.SettledPixel(static_cast<std::uint32_t>(entries.pixel), mFrameCount);
+      }
     }
 
     bound.textures = state.table;
@@ -4391,6 +4456,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     inputs.renderFormat = renderFormat;
     inputs.depthFormat = depthFormat;
     inputs.topologyType = topologyType;
+    if (pass.settledPixel != nullptr && mSolidPixelShader.empty()) {
+      if (ID3D12PipelineState* const settled = SettledPipelineFor(inputs, pass)) {
+        return settled;
+      }
+    }
     if (gPipelineMemo) {
       if (ID3D12PipelineState* const known = mPipelineMemo.Find(inputs)) {
         return known;
@@ -4448,6 +4518,46 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline = BuildPipeline(*job);
     NotePipelineBuilt(mPipelineWaits, key, pipeline != nullptr, "Direct3D 12");
     return mPipelines.emplace(std::move(key), std::move(pipeline)).first->second.Get();
+  }
+
+  ID3D12PipelineState* DeviceD3D12::SettledPipelineFor(
+    const PipelineInputs& inputs,
+    const BoundPass& pass
+  )
+  {
+    PipelineInputs settled;
+    std::memcpy(static_cast<void*>(&settled), &inputs, sizeof(settled)); // its padding is compared too
+    settled.pixelKey = pass.settledPixel->key;
+    if (gPipelineMemo) {
+      if (ID3D12PipelineState* const known = mPipelineMemo.Find(settled)) {
+        return known;
+      }
+    }
+    std::string key = PipelineKey(settled);
+    if (const auto found = mPipelines.find(key); found != mPipelines.end()) {
+      if (found->second != nullptr) {
+        mPipelineMemo.Store(settled, found->second.Get());
+      }
+      return found->second.Get();
+    }
+    if (const auto pending = mSettledPipelines.find(key); pending != mSettledPipelines.end()) {
+      if (pending->second.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        return nullptr;
+      }
+      ComPtr<ID3D12PipelineState> built = TakeBuiltPipeline(pending->second);
+      mSettledPipelines.erase(pending);
+      return mPipelines.emplace(std::move(key), std::move(built)).first->second.Get();
+    }
+    constexpr std::size_t kAtOnce = 2; // beside a game that is running
+    if (mSettledPipelines.size() >= kAtOnce) {
+      CollectFinishedPipelines(mSettledPipelines, mPipelines); // of passes that are not drawn any more
+    }
+    if (mSettledPipelines.size() < kAtOnce) {
+      BoundPass with = pass;
+      with.pixelShader = pass.settledPixel;
+      mSettledPipelines.emplace(std::move(key), BuildInBackground(MakePipelineJob(settled, with)));
+    }
+    return nullptr;
   }
 
   struct DeviceD3D12::PipelineJob
@@ -4801,7 +4911,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::WaitForPendingPipelines() noexcept
   {
-    for (auto* const builds : {&mPendingPipelines, &mListedPipelines}) {
+    for (auto* const builds : {&mPendingPipelines, &mListedPipelines, &mSettledPipelines}) {
       for (auto& [key, pending] : *builds) {
         if (pending.valid()) {
           pending.wait();

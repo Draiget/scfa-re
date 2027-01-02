@@ -189,6 +189,19 @@ namespace scfa::release::notes
           tag
         ),
       };
+      // Its job can fail, and the release then goes out without it.
+      if (
+        const std::string arm = std::format("scfa-engine-{}-linux-arm64.tar.gz", tag); release.digests.contains(arm)
+      ) {
+        lines.push_back(
+          std::format(
+            "- **Linux on ARM64 (native, Vulkan; the same systems):** run `scfa-re-setup-linux-arm64`, or extract `{}` "
+            "as above. Recorded games end there as on the other systems, but nobody has told us yet how it runs on "
+            "a player's computer: please [tell us](https://github.com/Draiget/scfa-re/issues).",
+            arm
+          )
+        );
+      }
       // It is there only when the key that signs it is set.
       if (const std::string app = std::format("scfa-engine-{}-android-arm64.apk", tag); release.digests.contains(app)) {
         lines.push_back(

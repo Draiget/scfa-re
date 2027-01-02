@@ -283,9 +283,24 @@ void Unit::SetMesh(
 
   CAniActor* const oldActor = AniActor;
   AniActor = newActor;
+  DropUnreadPoses();
   if (oldActor != nullptr) {
     delete oldActor; // its own operator delete: the actor may sit in the unit's part block (sim_UnitParts)
   }
+}
+
+/**
+ * Added in our engine implementation (`POSE_SetKeepClientHandles`): lets go of the poses only a client would read, as
+ * the unit's sync does. Not on x86, where the moment a pose of 11 bones is freed counts.
+ */
+void Unit::DropUnreadPoses()
+{
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+  if (!POSE_HoldClientHandles(*AniActor)) {
+    VarDat().mSharedPose.reset();
+    VarDat().mPriorSharedPose.reset();
+  }
+#endif
 }
 
 /**
@@ -302,6 +317,7 @@ void Unit::SetPoses(
   varDat.mPriorSharedPose = priorSharedPose;
 
   AniActor->AssignPoses(sharedPose, priorSharedPose);
+  DropUnreadPoses();
 }
 
 /**

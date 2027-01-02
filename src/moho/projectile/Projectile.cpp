@@ -56,8 +56,10 @@
 
 namespace moho
 {
-  // `dbg_Projectile` is the `TConVar<bool>` debug toggle registered by
-  // ProjectileStartupRegistrations.cpp (`gTConVar_dbg_Projectile`).
+  /**
+   * `dbg_Projectile` is the `TConVar<bool>` debug toggle registered by
+   * ProjectileStartupRegistrations.cpp (`gTConVar_dbg_Projectile`).
+   */
   extern bool dbg_Projectile;
 } // namespace moho
 
@@ -67,8 +69,10 @@ namespace
   constexpr float kProjectileUnsetValue = -1.0f;
   constexpr float kProjectileBounceVelocityDampingDefault = 0.5f;
 
-  // Pops the top task off the entity's own CTask-subobject owner thread, deleting it only when the thread owns it.
-  // Mirrors the inline teardown the projectile ctor performs after each immediate Entity::Destroy().
+  /**
+   * Pops the top task off the entity's own CTask-subobject owner thread, deleting it only when the thread owns it.
+   * Mirrors the inline teardown the projectile ctor performs after each immediate Entity::Destroy().
+   */
   void PopOwnedTaskThreadTop(
     moho::Entity* const entity
   ) noexcept
@@ -94,14 +98,22 @@ namespace
   }
 
   constexpr float kProjectileTickSeconds = 0.1f;
-  // Blend fraction for the 0.05f half-tick position advance.
+  /**
+   * Blend fraction for the 0.05f half-tick position advance.
+   */
   constexpr float kProjectileHalfTickBlend = 0.05f;
-  // Turn rate (degrees/second) -> radians per 0.1s tick.
+  /**
+   * Turn rate (degrees/second) -> radians per 0.1s tick.
+   */
   constexpr float kProjectileTurnDegToRadPerTick = 0.0017453292f;
-  // Terrain-bounce velocity retention on each ground hit.
+  /**
+   * Terrain-bounce velocity retention on each ground hit.
+   */
   constexpr float kProjectileBounceInterpDamp = 0.94999999f;
 
-  // MotionTick's max-speed cap.
+  /**
+   * MotionTick's max-speed cap.
+   */
   void ClampVectorToMaxLength(
     moho::math::Vector3f& vec,
     const float maxLength
@@ -110,8 +122,10 @@ namespace
     (void)moho::VecLimitLengthTo(&vec, maxLength);
   }
 
-  // Returns the component of `vector` along `axis` (axis * dot(vector,axis)/|axis|^2); zero when `axis` is degenerate.
-  // Used by UpdateTracking's velocity-align to snap velocity onto the new forward axis.
+  /**
+   * Returns the component of `vector` along `axis` (axis * dot(vector,axis)/|axis|^2); zero when `axis` is degenerate.
+   * Used by UpdateTracking's velocity-align to snap velocity onto the new forward axis.
+   */
   [[nodiscard]] moho::math::Vector3f ProjectVectorOntoAxisLocal(
     const moho::math::Vector3f& axis,
     const moho::math::Vector3f& vector
@@ -214,8 +228,10 @@ namespace moho
 
   namespace
   {
-    // Randomized physics scalar: base + symmetric random in [-range, +range]. The twister word is never rounded to
-    // float on its own (the blueprint GetRandom* helpers are not called).
+    /**
+     * Randomized physics scalar: base + symmetric random in [-range, +range]. The twister word is never rounded to
+     * float on its own (the blueprint GetRandom* helpers are not called).
+     */
     [[nodiscard]] float RandomSymmetricAround(
       CRandomStream* const rng,
       const float base,
@@ -533,9 +549,6 @@ namespace moho
   )
   {
     void* const block = SimBlockLane::AllocateObject(size);
-    if (block == nullptr) {
-      throw std::bad_alloc();
-    }
     SimBlockLane::SetNumber(block, SimBlockLane::Take());
     return block;
   }

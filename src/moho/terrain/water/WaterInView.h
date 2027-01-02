@@ -13,16 +13,22 @@ namespace moho
 
 namespace moho::water
 {
-  // The wide check (ren_WaterSkipUnseen 1): how far over the water ground still counts as wet, at least and as a share
-  // of the distance to the map's far corner, and how far waves reach up, down and sideways.
+  /**
+   * The wide check (ren_WaterSkipUnseen 1): how far over the water ground still counts as wet, at least and as a share
+   * of the distance to the map's far corner, and how far waves reach up, down and sideways.
+   */
   inline constexpr float kWetMargin = 8.0f;
   inline constexpr float kWetMarginByDistance = 0.01f;
   inline constexpr float kWaveReach = 4.0f;
-  // Cells along a side of the grid the surface is drawn with, and how far past the screen it goes.
+  /**
+   * Cells along a side of the grid the surface is drawn with, and how far past the screen it goes.
+   */
   inline constexpr int kSurfaceGridCells = 254;
   inline constexpr float kSurfaceGridMargin = 1.25f;
 
-  // What of a view decides whether it can show water. Added in our engine implementation.
+  /**
+   * What of a view decides whether it can show water. Added in our engine implementation.
+   */
   struct WaterSight
   {
     float level = 0.0f;         // of the water

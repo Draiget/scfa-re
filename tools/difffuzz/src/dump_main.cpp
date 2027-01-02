@@ -130,10 +130,12 @@ namespace
     return false;
   }
 
-  // The generator runs at the x87 default precision (53 bits) and our function
-  // in the simulation's (24 bits). On x86, clang converts the generator's
-  // 64-bit integers to double with x87 `fild`, so under 24 bits its inputs
-  // would differ from x64's. The x64 builds do nothing here.
+  /**
+   * The generator runs at the x87 default precision (53 bits) and our function
+   * in the simulation's (24 bits). On x86, clang converts the generator's
+   * 64-bit integers to double with x87 `fild`, so under 24 bits its inputs
+   * would differ from x64's. The x64 builds do nothing here.
+   */
   void GeneratorFpEnv() noexcept
   {
 #if defined(_PC_53)
@@ -213,10 +215,12 @@ namespace
     );
   }
 
-  // A call that never returns (a grid walk on an input it cannot finish) would
-  // hold the post-build check forever. RunOurs counts its calls; the watchdog
-  // ends the process with the target, iteration and input once one call has
-  // run for kHangSeconds.
+  /**
+   * A call that never returns (a grid walk on an input it cannot finish) would
+   * hold the post-build check forever. RunOurs counts its calls; the watchdog
+   * ends the process with the target, iteration and input once one call has
+   * run for kHangSeconds.
+   */
   constexpr int kHangSeconds = 60;
   std::atomic<unsigned long long> gCalls{0};
   std::atomic<const Target*> gTarget{nullptr};

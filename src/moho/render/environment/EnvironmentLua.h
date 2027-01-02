@@ -22,7 +22,9 @@ namespace moho
 
 namespace moho::environment
 {
-  // The help lines of the Lua functions, shared by the sim's and the interface's registrations.
+  /**
+   * The help lines of the Lua functions, shared by the sim's and the interface's registrations.
+   */
   inline constexpr const char* kSetEnvironmentHelp =
     "SetEnvironment(table) - asks for a time of day, weather, fog and exposure, laid over what was asked before: "
     "{ time = { cycle, hour, dayMinutes, dayShare, nightLight, nightColor, duskColor }, weather = { kind, amount, "

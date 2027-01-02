@@ -132,9 +132,11 @@ namespace scfa::editor
     std::string mCompare;
     std::vector<std::uint8_t> mShipped;
     std::vector<std::uint8_t> mMade;
-    // The icon's recipe (FAF Studio's Icons panel): its own turn, the field of view (0: the game's flat thumbnail),
-    // how much of the icon the unit fills, the light edge; and the pictures of the last icon (render, game,
-    // difference).
+    /**
+     * The icon's recipe (FAF Studio's Icons panel): its own turn, the field of view (0: the game's flat thumbnail),
+     * how much of the icon the unit fills, the light edge; and the pictures of the last icon (render, game,
+     * difference).
+     */
     float mIconHeading = 35.0f;
     float mIconPitch = 15.0f;
     float mIconFov = 0.0f;
@@ -165,7 +167,9 @@ namespace scfa::editor
     int mDrawnPixels = 0;
     float mHeading = 35.0f; // degrees
     float mPitch = 15.0f;
-    // An icon being made.
+    /**
+     * An icon being made.
+     */
     std::shared_ptr<moho::CD3DDynamicTextureSheet> mIconSheet;
     std::string mIconUnit;
     int mIconFrames = -1;

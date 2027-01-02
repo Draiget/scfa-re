@@ -20,6 +20,7 @@
 
 #include <zlib.h>
 #include <zstd.h>
+#include <zstd_errors.h>
 
 #include "CClientBase.h"
 #include "CClientManagerImpl.h"
@@ -64,7 +65,9 @@ namespace
 {
   constexpr std::uint8_t kInvalidCommandSource = 0xFFu;
 
-  // What the beats a save holds wrote into the recording, for this client's own replay.
+  /**
+   * What the beats a save holds wrote into the recording, for this client's own replay.
+   */
   std::vector<CMessage> sReplayHistory;
 
   [[nodiscard]] std::int32_t ReadInt32Payload(
@@ -96,13 +99,19 @@ namespace
     return source;
   }
 
-  // Rejoin's messages travel as `CLIMSG_PeerFeatures`: a kind, then their payload.
+  /**
+   * Rejoin's messages travel as `CLIMSG_PeerFeatures`: a kind, then their payload.
+   */
   constexpr std::size_t kKindBytes = 1u;
 
-  // The most one peer may have waiting here. A save of a long game with its recording is far below it.
+  /**
+   * The most one peer may have waiting here. A save of a long game with its recording is far below it.
+   */
   constexpr std::size_t kMaxPeerBytes = std::size_t{512} << 20;
 
-  // No game gets near this beat; past it, sums of beats would overflow.
+  /**
+   * No game gets near this beat; past it, sums of beats would overflow.
+   */
   constexpr std::int32_t kMaxBeat = 1 << 28;
 
   /**
@@ -886,7 +895,9 @@ namespace
   constexpr std::uint8_t kKeyframeBacklog = 0xFEu;
   constexpr std::int32_t kRequestWithRecording = -2;
   constexpr std::int32_t kRequestWithoutRecording = -1;
-  // Issue #725: for a seat kept for a carried player; the seat's index follows as a byte.
+  /**
+   * Issue #725: for a seat kept for a carried player; the seat's index follows as a byte.
+   */
   constexpr std::int32_t kTakeoverWithRecording = -3;
   constexpr std::int32_t kTakeoverWithoutRecording = -4;
 
@@ -922,8 +933,10 @@ namespace
     bool mSealed{false};
   };
 
-  // One game per process, and the decoder's sim thread writes while the issue
-  // thread copies.
+  /**
+   * One game per process, and the decoder's sim thread writes while the issue
+   * thread copies.
+   */
   std::mutex sRecordingLock;
   CRecordingTee* sRecording = nullptr;
 
@@ -1002,7 +1015,9 @@ namespace
     return true;
   }
 
-  // Requests waiting for this client to serve them; under the manager's lock.
+  /**
+   * Requests waiting for this client to serve them; under the manager's lock.
+   */
   struct SPendingServe
   {
     CNetClient* peer;
@@ -1012,7 +1027,9 @@ namespace
     bool admitted{false}; // takeover: the seat's admission was seen here
   };
   std::vector<SPendingServe> sPendingServes;
-  // net_MaxSendRate and net_MaxBacklog while a recording goes out; 0 when they are not raised.
+  /**
+   * net_MaxSendRate and net_MaxBacklog while a recording goes out; 0 when they are not raised.
+   */
   std::int32_t sSavedSendRate = 0;
   std::int32_t sSavedBacklog = 0;
 
@@ -1029,18 +1046,24 @@ namespace
     net_MaxBacklog = sSavedBacklog;
     sSavedBacklog = 0;
   }
-  // A connection that has 2 KB queued waits at least a millisecond, which keeps it well under
-  // net_RejoinSendRate. The game is stopped for this, so a larger burst holds nothing up.
+  /**
+   * A connection that has 2 KB queued waits at least a millisecond, which keeps it well under
+   * net_RejoinSendRate. The game is stopped for this, so a larger burst holds nothing up.
+   */
   constexpr std::int32_t kRejoinBacklog = 16384;
 
-  // A packed save: one byte for how, the raw size, then the bytes.
+  /**
+   * A packed save: one byte for how, the raw size, then the bytes.
+   */
   enum class ERejoinPacking : std::uint8_t
   {
     Zlib = 0,
     Zstd = 1,
   };
   constexpr std::size_t kPackedHeaderBytes = 1u + sizeof(std::uint64_t);
-  // On a 160 MB save, against zlib's default: 7.2 MB in 0.33 s, where zlib takes 11.2 MB and 2.08 s.
+  /**
+   * On a 160 MB save, against zlib's default: 7.2 MB in 0.33 s, where zlib takes 11.2 MB and 2.08 s.
+   */
   constexpr int kRejoinZstdLevel = 3;
 
   /**
@@ -1366,8 +1389,10 @@ namespace
     return std::shared_ptr<std::FILE>(file, SFileStarCloser{});
   }
 
-  // A peer's save of the running game, on its way to a client that restarted. Under
-  // `sKeyframeLock`: the issue thread asks for it, and the main thread finishes it.
+  /**
+   * A peer's save of the running game, on its way to a client that restarted. Under
+   * `sKeyframeLock`: the issue thread asks for it, and the main thread finishes it.
+   */
   enum class EKeyframeState
   {
     None,
@@ -1535,12 +1560,18 @@ namespace
     scfa::WriteArchive* mArchive = nullptr;
   };
 
-  // When this client started taking its seat back, for the log.
+  /**
+   * When this client started taking its seat back, for the log.
+   */
   std::chrono::steady_clock::time_point sRejoinStart{};
 
-  // A client coming back: the save it was sent, until the session's driver is created.
+  /**
+   * A client coming back: the save it was sent, until the session's driver is created.
+   */
   std::shared_ptr<std::FILE> sRestoreFile;
-  // Issue #725: the recording a player taking a kept seat was sent, until its own recording starts.
+  /**
+   * Issue #725: the recording a player taking a kept seat was sent, until its own recording starts.
+   */
   std::vector<char> sReceivedRecording;
   int sReceivedBeats = 0;
   SSimKeyframeHeader sRestoreHeader{};
@@ -1572,6 +1603,15 @@ void moho::REJOIN_MainFrame(
     return;
   }
   driver.RequestSaveGame(new CRejoinKeyframeRequest(*sim, game));
+}
+
+void moho::REJOIN_KeepReceivedRecording(
+  std::vector<char> bytes,
+  const int beats
+)
+{
+  sReceivedRecording = std::move(bytes);
+  sReceivedBeats = beats;
 }
 
 bool moho::REJOIN_TakeReceivedRecording(
@@ -2387,16 +2427,24 @@ void moho::REJOIN_HandlePeerMessage(
 
 namespace
 {
-  // What `REJOIN_BeginSetup` leaves for `REJOIN_PollSetup`. One game per process.
+  /**
+   * What `REJOIN_BeginSetup` leaves for `REJOIN_PollSetup`. One game per process.
+   */
   struct SSetupPeer
   {
     int source{-1};
-    // Who it is, when the launcher named a player rather than an address.
+    /**
+     * Who it is, when the launcher named a player rather than an address.
+     */
     std::optional<std::int32_t> player;
     bool asked{false};
-    // Asked for the recording and the save too.
+    /**
+     * Asked for the recording and the save too.
+     */
     bool givesGame{false};
-    // Its save doesn't fit this build: it is asked for the rest only.
+    /**
+     * Its save doesn't fit this build: it is asked for the rest only.
+     */
     bool otherBuild{false};
     u_long address{0};
     u_short port{0};
@@ -2406,11 +2454,15 @@ namespace
 
   struct SSetup
   {
-    // The one that gives the game, once it is asked for it, is the first; until then one who can answer.
+    /**
+     * The one that gives the game, once it is asked for it, is the first; until then one who can answer.
+     */
     std::vector<std::unique_ptr<SSetupPeer>> list;
     INetConnector* connector{nullptr};
     int localSource{0};
-    // Issue #725: set when this client takes a kept seat; `localSource` and each peer's `source` are then seats.
+    /**
+     * Issue #725: set when this client takes a kept seat; `localSource` and each peer's `source` are then seats.
+     */
     bool takeover{false};
     std::vector<STakeoverSeat> seats;
     std::string peers;
@@ -2812,13 +2864,20 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     const char* const body = packed.data() + kPackedHeaderBytes;
     const std::size_t bodySize = packed.size() - kPackedHeaderBytes;
     bool unpacked = false;
+    bool noMemory = false; // Added in our engine implementation (issue #1415): no fault of the save that came
     if (static_cast<ERejoinPacking>(packed[0]) == ERejoinPacking::Zstd) {
-      unpacked = ZSTD_decompress(raw.data(), raw.size(), body, bodySize) == raw.size();
+      const std::size_t result = ZSTD_decompress(raw.data(), raw.size(), body, bodySize);
+      unpacked = result == raw.size();
+      noMemory = ZSTD_getErrorCode(result) == ZSTD_error_memory_allocation;
     } else {
       uLongf unpackedSize = static_cast<uLongf>(raw.size());
-      unpacked =
-        uncompress(raw.data(), &unpackedSize, reinterpret_cast<const Bytef*>(body), static_cast<uLong>(bodySize)) ==
-        Z_OK;
+      const int result =
+        uncompress(raw.data(), &unpackedSize, reinterpret_cast<const Bytef*>(body), static_cast<uLong>(bodySize));
+      unpacked = result == Z_OK;
+      noMemory = result == Z_MEM_ERROR;
+    }
+    if (noMemory) {
+      return refuse("There is not enough memory for the save of the game.");
     }
     if (
       unpacked && std::fwrite(raw.data(), raw.size(), 1u, file.get()) == 1u && std::fflush(file.get()) == 0 &&
@@ -2869,7 +2928,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
         break;
       }
     }
-    sessionInfo->mIsBeingRecorded = true;
+    sessionInfo->mReplayWanted = true;
     sessionInfo->mIsReplay = false;
     sessionInfo->mIsMultiplayer = true;
     sessionInfo->mSourceId = static_cast<std::uint32_t>(ownSource);
@@ -2925,8 +2984,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     }
     sessionInfo->mClientManager = manager;
     // The game waits at the beat the save holds, so the recording that came ends there too.
-    sReceivedRecording = bytes;
-    sReceivedBeats = skipBeats;
+    REJOIN_KeepReceivedRecording(bytes, skipBeats);
     scfa::Logf(
       "TAKEOVER: taking seat %d (command source %d) from the save of beat %d, sent by %s",
       localSeat,
@@ -2962,7 +3020,7 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
       break;
     }
   }
-  sessionInfo->mIsBeingRecorded = true;
+  sessionInfo->mReplayWanted = true;
   sessionInfo->mIsReplay = false;
   sessionInfo->mIsMultiplayer = true;
   sessionInfo->mSourceId = static_cast<std::uint32_t>(localSource);

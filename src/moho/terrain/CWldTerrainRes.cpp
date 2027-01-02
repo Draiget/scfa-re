@@ -32,6 +32,7 @@
 
 #include "scfa/core/containers/BitArray2D.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/BinaryWriter.h"
 #include "scfa/core/streams/Stream.h"
@@ -78,8 +79,10 @@
 #include "moho/terrain/water/WaveSystem.h"
 #include "platform/SimulationThread.h"
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   [[maybe_unused]] constexpr std::uint32_t kWorldMapFileMagic = 0x1A70614DU; // 'Map' + 0x1A
@@ -205,8 +208,10 @@ namespace
     }
   }
 
-  // Debug only (SCFA_STRATUM_MASK_TEST): writes a fine pattern into a stratum mask sheet, standing in for a mapper's
-  // high-resolution mask.
+  /**
+   * Debug only (SCFA_STRATUM_MASK_TEST): writes a fine pattern into a stratum mask sheet, standing in for a mapper's
+   * high-resolution mask.
+   */
   void FillStratumMaskTestPattern(
     moho::CD3DDynamicTextureSheet* const sheet,
     const int variant
@@ -949,8 +954,10 @@ namespace
     return payload;
   }
 
-  // Legacy skip-list: two discarded dwords + a finite skip countdown, each
-  // seeking one record forward.
+  /**
+   * Legacy skip-list: two discarded dwords + a finite skip countdown, each
+   * seeking one record forward.
+   */
   void SkipLegacyRecordList(
     scfa::BinaryReader& reader
   )
@@ -1000,7 +1007,9 @@ namespace
 
 namespace moho
 {
-  // Test aid: the sun's elevation (degrees above the horizon, 0 = the map's own sun) and compass heading.
+  /**
+   * Test aid: the sun's elevation (degrees above the horizon, 0 = the map's own sun) and compass heading.
+   */
   float ren_SunTestElevation = 0.0f;
   float ren_SunTestAzimuth = 0.0f;
   namespace
@@ -1082,7 +1091,9 @@ namespace moho
 
 namespace
 {
-  // Beside the terrain object.
+  /**
+   * Beside the terrain object.
+   */
   struct PrebuiltNormalMap
   {
     std::int32_t blocksWide = 0;
@@ -1123,9 +1134,11 @@ namespace
     return taken;
   }
 
-  // Beside the terrain object: the heights its normal map was last encoded from (ren_NormalMapDiff). A sample is
-  // kept only once every normal texel it feeds was encoded again, so a doubt can only cost an encode, never a stale
-  // normal.
+  /**
+   * Beside the terrain object: the heights its normal map was last encoded from (ren_NormalMapDiff). A sample is
+   * kept only once every normal texel it feeds was encoded again, so a doubt can only cost an encode, never a stale
+   * normal.
+   */
   struct EncodedHeights
   {
     std::int32_t width = 0;
@@ -1399,7 +1412,7 @@ namespace moho
   {
     DropPrebuiltNormalMap(this); // Added in our engine implementation, for a map loaded and never drawn
     DropEncodedHeights(this);
-    ForgetWaterHiRes(this);      // Added in our engine implementation: the finer water map (ren_WaterHiRes)
+    ForgetWaterHiRes(this); // Added in our engine implementation: the finer water map (ren_WaterHiRes)
 
     // mDecalManager: virtual scalar-deleting dtor dispatch (delete p).
     if (mDecalManager != nullptr) {
@@ -1443,10 +1456,10 @@ namespace moho
     writer.Write(mPreviewSize.x);
     writer.Write(mPreviewSize.y);
 
-    // The name goes out as UTF-16 with its NUL, sized `2 * length + 2` straight
-    // from the converted wide string.
-    const std::wstring previewNameWide = scfa::STR_Utf8ToWide(mPreviewName.c_str());
-    writer.Write(previewNameWide.c_str(), (previewNameWide.size() + 1U) * sizeof(wchar_t));
+    // The name goes out as UTF-16 with its NUL. Changed in our engine implementation: on every system, where wchar_t
+    // of macOS and Linux wrote four bytes for each letter, which Load took for the end of the name.
+    const std::u16string previewNameWide = scfa::STR_Utf8ToUnits<char16_t>(mPreviewName.c_str());
+    writer.Write(previewNameWide.c_str(), (previewNameWide.size() + 1U) * sizeof(char16_t));
 
     writer.Write(kPreviewMetadataEntryCount);
 
@@ -3480,6 +3493,9 @@ namespace moho
     CBackgroundTaskControl& loadControl
   )
   {
+    // Added in our engine implementation (issue #1415): every size is held against the file before it is asked for, so
+    // a refusal is no fault of the map.
+    const scfa::RefusalEndsGame refusals;
 
     // The stratum-mask utility sheets are resolved through the device-resources
     // object captured at entry (mirrors the SetBackground/SetSkycube idiom), not
@@ -3651,8 +3667,10 @@ namespace moho
     return true;
   }
 
-  // Part of Load.
-  // Environment lookups: single <default> pair before 0x37, else counted loop.
+  /**
+   * Part of Load.
+   * Environment lookups: single <default> pair before 0x37, else counted loop.
+   */
   void CWldTerrainRes::LoadEnvironmentLookups(
     scfa::BinaryReader& reader,
     const std::uint32_t version
@@ -3677,8 +3695,10 @@ namespace moho
     PrefilterEnvLookups();
   }
 
-  // Added in our engine implementation (ren_EnvPrefilter, EnvPrefilter.h): every distinct cube of the lookup,
-  // pre-filtered once.
+  /**
+   * Added in our engine implementation (ren_EnvPrefilter, EnvPrefilter.h): every distinct cube of the lookup,
+   * pre-filtered once.
+   */
   void CWldTerrainRes::PrefilterEnvLookups()
   {
     if (ren_EnvPrefilter == 0) {
@@ -3710,8 +3730,10 @@ namespace moho
     }
   }
 
-  // Part of Load. 24 streamed
-  // lighting/sun/ambience/color/shadow/specular/bloom/fog floats.
+  /**
+   * Part of Load. 24 streamed
+   * lighting/sun/ambience/color/shadow/specular/bloom/fog floats.
+   */
   void CWldTerrainRes::LoadLightingAndFog(
     scfa::BinaryReader& reader
   )
@@ -3741,7 +3763,9 @@ namespace moho
     reader.ReadExact(mFogCurveExponent);
   }
 
-  // Part of Load. Topographic samples + hypsometric palette + imager offset.
+  /**
+   * Part of Load. Topographic samples + hypsometric palette + imager offset.
+   */
   void CWldTerrainRes::LoadMapPalette(
     scfa::BinaryReader& reader,
     const std::uint32_t version
@@ -3767,8 +3791,10 @@ namespace moho
     }
   }
 
-  // Part of Load. Stratum mask sheets. Since 0x36 the two utility masks are named sheets; legacy maps carry a per-index
-  // mask loop (only index 0 is adopted).
+  /**
+   * Part of Load. Stratum mask sheets. Since 0x36 the two utility masks are named sheets; legacy maps carry a per-index
+   * mask loop (only index 0 is adopted).
+   */
   void CWldTerrainRes::LoadStratumMasks(
     scfa::BinaryReader& reader,
     const std::uint32_t version,
@@ -3815,8 +3841,10 @@ namespace moho
     }
   }
 
-  // Part of Load. Water-map utility sheets, indexed `_utilityc%d.dds`. Index 0 becomes the live water-map texture
-  // (resolved through the D3D_GetDevice() singleton).
+  /**
+   * Part of Load. Water-map utility sheets, indexed `_utilityc%d.dds`. Index 0 becomes the live water-map texture
+   * (resolved through the D3D_GetDevice() singleton).
+   */
   void CWldTerrainRes::LoadWaterMapSheets(
     scfa::BinaryReader& reader,
     CBackgroundTaskControl& loadControl
@@ -3841,8 +3869,10 @@ namespace moho
     }
   }
 
-  // Part of Load.
-  // Skydome: loaded directly from 0x3A onward, else derived from world bounds.
+  /**
+   * Part of Load.
+   * Skydome: loaded directly from 0x3A onward, else derived from world bounds.
+   */
   void CWldTerrainRes::LoadOrDeriveSkyDome(
     scfa::BinaryReader& reader,
     const std::uint32_t version
@@ -3872,6 +3902,7 @@ namespace moho
    */
   bool CWldTerrainRes::Finalize()
   {
+    const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): as in Load
 
     mBool = 0;
 
@@ -3994,8 +4025,10 @@ namespace moho
 
 namespace
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4): WLD_CreateTerrainRes's resource
-  // (moho/sim/CWldMap.cpp), what it allocated before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): WLD_CreateTerrainRes's resource
+   * (moho/sim/CWldMap.cpp), what it allocated before the move.
+   */
   moho::IWldTerrainRes* CreateClientTerrainRes()
   {
     return new moho::CWldTerrainRes();
@@ -4003,8 +4036,10 @@ namespace
 
   [[maybe_unused]] const bool gTerrainResFactorySet = (moho::sTerrainResFactory = &CreateClientTerrainRes, true);
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): RWldMapPreviewChunk::Load's preview texture
-  // (moho/sim/CWldMap.cpp), the device-resources calls it made before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): RWldMapPreviewChunk::Load's preview texture
+   * (moho/sim/CWldMap.cpp), the device-resources calls it made before the move.
+   */
   std::shared_ptr<moho::ID3DTextureSheet> LoadMapPreviewTexture(
     char* const payload,
     const std::size_t payloadSize

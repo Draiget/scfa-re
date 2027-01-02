@@ -17,6 +17,7 @@
 #include "moho/sim/ReconBlip.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace
 {
@@ -180,6 +181,7 @@ namespace moho
       std::atomic<std::uint8_t>& state = mBlocks[block].mState;
       if (Take(state)) {
         try {
+          const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
           PrepareBlock(block);
           state.store(PART_Done, std::memory_order_release);
         } catch (const std::exception&) {

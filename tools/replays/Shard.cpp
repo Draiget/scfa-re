@@ -5,6 +5,7 @@
 #include "Commands.h"
 #include "Measure.h"
 #include "Options.h"
+#include "Probe.h"
 
 #include <algorithm>
 #include <array>
@@ -117,6 +118,38 @@ namespace scfa::replays
     return words;
   }
 
+  Words HeadlessWords(
+    const Prepared& prepared,
+    const fs::path& log,
+    long long minutes,
+    long long simWorkers,
+    std::string engineArgs
+  )
+  {
+    const std::string id = std::to_string(prepared.id);
+    Words words = {
+      "--replay",
+      TextOf(prepared.scfa),
+      "/init",
+      TextOf(prepared.init),
+      "/nobugreport",
+      "/nosound",
+      "/log",
+      TextOf(log),
+      "--label",
+      "r" + id,
+      "--timeout",
+      std::to_string(minutes),
+      "/simworkers",
+      std::to_string(simWorkers)
+    };
+    for (std::size_t at = engineArgs.find("{id}"); at != std::string::npos; at = engineArgs.find("{id}", at)) {
+      engineArgs.replace(at, 4, id);
+    }
+    words.append_range(ShellWords(engineArgs));
+    return words;
+  }
+
   Shard::Shard(
     Playing how,
     std::vector<Item> replays,
@@ -220,29 +253,8 @@ namespace scfa::replays
   )
   {
     const fs::path& run = game.prepared.run;
-    const long long id = game.item.id;
     const long long minutes = std::max(1LL, static_cast<long long>(Left() / 60) + 1);
-    Words words = {
-      "--replay",
-      TextOf(game.prepared.scfa),
-      "/init",
-      TextOf(game.prepared.init),
-      "/nobugreport",
-      "/nosound",
-      "/log",
-      TextOf(run / "engine.log"),
-      "--label",
-      std::format("r{}", id),
-      "--timeout",
-      std::to_string(minutes),
-      "/simworkers",
-      std::to_string(how_.simWorkers)
-    };
-    std::string more = how_.engineArgs;
-    for (std::size_t at = more.find("{id}"); at != std::string::npos; at = more.find("{id}", at)) {
-      more.replace(at, 4, std::to_string(id));
-    }
-    words.append_range(ShellWords(more));
+    Words words = HeadlessWords(game.prepared, run / "engine.log", minutes, how_.simWorkers, how_.engineArgs);
     if (!how_.perf) {
       // The state of the last beats, kept in memory: a desync writes it next to the log, so one that never comes back
       // can still be compared with a good run (tools/cmd/desync-diff).
@@ -250,7 +262,7 @@ namespace scfa::replays
     }
     if (stretch_) {
       StretchedGame& stretched = game.stretched.emplace();
-      stretched.id = id;
+      stretched.id = game.item.id;
       stretched.beats = game.prepared.recorded.beats;
       stretched.run = run;
       stretched.scfa = game.prepared.scfa;
@@ -590,14 +602,7 @@ namespace scfa::replays
     const TemporaryFolder work("probe");
     const fs::path vault = work / "vault";
     const fs::path scfa = work / "probe.scfareplay";
-    const auto made = platform::process::Run(
-      ProgramNamed(CanMeasure() ? "python3" : "python"),
-      {TextOf(how_.probeScript), TextOf(scfa), "--vault", TextOf(vault), "--stock", TextOf(stock)},
-      std::chrono::minutes(5)
-    );
-    if (!made || made->exitCode != 0) {
-      throw Failure(made ? replays::Left(made->err, 400) : made.error());
-    }
+    MakeProbe(scfa, vault, stock);
     if (!packed) {
       CopyTree(stock, vault / "maps" / "scmp_028");
     }

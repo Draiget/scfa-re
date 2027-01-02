@@ -503,7 +503,9 @@ namespace moho::math
 
   namespace
   {
-    // IntrBox3Sphere3<float>'s private helpers, with the query's state.
+    /**
+     * IntrBox3Sphere3<float>'s private helpers, with the query's state.
+     */
     struct BoxSphereSweep
     {
       const Sphere3f& sphere;

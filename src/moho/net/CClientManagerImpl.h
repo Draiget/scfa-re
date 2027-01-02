@@ -324,30 +324,40 @@ namespace moho
     scfa::time::Timer mTimer3;
     SSendStampBuffer mStampBuffer;
     scfa::PipeStream mStream;
-    // The command source `CClientBase::UpdateState` last announced in
-    // `mStream`. It is shared by every client and kept across beats, so a
-    // `CMDST_SetCommandSource` is written only when the sender changes. 0xFF
-    // means none yet.
+    /**
+     * The command source `CClientBase::UpdateState` last announced in
+     * `mStream`. It is shared by every client and kept across beats, so a
+     * `CMDST_SetCommandSource` is written only when the sender changes. 0xFF
+     * means none yet.
+     */
     CommandSourceId mLastEmittedCommandSource{0xFF};
-    // True while `DoBeat` runs. Clients that receive data while it is set skip
-    // `SetEvent`, because `DoBeat` is already draining. Read by
-    // `CLocalClient::Process`, `CReplayClient::Process` and the replay thread.
+    /**
+     * True while `DoBeat` runs. Clients that receive data while it is set skip
+     * `SetEvent`, because `DoBeat` is already draining. Read by
+     * `CLocalClient::Process`, `CReplayClient::Process` and the replay thread.
+     */
     bool mInDoBeat{false};
     scfa::time::Timer mDispatchedTimer;
     scfa::time::Timer mTimer2;
 
-    // Added in our engine implementation: compares every player's command
-    // stream as each client received it (CommandStreamCheck.h). Null when
-    // net_CheckOrderStreams was off as the game began.
+    /**
+     * Added in our engine implementation: compares every player's command
+     * stream as each client received it (CommandStreamCheck.h). Null when
+     * net_CheckOrderStreams was off as the game began.
+     */
     std::unique_ptr<CommandStreamCheck> mStreamCheck;
 
-    // Added in our engine implementation (issue #285): what this client and the
-    // others support. Ask this, and add features to it (docs/modding/PEER_FEATURES.md).
+    /**
+     * Added in our engine implementation (issue #285): what this client and the
+     * others support. Ask this, and add features to it (docs/modding/PEER_FEATURES.md).
+     */
     std::unique_ptr<CPeerFeatures> mPeerFeatures;
 
-    // Added in our engine implementation (issue #275): set when this session
-    // catches up from a recorded command stream, before the driver exists. Null
-    // in every other session.
+    /**
+     * Added in our engine implementation (issue #275): set when this session
+     * catches up from a recorded command stream, before the driver exists. Null
+     * in every other session.
+     */
     std::unique_ptr<CRejoinFeed> mRejoinFeed;
 
     /**
@@ -412,48 +422,68 @@ namespace moho
      */
     [[nodiscard]] bool OrdersAlteredFrom(CommandSourceId source);
 
-    // Added in our engine implementation (issue #719): the command sources of the players who take no part in lockstep.
-    // A simulating player sends their orders in its own stream, so every client may speak for them, and a client that
-    // is ejected doesn't end them. A source leaves the set when its own end is merged into the stream. Empty in every
-    // other game.
+    /**
+     * Added in our engine implementation (issue #719): the command sources of the players who take no part in lockstep.
+     * A simulating player sends their orders in its own stream, so every client may speak for them, and a client that
+     * is ejected doesn't end them. A source leaves the set when its own end is merged into the stream. Empty in every
+     * other game.
+     */
     BVIntSet mCarriedSources;
 
-    // Added in our engine implementation (issue #720): the client that last spoke for each carried source in the merged
-    // stream, -1 before anyone did. The simulating player that serves a carried player speaks for it, so this says who
-    // serves whom, to every player. Read from any thread.
+    /**
+     * Added in our engine implementation (issue #720): the client that last spoke for each carried source in the merged
+     * stream, -1 before anyone did. The simulating player that serves a carried player speaks for it, so this says who
+     * serves whom, to every player. Read from any thread.
+     */
     std::array<std::atomic<std::int8_t>, 256> mCarriedSpeaker;
 
-    // Added in our engine implementation (issue #723): when set, a client that is ejected keeps its armies: its command
-    // sources join `mCarriedSources` at the point of the stream where they would have ended, so the player can come
-    // back as a carried one. Set before the game starts, on every player alike.
+    /**
+     * Added in our engine implementation (issue #723): when set, a client that is ejected keeps its armies: its command
+     * sources join `mCarriedSources` at the point of the stream where they would have ended, so the player can come
+     * back as a carried one. Set before the game starts, on every player alike.
+     */
     bool mEjectedStayCarried = false;
 
-    // Added in our engine implementation (issue #723): the beat at whose dispatch a source became carried that way, 0
-    // for none. The same on every player. Read from any thread.
+    /**
+     * Added in our engine implementation (issue #723): the beat at whose dispatch a source became carried that way, 0
+     * for none. The same on every player. Read from any thread.
+     */
     std::array<std::atomic<std::int32_t>, 256> mBecameCarriedAtBeat;
 
-    // Added in our engine implementation (issue #719): the source the local player's own messages go out under, as the
-    // marshaller last announced it. `CarriedOrders` returns the stream to it.
+    /**
+     * Added in our engine implementation (issue #719): the source the local player's own messages go out under, as the
+     * marshaller last announced it. `CarriedOrders` returns the stream to it.
+     */
     CommandSourceId mLocalStreamSource{0xFF};
 
-    // Added in our engine implementation (issue #717): `RequestBeat`, for the issue thread.
+    /**
+     * Added in our engine implementation (issue #717): `RequestBeat`, for the issue thread.
+     */
     std::atomic<bool> mBeatRequested{false};
 
-    // Added in our engine implementation (issue #719): the carried sources this player has ended itself. Their end is
-    // merged some beats later, and until then nothing more is sent for them from here.
+    /**
+     * Added in our engine implementation (issue #719): the carried sources this player has ended itself. Their end is
+     * merged some beats later, and until then nothing more is sent for them from here.
+     */
     BVIntSet mCarriedEndedHere;
 
-    // Added in our engine implementation (issue #721): how many of a carried player's orders are in the game at the
-    // last dispatched beat, the same on every simulating player; -1 when this one doesn't know. Outside the sim's own
-    // state: a player that starts to simulate later gets it with the roster. Read from any thread.
+    /**
+     * Added in our engine implementation (issue #721): how many of a carried player's orders are in the game at the
+     * last dispatched beat, the same on every simulating player; -1 when this one doesn't know. Outside the sim's own
+     * state: a player that starts to simulate later gets it with the roster. Read from any thread.
+     */
     std::array<std::atomic<std::int64_t>, 256> mCarriedOrdersIn;
 
-    // Added in our engine implementation (issue #721), with `mLock` held: the carried sources whose player has come to
-    // another simulating player last. What it had sent here before is that player's to send again.
+    /**
+     * Added in our engine implementation (issue #721), with `mLock` held: the carried sources whose player has come to
+     * another simulating player last. What it had sent here before is that player's to send again.
+     */
     BVIntSet mCarriedElsewhere;
 
-    // Added in our engine implementation (issue #721), with `mLock` held: how many times this player has said in the
-    // stream that a carried player came to it, and hasn't played that yet. An earlier player's word is no news then.
+    /**
+     * Added in our engine implementation (issue #721), with `mLock` held: how many times this player has said in the
+     * stream that a carried player came to it, and hasn't played that yet. An earlier player's word is no news then.
+     */
     std::array<std::int32_t, 256> mCarriedArriving{};
 
     /**
@@ -497,9 +527,11 @@ namespace moho
      */
     void SetCarriedSources(const BVIntSet& sources);
 
-    // Added in our engine implementation (issue #725): a carried player that is being admitted as a simulating one.
-    // Its kept seat is live again with no command source, and from `beat` on the seat's own stream carries `source`,
-    // which then stops being a carried one. One at a time; seat -1 for none.
+    /**
+     * Added in our engine implementation (issue #725): a carried player that is being admitted as a simulating one.
+     * Its kept seat is live again with no command source, and from `beat` on the seat's own stream carries `source`,
+     * which then stops being a carried one. One at a time; seat -1 for none.
+     */
     struct SSeatAdmission
     {
       std::int32_t seat = -1;
@@ -508,8 +540,10 @@ namespace moho
     };
     SSeatAdmission mAdmission;
 
-    // Added in our engine implementation (issue #725): the beat from which a source that was carried has been its own
-    // seat's, 0 for none. The same on every player. Read from any thread.
+    /**
+     * Added in our engine implementation (issue #725): the beat from which a source that was carried has been its own
+     * seat's, 0 for none. The same on every player. Read from any thread.
+     */
     std::array<std::atomic<std::int32_t>, 256> mBecameSimulatingAtBeat;
 
     /**
@@ -519,8 +553,10 @@ namespace moho
      */
     [[nodiscard]] bool AdmitSeat(std::int32_t seat, CommandSourceId source, std::int32_t beat);
 
-    // Added in our engine implementation (issue #725): per seat, the carried command source it is kept for; -1 for a
-    // simulating player's seat.
+    /**
+     * Added in our engine implementation (issue #725): per seat, the carried command source it is kept for; -1 for a
+     * simulating player's seat.
+     */
     std::vector<std::int16_t> mSeatSource;
 
     /**

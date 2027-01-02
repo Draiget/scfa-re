@@ -47,8 +47,11 @@
 #include "moho/console/CConFunc.h"
 #include "moho/core/CpuBudget.h"
 #include "moho/misc/StartupHelpers.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
-// crashtest lua_table_corrupt builds a raw VM.
+/**
+ * crashtest lua_table_corrupt builds a raw VM.
+ */
 extern "C" lua_State* lua_open();
 extern "C" int __cdecl _purecall();
 
@@ -81,10 +84,12 @@ extern "C" __declspec(allocate(".CRT$XIB")) int(__cdecl* const gQueryStartupInfo
 
 namespace
 {
-  // The allocation log (`/alloclog`, `SC_StartMemoryLog`): the open file, the
-  // lock every hook call takes, the re-entry guard that keeps the log's own
-  // allocations out of it, and the return addresses whose symbol line is
-  // already in the file - `MemHookAddr`.
+  /**
+   * The allocation log (`/alloclog`, `SC_StartMemoryLog`): the open file, the
+   * lock every hook call takes, the re-entry guard that keeps the log's own
+   * allocations out of it, and the return addresses whose symbol line is
+   * already in the file - `MemHookAddr`.
+   */
   std::FILE* sAllocLogFile = nullptr;
   CRITICAL_SECTION sAllocLogLock{};
   bool sInMemHook = false;
@@ -195,8 +200,10 @@ namespace
     InitializeAllocationLog(pathToken->c_str());
   }
 
-  // Delayed /crashtest state (namespace scope so the crash thread function
-  // can reach it).
+  /**
+   * Delayed /crashtest state (namespace scope so the crash thread function
+   * can reach it).
+   */
   struct DelayedCrashRequest
   {
     DWORD seconds = 0;
@@ -288,8 +295,10 @@ namespace
   moho::CConFunc
     gCConFunc_SC_StopMemoryLog("SC_StopMemoryLog", kConsoleStartupSCStopMemoryLogDescription, &SC_StopMemoryLog);
 
-  // New engine functionality (documented deviation), registered the same
-  // way as the memory-log pair above.
+  /**
+   * New engine functionality (documented deviation), registered the same
+   * way as the memory-log pair above.
+   */
   moho::CConFunc
     gCConFunc_ScfaCrashTest("scfa_crashtest", "Crash the game on purpose to test the crash report", &SC_ScfaCrashTest);
 
@@ -543,6 +552,7 @@ int WINAPI WinMain(
   }
 
   scfa::SetDieHandler(&FatalErrorDieHandler);
+  scfa::RefusalsEndTheProgram();
 
   // Added in our engine implementation: how the game was started (moho/app/OutsideLaunch.h). A launcher this
   // engine refuses, or another program running the lobby of a copy that isn't an official release on the game's
@@ -568,7 +578,9 @@ int WINAPI WinMain(
     }
     // Changed in our engine implementation: through the CPU budget, so the worker pools size to the
     // one CPU (CpuBudget.h).
-    (void)moho::SetProcessCpus(selectedMask);
+    if (!moho::SetProcessCpus(selectedMask)) {
+      scfa::Logf("/singleproc: the system did not give every thread of the game the one CPU");
+    }
   }
 
   if (moho::CFG_GetArgOption("/purgecache", 0, nullptr)) {
@@ -596,6 +608,8 @@ int WINAPI WinMain(
     formatted << "file : " << galError.GetFile() << "(" << galError.GetLine() << ")\n";
     formatted << "error: " << galError.what();
     scfa::Die("GAL failure: %s", formatted.str().c_str());
+  } catch (const std::bad_alloc& refusal) {
+    scfa::EndGameForRefusedMemory(refusal);
   } catch (const std::exception& ex) {
     scfa::Die("Unhandled C++ error:\n\n%s", ex.what());
   }

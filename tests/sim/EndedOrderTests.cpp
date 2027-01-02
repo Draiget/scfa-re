@@ -370,7 +370,9 @@ namespace
     int mEnded = 0;
   };
 
-  // FAF's OnStartBuild refuses a restricted unit, and one of a player who isn't an ally, this way.
+  /**
+   * FAF's OnStartBuild refuses a restricted unit, and one of a player who isn't an ally, this way.
+   */
   TEST_F(
     EndedOrder,
     AScriptThatRefusesTheRepairEndsIt
@@ -411,7 +413,9 @@ namespace
     EXPECT_EQ(mBuilder->GetFocusEntity(), mTarget.get());
   }
 
-  // The order's events come from outside the task's step too, where no task thread watches it.
+  /**
+   * The order's events come from outside the task's step too, where no task thread watches it.
+   */
   TEST_F(
     EndedOrder,
     AScriptEndsTheOrderWhileItChanges
@@ -489,7 +493,9 @@ namespace
   class EndedBuild : public EndedOrder, public ::testing::WithParamInterface<BuildScript>
   {};
 
-  // A builder leaves its work item for the next one, and one of the scripts on the way ends the order.
+  /**
+   * A builder leaves its work item for the next one, and one of the scripts on the way ends the order.
+   */
   TEST_P(
     EndedBuild,
     LeavesTheDeletedTaskAlone
@@ -639,8 +645,10 @@ namespace
     return std::string(info.param ? "WithTheRepairFix" : "WithoutTheRepairFix");
   });
 
-  // Old recordings depend on what is left when a script refuses the unit: a factory that counts as building, holds
-  // nothing and looks at its orders again in the ninth frame after this one.
+  /**
+   * Old recordings depend on what is left when a script refuses the unit: a factory that counts as building, holds
+   * nothing and looks at its orders again in the ninth frame after this one.
+   */
   TEST_F(
     EndedOrder,
     AFactoryWhoseScriptRefusesTheUnitWaits
@@ -777,7 +785,9 @@ namespace
     }
   );
 
-  // The launch still sends the unit off: it left the carrier whatever became of its order.
+  /**
+   * The launch still sends the unit off: it left the carrier whatever became of its order.
+   */
   TEST_F(
     EndedOrder,
     AScriptEndsTheOrderAsARefuelledUnitLeavesItsCarrier
@@ -803,7 +813,9 @@ namespace
     EXPECT_EQ(Wait(), 1);
   }
 
-  // Its memory goes back while its constructor still runs; AddressSanitizer sees what is written after that.
+  /**
+   * Its memory goes back while its constructor still runs; AddressSanitizer sees what is written after that.
+   */
   TEST_F(
     EndedOrder,
     AScriptEndsTheOrderWhileItsRepairIsMade
@@ -899,7 +911,9 @@ namespace
     EXPECT_FALSE(BuilderIs(moho::UNITSTATE_Repairing));
   }
 
-  // The formation's script runs before the patrol's task is made, and can have ended the patrol by then.
+  /**
+   * The formation's script runs before the patrol's task is made, and can have ended the patrol by then.
+   */
   TEST_F(
     EndedOrder,
     APatrolWhoseOrderIsGoneIsNotStarted

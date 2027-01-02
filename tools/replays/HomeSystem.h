@@ -6,6 +6,7 @@
 
 #include "Files.h"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -36,6 +37,34 @@ namespace scfa::replays
     {
       return {};
     }
+  };
+
+  /**
+   * A user profile for one game, in <folder>, which is emptied before and deleted after it: the game's preferences,
+   * replays and saves and the shader cache that FAF's init file empties are then not the player's. Failure when the
+   * system would still give a game the player's folders; no game may be started then.
+   */
+  class GameProfile
+  {
+  public:
+    explicit GameProfile(fs::path folder);
+    ~GameProfile();
+    GameProfile(const GameProfile&) = delete;
+    GameProfile& operator=(const GameProfile&) = delete;
+
+    /**
+     * Calls <start> with the program and words that start <program> in this profile.
+     */
+    void
+    Start(const fs::path& program, Words args, const std::function<void(const fs::path&, const Words&)>& start) const;
+
+    /**
+     * Where the game keeps the recording of what it plays.
+     */
+    [[nodiscard]] fs::path Replay() const;
+
+  private:
+    fs::path folder_;
   };
 
   /**

@@ -164,7 +164,9 @@ namespace
     EXPECT_EQ(home.Ready(), 5u);
   }
 
-  // The console and the runner may be two programs.
+  /**
+   * The console and the runner may be two programs.
+   */
   TEST_F(
     ReplayRunner,
     AProgramReadsWhatAnotherWrites
@@ -218,6 +220,36 @@ namespace
     EXPECT_NE(home.Builds()[0].exe, headless);
     const std::string results = Load(folder / "data/results.txt");
     EXPECT_TRUE(results.contains("replay=2 verdict=pass first_beat=- beat=1000 game=1:40")) << results;
+  }
+
+  /**
+   * FAF's init file empties the shader cache in this folder, and the game keeps its preferences and recordings there.
+   */
+  TEST_F(
+    ReplayRunner,
+    AGameKeepsItsFilesAwayFromThePlayers
+  )
+  {
+    Pool(1);
+    Pool(2); // a system that remembers its answers would send it to the first game's folders
+    Configure({"folder"});
+    HomeRunner runner(home, false, NoFaf);
+    for (int n = 0; n < 200 && Results() != "1 pass, 2 pass"; ++n) {
+      EXPECT_FALSE(runner.Step());
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    ASSERT_EQ(Results(), "1 pass, 2 pass");
+    const std::string build = home.Builds().at(0).name;
+    for (const char* const game : {"1", "2"}) {
+      const fs::path profile = fs::absolute(folder / "data/profiles" / PathOf(build) / game).lexically_normal();
+      const std::string said = Load(folder / std::format("data/logs/{}/{}.out", build, game));
+#if SCFA_PLATFORM_WINDOWS
+      EXPECT_TRUE(said.contains("folder " + fs::path(profile / "AppData/Local").make_preferred().string())) << said;
+#else
+      EXPECT_TRUE(said.contains("folder " + TextOf(profile / "data"))) << said;
+#endif
+      EXPECT_FALSE(fs::exists(profile)) << "It goes with its game.";
+    }
   }
 
   TEST_F(
@@ -282,7 +314,9 @@ namespace
     EXPECT_FALSE(home.Runner());
   }
 
-  // A suspended one doesn't hear that its runner died.
+  /**
+   * A suspended one doesn't hear that its runner died.
+   */
   TEST_F(
     ReplayRunner,
     EndsTheGamesOfARunnerThatWasKilled
@@ -313,7 +347,9 @@ namespace
 #endif
   }
 
-  // A broken program would else fail each recording of the pool.
+  /**
+   * A broken program would else fail each recording of the pool.
+   */
   TEST_F(
     ReplayRunner,
     PausesWhenNoGameStarts

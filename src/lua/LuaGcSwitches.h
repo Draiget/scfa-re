@@ -6,7 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 
-// Added in our engine implementation: the switches of the shipped collector's mark and sweep.
+/**
+ * Added in our engine implementation: the switches of the shipped collector's mark and sweep.
+ */
 namespace moho
 {
   /**
@@ -88,6 +90,16 @@ namespace moho
    * step after it (0: in the collection). The same objects freed; new ones may get other addresses.
    */
   extern int lua_GcSweepAfter;
+  /**
+   * Added in our engine implementation (`lua_GcMarkAtLoad`, with `lua_GcUpdate`): the load of a sim ends with a mark
+   * that changes nothing in the heap, so that the first two collections after it only bring the marks up to date.
+   */
+  extern bool lua_GcMarkAtLoad;
+  /**
+   * Added in our engine implementation (`lua_GcBetweenYields`, Linux and Android): the thread between two collections
+   * doesn't take the processor from the sim's thread that wakes it, but waits for its turn. The same work done.
+   */
+  extern bool lua_GcBetweenYields;
   /**
    * For tests: how many sweeps were finished after their collection.
    */

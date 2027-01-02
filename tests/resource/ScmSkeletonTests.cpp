@@ -33,7 +33,9 @@
 
 namespace
 {
-  // One bone as a model file stores it.
+  /**
+   * One bone as a model file stores it.
+   */
   struct BoneImage
   {
     float basis[3][4];
@@ -50,8 +52,10 @@ namespace
   constexpr std::uint32_t kVertexCount = 3u;
   constexpr std::uint32_t kIndexCount = 3u;
 
-  // Where each part of the image starts. The names follow the header's 64 bytes; every later part starts on a
-  // four-byte boundary.
+  /**
+   * Where each part of the image starts. The names follow the header's 64 bytes; every later part starts on a
+   * four-byte boundary.
+   */
   constexpr std::size_t kNamesAt = 64u;
   constexpr std::size_t kBonesAt = 96u;
   constexpr std::size_t kVerticesAt = kBonesAt + kBoneCount * sizeof(BoneImage);
@@ -94,7 +98,9 @@ namespace
     return vertex;
   }
 
-  // The model: bone "root" at the origin with two vertices, and its child "arm" ten units along x with one.
+  /**
+   * The model: bone "root" at the origin with two vertices, and its child "arm" ten units along x with one.
+   */
   std::shared_ptr<const moho::SScmFile> MakeModelFile()
   {
     const auto image = std::make_shared<std::vector<std::uint8_t>>(kImageBytes, std::uint8_t{0});
@@ -509,7 +515,9 @@ TEST(
   EXPECT_FLOAT_EQ(model->mBounds.Max.z, 6.0f);
 }
 
-// Models and animations hold floats as a PC does (src/platform/NanSign.h).
+/**
+ * Models and animations hold floats as a PC does (src/platform/NanSign.h).
+ */
 TEST(
   ScmSkeleton,
   TheFloatsOfAModelAndAnAnimationComeAsAPcHoldsThem

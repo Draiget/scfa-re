@@ -4,6 +4,7 @@
 #include "moho/render/CDecalBuffer.h"
 #include "moho/core/WalkMemo.h"
 #include "moho/sim/SimBlockLane.h"
+#include "moho/sim/SyncWalkChunks.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,10 +20,12 @@
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/Rect2.h"
 #include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/render/CDecalHandle.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
+#include "moho/task/CTaskThread.h"
 #include "moho/console/CConCommand.h"
 #include "platform/NanSign.h"
 
@@ -83,6 +86,20 @@ namespace
         SetArmyVisibilityFlag(handle, allyIndex);
       }
     }
+  }
+
+  /**
+   * Added in our engine implementation (sim_SkipUnreadSync): which army sees a decal decides only what a packet says
+   * of it, so a program that reads no packet doesn't ask. The check of the walk still does.
+   */
+  [[nodiscard]]
+  bool TracksWhoSeesDecals()
+  {
+#if SCFA_ARCH_64BIT
+    return SYNC_WritesRecords() || sim_EntitySubsetsCheck;
+#else
+    return true;
+#endif
   }
 } // namespace
 
@@ -172,11 +189,15 @@ CDecalHandle* CDecalBuffer::CreateHandle(
 
   handle->mListNode.ListLinkBefore(&mHandleListHead);
 #if SCFA_ARCH_64BIT
-  handle->mActiveNode.ListLinkBefore(&mActiveHead); // sim_DecalSettledSkip: a new decal is visited
+  NoteNewDecal(*handle); // sim_DecalSettledSkip: a new decal is visited
 #endif
 
   if (handle->mInfo.mStartTick != 0u) {
     mStartTickBuckets[handle->mInfo.mStartTick].insert(handle);
+  }
+
+  if (!TracksWhoSeesDecals()) {
+    return handle;
   }
 
   CArmyImpl** const armiesBegin = mSim->mArmiesList.begin();
@@ -272,6 +293,14 @@ void CDecalBuffer::DestroyHandle(
 
   mPool.QueueReleasedLowId(handleOpaque->mInfo.mObj);
 
+#if SCFA_ARCH_64BIT // sim_DecalSettledSkip: the place may be another's by now
+  if (
+    const std::size_t place = handleOpaque->mActivePlace;
+    place < mActive.size() && mActive[place].mHandle == handleOpaque
+  ) {
+    LeaveWalk(place);
+  }
+#endif
   delete handleOpaque;
 }
 
@@ -312,6 +341,21 @@ void CDecalBuffer::ProjectDecalToBoundsXZ(
   outMax.y = info.mPos.z + maxZOffset;
 }
 
+moho::Rect2<int> CDecalBuffer::DetectionRect(
+  const SDecalInfo& info
+)
+{
+  moho::math::Vector2f maxBounds{};
+  moho::math::Vector2f minBounds{};
+  ProjectDecalToBoundsXZ(info, maxBounds, minBounds);
+  return {
+    static_cast<int>(std::floor(minBounds.x)),
+    static_cast<int>(std::floor(minBounds.y)),
+    static_cast<int>(std::ceil(maxBounds.x)),
+    static_cast<int>(std::ceil(maxBounds.y)),
+  };
+}
+
 /**
  * Tests whether an observer army may currently detect a decal owned by `sourceArmy`.
  */
@@ -331,17 +375,7 @@ bool CDecalBuffer::IsDecalVisibleForArmy(
     return true;
   }
 
-  moho::math::Vector2f maxBounds{};
-  moho::math::Vector2f minBounds{};
-  ProjectDecalToBoundsXZ(info, maxBounds, minBounds);
-
-  const moho::Rect2<int> queryRect{
-    static_cast<int>(std::floor(minBounds.x)),
-    static_cast<int>(std::floor(minBounds.y)),
-    static_cast<int>(std::ceil(maxBounds.x)),
-    static_cast<int>(std::ceil(maxBounds.y)),
-  };
-
+  const moho::Rect2<int> queryRect = DetectionRect(info);
   const CAiReconDBImpl* const reconDb = observerArmy->GetReconDB();
   if (!reconDb) {
     return false;
@@ -357,6 +391,59 @@ TConVar<bool> gTConVar_sim_DecalSettledSkip(
   "matches, until alliances, the army list or the focus army change (same sim).",
   &sim_DecalSettledSkip
 );
+
+bool moho::sim_DecalGates = true;
+TConVar<bool> gTConVar_sim_DecalGates(
+  "sim_DecalGates",
+  "64-bit, with sim_DecalSettledSkip: the walk keeps each decal's army flags, last tick and place on the map in lists "
+  "of its own and reads the decal only when a visit changes it (same sim; sim_EntitySubsetsCheck compares).",
+  &sim_DecalGates
+);
+
+#if SCFA_ARCH_64BIT // sim_DecalSettledSkip
+void CDecalBuffer::NoteNewDecal(
+  CDecalHandle& handle
+)
+{
+  if (!mActiveValid) {
+    return; // the next walk takes every decal
+  }
+  handle.mActivePlace = static_cast<std::uint32_t>(mActive.size());
+  mActiveGates.push_back({0u, 0u});
+  mActive.push_back({&handle, {}, 0.0f, 0u, false});
+}
+
+void CDecalBuffer::LeaveWalk(
+  const std::size_t place
+) noexcept
+{
+  mActive[place].mHandle = nullptr;
+  mActiveGates[place] = {std::numeric_limits<std::uint32_t>::max(), std::numeric_limits<std::uint32_t>::max()};
+  ++mActiveGone;
+}
+
+void CDecalBuffer::CompactActive()
+{
+  std::size_t kept = 0u;
+  for (std::size_t i = 0u; i < mActive.size(); ++i) {
+    if (i + 8u < mActive.size() && mActive[i + 8u].mHandle != nullptr) {
+      __builtin_prefetch(&mActive[i + 8u].mHandle->mActivePlace, 1);
+    }
+    if (mActive[i].mHandle == nullptr) {
+      continue;
+    }
+    if (kept != i) {
+      mActive[kept] = mActive[i];
+      mActiveGates[kept] = mActiveGates[i];
+      mActive[kept].mHandle->mActivePlace = static_cast<std::uint32_t>(kept);
+    }
+    ++kept;
+  }
+  mActive.resize(kept);
+  mActiveGates.resize(kept);
+  mActiveGone = 0u;
+}
+#endif
 
 /**
  * Advances decal lifetime queues and performs per-tick decal cleanup.
@@ -468,8 +555,31 @@ void CDecalBuffer::CleanupTick()
         return {shouldBeVisible, canGainBits};
       };
 
-#if SCFA_ARCH_64BIT
-      if (sim_DecalSettledSkip) {
+#if SCFA_ARCH_64BIT                 // sim_SkipUnreadSync
+      if (!TracksWhoSeesDecals()) { // only the number of new decals is the simulation's
+        const auto walkOver = [&newDecals](CDecalHandle& handle) {
+          newDecals += handle.mWalked ? 0u : 1u;
+          handle.mWalked = true;
+        };
+        if (!mActiveValid) {
+          for (CDecalHandleListNode* node = mHandleListHead.mNext; node != listHeadNode; node = node->mNext) {
+            walkOver(*CDecalHandle::FromListNode(node));
+          }
+        } else {
+          for (const SActiveDecal& decal : mActive) { // every walk empties it: those made since the last one
+            if (decal.mHandle != nullptr) {
+              walkOver(*decal.mHandle);
+            }
+          }
+        }
+        mActive.clear();
+        mActiveGates.clear();
+        mActiveGone = 0u;
+        mActiveValid = true;
+        // If a check of the packets begins during the game, every decal is back in the walk. Splats whose first ticks
+        // are over by then stay unseen, as only those ticks show them to an army.
+        mSettledArmies = 0u;
+      } else if (sim_DecalSettledSkip) {
         // Every bit a visit can set: rotating army r (non-civilian, index < 32) sets the bit of each army allied
         // with it. A decal holding all of them, or a splat past its first ticks, whose focus state matches, is left
         // as it is by every visit.
@@ -490,32 +600,89 @@ void CDecalBuffer::CleanupTick()
           }
         }
         if (!mActiveValid || reachable != mSettledMask || focusArmy != mSettledFocus || armyCount != mSettledArmies) {
-          // Every decal back in, in handle-list order (each one is unlinked first and appended).
+          // Every decal back in, in handle-list order.
+          mActive.clear();
+          mActiveGates.clear();
+          mActiveGone = 0u;
+          mActiveValid = true;
           for (CDecalHandleListNode* node = mHandleListHead.mNext; node != listHeadNode; node = node->mNext) {
-            CDecalHandle::FromListNode(node)->mActiveNode.ListLinkBefore(&mActiveHead);
+            NoteNewDecal(*CDecalHandle::FromListNode(node));
           }
           mSettledMask = reachable;
           mSettledFocus = focusArmy;
           mSettledArmies = armyCount;
-          mActiveValid = true;
         }
-        // The walk reads the line holding the active node and the flags; the rest only for a decal not yet seen.
-        static CWalkMemo sActiveMemo;
-        sActiveMemo.Begin();
-        static constexpr std::size_t kActiveLines[] = {192u};
-        const CDecalActiveNode* const activeHead = &mActiveHead;
-        for (CDecalActiveNode* node = mActiveHead.mNext; node != activeHead;) {
-          CDecalActiveNode* const next = node->mNext;
-          CDecalHandle* const handle = CDecalHandle::FromActiveNode(node);
-          if (sim_WalkMemo) {
-            CWalkMemo::Load(sActiveMemo.Visit(handle, 8u), kActiveLines);
+        if (mActiveGone > 64u && mActiveGone * 4u > mActive.size()) {
+          CompactActive();
+        }
+        // Whom the rotating army sees through the armies' alliance, not through its own intelligence.
+        const auto seesAll = [&](const std::uint32_t sourceIndex) {
+          const CArmyImpl* const source = sourceIndex < armyCount ? armiesBegin[sourceIndex] : nullptr;
+          return source == nullptr ||
+            rotatingArmy->mVarDat.mAllies.Contains(static_cast<std::uint32_t>(source->mConstDat.mArmyIndex));
+        };
+        const CAiReconDBImpl* const reconDb = rotatingArmy->GetReconDB();
+        const bool gates = sim_DecalGates;
+        const bool check = sim_EntitySubsetsCheck;
+        const std::size_t count = mActive.size();
+        for (std::size_t i = 0u; i < count; ++i) {
+          SActiveGate& gate = mActiveGates[i];
+          // It has the bit, may gain others in other armies' turns, and its focus state is as its last visit left it.
+          const bool passed = (gate.mFlags & rotatingArmyMask) != 0u && gate.mUntil > curTick;
+          if (passed && gates && !check) {
+            continue;
           }
+          SActiveDecal& decal = mActive[i];
+          CDecalHandle* const handle = decal.mHandle;
+          if (handle == nullptr) {
+            continue;
+          }
+          // Nor does a visit change one that the army still doesn't detect. One whose first ticks are over leaves.
+          const bool leaves = decal.mVisited && gate.mUntil <= curTick;
+          const bool unseen = !passed && decal.mVisited && !leaves &&
+            (rotatingArmyMask == 0u ||
+             (!seesAll(decal.mArmy) &&
+              (reconDb == nullptr || reconDb->ReconCanDetect(decal.mRect, decal.mHeight, 8) == 0)));
+          if (gates && !check) {
+            if (unseen) {
+              continue;
+            }
+            if (leaves) {
+              LeaveWalk(i);
+              continue;
+            }
+          }
+          const std::uint32_t flagsBefore = handle->mArmyVisibilityFlags;
+          const std::uint8_t focusBefore = handle->mVisibleInFocus;
           const VisitResult result = visit(handle);
+          if (
+            check && (passed || unseen || leaves) &&
+            (handle->mArmyVisibilityFlags != flagsBefore || handle->mVisibleInFocus != focusBefore)
+          ) {
+            static int sReported = 0;
+            if (++sReported <= 20) {
+              scfa::Warnf(
+                "SUBSETS-CHECK: decal %u changed in a visit that would be left out (tick %u)",
+                handle->mInfo.mObj,
+                curTick
+              );
+            }
+          }
           const bool flagsSettled = !result.canGainBits || (handle->mArmyVisibilityFlags & reachable) == reachable;
           if (flagsSettled && handle->mVisibleInFocus == (result.shouldBeVisible ? 1u : 0u)) {
-            node->ListUnlink(); // settled
+            LeaveWalk(i); // settled
+            continue;
           }
-          node = next;
+          if (!decal.mVisited) {
+            decal.mVisited = true;
+            decal.mRect = DetectionRect(handle->mInfo);
+            decal.mHeight = handle->mInfo.mPos.y;
+            decal.mArmy = handle->mInfo.mArmy;
+            gate.mUntil = handle->mInfo.mIsSplat == 0u ? std::numeric_limits<std::uint32_t>::max()
+              : handle->mInfo.mStartTick != 0u         ? handle->mCreatedAtTick + 10u
+                                                       : 0u;
+          }
+          gate.mFlags = handle->mArmyVisibilityFlags;
         }
       } else
 #endif

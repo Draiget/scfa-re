@@ -152,7 +152,7 @@ namespace gc_update
       T* const block =
         bytes >= kLarge ? static_cast<T*>(lua::LargeBufferAllocate(bytes)) : std::allocator<T>().allocate(count);
       if (block == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(bytes);
       }
       sVectorBytes.fetch_add(bytes, std::memory_order_relaxed);
       return block;
@@ -312,7 +312,9 @@ namespace gc_update
 
   // What `sBackground`'s thread works with is `no_destroy`: the thread may still run when the program ends.
 
-  // The heap the kept data is about. Null, set under `sBackground`'s lock: the memory they take is given back.
+  /**
+   * The heap the kept data is about. Null, set under `sBackground`'s lock: the memory they take is given back.
+   */
   std::atomic<const global_State*> sHeap{nullptr};
   lu_mem sHeapBlocks = 0;              // its `nblocks` at its last collection
   const global_State* sLast = nullptr; // the last heap a sim collection was about; only compared
@@ -356,6 +358,8 @@ namespace gc_update
   [[clang::no_destroy]] Vector<Participant> sParticipants;
   [[clang::no_destroy]] std::array<KeptList, sweep_boundaries::kListCount> sKept;
   std::size_t sStringCount = 0; // interned after the last collection
+  bool sAskAll = false;         // `MarkLoaded` made the marks: the next collection asks every object whether it goes
+  std::size_t sWalked = 0;      // containers it gave a mark
   [[clang::no_destroy]] Vector<Bits> sStringsByHeader;
   [[clang::no_destroy]] Vector<Bits> sStringSuspects;
   [[clang::no_destroy]] std::array<Vector<Bits>, sweep_boundaries::kListCount> sSuspects;
@@ -687,11 +691,12 @@ namespace gc_update
       return false;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (key.tt == LUA_TTABLE && sLengths.added.size() < kMost) {
         sLengths.added.push_back(lua::PointerBits(key.value.p));
         return true;
       }
-    } catch (const std::bad_alloc&) {}
+    } catch (const std::bad_alloc&) {} // not followed any more, as with a full list
     gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
     sLengths.added.clear();
     return false;
@@ -736,12 +741,15 @@ namespace gc_update
   [[nodiscard]] std::uint32_t NewSegment()
   {
     if (sSegmentCount >= SegmentLimit()) {
-      throw std::bad_alloc();
+      if (sClearing) { // half of the weak tables are cleared: there is no way back, and it is not the memory
+        scfa::Die("lua_GcUpdate: the lists of the marks are full");
+      }
+      scfa::MemoryRefused::Throw(0);
     }
     auto segment = std::make_unique<Segment>();
     segment->words = TakeMemory<std::uint32_t>(kSegmentBytes);
     if (segment->words == nullptr) {
-      throw std::bad_alloc();
+      scfa::MemoryRefused::Throw(kSegmentBytes);
     }
     sSegments[sSegmentCount] = segment.release();
     return sSegmentCount++;
@@ -2034,6 +2042,7 @@ namespace gc_update
     }
     if (const Bits edge = EdgeOf(object.m_object); edge != 0u) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         sGone.push_back(edge);
       } catch (const std::bad_alloc&) {
         sValid.store(false, std::memory_order_relaxed);
@@ -2613,6 +2622,7 @@ namespace gc_update
     void RunPiece() noexcept
     {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         switch (mStep) {
         case EStep::Recent:
           NoteRecent();
@@ -2791,7 +2801,7 @@ namespace gc_update
             moho::gLuaGcUpdateTidyFails.load(std::memory_order_relaxed) > 0 &&
             moho::gLuaGcUpdateTidyFails.fetch_sub(1, std::memory_order_relaxed) == 1
           ) {
-            throw std::bad_alloc();
+            scfa::MemoryRefused::Throw(0);
           }
           list = copy.Finish();
           DropList(old); // with all its pieces, this one among them
@@ -2932,6 +2942,7 @@ namespace gc_update
     }
     if (sSegmentCount <= (chunk + 1u) * kSegmentsPerChunk && sSegmentCount < SegmentLimit()) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         AddFreeSegment();
       } catch (const std::bad_alloc&) {
         return false;
@@ -3124,6 +3135,7 @@ namespace gc_update
       {
         const std::lock_guard lock(mMutex);
         mStarted = started;
+        mYield = moho::lua_GcBetweenYields;
         mState = EState::Runs;
         ReleaseWithoutThread();
       }
@@ -3165,6 +3177,23 @@ namespace gc_update
         sChunksReady.load(std::memory_order_relaxed) < sChunksWanted.load(std::memory_order_relaxed);
     }
 
+    /**
+     * `lua_GcBetweenYields`, asked before each piece. The sim's thread wakes this one inside its step, and on a full
+     * machine the system gives the woken one the processor at once: the step then waits for a whole piece of work.
+     */
+    void ChooseClaim(
+      [[maybe_unused]] const bool yields
+    ) noexcept
+    {
+#if SCFA_PLATFORM_LINUX // system/threads-and-programs#urgency-of-a-thread
+      // SCHED_BATCH: its share stays equal, only the claim at a wake goes.
+      using platform::posix::ThreadWork;
+      if (yields != mYields && platform::posix::SetThreadWork(yields ? ThreadWork::Loader : ThreadWork::Sim)) {
+        mYields = yields;
+      }
+#endif
+    }
+
     void Main(
       const moho::SThreadPlacement placement
     )
@@ -3187,7 +3216,9 @@ namespace gc_update
         mBusy = true;
         const bool release = HasMemoryToRelease();
         const bool sweep = !release && std::exchange(mSweep, false);
+        const bool yields = mYield;
         lock.unlock();
+        ChooseClaim(yields);
         if (release) {
           ReleasePiece();
         } else if (sweep) {
@@ -3212,9 +3243,14 @@ namespace gc_update
     bool mBusy = false;              // with a piece
     bool mStarted = false;
     bool mSweep = false; // to be done, before anything else
+    bool mYield = false; // `lua_GcBetweenYields` as the sim's thread last saw it
     int mMissed = 0;     // collections in a row that found the work undone
     EState mState = EState::Runs;
     std::thread mThread;
+    /**
+     * The thread's own: what `ChooseClaim` last asked for.
+     */
+    [[maybe_unused]] bool mYields = false;
   };
   [[clang::no_destroy]] Background sBackground;
 
@@ -3500,8 +3536,10 @@ namespace gc_update
     GiveBackTables();
   }
 
-  // A mark found no room for its lists, or the side tables would take too much. A try can cost a full mark, so the next
-  // one waits until the heap is a quarter smaller, or the lists may take more.
+  /**
+   * A mark found no room for its lists, or the side tables would take too much. A try can cost a full mark, so the next
+   * one waits until the heap is a quarter smaller, or the lists may take more.
+   */
   lu_mem sNoRoomFrom = 0; // `nblocks` from which on none is made; 0: there was room
   std::size_t sNoRoomLimit = 0;
 
@@ -3530,6 +3568,8 @@ namespace gc_update
   {
     global_State* const g = now.g;
     now.full = reason;
+    sAskAll = false; // as everything is asked after such a mark anyway
+    sWalked = 0u;
     ++sFullMarks;
     now.pool.ParallelFor(sChunksWritten, 1u, [](const std::size_t begin, const std::size_t end) {
       for (std::size_t chunk = begin; chunk < end; ++chunk) {
@@ -3628,7 +3668,7 @@ namespace gc_update
     global_State* const g = now.g;
     now.written = sWrittenCount.load(std::memory_order_relaxed);
     for (KeptList& kept : sKept) {
-      kept.asked = kept.slots.size() - kept.finalized;
+      kept.asked = sAskAll ? 0u : kept.slots.size() - kept.finalized;
     }
     sRootWalk.Plan(g, true);
 
@@ -3975,7 +4015,9 @@ namespace gc_update
 
   // ---- the lists: what stays and what goes
 
-  // New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
+  /**
+   * New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
+   */
   constexpr std::size_t kPerSweepPart = 4096u;
   constexpr std::size_t kThreadsPerPart = 512u; // each is three blocks, and there are far fewer of them
 
@@ -3999,6 +4041,7 @@ namespace gc_update
       memory.next = sGatherMemory[block] + piece % kGatherPieces * kGatherPiece;
     } else {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         const std::lock_guard lock(sGatherLock);
         memory.next = sGatherMore.emplace_back(std::make_unique_for_overwrite<std::byte[]>(kGatherPiece)).get();
       } catch (const std::bad_alloc&) {
@@ -4286,7 +4329,7 @@ namespace gc_update
       const std::size_t most = made + made / 2u;
       sStays = TakeMemory<Bits>(most * sizeof(Bits)); // each part touches its own
       if (sStays == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(most * sizeof(Bits));
       }
       sStaysSize = most;
     }
@@ -5175,6 +5218,7 @@ namespace gc_update
     });
     sRemoved.clear();
     Gather(sRemoved, &Participant::removedKept);
+    sAskAll = false; // `TakeBack` has told the lists
 
     const Bits mainBits = lua::PointerBits(now.g->mainthread);
     Gather(sFunctions, &Participant::functions);
@@ -5264,6 +5308,45 @@ namespace gc_update
     }
   }
 
+  /**
+   * Whether the marks of `g` can be kept beside it; then there are tables for them.
+   */
+  [[nodiscard]] bool CanFollow(
+    const global_State* const g
+  )
+  {
+    return sKeepWeakTablesOf.load(std::memory_order_relaxed) != g &&
+      g->tmudata == nullptr && // else inside a finalizer, with others waiting: the shipped mark's
+      (g->userGCFunction == nullptr || g->userGCFunction == &LuaPlusGCFunction) &&
+      g->reallocFunc == &luaHelper_ReallocFunction && // else a host's own allocator: blocks outside the range
+      AllocateTables();
+  }
+
+  void LimitSegments() noexcept
+  {
+    sSegmentLimit =
+      std::min({kMaxSegments, std::size_t{moho::gLuaGcUpdateListSegments}, MaxSideBytes() / kSegmentBytes});
+  }
+
+  /**
+   * `now` is a mark of `state`'s heap with these threads.
+   */
+  void Bind(
+    Collection& now,
+    lua_State* const state,
+    const GcWorkerPoolInfo& pool
+  )
+  {
+    now.g = state->l_G;
+    now.state = state;
+    now.pool = pool;
+    if (sParticipants.size() < pool.workerCount + 1u) {
+      Vector<Participant> grown(pool.workerCount + 1u);
+      std::move(sParticipants.begin(), sParticipants.end(), grown.begin());
+      sParticipants = std::move(grown);
+    }
+  }
+
   constinit thread_local char tThisThread = 0;         // only its address is used
   std::atomic<const char*> sSweepAfterThread{nullptr}; // the thread that runs the heap of `lua::gSweepAfterOf`
 
@@ -5293,14 +5376,9 @@ namespace gc_update
     const bool wanted = moho::lua_GcUpdate && (pool.IsParallel() || moho::lua_GcUpdateAlone) && HasRoom(g);
     sBackground.TakeForCollection();
     now.Lap("wait");
-    const bool possible = wanted && sKeepWeakTablesOf.load(std::memory_order_relaxed) != g &&
-      g->tmudata == nullptr && // else inside a finalizer, with others waiting: the shipped mark's
-      (g->userGCFunction == nullptr || g->userGCFunction == &LuaPlusGCFunction) &&
-      g->reallocFunc == &luaHelper_ReallocFunction && // else a host's own allocator: blocks outside the range
-      AllocateTables();
+    const bool possible = wanted && CanFollow(g);
     sFollows.store(possible, std::memory_order_relaxed);
-    sSegmentLimit =
-      std::min({kMaxSegments, std::size_t{moho::gLuaGcUpdateListSegments}, MaxSideBytes() / kSegmentBytes});
+    LimitSegments();
     // Two of one heap in a row: a state's first is often its only one (the states of a game's start), and with another
     // heap's in between every one would mark everything.
     const global_State* const kept = sHeap.load(std::memory_order_relaxed);
@@ -5330,17 +5408,10 @@ namespace gc_update
       return false;
     }
 
-    now.g = g;
-    now.state = state;
-    now.pool = pool;
+    Bind(now, state, pool);
     sHelped = pool.IsParallel();
     ++sCollections;
     sAlone += sHelped ? 0 : 1;
-    if (sParticipants.size() < pool.workerCount + 1u) {
-      Vector<Participant> grown(pool.workerCount + 1u);
-      std::move(sParticipants.begin(), sParticipants.end(), grown.begin());
-      sParticipants = std::move(grown);
-    }
 
     // Until this collection is through, the kept data is unknown: whatever throws leaves it so.
     const std::uint64_t epoch = sweep_shadow::sRootListEpoch.load(std::memory_order_relaxed);
@@ -5374,6 +5445,7 @@ namespace gc_update
     // Up to the weak clears only the side data and the nil tails of stacks have changed, so whatever fails here (memory
     // for a list, an object outside the range) leaves this collection to the shipped mark, the next one to a full one.
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (unknown == nullptr) {
         sChunksWritten = std::max(sChunksWritten, sChunksUsed);
       }
@@ -5588,6 +5660,7 @@ namespace gc_update
     sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
     std::optional<FinalizersOneByOne> expected;
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       sNoted.resize(std::max(sNoted.size(), count));
       sNotedOf.assign(parts, 0u);
       if (keeps) {
@@ -5958,8 +6031,9 @@ namespace gc_update
     const int rounds = sNow.rounds;
     const int fails = moho::gLuaGcSweepAfterFails.exchange(0, std::memory_order_relaxed);
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (fails == 1) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(0);
       }
       const Vector<Bits>& suspects = sSuspects[sweep_boundaries::kListObjects];
       Counter dropNext{suspects.size(), 256u, {}};
@@ -5975,7 +6049,7 @@ namespace gc_update
       }
       );
       if (fails == 2) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(0);
       }
     } catch (...) {
       sAfter.failed = true;
@@ -6255,7 +6329,15 @@ namespace gc_update
     const std::size_t asked = kept.holes + kept.byHeader.size() + sSuspects[kListObjects].size();
     sAfter.g = g;
     sAfter.head = classified;
-    sAfter.least = kept.asked > asked ? (kept.asked - asked) * kSmallest : 0u;
+    std::size_t stay = kept.asked > asked ? kept.asked - asked : 0u;
+    if (const std::size_t walked = now.full != nullptr ? now.walked : std::exchange(sWalked, 0u); kept.asked == 0u) {
+      // Everything is asked, but each container with a mark stays: those walked, but for what lost its mark since, and
+      // the userdata and coroutines among them, which are on the other lists or, as the main one, on none.
+      const std::size_t others =
+        now.undecided + sKept[kListUserdata].slots.size() + sKept[kListThreads].slots.size() + 1u;
+      stay = walked > others ? walked - others : 0u;
+    }
+    sAfter.least = stay * kSmallest;
     sAfter.limited = false;
     sAfter.steps = 0;
     // With the check every other one ends here, so that the checks behind the sweep see what it left.
@@ -6269,6 +6351,91 @@ namespace gc_update
     if (!sBackground.StartSweep() || here) {
       FinishSweep(true);
     }
+  }
+
+  /**
+   * `lua_GcMarkAtLoad`: gives `state`'s heap the marks and lists that a collection would leave, outside of any. Nothing
+   * in it is cleared, set aside, closed or freed: what has no mark is left to the next collection, which brings these
+   * marks up to date and then asks every object. False when it can't; the next two collections then are as without it.
+   */
+  bool MarkLoaded(
+    lua_State* const state
+  )
+  {
+    global_State* const g = state->l_G;
+    if (!moho::IsSimThread() || lua::gSweepAfterOf.load(std::memory_order_acquire) != nullptr) {
+      return false;
+    }
+    const GcWorkerPoolInfo pool = parallel_mark::GetActiveGcPool();
+    if (!moho::lua_GcUpdate || !(pool.IsParallel() || moho::lua_GcUpdateAlone) || !HasRoom(g)) {
+      return false;
+    }
+    const long long start = lua::GcTimer::Now();
+    sBackground.TakeForCollection();
+    Invalidate();
+    if (!CanFollow(g)) {
+      sBackground.Rest();
+      return false;
+    }
+    Collection& now = sNow;
+    now = Collection{};
+    sFollows.store(true, std::memory_order_relaxed);
+    LimitSegments();
+    sHeap.store(g, std::memory_order_relaxed);
+    sHeapBlocks = g->nblocks;
+    sLast = g; // it counts as the first of two collections in a row
+    sInARow = 1u;
+    if (!CoverRange()) {
+      NoteNoRoom(g);
+      sBackground.RestWithoutHeap();
+      return false;
+    }
+    Bind(now, state, pool);
+    sHelped = pool.IsParallel();
+    sSweeping = false;
+    sMainBits = lua::PointerBits(g->mainthread);
+    sEpoch = sweep_shadow::sRootListEpoch.load(std::memory_order_relaxed);
+    try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
+      Reset(now, "a load");
+      MarkFromRoots(now);
+      Gather(sWeak, &Participant::weak); // none is cleared yet: the next collection goes through all of them
+      Gather(sRemoved, &Participant::removed);
+      Gather(sFunctions, &Participant::functions);
+      Gather(sModes, &Participant::modes);
+      Gather(sStaticChildren, &Participant::staticChildren);
+      for (Participant& p : sParticipants) {
+        p.recent.clear();
+        p.shrink.clear(); // every thread is read again by the next one
+        now.walked += std::exchange(p.walked, 0u);
+      }
+      sweep_shadow::Forget(g);
+      if (sweep_boundaries::HeapBoundaries* const boundaries = sweep_boundaries::ClaimBoundaries(g)) {
+        for (int list = 0; list < sweep_boundaries::kListCount; ++list) {
+          NoteSurvivors(*boundaries, list);
+        }
+      }
+    } catch (const std::exception& error) {
+      ++sFailures;
+      scfa::Warnf("lua_GcMarkAtLoad: %s, the next collections mark everything", error.what());
+      DropLog();
+      if (dynamic_cast<const std::bad_alloc*>(&error) != nullptr) {
+        NoteNoRoom(g);
+        sBackground.RestWithoutHeap();
+      } else {
+        sBackground.Rest();
+      }
+      return false;
+    }
+    link_log::tLog.g = g; // from here on, this thread logs what is linked into rootgc
+    link_log::tLog.objects.clear();
+    sNoRoomFrom = 0;
+    sAskAll = true;
+    sWalked = now.walked;
+    sValid.store(true, std::memory_order_release);
+    sBackground.Start(true);
+    scfa::Logf("lua_GcMarkAtLoad: %zu objects, %.1f ms", sWalked, lua::GcTimer::TicksToMs(lua::GcTimer::Now() - start));
+    return true;
   }
 
   /**
@@ -6476,6 +6643,13 @@ namespace gc_update
     bool
   ) noexcept
   {}
+  [[nodiscard]] inline bool MarkLoaded(
+    lua_State* const
+  ) noexcept
+  {
+    return false;
+  }
+
   inline void StepEnded(
     const global_State*
   ) noexcept
@@ -6516,6 +6690,14 @@ void lua::SimStepEnded(
   if (state != nullptr && state->m_state != nullptr) {
     gc_update::StepEnded(state->m_state->l_G);
   }
+}
+
+bool lua::MarkLoadedHeap(
+  const LuaPlus::LuaState* const state
+)
+{
+  return moho::lua_GcMarkAtLoad && state != nullptr && state->m_state != nullptr &&
+    gc_update::MarkLoaded(state->m_state);
 }
 
 [[gnu::noinline]] void lua::object_links::UnlinkSigned(

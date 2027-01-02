@@ -14,7 +14,9 @@
 #include <utility>
 #include <SDL3/SDL.h>
 
-// Internal SDL entry points from SDL_keyboard_c.h and SDL_mouse_c.h.
+/**
+ * Internal SDL entry points from SDL_keyboard_c.h and SDL_mouse_c.h.
+ */
 extern "C" bool SDL_SetKeyboardFocus(SDL_Window* window);
 extern "C" void SDL_SetMouseFocus(SDL_Window* window);
 extern "C" bool SDL_GetRelativeMouseMode(void);
@@ -32,7 +34,9 @@ namespace platform::window::test::steps
       return SDL_GetRelativeMouseMode() || SDL_GetWindowRelativeMouseMode(window);
     }
 
-    // Only the window thread reads or changes the last accepted position. Zero denotes no owner.
+    /**
+     * Only the window thread reads or changes the last accepted position. Zero denotes no owner.
+     */
     struct ScriptCursor
     {
       SDL_WindowID owner = 0;
@@ -42,7 +46,9 @@ namespace platform::window::test::steps
     ScriptCursor sCursor;
     ToolPressHook sToolPress = nullptr;
 
-    // Client pixels to the window's points, which SDL's mouse events carry.
+    /**
+     * Client pixels to the window's points, which SDL's mouse events carry.
+     */
     [[nodiscard]] bool ToPoints(
       SDL_Window* const window,
       const float pixelX,
@@ -183,8 +189,10 @@ namespace platform::window::test::steps
       return event.type == expected.type && sdl::SameMouseButtonEdge(event.button, expected);
     }
 
-    // A relative up or cleanup belongs to the press owner even after a focus change.
-    // SDL appended our copy after all callback insertions, including identical ones.
+    /**
+     * A relative up or cleanup belongs to the press owner even after a focus change.
+     * SDL appended our copy after all callback insertions, including identical ones.
+     */
     void RouteMouseRelease(
       MouseButtonReceipt& receipt,
       const HeldMouseButton& held,

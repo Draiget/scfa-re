@@ -155,7 +155,9 @@ TEST(
 }
 
 #if SCFA_PLATFORM_WINDOWS
-// The program itself: it starts the game with the arguments as they are and ends with the game's exit code.
+/**
+ * The program itself: it starts the game with the arguments as they are and ends with the game's exit code.
+ */
 TEST(
   FafWrap,
   TheProgramEndsWithTheGamesExitCode

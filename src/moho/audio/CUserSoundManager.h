@@ -42,7 +42,9 @@ namespace moho
     std::uint32_t mNextId;
   };
 
-  // The tracked-entity set the record carries.
+  /**
+   * The tracked-entity set the record carries.
+   */
   using TrackedEntitySet = fa::set<std::int32_t>;
 
   /**

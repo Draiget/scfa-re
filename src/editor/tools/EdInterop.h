@@ -56,7 +56,9 @@ namespace scfa::editor
      * How the image is read between its samples when it isn't the map's size (FAF Studio's filters).
      */
     ResampleFilter filter = ResampleFilter::Bilinear;
-    // FAF Studio's further import options.
+    /**
+     * FAF Studio's further import options.
+     */
     HeightReadOptions read; // the image's channel, a raw file's layout
     bool invert = false;    // bright is low
     bool stretch = true;    // Normalised: the image's own darkest .. brightest (off: the whole 0 .. 65535)

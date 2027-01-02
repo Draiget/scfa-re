@@ -4,12 +4,14 @@
 
 #include <ostream>
 
-// Added in our engine implementation: the `/log` file written on a thread of its own (`log_Background`).
-//
-// The log target flushes the stream after every message (StreamLogTarget::OnMessage), on the thread that logged. That
-// write usually takes microseconds; when the disk or a virus scanner holds it, the frame waits with it (124 ms and 1.6
-// s measured in a frame). Here the stream keeps the text in memory and a writer thread puts it in the file, at once
-// after a flush, or every 100 ms at the latest.
+/**
+ * Added in our engine implementation: the `/log` file written on a thread of its own (`log_Background`).
+ *
+ * The log target flushes the stream after every message (StreamLogTarget::OnMessage), on the thread that logged. That
+ * write usually takes microseconds; when the disk or a virus scanner holds it, the frame waits with it (124 ms and 1.6
+ * s measured in a frame). Here the stream keeps the text in memory and a writer thread puts it in the file, at once
+ * after a flush, or every 100 ms at the latest.
+ */
 namespace scfa
 {
   /**

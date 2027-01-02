@@ -89,8 +89,10 @@ namespace moho
     [[nodiscard]] static bool operator()(const SBeamBucketKey& lhs, const SBeamBucketKey& rhs) noexcept;
   };
 
-  // The legacy tree keeps the map the same size in every build configuration,
-  // which `std::map` does only under `_ITERATOR_DEBUG_LEVEL=2`.
+  /**
+   * The legacy tree keeps the map the same size in every build configuration,
+   * which `std::map` does only under `_ITERATOR_DEBUG_LEVEL=2`.
+   */
   using BeamBucketMap = fa::map<SBeamBucketKey, fa::vector<SWorldBeam>, BeamBucketKeyLess>;
 
   /**

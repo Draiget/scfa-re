@@ -228,7 +228,9 @@ namespace scfa::editor
     EdParticlePreview mPreview;
     bool mPreviewStarted = false;
 
-    // The game's emitters, for the browser.
+    /**
+     * The game's emitters, for the browser.
+     */
     std::vector<std::string> mGameEmitters;
     bool mListed = false;
     bool mOpenBrowser = false;
@@ -255,7 +257,9 @@ namespace scfa::editor
      */
     bool mFrameAsk = true;
 
-    // The node graph (ui/EdParticleGraph.cpp): the effect's emitters as nodes, a preview per emitter.
+    /**
+     * The node graph (ui/EdParticleGraph.cpp): the effect's emitters as nodes, a preview per emitter.
+     */
     void SetGraph(
       const std::string& effectName,
       const std::vector<std::pair<std::string, EmitterBlueprint>>& emitters,
@@ -306,7 +310,9 @@ namespace scfa::editor
     bool mTemplatesListed = false;
     bool mBrowseTemplates = false;
 
-    // The Particle Browser (ui/EdParticleBrowser.cpp).
+    /**
+     * The Particle Browser (ui/EdParticleBrowser.cpp).
+     */
     struct EffectInfo
     {
       std::string path;

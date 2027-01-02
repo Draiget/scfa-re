@@ -30,7 +30,9 @@ namespace
 {
   namespace x87 = fa::x87;
 
-  // Ordinary operands, both ends of the float range, and values whose squares or products leave it.
+  /**
+   * Ordinary operands, both ends of the float range, and values whose squares or products leave it.
+   */
   constexpr float kInputs[] = {
     0.0f,
     -0.0f,
@@ -136,7 +138,9 @@ TEST(
   }(std::make_index_sequence<kCount>{});
 }
 
-// Calls next to each other share their common operations, so a flag one of them would set may already be cleared.
+/**
+ * Calls next to each other share their common operations, so a flag one of them would set may already be cleared.
+ */
 TEST(
   X87Visible,
   NeighbouringCallsGiveTheExactBits

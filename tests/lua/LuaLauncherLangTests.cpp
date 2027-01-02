@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The launcher's own text in the player's language (data/scfa/modules/lua/ui/launcher/lang.lua, issue #791): a text
 // shows in the game's language or else in English, counts take the language's plural forms, capitals cover Cyrillic
-// and accented letters, and every text our Lua gives a lookup, every default of a <LOC scfa_...> string, every choice
-// of an option and every sentence the engine hands to the interface has its translations with the same format
-// specifiers.
+// and accented letters, and every text our Lua gives a lookup, every default of a <LOC scfa_...> string and every
+// sentence the engine hands to the interface has its translations with the same format specifiers. The options' own
+// names and choices are in LuaOptionNamesTests.cpp.
 
 #include <algorithm>
 #include <cctype>
@@ -385,40 +385,6 @@ namespace
     return found;
   }
 
-  /**
-   * The choices of the options, ours (options.lua) and the renderer's (Feature::states), that are words.
-   */
-  void OptionChoices(
-    std::vector<Use>& uses
-  )
-  {
-    const std::set<std::string> names{"FXAA", "SMAA", "Direct3D 9", "Direct3D 11", "Direct3D 12", "Vulkan"};
-    const auto Add = [&](const std::string& text, const std::string& where) {
-      if (!text.starts_with("<LOC") && !names.contains(text) && !(text[0] >= '0' && text[0] <= '9')) {
-        uses.push_back({text, where});
-      }
-    };
-    const std::string options = ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua");
-    const std::regex state(R"x(\btext = ['"]([^'"]+)['"])x");
-    for (auto it = std::sregex_iterator(options.begin(), options.end(), state); it != std::sregex_iterator(); ++it) {
-      Add((*it)[1].str(), "options.lua");
-    }
-    const std::regex choice(R"x(\{\s*"([^"]+)"\s*,)x");
-    for (const auto& entry : fs::recursive_directory_iterator(SourceDir() / "moho")) {
-      if (entry.path().extension() != ".cpp") {
-        continue;
-      }
-      const std::string source = ReadFile(entry.path());
-      const std::string start = "feature.states = {";
-      for (std::size_t at = source.find(start); at != std::string::npos; at = source.find(start, at + 1)) {
-        const std::string list = source.substr(at + start.size(), source.find("};", at) - at - start.size());
-        for (auto it = std::sregex_iterator(list.begin(), list.end(), choice); it != std::sregex_iterator(); ++it) {
-          Add((*it)[1].str(), entry.path().filename().string());
-        }
-      }
-    }
-  }
-
   struct LangSpec
   {
     const char* code;
@@ -566,9 +532,6 @@ namespace
         Scanner(source, fs::relative(entry.path(), root).generic_string()).Run(uses, problems);
       }
     }
-    const std::size_t inLua = uses.size();
-    OptionChoices(uses);
-    EXPECT_GT(uses.size(), inLua + 30u);
     EXPECT_GT(files, 30u);
     EXPECT_GT(uses.size(), 100u);
     for (const auto& problem : problems) {
@@ -779,6 +742,7 @@ namespace
           "online/ReturnPlan.cpp",
           "moho/app/PeerReturn.cpp",
           "moho/net/CRejoinFeed.cpp",
+          "moho/misc/ReplaySource.cpp",
           "server/ServerMain.cpp"}) {
       const std::string source = ReadFile(SourceDir() / file);
       ASSERT_FALSE(source.empty()) << file;
@@ -796,6 +760,7 @@ namespace
           "moho/net/MatchLobbyCarry.cpp",
           "moho/net/LaunchInfoBuilder.cpp",
           "online/ServerReturn.cpp",
+          "moho/misc/ReplaySource.cpp",
           "online/ReturnPlan.cpp"
         };
         const bool logs = !players.contains(file); // most of the others' sentences are for the log
@@ -824,6 +789,7 @@ namespace
             said.find(' ') == std::string::npos || (name == "server/ServerMain.cpp" && by != "refused") ||
             (name == "moho/app/OnlineLauncher.cpp" && by != "matchMessage" && !said.ends_with(".")) ||
             (name == "moho/app/ServerRoomUi.cpp" && by == "error") ||
+            (name == "moho/misc/ReplaySource.cpp" && !said.ends_with(".")) || // why, for the log
             (name == "online/FafAuth.cpp" && (by != "SetMessage" || said == "Approve "))
           ) {
             continue;
@@ -875,6 +841,10 @@ namespace
           "online/LanFiles.cpp",
           "online/MasterRooms.cpp",
           "../tools/cmd/control-service/masterlink.go",
+          "../tools/cmd/control-service/roomlobby.go",
+          "server/LobbyHandoff.cpp",
+          "server/LobbyHandoff.h",
+          "server/ServerMain.cpp",
           "update/ResumableDownload.cpp",
           "online/PhoneShare.cpp"}) {
       for (const std::string& text : Literals(ReadFile(SourceDir() / file))) {
@@ -883,6 +853,12 @@ namespace
     }
     // Made of three pieces there, with the word for either kind of map between them.
     sources += "was not made:\nwas not downloaded:\nwas made as\nwas downloaded as\n";
+    // The lobby ends the server's sentence.
+    if (sources.contains("The game starts without you: you had no slot in it\n")) {
+      sources += "The game starts without you: you had no slot in it.\n";
+    }
+    // Why the room server, which isn't part of this project, closes a room with a lobby.
+    sources += "its lobby is over\nthe lobby's server is gone\n";
     // The reason follows only when there is one.
     sources += "FAF's chat refused the sign-in:\nFAF signed this session out:\ndoesn't run here (it is Java\n";
     // Without regard to case: the option list writes "Instant Assist", the engine "Instant assist".

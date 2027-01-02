@@ -405,7 +405,7 @@ Arguments: dev      optimized, in the build folder of the game that `play dev`
            release  optimized: what a change has to pass
            debug    not optimized, so slow: to look for a fault, or for one
                     that only one of the two builds has
-           memory, races and coverage have a help of their own:
+           memory, races, coverage and shipped have a help of their own:
                     scfa help test memory
            Behind it the parts, or `changed` alone: the C++ tests, of the rest
            what the change against upstream's master reaches, and after a
@@ -474,7 +474,7 @@ Group:     Look for faults
 For:       Finding code that no test runs, for example the lines you changed.
 Runs:      The build of the profile coverage, which counts how often each line
            runs; every test, one for each hardware thread at a time; and
-           tools/coverage/report.sh. What does not build and tests that fail
+           tools/coverage/Report.cmake. What does not build and tests that fail
            stop neither the rest nor the report.
 Arguments: ctest's, as for test. -R <regex> counts only those tests;
            --rerun-failed adds to the counts of the run before. -N only
@@ -605,13 +605,23 @@ Arguments: dev         the player of the games is optimized, without
            both: cmake/settings/points.cmake. The last lines say what a run
            took, or why it saved none. `clean unused` and `clean cache`
            delete points.
+           --views <what>    Instead of the players' checksums it compares a
+                       server's game with the players' own: each game is
+                       played for nobody and once for each army, and has to
+                       be the same on every beat. After a change to the
+                       simulation, or to what a server sends. <what> is
+                       checksum: of the simulation
+                       oracle:   that, and what a server lets each army see
+                       packets:  that, and what a server sends each army;
+                                 it plays twice as many games
 Example:   scfa test release replays core
            scfa test debug replays 28257003 --around 2:12
 Time:      The build, then at least as long as the longest game. A line every
            half a minute shows how far each game is. The first run also downloads.
 Results:   In tmp/replays/dev, release or debug: report/report.md, results/results.jsonl, and the log
            of each replay that failed in results/logs. Those of a
-           stretch are in its folder stretch: stretch.jsonl and logs. The
+           stretch are in its folder stretch: stretch.jsonl and logs. Of
+           --views the folder views has the games that differ. The
            downloads stay in tmp/replays for the next run.
 Exit:      0 when every replay was compared and none failed that is not known
            to fail; else not 0, and the last lines say how to repeat only the
@@ -640,6 +650,34 @@ Results:   Each finding, with its file and line. `format` corrects the layout.
 Exit:      0 when nothing was found and every program ran, else 1.
 ```
 
+### test shipped
+
+Systems: Linux, macOS, Windows
+
+```text
+test shipped [<part>...] [ctest options]: runs the tests on the code that people download
+
+Group:     Look for faults
+For:       A change to the simulation, to the compiler or to its options. The
+           tests of `test release` leave out the optimization across files,
+           as it takes long, so a fault that only this brings out passes them.
+           GitHub runs it every night.
+Runs:      The build of every test with the settings of the game that people
+           download, in a folder of its own, then all of them.
+Arguments: ctest's options: -R <regex> runs the tests whose name matches,
+           --rerun-failed those that failed last time.
+           --target windows-x86, on Windows: the 32-bit game, which has code
+           of its own.
+Example:   scfa test shipped -R lua
+Time:      The first build takes longer than that of `test`: some seventy
+           programs hold the whole engine. Later ones take from the linker's
+           cache what did not change.
+Results:   In build/<os>-<arch>-shipped/Testing/Temporary: LastTest.log with
+           the output of every test, LastTestsFailed.log with the names of
+           those that failed.
+Exit:      0 when no test failed, else not 0.
+```
+
 ## Make it faster
 
 ### perf
@@ -664,7 +702,9 @@ Results:   tmp/perf/<date and time>-<letters>.txt, one for each run; the last
            lines name it. On macOS the calls of each thread as a tree and,
            under "Sort by top of stack", the functions by the time they took;
            on Linux only the functions, for all threads of one name together;
-           on Windows those of the main and of the sim thread, and the frames.
+           on Windows those of the main and of the sim thread, and the frames;
+           beside it the calls of every thread as .folded, for a flame graph or
+           for build/sampler-tool/scfa_sampler, which says who calls what.
 Exit:      The game's own status, or that of the step that failed; 1 when the
            game ended well and there is no report.
 ```
@@ -726,8 +766,8 @@ Runs:      The build of the preset release-<package> of CMakePresets.json,
            whether all its files are there, and whether it starts on the
            oldest system that it is for. It publishes nothing.
 Arguments: game, for this computer or for the system that --target names:
-           windows-x64, windows-x86, linux-x64, macos-arm64; app is the
-           same as game --target android-arm64. Without a part it is the game.
+           windows-x64, windows-x86, linux-x64, linux-arm64, macos-arm64;
+           app is the same as game --target android-arm64. Without a part it is the game.
            --processor <row>  only the package for these processors, a row of
                               cmake/settings/processors.cmake. Without it,
                               one for each row that is released
@@ -766,7 +806,7 @@ Runs:      First it shows what goes and how much space that frees, then it
            reports stay too: those in a build folder move to the checkout's
            folder.
 Arguments: mode...   only the build folders of these: play, dev, test,
-                     debug, coverage, profile, races, memory.
+                     debug, coverage, profile, races, memory, shipped.
            cache, unused and all are commands of their own:
            scfa help clean cache
            --dry-run, right after `clean`, shows all this and deletes nothing.

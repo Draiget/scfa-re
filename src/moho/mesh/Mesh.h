@@ -114,13 +114,15 @@ namespace moho
     );
 
   public:
-    // These are sheet handles held at the interface, not at a leaf type.
-    // `MeshMaterial::Create` fills five of them from
-    // `ID3DDeviceResources::GetTexture`, which yields `RD3DTextureResource`.
-    // `mEnvironmentSheet` additionally takes the terrain's per-environment
-    // lookup, a different concrete sheet. The one type that both producers and
-    // the `ShaderVar::GetTexture` consumer accept is their shared
-    // `ID3DTextureSheet` base.
+    /**
+     * These are sheet handles held at the interface, not at a leaf type.
+     * `MeshMaterial::Create` fills five of them from
+     * `ID3DDeviceResources::GetTexture`, which yields `RD3DTextureResource`.
+     * `mEnvironmentSheet` additionally takes the terrain's per-environment
+     * lookup, a different concrete sheet. The one type that both producers and
+     * the `ShaderVar::GetTexture` consumer accept is their shared
+     * `ID3DTextureSheet` base.
+     */
     fa::string mShaderAnnotation;
     std::shared_ptr<ID3DTextureSheet> mAlbedoSheet;
     std::shared_ptr<ID3DTextureSheet> mNormalsSheet;
@@ -129,10 +131,12 @@ namespace moho
     std::shared_ptr<ID3DTextureSheet> mSecondarySheet;
     std::shared_ptr<ID3DTextureSheet> mEnvironmentSheet;
     std::int32_t mShaderIndex;
-    // The two technique names the cartographic and depth passes resolve from
-    // `mShaderAnnotation` the first time they reach this material, each with
-    // the byte that records it was looked up -- an empty name is a valid,
-    // cached answer.
+    /**
+     * The two technique names the cartographic and depth passes resolve from
+     * `mShaderAnnotation` the first time they reach this material, each with
+     * the byte that records it was looked up -- an empty name is a valid,
+     * cached answer.
+     */
     fa::string mCartographicTechnique;
     fa::string mDepthTechnique;
     bool mCartographicTechniqueResolved;
@@ -409,7 +413,7 @@ namespace moho
     void SetStance(const VTransform& startTransform, const VTransform& endTransform);
 
     /**
-     * Freezes the last rendered pose and invalidates interpolation on unlock.
+     * Freezes the mesh at the end pose of its stance and invalidates interpolation on unlock.
      */
     void LockPose(bool lockPose);
 
@@ -489,7 +493,9 @@ namespace moho
     static constexpr std::uint8_t kDrawnBoxStances = 8;
 
   public:
-    // The TDatListItem<MeshInstance, void> base.
+    /**
+     * The TDatListItem<MeshInstance, void> base.
+     */
     SpatialDBEntry<MeshInstance> db;
     std::shared_ptr<Mesh> mesh;
     std::int32_t color;
@@ -509,8 +515,10 @@ namespace moho
     std::uint8_t hasStanceUpdatePending;
     std::uint8_t isStaticPose;
     std::uint8_t isLocked;
-    // Added in our engine implementation in the padding (ren_MeshPoseStill): curPose already holds
-    // startPose and endPose, which match, so blending them again would give the same pose.
+    /**
+     * Added in our engine implementation in the padding (ren_MeshPoseStill): curPose already holds
+     * startPose and endPose, which match, so blending them again would give the same pose.
+     */
     std::uint8_t poseStill{};
     std::shared_ptr<const CAniPose> startPose;
     std::shared_ptr<const CAniPose> endPose;
@@ -961,6 +969,12 @@ namespace moho
      */
     void PrepareBonePalettes();
 
+    /**
+     * Added in our engine implementation (ren_MeshDepthAhead): writes the depth of the largest batches of units that
+     * Render(meshFlags) will draw from `meshes`, into the targets it will draw to. Call it before the ground is drawn.
+     */
+    void RenderDepthAhead(std::int32_t meshFlags, const GeomCamera3& camera);
+
   public:
     /**
      * Hands the distance fog `WRenViewport::FogOn`/`FogOff` set on the device to the mesh effect too. A mesh effect
@@ -979,9 +993,11 @@ namespace moho
 
     MeshEnvironment meshEnvironment;
     MeshRendererMeshCacheTree meshCacheTree;
-    // Global/shared texture lanes loaded by LoadGlobalTextures. They are the
-    // owning resource handles, not the extracted `TextureD3D9`, so the lane
-    // type is `RD3DTextureResource`.
+    /**
+     * Global/shared texture lanes loaded by LoadGlobalTextures. They are the
+     * owning resource handles, not the extracted `TextureD3D9`, so the lane
+     * type is `RD3DTextureResource`.
+     */
     std::shared_ptr<RD3DTextureResource> dissolveTex;
     std::shared_ptr<RD3DTextureResource> meshEnvironmentTex;
     std::shared_ptr<RD3DTextureResource> anisotropiclookupTex;
@@ -995,6 +1011,18 @@ namespace moho
      * The renderer's own spatial database.
      */
     SpatialDB<MeshInstance> meshSpatialDb;
+
+  private:
+    /**
+     * Selects the mesh effect and hands it what a depth pass reads: the time, the view and the projection.
+     */
+    CD3DEffect* BeginDepthPass(const GeomCamera3& camera);
+
+    /**
+     * Added in our engine implementation (ren_MeshDepthAhead): the buckets of `meshes` to draw with their own
+     * technique, in the order of `meshes`: their depth is there, or is to be from the next frame on.
+     */
+    std::vector<const MeshBatchBucketTree::value_type*> mOwnPass;
   };
 
   /**

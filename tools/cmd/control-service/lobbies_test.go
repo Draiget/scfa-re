@@ -182,6 +182,16 @@ func TestLostSeatIsToldToItsPlayer(t *testing.T) {
 	if signature(st) != one {
 		t.Fatal("a seat's time counts as a change")
 	}
+	// A ping that isn't measured yet is null (a server from before that said 100 or 0), and its first value is news.
+	st.Status = status(`,"ping_ms":null`, "")
+	unknown := signature(st)
+	if a := viewLobby(cfg, Principal{UID: uidPlayerA}, st); a.You == nil || a.You.Lost {
+		t.Fatalf("a seat without a ping: %+v", a.You)
+	}
+	st.Status = status(`,"ping_ms":100`, "")
+	if signature(st) == unknown {
+		t.Fatal("a ping that was measured looks like one that wasn't")
+	}
 }
 
 // TestCreatePassesTheContentPolicy: an organised lobby's content policy goes to the host as given, a lobby without

@@ -805,10 +805,6 @@ TrackedPointerInfo& scfa::ReadRawPointer(
     }
 
     const RRef objectRef = handle.type->newRefFunc_();
-    // Added in our engine implementation: the factories give no object when memory is refused.
-    if (objectRef.mObj == nullptr) {
-      throw std::bad_alloc{};
-    }
     constructResult.mInfo.object = objectRef.mObj;
     constructResult.mInfo.type = objectRef.mType ? objectRef.mType : handle.type;
     constructResult.mInfo.state = TrackedPointerState::Unowned;

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/unit/SurfaceMotionMath.h"
 #include "moho/unit/UnitTickAhead.h"
+#include "moho/ai/SteeringAhead.h"
 #include "moho/unit/UnitTickCapture.h"
 #include "moho/lua/ScrLuaUserData.h"
 #include "moho/sim/EmbeddedSim.h"
@@ -23,6 +24,7 @@
 #include "platform/NanSign.h"
 #include "platform/SimulationThread.h"
 #include "platform/NumberText.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -614,7 +616,9 @@ namespace
     return nullptr;
   }
 
-  // Same pattern as `Unit::PredictAheadBomb`'s earlier fix.
+  /**
+   * Same pattern as `Unit::PredictAheadBomb`'s earlier fix.
+   */
   VTransform BuildUnitSpawnTransform(
     const SCoordsVec2& pos,
     const float heading
@@ -697,7 +701,9 @@ namespace moho
      */
     explicit PathPreviewFinder(CArmyImpl* owningArmy) noexcept;
 
-    // moho::IPathTraveler overrides.
+    /**
+     * moho::IPathTraveler overrides.
+     */
     [[nodiscard]] const SFootprint* GetFootprint() const override;
     [[nodiscard]] bool CanTraverseCell(const SOCellPos& cellPos) const override;
     [[nodiscard]] bool IsInBounds(const SOCellPos& fromCell, const SOCellPos& toCell, float* edgeCost) const override;
@@ -1241,7 +1247,9 @@ namespace
     return entity.mVarDat.mIsDead == 0u && entity.DestroyQueuedFlag == 0u && entity.mOnDestroyDispatched == 0u;
   }
 
-  // Every walk below goes forward from the head, as `Sim::dbg` does for both rings.
+  /**
+   * Every walk below goes forward from the head, as `Sim::dbg` does for both rings.
+   */
   [[nodiscard]] auto RegisteredDebugOverlayClasses()
   {
     return GetDbgOverlays().owners_member<RDebugOverlayClass, &RDebugOverlayClass::mOverlayClassLink>();
@@ -1309,13 +1317,6 @@ namespace
     }
 
     return nullptr;
-  }
-
-  [[nodiscard]] RDebugOverlay* CreateDebugOverlayInstance(
-    scfa::RType& overlayType
-  )
-  {
-    return RDebugOverlay::NewPtr(overlayType);
   }
 
   void RemoveDebugOverlayInstance(

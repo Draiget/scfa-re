@@ -4,8 +4,10 @@
 
 #include <cstdint>
 
-// Added in our engine implementation: a report of what every thread does when the game's window stops responding in a
-// match (`scfa_freeze_<time>.txt` beside the exe). A freeze leaves nothing in the log, and it rarely happens twice.
+/**
+ * Added in our engine implementation: a report of what every thread does when the game's window stops responding in a
+ * match (`scfa_freeze_<time>.txt` beside the exe). A freeze leaves nothing in the log, and it rarely happens twice.
+ */
 namespace scfa::diag
 {
   /**

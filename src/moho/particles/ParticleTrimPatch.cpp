@@ -8,8 +8,10 @@
 
 #include "scfa/gal/effects/EffectText.h"
 
-// Added in our engine implementation (`ren_ParticleTrim`): the vertex shaders of ParticleTrim.h, made from the effect's
-// own, and the techniques they may be used in.
+/**
+ * Added in our engine implementation (`ren_ParticleTrim`): the vertex shaders of ParticleTrim.h, made from the effect's
+ * own, and the techniques they may be used in.
+ */
 namespace moho::particletrim
 {
   namespace
@@ -19,13 +21,16 @@ namespace moho::particletrim
     std::vector<Technique> sBuilt;
     std::uint32_t sVersion = 0U;
 
-    // Before the vertex shaders. The polygon's mesh has 2 to 9 where the square's has a corner's x of -1 or 1.
+    /**
+     * Before the vertex shaders. The polygon's mesh has 2 to 9 where the square's has a corner's x of -1 or 1.
+     */
     constexpr std::string_view kDeclarations = R"HLSL(
 // ---- FAF: particles as polygons (ParticleTrim.h) ----
-float4 ScfaTrimHulls[@VECTORS@];                // five for each shape: the close hull, the wide one, their least sizes
+float4 ScfaTrimHulls[@VECTORS@];                // five for each shape: the close hull, the wide one, sizes (WriteShape)
 float4 ScfaTrimView = float4(1, 1, 0, 0);       // xy: half the viewport in pixels
 
 static uint scfaTrimRun = 0;                    // the particle's shape in the table
+static float scfaTrimSide = 0;                  // its least pixels from side to side, once ScfaTrimCorner ran
 
 // At least how many pixels a square is from side to side, wherever and in whichever direction on it. It has its middle
 // at `middle` and half of its sides are `across` and `along`, all three in clip space.
@@ -52,6 +57,7 @@ float ScfaTrimPixels(float4 middle, float4 across, float4 along)
 // each corner comes twice and two of the triangles are the square's.
 float2 ScfaTrimCorner(float number, float pixels)
 {
+	scfaTrimSide = pixels;
 	uint corner = (uint)(number - 1.5);
 	uint row = scfaTrimRun * 5;
 	float2 least = ScfaTrimHulls[row + 4].xy;
@@ -67,7 +73,9 @@ float2 ScfaTrimCorner(float number, float pixels)
 
 )HLSL";
 
-    // Behind WorldVS's rotation; @TURN@ is what the shader itself turns the corner with.
+    /**
+     * Behind WorldVS's rotation; @TURN@ is what the shader itself turns the corner with.
+     */
     constexpr std::string_view kBillboard = "// Billboard the quads.";
     constexpr std::string_view kWorldVS = R"HLSL(if( Corner.x > 1.5 )
 		{

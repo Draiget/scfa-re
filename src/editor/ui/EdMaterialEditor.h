@@ -227,7 +227,9 @@ namespace scfa::editor
     EdTexturePicker mTexturePicker;
     std::vector<std::string> mLayerPaths;
 
-    // The preview: what it shows, its turn, and its image.
+    /**
+     * The preview: what it shows, its turn, and its image.
+     */
     int mPreviewMode = 0; // sphere, plane (2 x 2), albedo, normal, mask
     float mPreviewYaw = 0.6f;
     float mLightYaw = -0.7f;
@@ -243,7 +245,9 @@ namespace scfa::editor
     std::string mStatus;
     bool mFocused = false;
 
-    // Live Update and Apply.
+    /**
+     * Live Update and Apply.
+     */
     void UpdateLive(Doc& doc);
     void StopLive();
     void ApplyBake(Doc& doc);

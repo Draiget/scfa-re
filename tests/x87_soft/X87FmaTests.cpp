@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -23,7 +24,9 @@ namespace fma = fa::x87::fma;
 
 namespace
 {
-  // tests/x87_reference/hard-cases.txt as a string literal: cmake/ScfaX87.cmake writes the header.
+  /**
+   * tests/x87_reference/hard-cases.txt as a string literal: cmake/ScfaX87.cmake writes the header.
+   */
   constexpr std::string_view kHardCases =
 #include <x87-hard-cases.inc>
     ;
@@ -81,7 +84,9 @@ namespace
     }
   }
 
-  // A sample of every set of the full check, also where a fast path declines and the routine falls back.
+  /**
+   * A sample of every set of the full check, also where a fast path declines and the routine falls back.
+   */
   TEST_F(
     X87Fma,
     EverySetGivesTheModelsBits
@@ -127,7 +132,9 @@ namespace
     EXPECT_GE(sets, 22);
   }
 
-  // No set holds these three: each must equal the routines that the sets do hold.
+  /**
+   * No set holds these three: each must equal the routines that the sets do hold.
+   */
   TEST_F(
     X87Fma,
     PairsAndFloatArcsEqualTheirParts
@@ -147,9 +154,11 @@ namespace
     }
   }
 
-  // What a game sends most is decided before the kernels (X87SoftFma.cpp): a zero y ahead, a vector without a
-  // direction, equal operands. Each with the model, on every combination of the values where a rule changes, and on
-  // random operands with those among them.
+  /**
+   * What a game sends most is decided before the kernels (X87SoftFma.cpp): a zero y ahead, a vector without a
+   * direction, equal operands. Each with the model, on every combination of the values where a rule changes, and on
+   * random operands with those among them.
+   */
   TEST_F(
     X87Fma,
     OperandsOfAGameGiveTheModelsBits
@@ -253,7 +262,9 @@ namespace
     EXPECT_GT(compared, 6'000'000u);
   }
 
-  // fmod is exact by the C standard, so the fused remainder has one right answer: the C library's.
+  /**
+   * fmod is exact by the C standard, so the fused remainder has one right answer: the C library's.
+   */
   TEST_F(
     X87Fma,
     SmallRemaindersAreExact

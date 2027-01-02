@@ -977,8 +977,10 @@ namespace moho
     std::unique_ptr<FontHandleOwner> mFont;
     SMsdfCookOptions mOptions;
     std::vector<std::uint32_t> mCodepoints;
-    // One source glyph per glyph id, in codepoint order: the order seeds the coloring, so the result
-    // doesn't depend on anything but the font and the options.
+    /**
+     * One source glyph per glyph id, in codepoint order: the order seeds the coloring, so the result
+     * doesn't depend on anything but the font and the options.
+     */
     std::vector<SourceGlyph> mGlyphs;
     std::vector<std::pair<std::uint32_t, std::size_t>> mMappings;
     double mUnitsPerEm = 0.0;

@@ -1,12 +1,14 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <atomic>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 #include "legacy/containers/String.h" // fa::string
 #include "platform/NanSign.h"
@@ -105,6 +107,13 @@ namespace scfa
      * Reset context to MD5 initial vector.
      */
     void Reset();
+
+    /**
+     * Added in our engine implementation (sim_PathWorkLater, sim thread): what is fed to `sHeld` goes to the end of
+     * `sHeldBytes` instead, until bytes that belong before it are known.
+     */
+    static inline constinit std::atomic<const MD5Context*> sHeld{nullptr}; // other threads have contexts too
+    static inline std::vector<std::uint8_t>* sHeldBytes = nullptr;
 
     /**
      * Round function F (choice) used in round 1.
@@ -272,7 +281,9 @@ namespace scfa
    */
   extern bool md5_UnrolledBlocks;
 
-  // MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.
+  /**
+   * MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.
+   */
   static_assert(sizeof(MD5Digest) == 16, "MD5Digest must be 16 bytes");
   static_assert(offsetof(MD5Block, size) == 56, "MD5Block.size must be at +56");
   static_assert(sizeof(MD5Block) == 64, "MD5Block must be 64 bytes");

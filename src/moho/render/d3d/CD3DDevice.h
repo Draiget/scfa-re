@@ -18,6 +18,7 @@ namespace scfa::gal
 {
   class Device;
   class DeviceContext;
+  class RenderTarget;
   class TextureContext;
 } // namespace scfa::gal
 
@@ -62,6 +63,16 @@ namespace moho
   class CD3DDevice : public Broadcaster<const SD3DDeviceEvent&>
   {
   public:
+    /**
+     * What the device has to draw with.
+     */
+    enum class Readiness : std::uint8_t
+    {
+      None,   // no viewport was bound yet, or the device is gone
+      Ready,  // its targets and resources are made
+      Failed, // the last rebind failed: nothing is drawn before one succeeds, and each frame tries once
+    };
+
     /**
      * Initializes the device's state bytes and embedded resource owner: cursor shown and viewport background drawn by
      * default, software-VP and direct-debug copied from the command-line overrides.
@@ -351,6 +362,32 @@ namespace moho
     virtual bool InitContext(scfa::gal::DeviceContext* context);
 
     /**
+     * Whether the last rebind failed. `Paint` tries again, and it ends with the one that succeeds.
+     */
+    [[nodiscard]] bool RebindFailed() const noexcept
+    {
+      return mReadiness == Readiness::Failed;
+    }
+
+    /**
+     * Whether new textures can be made: neither lost, as `Paint` last found it, nor waiting for a rebind.
+     */
+    [[nodiscard]] bool TakesTextures() const noexcept
+    {
+      return mReadiness == Readiness::Ready && !mLost;
+    }
+
+    /**
+     * The rebind of `InitContext`. A failure is thrown, and leaves the device `Readiness::Failed`.
+     */
+    void RebindContext(scfa::gal::DeviceContext& context);
+
+    /**
+     * Added in our engine implementation (issue #1413): a rebind takes the images of a picture that waits to be shown.
+     */
+    static void LosePicture();
+
+    /**
      * Tears down current device-bound resources and cursor/output state.
      */
     virtual void Destroy();
@@ -422,6 +459,20 @@ namespace moho
      */
     void Paint();
 
+    /**
+     * Added in our engine implementation (issue #1413): the main loop's frame starts (D3D_BeginFrame). `draws`: with a
+     * picture to be drawn. When that can't begin, this frame's Paint is left out: one try a frame.
+     */
+    void BeginFrame(bool draws);
+
+    /**
+     * Added in our engine implementation (issue #1413): the first half of Paint, which the main loop calls before it
+     * takes the messages. `showKept`: a picture is drawn in this frame, so the last one is shown now.
+     *
+     * @return False when nothing can be drawn.
+     */
+    bool BeginPicture(bool showKept);
+
     [[nodiscard]] bool IsCursorPixelSourceReady() const;
     [[nodiscard]] bool IsCursorShowing() const;
     [[nodiscard]] bool ShouldDrawViewportBackground() const;
@@ -443,9 +494,14 @@ namespace moho
      */
     std::uint8_t mClearEnabled;
     /**
-     * Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
+     * What the last context bind (`SetRenViewport`/`InitContext`) left.
      */
-    std::uint8_t mInitialized;
+    Readiness mReadiness;
+    bool mFrameFailed = false; ///< BeginFrame could not begin this frame's picture
+    /**
+     * Whether the last `Paint` found the device lost.
+     */
+    bool mLost = false;
     /**
      * The viewport bound by `SetRenViewport`; `Paint` renders through it.
      */
@@ -533,6 +589,25 @@ namespace moho
    * Draws the frame Refresh marked, if any. Returns whether it did.
    */
   bool D3D_RunDirectPaint();
+
+  /**
+   * Added in our engine implementation (issue #1113): from here on head 0 is `image`, of which `size` pixels are drawn
+   * on: its target, and the size that GetHeadWidth and GetHeadHeight answer. Null: the head's own again. Only
+   * InterfaceInWindow calls it.
+   */
+  void D3D_ShowHeadInWindow(std::shared_ptr<scfa::gal::RenderTarget> image, math::Vector2i size);
+
+  /**
+   * Added in our engine implementation (issue #1413): a frame's start when a picture is to be drawn. Shows the one that
+   * a match kept, then waits, with vertical sync, until the next can go to the display without a detour through a
+   * queue. Right before the messages, so that the next picture shows where the mouse is then.
+   */
+  void D3D_BeginFrame();
+
+  /**
+   * Added in our engine implementation (issue #1413): whether a picture was drawn since the last call.
+   */
+  [[nodiscard]] bool D3D_TakePainted() noexcept;
 
   /**
    * Enumerates and registers runtime font files for D3D text rendering.

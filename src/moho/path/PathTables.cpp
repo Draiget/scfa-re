@@ -13,9 +13,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <functional>
 #include <new>
 #include <optional>
+#include <span>
 #include <type_traits>
 #include <typeinfo>
 #include <unordered_map>
@@ -29,6 +31,7 @@
 #include "scfa/core/containers/DList.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/utils/Global.h"
 #include "moho/containers/TDatList.h"
@@ -40,17 +43,20 @@
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/containers/FlatGenerationMap.h"
 #include "moho/ai/CAiPathFinder.h"
+#include "moho/ai/CAiPathNavigator.h"
 #include "moho/unit/core/Unit.h"
 #include <atomic>
 #include <memory>
 #include "lua/LuaCallGate.h"
 #include "moho/path/PathAhead.h"
+#include "moho/path/PathCapProof.h"
 #include "moho/path/PathReachedNodes.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimConVarAccess.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/sim/SimJobStream.h"
+#include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/task/CLuaTask.h"
@@ -62,6 +68,7 @@
 #include "moho/path/SNamedFootprint.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/COGrid.h"
+#include "moho/sim/HarmlessCalls.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/SRuleFootprintsBlueprint.h"
 #include "moho/sim/STIMap.h"
@@ -116,7 +123,7 @@ namespace
    * bump), so no answer outlives the pass it was given in, and it is only
    * consulted inside a pass.
    */
-  struct TraverseCache
+  struct TraverseMemory
   {
     /**
      * 4096 slots: room for 2048 cells before the first growth; the map keeps what it grew to.
@@ -124,7 +131,25 @@ namespace
     static constexpr unsigned kCapacityLog2 = 12;
 
     scfa::core::FlatGenerationMap<bool> answers{kCapacityLog2};
-    int mPassDepth = 0; // > 0 while a WorkOnce pass runs
+
+    /**
+     * Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+     */
+    moho::PathReachedNodes reached;
+
+    /**
+     * Added in our engine implementation (`sim_PathCapEarly`): the memory of its tests.
+     */
+    moho::PathCapProof capProof;
+  };
+
+  /**
+   * What one thread's passes know besides; nothing here asks for memory, so that a thread can start without any.
+   */
+  struct TraverseCache
+  {
+    TraverseMemory* mMemory = nullptr; // from the thread's first pass on
+    int mPassDepth = 0;                // > 0 while a WorkOnce pass runs
 
     /**
      * Added in our engine implementation: the pass's traveler when it is a unit's `CAiPathFinder`, else null. The
@@ -134,13 +159,72 @@ namespace
     const moho::CAiPathFinder* mFinder = nullptr;
 
     /**
-     * Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+     * Added in our engine implementation (`sim_PathCapEarly`): in check mode how the pass's search is to end, while
+     * that is open.
      */
-    moho::PathReachedNodes reached;
+    bool mCapPromised = false;
+    moho::SOCellPos mPromisedCell{};
+    float mPromisedDistance = 0.0f;
+    std::uint64_t mPromisedWay = 0;
   };
 
-  // Path queues run on the sim thread; thread_local keeps any other caller apart.
-  thread_local TraverseCache tTraverseCache;
+  /**
+   * Path queues run on the sim thread; thread_local keeps any other caller apart.
+   */
+  constinit thread_local TraverseCache tTraverseCache;
+
+  /**
+   * Made at a thread's first search: on Windows one outside a function is made at the start of every thread, also of
+   * those that never search, and a thread that is refused memory at its start ends the game.
+   */
+  [[nodiscard]] TraverseMemory& MemoryOfThisThread()
+  {
+    thread_local TraverseMemory tMemory;
+    return tMemory;
+  }
+
+  /**
+   * sim_PathCapEarly: what the searches of all threads did; the tries and their clusters in check mode only.
+   */
+  std::atomic<std::uint64_t> sCapSearches{0};
+  std::atomic<std::uint64_t> sCapExpansions{0};
+  std::atomic<std::uint64_t> sCapTries{0};
+  std::atomic<std::uint64_t> sCapClusters{0};
+  std::atomic<std::uint64_t> sCapMismatches{0};
+
+  /**
+   * sim_PathCapEarlyCheck: the cells and costs from a node back to the start, as one number.
+   */
+  template <class TNode>
+  [[nodiscard]] std::uint64_t WayBack(
+    const TNode* node
+  ) noexcept
+  {
+    std::uint64_t way = 0;
+    for (; node != nullptr; node = node->mParent) {
+      way ^= moho::PackCellKey(node->mCell) | (std::uint64_t{std::bit_cast<std::uint32_t>(node->mCost)} << 32);
+      way = std::rotl(way * 0x9E3779B97F4A7C15ull, 29);
+    }
+    return way;
+  }
+
+  /**
+   * sim_PathCapEarlyCheck: the search that was to run to its cap ended, as it should (`same`) or not.
+   */
+  void EndCapPromise(
+    const bool same
+  )
+  {
+    if (!std::exchange(tTraverseCache.mCapPromised, false) || same) {
+      return;
+    }
+    sCapMismatches.fetch_add(1u, std::memory_order_relaxed);
+    scfa::Warnf(
+      "PATHCAP mismatch: a search was to run to its cap with (%d,%d) as its closest cell",
+      static_cast<int>(tTraverseCache.mPromisedCell.x),
+      static_cast<int>(tTraverseCache.mPromisedCell.z)
+    );
+  }
 
   /**
    * Brackets one WorkOnce pass for the traverse cache and the direct path-finder calls.
@@ -150,21 +234,27 @@ namespace
   public:
     explicit TraversePassScope(
       const moho::IPathTraveler* const traveler
-    ) noexcept
+    )
       : mOuterFinder(tTraverseCache.mFinder)
     {
-      tTraverseCache.answers.Clear();
-      tTraverseCache.reached.Clear();
+      if (tTraverseCache.mMemory == nullptr) {
+        tTraverseCache.mMemory = &MemoryOfThisThread(); // may be refused: nothing has changed yet
+      }
+      tTraverseCache.mMemory->answers.Clear();
+      tTraverseCache.mMemory->reached.Clear();
       ++tTraverseCache.mPassDepth;
       tTraverseCache.mFinder = scfa::gAStarFastSearch ? dynamic_cast<const moho::CAiPathFinder*>(traveler) : nullptr;
     }
 
     ~TraversePassScope()
     {
+      if (tTraverseCache.mCapPromised) [[unlikely]] {
+        EndCapPromise(std::uncaught_exceptions() > 0);
+      }
       tTraverseCache.mFinder = mOuterFinder;
       --tTraverseCache.mPassDepth;
-      tTraverseCache.answers.Clear();
-      tTraverseCache.reached.Clear();
+      tTraverseCache.mMemory->answers.Clear();
+      tTraverseCache.mMemory->reached.Clear();
     }
 
     TraversePassScope(const TraversePassScope&) = delete;
@@ -190,9 +280,11 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  // Added in our engine implementation (sim_PathReplay, PathQueueReplay below): while a recorded search's
-  // pass runs, where its traversability answers and cluster reads are noted; and where FinishQuery copies the
-  // cells it hands over.
+  /**
+   * Added in our engine implementation (sim_PathReplay, PathQueueReplay below): while a recorded search's
+   * pass runs, where its traversability answers and cluster reads are noted; and where FinishQuery copies the
+   * cells it hands over.
+   */
   thread_local std::vector<std::uint64_t>* tReplayProbes = nullptr;
   thread_local std::vector<std::uint32_t>* tReplayClusters = nullptr;
   thread_local std::vector<moho::SOCellPos>* tReplayCellsOut = nullptr;
@@ -207,17 +299,6 @@ namespace
   {
     return static_cast<std::uint64_t>(cellKey) | (traversable ? (1ull << 32) : 0ull);
   }
-
-  /**
-   * A cluster read: its level in the top byte, `x + z * width` below.
-   */
-  [[nodiscard]] constexpr std::uint32_t PackClusterRead(
-    const int level,
-    const int index
-  ) noexcept
-  {
-    return (static_cast<std::uint32_t>(level) << 24) | static_cast<std::uint32_t>(index);
-  }
 #endif
 
   /**
@@ -228,9 +309,11 @@ namespace
     return tTraverseCache.mFinder;
   }
 
-  // Added in our engine implementation (sim_ParallelPath, PathAhead.h): on a sim worker running a search ahead, the
-  // traveler it serves (the queue's in-flight list is not touched) and where every traversability answer the search
-  // asks for is kept.
+  /**
+   * Added in our engine implementation (sim_ParallelPath, PathAhead.h): on a sim worker running a search ahead, the
+   * traveler it serves (the queue's in-flight list is not touched) and where every traversability answer the search
+   * asks for is kept.
+   */
   thread_local moho::IPathTraveler* tAheadTraveler = nullptr;
   thread_local std::vector<std::pair<std::uint32_t, bool>>* tAheadProbes = nullptr;
 #if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
@@ -245,7 +328,9 @@ namespace
   };
   thread_local SAheadMark* tAheadMark = nullptr;
 #endif
-  // sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
+  /**
+   * sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
+   */
   thread_local const std::atomic<bool>* tAheadCancel = nullptr;
 } // namespace
 
@@ -281,6 +366,23 @@ namespace moho
     "Check mode for sim_PathSkipReached: every edge left out is looked up in the search and logged as PATHSKIP "
     "mismatch when the search would have used it.",
     &sim_PathSkipReachedCheck
+  );
+
+  bool sim_PathCapEarly = true;
+  TConVar<bool> gTConVar_sim_PathCapEarly(
+    "sim_PathCapEarly",
+    "A path search that can only run to its cap ends there at once: nothing closer to the goal can be reached and the "
+    "cells it is sure to open outnumber the steps left (same paths, same budget). Does nothing while "
+    "sim_PathFastSearch is 0.",
+    &sim_PathCapEarly
+  );
+
+  bool sim_PathCapEarlyCheck = false;
+  TConVar<bool> gTConVar_sim_PathCapEarlyCheck(
+    "sim_PathCapEarlyCheck",
+    "Check mode for sim_PathCapEarly: the search runs on and is logged as PATHCAP mismatch when it ends in another "
+    "way; PATHCAP lines give the counts.",
+    &sim_PathCapEarlyCheck
   );
 
   /**
@@ -366,6 +468,7 @@ namespace moho
       mClusterMap = serial.mClusterMap;
       mExpandCount = serial.mExpandCount;
       mPathCap = serial.mPathCap;
+      mCapTryAt = serial.mCapTryAt;
     }
 
     /**
@@ -395,6 +498,7 @@ namespace moho
     fa::vector<SOCellPos> mResultCells;
     std::int32_t mExpandCount;
     std::int32_t mPathCap;
+    std::int32_t mCapTryAt = 0; // sim_PathCapEarly: the expansion to look at the cap again; any value, same paths
 
   private:
     void BeginQueryState(IPathTraveler& traveler, PathTables& owner, bool linkTraveler);
@@ -402,6 +506,18 @@ namespace moho
     [[nodiscard]] bool AddNeighbours(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
     [[nodiscard]] bool AddAdjacentCells(const SOCellPos& cell, neighbour_list& outNeighbours);
     [[nodiscard]] bool AddClusterEdges(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
+
+    /**
+     * Added in our engine implementation (`sim_PathCapEarly`): whether the search, in the middle of an expansion, will
+     * run to its cap within this pass and keep the closest cell it has. Sets when to ask again.
+     */
+    [[nodiscard]] bool RunsToCap(const CAiPathFinder& finder);
+
+    /**
+     * Added in our engine implementation (`sim_PathCapEarlyCheck`): counts an answer of `RunsToCap`; after a `certain`
+     * one the search runs on and its end is compared.
+     */
+    void NoteCapTry(bool certain);
 
     /**
      * Added in our engine implementation (`sim_PathSkipReached`): the edges of one cluster as `AddClusterEdges` offers
@@ -515,11 +631,11 @@ namespace moho
     }
     std::uint32_t key;
     std::memcpy(&key, &cell, sizeof(key));
-    if (const bool* const known = cache.answers.Find(key)) {
+    if (const bool* const known = cache.mMemory->answers.Find(key)) {
       return *known;
     }
     const bool traversable = traveler.CanTraverseCell(cell);
-    (void)cache.answers.Insert(key, traversable);
+    (void)cache.mMemory->answers.Insert(key, traversable);
 #if SCFA_ARCH_64BIT
     if (tReplayProbes != nullptr) [[unlikely]] { // sim_PathReplay: the answer this search was given
       tReplayProbes->push_back(PackProbe(key, traversable));
@@ -756,7 +872,7 @@ namespace moho
     const float cost = mOpen.top()->mCost;
     PathReachedNodes::WalkEdges(
       data,
-      tTraverseCache.reached.NodesOf(key, data),
+      tTraverseCache.mMemory->reached.NodesOf(key, data),
       fromIndex,
       cost,
       wanted,
@@ -835,7 +951,7 @@ namespace moho
         static_cast<unsigned long long>(tEdges),
         static_cast<unsigned long long>(tLeftOut),
         static_cast<unsigned long long>(tMismatches),
-        static_cast<unsigned long long>(tTraverseCache.reached.RoomForValues())
+        static_cast<unsigned long long>(tTraverseCache.mMemory->reached.RoomForValues())
       );
     }
   }
@@ -894,6 +1010,109 @@ namespace moho
     return true;
   }
 
+  SPathCapCounts PATH_CapCounts() noexcept
+  {
+    return {
+      .mSearches = sCapSearches.load(std::memory_order_relaxed),
+      .mExpansions = sCapExpansions.load(std::memory_order_relaxed),
+      .mMismatches = sCapMismatches.load(std::memory_order_relaxed),
+    };
+  }
+
+  bool PathQueue::ImplBase::RunsToCap(
+    const CAiPathFinder& finder
+  )
+  {
+    constexpr std::int32_t kAgain = 32;
+    const std::int32_t left = mPathCap - mExpandCount + 1;
+    if (left < kAgain || tFlowPassField != nullptr || tPathStatsOn) {
+      mCapTryAt = std::numeric_limits<std::int32_t>::max(); // little to gain, or the steps themselves are wanted
+      return false;
+    }
+    mCapTryAt = mExpandCount + kAgain;
+    if (left >= mBudget) {
+      return false; // the pass ends first
+    }
+    // The way to a closed cell is settled; the way to an open one may still get cheaper.
+    const node_type* const closest = mNodes.Find(mClosestCell);
+    if (closest == nullptr || closest->mState != scfa::AStarNodeState::Closed) {
+      return false;
+    }
+    mCapTryAt = mExpandCount + std::max(kAgain, mExpandCount / 2);
+    // The clusters a pass rebuilt for itself still wait in the map, so it never gets past the first question.
+    PathCapProof& proof = tTraverseCache.mMemory->capProof;
+    proof.Begin();
+    const CAiPathFinder::SSearchBounds bounds = finder.SearchBounds();
+    const scfa::Rect2i goal{finder.mGoal.minX, finder.mGoal.minZ, finder.mGoal.maxX, finder.mGoal.maxZ};
+    if (
+      !PathCapProof::IsWholeMapClean(*mClusterMap) ||
+      !proof.NothingCloser(*mClusterMap, finder, bounds, goal, mClosestDistance)
+    ) {
+      return false;
+    }
+    for (const auto& entry : mOpen.Entries()) {
+      if (!proof.StartFrom(finder, entry.mNode->mCell)) {
+        return false;
+      }
+    }
+    // Every open cell but the one being expanded gets an expansion of its own, and every cell not met yet.
+    const std::int32_t missing = left - (static_cast<std::int32_t>(mOpen.size()) - 1);
+    if (missing > 0) {
+      const int found = proof.OpensAnother(*mClusterMap, finder, bounds, missing, [this](const SOCellPos& cell) {
+        return mNodes.Find(cell) != nullptr;
+      });
+      if (found < missing) {
+        mCapTryAt = mExpandCount + std::max(kAgain, (missing - found) / 4);
+        return false;
+      }
+    }
+
+    // What this rests on, for the record of the search or its turn: asked again through the pass's cache, which keeps
+    // the answers.
+    IPathTraveler& traveler = *CurrentTraveler();
+    for (const SOCellPos& cell : proof.Shut()) {
+      (void)CanTraverseCellCached(traveler, cell);
+    }
+#if SCFA_ARCH_64BIT // sim_PathCapEarly
+    if (tReplayClusters != nullptr) {
+      tReplayClusters->insert(tReplayClusters->end(), proof.Reads().begin(), proof.Reads().end());
+      tReplayClusters->push_back(kWholeMapCleanRead);
+    }
+#endif
+    return true;
+  }
+
+  void PathQueue::ImplBase::NoteCapTry(
+    const bool certain
+  )
+  {
+    TraverseCache& cache = tTraverseCache;
+    sCapTries.fetch_add(1u, std::memory_order_relaxed);
+    sCapClusters.fetch_add(cache.mMemory->capProof.Reads().size(), std::memory_order_relaxed);
+    cache.mMemory->capProof.Begin();
+    if (!certain) {
+      return;
+    }
+    cache.mCapPromised = true;
+    cache.mPromisedCell = mClosestCell;
+    cache.mPromisedDistance = mClosestDistance;
+    cache.mPromisedWay = WayBack(mNodes.Find(mClosestCell));
+    mCapTryAt = std::numeric_limits<std::int32_t>::max();
+    const auto left = static_cast<std::uint64_t>(mPathCap - mExpandCount + 1);
+    const std::uint64_t expansions = sCapExpansions.fetch_add(left, std::memory_order_relaxed) + left;
+    const std::uint64_t searches = sCapSearches.fetch_add(1u, std::memory_order_relaxed) + 1u;
+    if (std::has_single_bit(searches)) {
+      scfa::Logf(
+        "PATHCAP searches %llu with %llu expansions to leave out, tries %llu, clusters read %llu, mismatches %llu",
+        static_cast<unsigned long long>(searches),
+        static_cast<unsigned long long>(expansions),
+        static_cast<unsigned long long>(sCapTries.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(sCapClusters.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(sCapMismatches.load(std::memory_order_relaxed))
+      );
+    }
+  }
+
   /**
    * Charges one expansion against the query's budgets and decides whether the search should continue, stop at the goal,
    * or give up.
@@ -908,6 +1127,7 @@ namespace moho
     // see a flag).
     if (const std::atomic<bool>* const cancel = tAheadCancel; cancel != nullptr) [[unlikely]] {
       if (cancel->load(std::memory_order_relaxed)) {
+        EndCapPromise(true); // sim_PathCapEarlyCheck: nobody will know how it ends
         return Step::BudgetExhausted;
       }
 #if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
@@ -946,7 +1166,30 @@ namespace moho
     }
 
     if (mExpandCount > mPathCap) {
+      if (tTraverseCache.mCapPromised) [[unlikely]] {
+        EndCapPromise(
+          PackCellKey(mClosestCell) == PackCellKey(tTraverseCache.mPromisedCell) &&
+          std::bit_cast<std::uint32_t>(mClosestDistance) ==
+            std::bit_cast<std::uint32_t>(tTraverseCache.mPromisedDistance) &&
+          WayBack(mNodes.Find(mClosestCell)) == tTraverseCache.mPromisedWay
+        );
+      }
       return Step::PathCapExceeded;
+    }
+
+    // Added in our engine implementation (sim_PathCapEarly)
+    if (mExpandCount >= mCapTryAt && finder != nullptr && sim_PathCapEarly) [[unlikely]] {
+      const bool certain = RunsToCap(*finder);
+      if (sim_PathCapEarlyCheck) {
+        NoteCapTry(certain);
+      } else if (certain) {
+        const std::int32_t left = mPathCap - mExpandCount + 1;
+        sCapSearches.fetch_add(1u, std::memory_order_relaxed);
+        sCapExpansions.fetch_add(static_cast<std::uint64_t>(left), std::memory_order_relaxed);
+        mBudget -= left;
+        mExpandCount = mPathCap + 1;
+        return Step::PathCapExceeded;
+      }
     }
 
     return CollectNeighbours(cell, outNeighbours) ? Step::Continue : Step::BudgetExhausted;
@@ -971,8 +1214,10 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    // The `PathTables` this queue searches: `BeginQuery` picks each
-    // traveler's cluster map out of it.
+    /**
+     * The `PathTables` this queue searches: `BeginQuery` picks each
+     * traveler's cluster map out of it.
+     */
     PathTables* mOwner;
     scfa::DList<IPathTraveler> mPendingTravelers;
     ImplBase mBase;
@@ -1443,6 +1688,7 @@ namespace moho
     archive->ReadInt(&mBudget);
     archive->ReadInt(&mExpandCount);
     archive->ReadInt(&mPathCap);
+    mCapTryAt = 0;
 
     bool inFlight = false;
     archive->ReadBool(&inFlight);
@@ -1697,10 +1943,17 @@ namespace moho
    */
   namespace
   {
-    // Added in our engine implementation, flow-field pathing: the near-goal search cap, 200 + 32 *
-    // distance^2 expansions.
+    /**
+     * Added in our engine implementation, flow-field pathing: the near-goal search cap, 200 + 32 *
+     * distance^2 expansions.
+     */
     constexpr std::int32_t kNearGoalCapBase = 200;
     constexpr std::int32_t kNearGoalCapPerCellSq = 32;
+
+    /**
+     * sim_PathCapEarly: a search of fewer expansions isn't looked at.
+     */
+    constexpr std::int32_t kFirstCapTry = 64;
   } // namespace
 
   void PathQueue::ImplBase::BeginQuery(
@@ -1732,6 +1985,7 @@ namespace moho
 
     mExpandCount = 0;
     mPathCap = traveler.GetPathcap();
+    mCapTryAt = kFirstCapTry;
 
     HPathCell anchor{};
     traveler.GetAnchorCell(&anchor);
@@ -2270,7 +2524,9 @@ namespace moho
       std::int32_t mCuts = 0; // passes it ran out of budget in
       std::vector<std::uint64_t> mProbes;
       std::vector<std::uint32_t> mClusters;
-      // sim_PathReplayCheck: the record this search would have been handed, to compare when it ends.
+      /**
+       * sim_PathReplayCheck: the record this search would have been handed, to compare when it ends.
+       */
       bool mExpect = false;
       SReplayRecord mExpected;
     };
@@ -2371,6 +2627,14 @@ namespace moho
       const scfa::HaStar::ClusterDirtyStamps& stamps = scfa::HaStar::ClusterDirtyStampsFor(map);
       for (std::size_t at = 0; at < record.mClusters.size(); ++at) {
         const std::uint32_t read = record.mClusters[at];
+        if (read == kWholeMapCleanRead) { // sim_PathCapEarly
+          if (!PathCapProof::IsWholeMapClean(map)) {
+            ++stats.mRefusedCluster;
+            stats.mRefusedClusterExp += static_cast<std::uint64_t>(record.mExpansions);
+            return false;
+          }
+          continue;
+        }
         const int level = static_cast<int>(read >> 24);
         const std::uint32_t index = read & 0x00FFFFFFu;
         const std::vector<std::uint32_t>& row = stamps.mLevels[level];
@@ -2537,7 +2801,12 @@ namespace moho
         const auto& map = *static_cast<const scfa::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
         const scfa::HaStar::ClusterDirtyStamps& stamps = scfa::HaStar::ClusterDirtyStampsFor(map);
         bool unchanged = true;
-        for (const std::uint32_t read : record.mClusters) {
+        // Sorts last: the other reads and mHeld stay in step.
+        const bool wholeMap = !record.mClusters.empty() && record.mClusters.back() == kWholeMapCleanRead;
+        const std::span<const std::uint32_t> reads(
+          record.mClusters.data(), record.mClusters.size() - (wholeMap ? 1 : 0)
+        );
+        for (const std::uint32_t read : reads) {
           const std::vector<std::uint32_t>& row = stamps.mLevels[read >> 24];
           const std::uint32_t index = read & 0x00FFFFFFu;
           if (index >= row.size() || row[index] > record.mStartSerial) {
@@ -2547,8 +2816,8 @@ namespace moho
         }
         if (unchanged) {
           std::vector<scfa::HaStar::Cluster> held;
-          held.reserve(record.mClusters.size());
-          for (const std::uint32_t read : record.mClusters) {
+          held.reserve(reads.size());
+          for (const std::uint32_t read : reads) {
             held.push_back(map.mLevels[read >> 24].mArray[read & 0x00FFFFFFu]);
           }
           record.mHeld.swap(held);
@@ -2893,12 +3162,54 @@ namespace moho
     &sim_PathAheadDirtyClusters
   );
 
+  bool sim_PathAheadExpected = false;
+  TConVar<bool> gTConVar_sim_PathAheadExpected(
+    "sim_PathAheadExpected",
+    "With sim_PathAheadAcrossTicks: as the armies start to tick, the searches their navigators will ask for on this "
+    "tick or the next, when a countdown ends, run ahead on the workers too; each is taken on the turn when it is the "
+    "one asked for and everything it read is unchanged (same paths, same tick).",
+    &sim_PathAheadExpected
+  );
+
+  bool sim_PathAheadQueued = false;
+  TConVar<bool> gTConVar_sim_PathAheadQueued(
+    "sim_PathAheadQueued",
+    "With sim_PathAheadAcrossTicks: a search queued while the armies tick runs ahead on a copy of its finder, rebuilds "
+    "clusters for itself, and is waited for when a worker still runs it on its turn (same paths, same tick).",
+    &sim_PathAheadQueued
+  );
+
+  bool sim_PathWorkLater = false;
+  TConVar<bool> gTConVar_sim_PathWorkLater(
+    "sim_PathWorkLater",
+    "With sim_PathAheadAcrossTicks: while a worker still runs the search an army's path queue needs next, the armies "
+    "after it tick; the queues are served in the same order as their searches end (same paths, same tick).",
+    &sim_PathWorkLater
+  );
+
+  bool sim_PathWorkLaterCheck = false;
+  TConVar<bool> gTConVar_sim_PathWorkLaterCheck(
+    "sim_PathWorkLaterCheck",
+    "With sim_PathWorkLater: every queue waits until something needs it served, so a use that forgets to changes every "
+    "run; what its searches read around their units is compared before and after (PATHLATER mismatch lines).",
+    &sim_PathWorkLaterCheck
+  );
+
   bool sim_PathAheadAcrossTicksCheck = false;
   TConVar<bool> gTConVar_sim_PathAheadAcrossTicksCheck(
     "sim_PathAheadAcrossTicksCheck",
     "With sim_PathAheadAcrossTicks: each search that would be taken runs on its turn as well and is compared, path or "
     "whole search state (PATHPASS mismatch lines; counts every 500 armies phases).",
     &sim_PathAheadAcrossTicksCheck
+  );
+
+  bool sim_PathAheadReadingCalls = true;
+  TConVar<bool> gTConVar_sim_PathAheadReadingCalls(
+    "sim_PathAheadReadingCalls",
+    "With sim_PathAheadAcrossTicks: a script that calls an engine function which only reads (a weapon's target, a "
+    "platoon's brain, whether an object is gone) does not wait for the path searches that run beside it (same paths, "
+    "same tick).",
+    &sim_PathAheadReadingCalls
   );
 
   std::atomic<bool> gPathAheadActive{false};
@@ -2936,6 +3247,14 @@ namespace moho
     "job; its queue hands over the record when everything it read holds, or runs the search, as with "
     "sim_ParallelPath off (same paths).",
     &sim_ParallelPathSkipRecorded
+  );
+
+  bool sim_ParallelPathJobLinks = true;
+  TConVar<bool> gTConVar_sim_ParallelPathJobLinks(
+    "sim_ParallelPathJobLinks",
+    "With sim_ParallelPath: a path finder knows its own searches run ahead, instead of looking for them among all of "
+    "the phase at every write (same paths; sim_ParallelPathCheck compares both).",
+    &sim_ParallelPathJobLinks
   );
 
   bool sim_ParallelPathWarm = true;
@@ -3083,7 +3402,9 @@ namespace moho
       bool mActive = false;                     // the armies tick, jobs may be queued
       std::vector<std::unique_ptr<SJob>> mJobs; // stable addresses; reused across phases
       std::size_t mUsed = 0;
-      // counts, sim thread
+      /**
+       * counts, sim thread
+       */
       std::uint64_t mPhases = 0;
       std::uint64_t mQueued = 0;
       std::uint64_t mSkippedRecorded = 0; // sim_ParallelPathSkipRecorded: a record with the same inputs was there
@@ -3099,6 +3420,7 @@ namespace moho
       std::uint64_t mRefusedDirty = 0;
       std::uint64_t mRefusedBudget = 0;
       std::uint64_t mChecked = 0;
+      std::uint64_t mLinksChecked = 0;
       std::uint64_t mMismatches = 0;
     };
 
@@ -3117,8 +3439,13 @@ namespace moho
       const LuaCFunctionPtr function
     )
     {
+      NAV_AheadScriptCall(function);
       if (sim_PathAheadAcrossTicks && (function == &cfunc_ForkThread || function == &cfunc_KillThread)) {
         return; // they only make or end a Lua thread and its task, which no search reads
+      }
+      if (sim_PathAheadAcrossTicks && sim_PathAheadReadingCalls && SIM_IsHarmlessCall(function)) {
+        PassStats().mReadingCalls += AnySearchRuns() ? 1u : 0u;
+        return;
       }
       if (function == nullptr || !LUA_IsLibraryCFunction(function)) {
         PATH_AheadBarrier(EPathAheadWrite::LuaCall);
@@ -3142,12 +3469,13 @@ namespace moho
         return;
       }
       thread_local std::unique_ptr<PathQueue::ImplBase> tScratch;
-      if (!tScratch) {
-        tScratch = std::make_unique<PathQueue::ImplBase>();
-      }
-      PathQueue::ImplBase& search = *tScratch;
       SQuery& query = job.mQuery;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
+        if (!tScratch) {
+          tScratch = std::make_unique<PathQueue::ImplBase>();
+        }
+        PathQueue::ImplBase& search = *tScratch;
         query.mInputs = SFinderInputs::Capture(*job.mFinder);
         tAheadTraveler = job.mFinder;
         tAheadProbes = &query.mProbes;
@@ -3188,24 +3516,59 @@ namespace moho
         scfa::HaStar::tClusterAheadStopped = false;
         job.mStopped = true;
       }
-      search.ResetSearch();
+      if (tScratch) {
+        tScratch->ResetSearch();
+      }
     }
 
     /**
-     * The newest job of `finder` in this phase, or null.
+     * The newest job of `finder` in this phase, or null. With sim_ParallelPathJobLinks the finder has its number: one
+     * left from an earlier phase, or from a slot that another finder has now, is of a job that isn't this finder's.
      */
     [[nodiscard]] static SJob* FindJob(
-      const CAiPathFinder* const finder
+      const CAiPathFinder& finder
     )
     {
       SPhase& phase = Phase();
+      if (sim_ParallelPathJobLinks) {
+        const std::size_t number = finder.mAheadJob;
+        SJob* const job = number != 0 && number <= phase.mUsed ? phase.mJobs[number - 1].get() : nullptr;
+        SJob* const own = job != nullptr && job->mFinder == &finder ? job : nullptr;
+        if (sim_ParallelPathCheck) [[unlikely]] {
+          CompareJobs(finder, own);
+        }
+        return own;
+      }
       for (std::size_t i = phase.mUsed; i > 0; --i) {
         SJob* const job = phase.mJobs[i - 1].get();
-        if (job->mFinder == finder) {
+        if (job->mFinder == &finder) {
           return job;
         }
       }
       return nullptr;
+    }
+
+    /**
+     * sim_ParallelPathCheck: every other job that names `finder` must have ended and be refused: a finder is written
+     * before it is queued again, and before another one gets its memory.
+     */
+    static void CompareJobs(
+      const CAiPathFinder& finder,
+      const SJob* const own
+    )
+    {
+      SPhase& phase = Phase();
+      const CSimJobStream& stream = CSimJobStream::Get();
+      ++phase.mLinksChecked;
+      for (std::size_t i = 0; i < phase.mUsed; ++i) {
+        const SJob& job = *phase.mJobs[i];
+        if (job.mFinder != &finder || &job == own || (job.mStale && stream.IsDone(job.mTicket))) {
+          continue;
+        }
+        if (++phase.mMismatches <= 50u) {
+          scfa::Warnf("PATHAHEAD mismatch: a finder doesn't know its search %zu of %zu", i + 1, phase.mUsed);
+        }
+      }
     }
 
     /**
@@ -3217,7 +3580,9 @@ namespace moho
       SReplayInputs mInputs;       // what it reads from its finder, taken as the job was queued
       std::int32_t mRecorded = -1; // >= 0: a record will probably serve it, with this many expansions; nothing runs
       bool mBegins = false;        // it starts here (else: the search in flight goes on)
-      // Written by the job.
+      /**
+       * Written by the job.
+       */
       std::int32_t mBudgetBefore = 0;
       std::int32_t mBudgetAfter = 0;
       std::int32_t mExpandCount = 0;
@@ -3233,7 +3598,7 @@ namespace moho
       std::size_t mBuiltFrom = 0, mBuiltTo = 0;
       std::size_t mAskedFrom = 0, mAskedTo = 0;
       std::size_t mUsedFrom = 0, mUsedTo = 0; // earlier pieces' clusters
-      std::vector<SOCellPos> mCells; // BuildPath's result, of a search that ended
+      std::vector<SOCellPos> mCells;          // BuildPath's result, of a search that ended
     };
 
     /**
@@ -3263,12 +3628,22 @@ namespace moho
       std::size_t mTakeLimit = 0; // sim thread: pieces from here on had their finder written
       bool mLaunched = false;
       bool mContinues = false; // its first piece is a search in flight
-      // The search in flight goes on in the queue's own state, and is put back when it isn't taken.
+      // sim_PathAheadExpected: one search a navigator is about to ask for, on a copy of its finder (never freed, as the
+      // passes are not).
+      bool mExpected = false;
+      bool mNext = false;        // it is expected on the next tick
+      bool mKept = false;        // ended in the last armies phase, for this one
+      bool mRecordAsked = false; // on this turn no record served it
+      CAiPathFinder* mAsked = nullptr;
+      /**
+       * The search in flight goes on in the queue's own state, and is put back when it isn't taken.
+       */
       PathQueue::ImplBase::SUndo mUndo;
       std::int32_t mUndoBudget = 0;
       std::int32_t mUndoExpandCount = 0;
       SOCellPos mUndoClosestCell{};
       float mUndoClosestDistance = 0.0f;
+      std::int32_t mUndoCapTryAt = 0;
       bool mTouched = false;                // the queue's own state is ahead of its turn
       bool mSettledHere = false;            // the sim thread ran it at a barrier
       std::atomic<std::size_t> mCurrent{0}; // 1 + the piece the job reads now, 0 before the first
@@ -3286,15 +3661,37 @@ namespace moho
       std::uint64_t mNotFront = 0, mBudget = 0, mInputs = 0, mClusters = 0, mProbes = 0, mStale = 0, mRecordGone = 0;
       std::uint64_t mPutBack = 0;
       std::uint64_t mBarrierWaits = 0, mBarrierDrops = 0, mSettles = 0, mSettledHere = 0, mSettledRefused = 0;
+      std::uint64_t mReadingCalls = 0; // sim_PathAheadReadingCalls: let through while a pass ran
       std::uint64_t mBuilt = 0, mCheaper = 0, mBehind = 0;
       std::uint64_t mChecked = 0, mMismatches = 0;
+      /**
+       * sim_PathAheadExpected
+       */
+      std::uint64_t mAsked = 0, mExpectedNext = 0, mExpectedKept = 0, mExpectedOld = 0, mExpectedMoved = 0;
+      std::uint64_t mLater = 0, mLaterBarriers = 0, mLaterMismatches = 0; // sim_PathWorkLater
+      std::uint64_t mWatched = 0, mExpected = 0, mExpectedAsked = 0, mExpectedOther = 0, mExpectedDropped = 0;
+      std::uint64_t mExpectedWaited = 0, mExpectedWaitNs = 0, mExpectedTaken = 0, mExpectedTakenExpansions = 0;
     };
     static SPassStats& PassStats()
     {
       static SPassStats stats;
       return stats;
     }
-    static inline std::vector<std::unique_ptr<SPass>> sPasses; // reused each phase, stable addresses
+    static inline std::vector<std::unique_ptr<SPass>> sPasses;   // reused each phase, stable addresses
+    static inline std::vector<std::unique_ptr<SPass>> sExpected; // the same, of sim_PathAheadExpected
+
+    template <class Visit>
+    static void ForEachPass(
+      Visit&& visit
+    )
+    {
+      for (const std::unique_ptr<SPass>& pass : sPasses) {
+        visit(*pass);
+      }
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        visit(*pass);
+      }
+    }
 
     [[nodiscard]] static SPass* LaunchedPass(
       const void* const queue
@@ -3306,6 +3703,108 @@ namespace moho
         }
       }
       return nullptr;
+    }
+
+    /**
+     * Whether a pass or a search run ahead as it was queued has not ended yet.
+     */
+    [[nodiscard]] static bool AnySearchRuns()
+    {
+      const CSimJobStream& stream = CSimJobStream::Get();
+      const SPhase& phase = Phase();
+      for (std::size_t i = phase.mUsed; i > 0; --i) {
+        if (!stream.IsDone(phase.mJobs[i - 1]->mTicket)) {
+          return true;
+        }
+      }
+      return std::ranges::any_of(sPasses, [&](const std::unique_ptr<SPass>& pass) {
+        return pass->mLaunched && !stream.IsDone(pass->mTicket);
+      });
+    }
+
+    /**
+     * The launched search `finder` was expected to ask for, or null.
+     */
+    [[nodiscard]] static SPass* ExpectedPass(
+      const IPathTraveler* const finder
+    )
+    {
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        if (pass->mLaunched && !pass->mNext && static_cast<const IPathTraveler*>(pass->mPieces[0].mFinder) == finder) {
+          return pass.get();
+        }
+      }
+      return nullptr;
+    }
+
+    /**
+     * A navigator that will most likely ask for a path soon.
+     */
+    struct SWatched
+    {
+      CAiPathNavigator* mNavigator = nullptr;
+      std::uint64_t mUntil = 0; // the last armies phase it is looked at in
+    };
+    static inline std::vector<SWatched> sWatched;
+
+    static void Watch(
+      CAiPathNavigator& navigator,
+      const std::int32_t steps
+    )
+    {
+      if (!sim_PathAheadExpected || !sim_ParallelPath || !CSimWorkerPool::ParallelEnabled() || IsSimWorkerThread()) {
+        return;
+      }
+      const std::uint64_t until = Phase().mPhases + static_cast<std::uint64_t>(std::max(steps, 0));
+      if (navigator.mAheadWatched) {
+        for (SWatched& watched : sWatched) {
+          if (watched.mNavigator == &navigator) {
+            watched.mUntil = std::max(watched.mUntil, until);
+            return;
+          }
+        }
+      }
+      navigator.mAheadWatched = true;
+      sWatched.push_back({&navigator, until});
+    }
+
+    static void Unwatch(
+      CAiPathNavigator& navigator
+    )
+    {
+      PATH_BeforeNavigatorUse(navigator);
+      if (navigator.mAheadWatched) {
+        navigator.mAheadWatched = false;
+        std::erase_if(sWatched, [&](const SWatched& watched) {
+          return watched.mNavigator == &navigator;
+        });
+      }
+    }
+
+    static void FinderGone(
+      const CAiPathFinder& finder
+    )
+    {
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        if ((pass->mLaunched || pass->mKept) && pass->mPieces[0].mFinder == &finder) {
+          Forget(*pass);
+        }
+      }
+    }
+
+    /**
+     * An expected search is of no use: when this returns no thread reads what it reads.
+     */
+    static void Forget(
+      SPass& pass
+    )
+    {
+      pass.mCancel.store(true, std::memory_order_relaxed);
+      pass.mLaunched = pass.mKept = false;
+      CSimJobStream& stream = CSimJobStream::Get();
+      if (!stream.IsDone(pass.mTicket) && !stream.TryDrop(pass.mTicket)) {
+        stream.Finish(pass.mTicket);
+      }
     }
 
     /**
@@ -3324,6 +3823,7 @@ namespace moho
       }
       std::int32_t budget = pass.mBudget;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
         for (std::size_t at = 0; at < pass.mCount && budget > 0; ++at) {
           SPassPiece& piece = pass.mPieces[at];
           pass.mCurrent.store(at + 1, std::memory_order_seq_cst);
@@ -3343,7 +3843,8 @@ namespace moho
             ++pass.mRan;
             continue;
           }
-          tAheadTraveler = piece.mFinder;
+          CAiPathFinder& finder = pass.mExpected ? *pass.mAsked : *piece.mFinder;
+          tAheadTraveler = &finder;
           tReplayProbes = &pass.mProbes;
           tReplayClusters = &pass.mClusters;
           tAheadCancel = &pass.mCancel;
@@ -3351,12 +3852,13 @@ namespace moho
           scfa::HaStar::tClusterAheadStopped = false;
           PathQueue::ImplBase& search = piece.mBegins ? *pass.mSearch : *pass.mSerial;
           if (piece.mBegins) {
-            search.BeginQueryAhead(*piece.mFinder, *pass.mOwner);
+            search.BeginQueryAhead(finder, *pass.mOwner);
           } else {
             pass.mUndoBudget = search.mBudget;
             pass.mUndoExpandCount = search.mExpandCount;
             pass.mUndoClosestCell = search.mClosestCell;
             pass.mUndoClosestDistance = search.mClosestDistance;
+            pass.mUndoCapTryAt = search.mCapTryAt;
             search.NoteUndo(pass.mUndo);
             pass.mTouched = true;
           }
@@ -3384,7 +3886,7 @@ namespace moho
           }
           PathQueue::ImplBase::Step step;
           {
-            const TraversePassScope traversePass(piece.mFinder);
+            const TraversePassScope traversePass(&finder);
             step = search.WorkOnce(search);
           }
           const bool atCluster = scfa::HaStar::tClusterAheadStopped;
@@ -3432,7 +3934,9 @@ namespace moho
       } catch (...) {
         LeaveSearch(); // the pieces before the one that failed stand
       }
-      pass.mSerial->EndUndo();
+      if (pass.mSerial != nullptr) {
+        pass.mSerial->EndUndo();
+      }
     }
 
     /**
@@ -3452,6 +3956,7 @@ namespace moho
       search.mExpandCount = pass.mUndoExpandCount;
       search.mClosestCell = pass.mUndoClosestCell;
       search.mClosestDistance = pass.mUndoClosestDistance;
+      search.mCapTryAt = pass.mUndoCapTryAt;
       ++PassStats().mPutBack;
     }
 
@@ -3539,28 +4044,540 @@ namespace moho
         if (pass->mCount == 0) {
           continue;
         }
-        pass->mOwner = impl.mOwner;
         pass->mSerial = &impl.mBase;
-        pass->mRan = 0;
-        pass->mProbes.clear();
-        pass->mClusters.clear();
-        pass->mPrivateUsed = 0;
-        pass->mBuildClusters = sim_PathAheadDirtyClusters;
-        pass->mBudget = budget;
-        pass->mDirtySerial = scfa::HaStar::gClusterDirtySerial;
-        pass->mMapEpoch = scfa::HaStar::gClusterMapEpoch;
-        pass->mSettledHere = false;
-        pass->mTakeLimit = pass->mCount;
-        pass->mCurrent.store(0, std::memory_order_relaxed);
-        pass->mStopAt.store(pass->mCount, std::memory_order_relaxed);
-        pass->mCancel.store(false, std::memory_order_relaxed);
-        pass->mTouched = false;
-        pass->mLaunched = true;
-        pass->mTicket = stream.Enqueue(&RunPass, pass);
+        Launch(*pass, *impl.mOwner, budget);
         ++PassStats().mLaunched;
         ++used;
       }
       stream.Publish();
+      if (sim_PathAheadExpected) {
+        LaunchExpected(sim, budget);
+      }
+    }
+
+    /**
+     * Hands a pass whose pieces are set up to the workers.
+     */
+    static void Launch(
+      SPass& pass,
+      PathTables& owner,
+      const std::int32_t budget
+    )
+    {
+      pass.mOwner = &owner;
+      pass.mRan = 0;
+      pass.mProbes.clear();
+      pass.mClusters.clear();
+      pass.mPrivateUsed = 0;
+      pass.mBuildClusters = sim_PathAheadDirtyClusters;
+      pass.mBudget = budget;
+      pass.mDirtySerial = scfa::HaStar::gClusterDirtySerial;
+      pass.mMapEpoch = scfa::HaStar::gClusterMapEpoch;
+      pass.mSettledHere = false;
+      pass.mTakeLimit = pass.mCount;
+      pass.mCurrent.store(0, std::memory_order_relaxed);
+      pass.mStopAt.store(pass.mCount, std::memory_order_relaxed);
+      pass.mCancel.store(false, std::memory_order_relaxed);
+      pass.mTouched = false;
+      pass.mRecordAsked = false;
+      pass.mLaunched = true;
+      pass.mTicket = CSimJobStream::Get().Enqueue(&RunPass, &pass);
+    }
+
+    /**
+     * Whether `inputs`' search needs no job: a short one that a record will most likely serve. The long ones get one,
+     * for the case that the record doesn't hold.
+     */
+    [[nodiscard]] static bool LeftToARecord(
+      const SReplayInputs& inputs
+    )
+    {
+      constexpr std::int32_t kShort = 200;
+      if (!sim_PathReplay) {
+        return false;
+      }
+      const SReplayRecord* const record = FindReplayRecord(inputs, HashReplayInputs(inputs));
+      return record != nullptr && record->mExpansions < kShort;
+    }
+
+    /**
+     * A finder that copies what a search reads from another one; `LaunchLone` takes it and leaves another one here.
+     */
+    static CAiPathFinder*& Copied()
+    {
+      static CAiPathFinder* finder = new CAiPathFinder(); // never freed, as the passes are not
+      return finder;
+    }
+
+    /**
+     * A pass of `sExpected` that is not in use, or null.
+     */
+    [[nodiscard]] static SPass* FreeLone()
+    {
+      constexpr std::size_t kMaxLone = 64;
+      const CSimJobStream& stream = CSimJobStream::Get();
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        if (!pass->mKept && !pass->mLaunched && stream.IsDone(pass->mTicket)) {
+          return pass.get();
+        }
+      }
+      if (sExpected.size() == kMaxLone) {
+        return nullptr;
+      }
+      SPass* const pass = sExpected.emplace_back(std::make_unique<SPass>()).get();
+      pass->mPieces.emplace_back();
+      pass->mAsked = new CAiPathFinder();
+      pass->mExpected = true;
+      pass->mCount = 1;
+      return pass;
+    }
+
+    /**
+     * Hands the search of `Copied()`, a copy of `finder` with these inputs, to the workers.
+     */
+    static void LaunchLone(
+      SPass& pass,
+      CAiPathFinder& finder,
+      const PathQueue& queue,
+      const SReplayInputs& inputs,
+      const std::int32_t budget,
+      const bool next
+    )
+    {
+      (void)scfa::HaStar::ClusterDirtyStampsFor(*static_cast<const scfa::HaStar::ClusterMap*>(inputs.mClusterMap));
+      std::swap(pass.mAsked, Copied());
+      SPassPiece& piece = pass.mPieces[0];
+      piece.mInputs = inputs;
+      piece.mFinder = &finder;
+      piece.mBegins = true;
+      piece.mRecorded = -1;
+      pass.mQueue = &queue;
+      pass.mNext = next;
+      Launch(pass, *queue.mImpl->mOwner, budget);
+      CSimJobStream::Get().Publish(); // one search is a large job: a worker takes it now
+    }
+
+    /**
+     * sim_PathAheadExpected: the search `navigator` will ask for in `stepsLeft` ticks, this one counted, gets a job.
+     */
+    static void Expect(
+      const CAiPathNavigator& navigator,
+      const std::int32_t budget,
+      const std::int32_t stepsLeft
+    )
+    {
+      const bool next = stepsLeft > 1;
+      static CAiPathNavigator* const copy = new CAiPathNavigator(); // never freed, as the passes are not
+      SPass* kept = nullptr;
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        if (pass->mKept && pass->mPieces[0].mFinder == navigator.mPathFinder) {
+          kept = pass.get();
+          kept->mKept = false;
+        }
+      }
+      const auto* const queue = static_cast<const PathQueue*>(navigator.mPathFinder->mPathQueueProxy);
+      if (queue == nullptr || !queue->mImpl || queue->mImpl->mOwner == nullptr) {
+        return;
+      }
+      SReplayInputs inputs;
+      if (
+        !navigator.WouldAsk(*copy, *Copied(), stepsLeft) ||
+        !CaptureReplayInputs(*Copied(), *queue->mImpl->mOwner, inputs) || LeftToARecord(inputs)
+      ) {
+        return;
+      }
+      SPassStats& stats = PassStats();
+      if (kept != nullptr) {
+        if (std::memcmp(&inputs, &kept->mPieces[0].mInputs, sizeof(inputs)) != 0) {
+          ++stats.mExpectedMoved;
+        } else if (ReadsHold(*kept, 0, *Copied())) {
+          kept->mLaunched = true;
+          kept->mNext = next;
+          ++stats.mExpectedKept;
+          return;
+        } else {
+          ++stats.mExpectedOld;
+        }
+      }
+      if (SPass* const pass = FreeLone(); pass != nullptr) {
+        LaunchLone(*pass, *navigator.mPathFinder, *queue, inputs, budget, next);
+        ++(next ? stats.mExpectedNext : stats.mExpected);
+      }
+    }
+
+    /**
+     * sim_PathAheadQueued: `finder` was just queued: its search gets a job, unless a record will serve it.
+     */
+    static void Ask(
+      CAiPathFinder& finder,
+      const PathQueue& queue
+    )
+    {
+      SReplayInputs inputs;
+      if (!CaptureReplayInputs(finder, *queue.mImpl->mOwner, inputs)) {
+        return;
+      }
+      if (LeftToARecord(inputs)) {
+        ++Phase().mSkippedRecorded;
+        return;
+      }
+      SPass* const pass = FreeLone();
+      if (pass == nullptr) {
+        return;
+      }
+      std::int32_t budget = 2500;
+      (void)ReadSimConVarValue<int>(finder.mSim, "path_ArmyBudget", budget);
+      Copied()->CopySearchInputs(finder);
+      LaunchLone(*pass, finder, queue, inputs, budget, false);
+      ++PassStats().mAsked;
+    }
+
+    /**
+     * sim_PathAheadExpected: the searches that watched navigators will ask for on this tick and on the next.
+     */
+    static void LaunchExpected(
+      const Sim& sim,
+      const std::int32_t budget
+    )
+    {
+      const std::uint64_t phase = Phase().mPhases;
+      std::erase_if(sWatched, [&](const SWatched& watched) {
+        if (watched.mUntil >= phase) {
+          return false;
+        }
+        watched.mNavigator->mAheadWatched = false;
+        return true;
+      });
+      PassStats().mWatched += sWatched.size();
+      // Those of this tick first, in the armies' order; then those of the next one, for the end of this phase.
+      for (std::int32_t stepsLeft = 1; stepsLeft <= 2; ++stepsLeft) {
+        for (const CArmyImpl* const army : sim.mArmiesList) {
+          for (const SWatched& watched : sWatched) {
+            const CAiPathFinder* const finder = watched.mNavigator->mPathFinder;
+            if (finder != nullptr && finder->mUnit != nullptr && finder->mUnit->ArmyRef == army) {
+              Expect(*watched.mNavigator, budget, stepsLeft);
+            }
+          }
+        }
+      }
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        pass->mKept = false;
+      }
+    }
+
+    /**
+     * `finder` was just queued: whether the search expected of it is the one it asks for (else that one is dropped).
+     */
+    [[nodiscard]] static bool AskedAsExpected(
+      const CAiPathFinder& finder
+    )
+    {
+      SPass* const pass = ExpectedPass(&finder);
+      if (pass == nullptr) {
+        return false;
+      }
+      SReplayInputs now;
+      if (
+        CaptureReplayInputs(finder, *pass->mOwner, now) &&
+        std::memcmp(&now, &pass->mPieces[0].mInputs, sizeof(now)) == 0
+      ) {
+        ++PassStats().mExpectedAsked;
+        return true;
+      }
+      ++PassStats().mExpectedOther;
+      Forget(*pass);
+      return false;
+    }
+
+    enum class ETake
+    {
+      No,
+      Taken,
+      Later, // it still runs, and the queue may be left
+    };
+
+    /**
+     * On the army's turn: takes the search expected of the queue's next finder, waiting for its end when it runs.
+     */
+    [[nodiscard]] static ETake TakeExpected(
+      PathQueue& queue,
+      int& budget,
+      const bool records,
+      const bool mayLeave
+    )
+    {
+      PathQueue::Impl& impl = *queue.mImpl;
+      if (!Phase().mActive || !impl.mBase.mTraveler.empty() || impl.mPendingTravelers.empty()) {
+        return ETake::No;
+      }
+      SPass* const pass = ExpectedPass(impl.mPendingTravelers.front());
+      if (pass == nullptr) {
+        return ETake::No;
+      }
+      CSimJobStream& stream = CSimJobStream::Get();
+      SPassStats& stats = PassStats();
+      if (!stream.IsDone(pass->mTicket)) {
+        const SReplayRecord* expected = nullptr;
+        if (records && !pass->mRecordAsked && PathQueueReplay::TryTake(impl, budget, expected)) {
+          Forget(*pass);
+          return ETake::Taken;
+        }
+        pass->mRecordAsked = true;
+        if (mayLeave) {
+          return ETake::Later;
+        }
+        if (stream.TryDrop(pass->mTicket)) {
+          pass->mLaunched = false;
+          ++stats.mExpectedDropped;
+          return ETake::No;
+        }
+        // GUARDED(platform):
+        // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+        {
+          const auto before = std::chrono::steady_clock::now();
+          stream.Finish(pass->mTicket);
+          ++stats.mExpectedWaited;
+          stats.mExpectedWaitNs += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - before).count()
+          );
+        }
+      }
+      pass->mLaunched = false; // taken or refused once
+      const std::uint64_t taken = stats.mTaken;
+      const std::uint64_t recorded = stats.mRecordsServed;
+      const std::int32_t before = budget;
+      TakePieces(*pass, impl, budget, records);
+      if (stats.mTaken != taken) {
+        ++stats.mExpectedTaken;
+        stats.mExpectedTakenExpansions += static_cast<std::uint64_t>(before - budget);
+        return ETake::Taken;
+      }
+      return stats.mRecordsServed != recorded ? ETake::Taken : ETake::No;
+    }
+
+    /**
+     * sim_PathWorkLater: a queue whose turn has passed.
+     */
+    struct SWaiting
+    {
+      PathQueue* mQueue = nullptr;
+      int mBudget = 0;
+      std::vector<std::uint8_t> mBytes;    // fed to the checksum after this turn and before the next queue's
+      std::vector<std::uint64_t> mAnswers; // sim_PathWorkLaterCheck
+    };
+    static inline std::vector<SWaiting> sWaiting; // reused: the first sWaitingCount count
+    static inline std::size_t sWaitingCount = 0;
+    static inline bool sServingWaiting = false;
+    static inline scfa::MD5Context* sChecksum = nullptr;
+
+    [[nodiscard]] static bool WorkWaits(
+      const void* const queue
+    )
+    {
+      for (std::size_t i = 0; i < sWaitingCount; ++i) {
+        if (sWaiting[i].mQueue == queue) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    /**
+     * sim_PathWorkLaterCheck: the cells around the queued finders and their goals, with their traversability now.
+     */
+    static void AskAnswers(
+      const PathQueue& queue,
+      std::vector<std::uint64_t>& answers
+    )
+    {
+      answers.clear();
+      constexpr int kReach = 12;
+      constexpr std::size_t kFinders = 4;
+      std::size_t finders = 0;
+      const auto ask = [&](const IPathTraveler* const traveler) {
+        const auto* const finder = dynamic_cast<const CAiPathFinder*>(traveler);
+        if (finder == nullptr || finder->mUnit == nullptr || finders++ == kFinders) {
+          return finder != nullptr;
+        }
+        answers.push_back(reinterpret_cast<std::uintptr_t>(finder) | (std::uint64_t{1} << 63));
+        const auto around = [&](const int x, const int z) {
+          for (int dz = -kReach; dz <= kReach; ++dz) {
+            for (int dx = -kReach; dx <= kReach; ++dx) {
+              const SOCellPos cell{static_cast<std::int16_t>(x + dx), static_cast<std::int16_t>(z + dz)};
+              if (finder->SearchInBounds(cell)) {
+                answers.push_back(
+                  std::bit_cast<std::uint32_t>(cell) | (finder->CanTraverseCell(cell) ? std::uint64_t{1} << 32 : 0u)
+                );
+              }
+            }
+          }
+        };
+        around(finder->mAnchorCell.x, finder->mAnchorCell.z);
+        around(finder->mGoal.minX, finder->mGoal.minZ);
+        return true;
+      };
+      const PathQueue::ImplBase& base = queue.mImpl->mBase;
+      if (!base.mTraveler.empty()) {
+        (void)ask(base.mTraveler.front());
+      }
+      for (const IPathTraveler* const traveler : queue.mImpl->mPendingTravelers) {
+        if (finders > kFinders || !ask(traveler)) {
+          break;
+        }
+      }
+    }
+
+    static void CompareAnswers(
+      SWaiting& waiting
+    )
+    {
+      static std::vector<std::uint64_t> now;
+      AskAnswers(*waiting.mQueue, now);
+      if (now != waiting.mAnswers && ++PassStats().mLaterMismatches <= 50u) {
+        std::size_t at = 0;
+        while (at < now.size() && at < waiting.mAnswers.size() && now[at] == waiting.mAnswers[at]) {
+          ++at;
+        }
+        const SOCellPos cell =
+          std::bit_cast<SOCellPos>(static_cast<std::uint32_t>(at < now.size() ? now[at] : std::uint64_t{0}));
+        scfa::Warnf(
+          "PATHLATER mismatch: answer %zu of %zu/%zu, cell %d,%d",
+          at,
+          now.size(),
+          waiting.mAnswers.size(),
+          cell.x,
+          cell.z
+        );
+      }
+    }
+
+    /**
+     * The queues whose turn has passed are served in order; without `all` until one's next search still runs.
+     */
+    static void ServeWaiting(
+      const bool all
+    )
+    {
+      if (sWaitingCount == 0u || sServingWaiting || (!all && sim_PathWorkLaterCheck)) {
+        return;
+      }
+      sServingWaiting = true;
+      gPathWorkWaits.store(false, std::memory_order_relaxed);
+      scfa::MD5Context::sHeld.store(nullptr, std::memory_order_relaxed);
+      std::size_t served = 0;
+      for (; served < sWaitingCount; ++served) {
+        SWaiting& waiting = sWaiting[served];
+        if (sim_PathWorkLaterCheck) {
+          CompareAnswers(waiting);
+        }
+        if (all) {
+          waiting.mQueue->Work(waiting.mBudget);
+        } else if (!waiting.mQueue->WorkWhileReady(waiting.mBudget)) {
+          if (sim_PathWorkLaterCheck) {
+            AskAnswers(*waiting.mQueue, waiting.mAnswers);
+          }
+          break;
+        }
+        sChecksum->Update(static_cast<const void*>(waiting.mBytes.data()), waiting.mBytes.size());
+      }
+      std::rotate(
+        sWaiting.begin(),
+        sWaiting.begin() + static_cast<std::ptrdiff_t>(served),
+        sWaiting.begin() + static_cast<std::ptrdiff_t>(sWaitingCount)
+      );
+      sWaitingCount -= served;
+      Hold();
+      sServingWaiting = false;
+    }
+
+    /**
+     * What is fed to the checksum from here on belongs behind the last waiting queue.
+     */
+    static void Hold()
+    {
+      gPathWorkWaits.store(sWaitingCount != 0u, std::memory_order_relaxed);
+      scfa::MD5Context::sHeld.store(sWaitingCount != 0u ? sChecksum : nullptr, std::memory_order_relaxed);
+      scfa::MD5Context::sHeldBytes = sWaitingCount != 0u ? &sWaiting[sWaitingCount - 1].mBytes : nullptr;
+    }
+
+    static void FinishArmyWork()
+    {
+      if (!IsSimWorkerThread() && sWaitingCount != 0u && !sServingWaiting) {
+        ++PassStats().mLaterBarriers;
+        ServeWaiting(true);
+      }
+    }
+
+    [[nodiscard]] static bool HasNoWork(
+      const PathQueue& queue
+    )
+    {
+      return queue.mImpl->mBase.mTraveler.empty() && queue.mImpl->mPendingTravelers.empty();
+    }
+
+    /**
+     * A search that fails may choose the other footprint for a unit that favours water, and the steering of a later
+     * army's units reads that footprint as often as it meets the unit: a queue with such a unit doesn't wait.
+     */
+    [[nodiscard]] static bool MayWait(
+      const PathQueue& queue
+    )
+    {
+      const auto plain = [](const IPathTraveler* const traveler) {
+        const auto* const finder = dynamic_cast<const CAiPathFinder*>(traveler);
+        return finder != nullptr && (finder->mUnit == nullptr || !finder->mUnit->IsInCategory("FAVORSWATER"));
+      };
+      const PathQueue::ImplBase& base = queue.mImpl->mBase;
+      if (!base.mTraveler.empty() && !plain(base.mTraveler.front())) {
+        return false;
+      }
+      for (const IPathTraveler* const traveler : queue.mImpl->mPendingTravelers) {
+        if (!plain(traveler)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    static void ArmyWork(
+      Sim& sim,
+      PathQueue& queue,
+      int budget
+    )
+    {
+      if (
+        !Phase().mActive || !sim_PathWorkLater || !sim_PathAheadAcrossTicks || sim.IsSyncLogOn() ||
+        queue.mImpl == nullptr
+      ) {
+        FinishArmyWork();
+        queue.Work(budget);
+        return;
+      }
+      ServeWaiting(false);
+      if (
+        sim_PathWorkLaterCheck ? HasNoWork(queue) && sWaitingCount == 0u
+                               : sWaitingCount == 0u && queue.WorkWhileReady(budget)
+      ) {
+        return;
+      }
+      if (!MayWait(queue)) {
+        FinishArmyWork();
+        queue.Work(budget);
+        return;
+      }
+      if (sWaitingCount == sWaiting.size()) {
+        sWaiting.emplace_back();
+      }
+      SWaiting& waiting = sWaiting[sWaitingCount++];
+      waiting.mQueue = &queue;
+      waiting.mBudget = budget;
+      waiting.mBytes.clear();
+      if (sim_PathWorkLaterCheck) {
+        AskAnswers(queue, waiting.mAnswers);
+      }
+      sChecksum = &sim.mContext;
+      Hold();
+      ++PassStats().mLater;
     }
 
     /**
@@ -3598,6 +4615,13 @@ namespace moho
     {
       CSimJobStream& stream = CSimJobStream::Get();
       bool any = false;
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        // Here such a search would cost what it costs its queue: it is left to it.
+        if (pass->mLaunched && !stream.IsDone(pass->mTicket) && stream.TryDrop(pass->mTicket)) {
+          pass->mLaunched = false;
+          ++PassStats().mBarrierDrops;
+        }
+      }
       for (std::size_t i = sPasses.size(); i > 0; --i) {
         SPass& pass = *sPasses[i - 1];
         if (pass.mLaunched && !stream.IsDone(pass.mTicket)) {
@@ -3606,6 +4630,16 @@ namespace moho
           stream.Finish(pass.mTicket);
           pass.mSettledHere = stream.Stats().mStolen != before;
           PassStats().mSettledHere += pass.mSettledHere ? 1u : 0u;
+        }
+      }
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        if (pass->mLaunched && !stream.IsDone(pass->mTicket)) {
+          any = true;
+          if (pass->mNext) {
+            Forget(*pass); // not waited for: there is time for it on the next tick
+          } else {
+            stream.Finish(pass->mTicket);
+          }
         }
       }
       PassStats().mSettles += any ? 1u : 0u;
@@ -3624,18 +4658,22 @@ namespace moho
       }
       // Inside a search of this thread: a pass no worker has started can't run here.
       CSimJobStream& stream = CSimJobStream::Get();
-      for (const std::unique_ptr<SPass>& pass : sPasses) {
-        if (!pass->mLaunched || stream.IsDone(pass->mTicket)) {
-          continue;
+      ForEachPass([&](SPass& pass) {
+        if (!pass.mLaunched || stream.IsDone(pass.mTicket)) {
+          return;
         }
-        if (stream.TryDrop(pass->mTicket)) {
-          pass->mLaunched = false;
+        if (stream.TryDrop(pass.mTicket)) {
+          pass.mLaunched = false;
           ++PassStats().mBarrierDrops;
-          continue;
+          return;
         }
-        stream.Finish(pass->mTicket);
+        if (pass.mNext) {
+          Forget(pass);
+          return;
+        }
+        stream.Finish(pass.mTicket);
         ++PassStats().mBarrierWaits;
-      }
+      });
     }
 
     /**
@@ -3649,10 +4687,26 @@ namespace moho
       const SPassPiece& piece = pass.mPieces[at];
       SReplayInputs now;
       if (
-        !CaptureReplayInputs(*piece.mFinder, *pass.mOwner, now) ||
-        std::memcmp(&now, &piece.mInputs, sizeof(now)) != 0 || pass.mMapEpoch != scfa::HaStar::gClusterMapEpoch
+        !CaptureReplayInputs(*piece.mFinder, *pass.mOwner, now) || std::memcmp(&now, &piece.mInputs, sizeof(now)) != 0
       ) {
         ++PassStats().mInputs;
+        return false;
+      }
+      return ReadsHold(pass, at, *piece.mFinder);
+    }
+
+    /**
+     * Whether every cluster and every answer `piece` read is the same now, asked of `finder`.
+     */
+    [[nodiscard]] static bool ReadsHold(
+      const SPass& pass,
+      const std::size_t at,
+      const CAiPathFinder& finder
+    )
+    {
+      const SPassPiece& piece = pass.mPieces[at];
+      if (pass.mMapEpoch != scfa::HaStar::gClusterMapEpoch) {
+        ++PassStats().mClusters;
         return false;
       }
       // Always asked, whatever was written since: the answers hang on the states, orders and layers of the units near a
@@ -3663,6 +4717,13 @@ namespace moho
       const std::size_t clusters = last ? pass.mClusters.size() : pass.mPieces[at + 1].mFirstCluster;
       for (std::size_t i = piece.mFirstCluster; i < clusters; ++i) {
         const std::uint32_t read = pass.mClusters[i];
+        if (read == kWholeMapCleanRead) { // sim_PathCapEarly
+          if (!PathCapProof::IsWholeMapClean(map)) {
+            ++PassStats().mClusters;
+            return false;
+          }
+          continue;
+        }
         const int level = static_cast<int>(read >> 24);
         const std::uint32_t index = read & 0x00FFFFFFu;
         const std::vector<std::uint32_t>& row = stamps.mLevels[level];
@@ -3681,7 +4742,7 @@ namespace moho
         const auto key = static_cast<std::uint32_t>(probe);
         SOCellPos cell;
         std::memcpy(&cell, &key, sizeof(cell));
-        if (piece.mFinder->CanTraverseCell(cell) != ((probe >> 32) != 0u)) {
+        if (finder.CanTraverseCell(cell) != ((probe >> 32) != 0u)) {
           ++PassStats().mProbes;
           return false;
         }
@@ -3754,26 +4815,30 @@ namespace moho
      * On the army's turn, before `Work`'s loop: takes the pass run ahead, search by search, while everything each read
      * is the same now. Returns with `budget` and the queue as the loop would have left them there.
      */
-    static void TakePass(
+    [[nodiscard]] static ETake TakePass(
       PathQueue& queue,
       int& budget,
-      const bool records
+      const bool records,
+      const bool mayLeave
     )
     {
       if (!Phase().mActive) {
-        return;
+        return ETake::No;
       }
       SPass* const launched = LaunchedPass(&queue);
       if (launched == nullptr) {
-        return;
+        return ETake::No;
       }
       SPass& pass = *launched;
-      pass.mLaunched = false; // taken or refused once
       CSimJobStream& stream = CSimJobStream::Get();
+      if (mayLeave && !stream.IsDone(pass.mTicket)) {
+        return ETake::Later;
+      }
+      pass.mLaunched = false; // taken or refused once
       if (!stream.IsDone(pass.mTicket)) {
         if (stream.TryDrop(pass.mTicket)) {
           ++PassStats().mDropped;
-          return;
+          return ETake::No;
         }
         stream.Finish(pass.mTicket);
         ++PassStats().mWaited;
@@ -3785,6 +4850,7 @@ namespace moho
       TakePieces(pass, *queue.mImpl, budget, records);
       PassStats().mSettledRefused += pass.mSettledHere && handedOver() - before < pass.mRan ? 1u : 0u;
       PutBack(pass);
+      return ETake::Taken;
     }
 
     static void TakePieces(
@@ -3808,7 +4874,12 @@ namespace moho
           ++PassStats().mNotFront;
           return;
         }
-        if (budget < piece.mBudgetBefore) { // more is fine: a cluster the pass rebuilt may be there already
+        // More is fine: a cluster the pass rebuilt may be there already. Less is when the search ends within it.
+        if (
+          budget < piece.mBudgetBefore &&
+          (piece.mStep == PathQueue::ImplBase::Step::BudgetExhausted || piece.mRecorded >= 0 ||
+           budget <= piece.mBudgetBefore - piece.mBudgetAfter)
+        ) {
           ++PassStats().mBudget;
           return;
         }
@@ -3906,6 +4977,7 @@ namespace moho
         if (!ended) {
           if (!check && piece.mBegins) {
             base.SwapSearchWith(*pass.mSearch);
+            base.mCapTryAt = pass.mSearch->mCapTryAt;
           }
           if (goesOn) {
             ++PassStats().mTakenAtCluster;
@@ -3934,8 +5006,9 @@ namespace moho
         "sim_PathAheadAcrossTicks: %llu passes run ahead, on the turn %llu not started, %llu waited for; %llu searches "
         "taken (%llu expansions, %llu stand at a cluster), %llu left to a record; refused: finder written %llu, not "
         "the next %llu, budget %llu, inputs %llu, clusters %llu, answers %llu, record gone %llu; %llu passes put back; "
-        "barriers: %llu ended every pass (%llu run here, %llu of them not all taken), %llu waited, %llu dropped; %llu "
-        "clusters built, %llu passes with budget left; %llu queued behind; checked %llu, mismatches %llu",
+        "barriers: %llu ended every pass (%llu run here, %llu of them not all taken), %llu waited, %llu dropped, %llu "
+        "script calls that only read let through; %llu clusters built, %llu passes with budget left; %llu queued "
+        "behind; checked %llu, mismatches %llu",
         n(s.mLaunched),
         n(s.mDropped),
         n(s.mWaited),
@@ -3956,11 +5029,40 @@ namespace moho
         n(s.mSettledRefused),
         n(s.mBarrierWaits),
         n(s.mBarrierDrops),
+        n(s.mReadingCalls),
         n(s.mBuilt),
         n(s.mCheaper),
         n(s.mBehind),
         n(s.mChecked),
         n(s.mMismatches)
+      );
+    }
+
+    static void ReportExpected()
+    {
+      const SPassStats& s = PassStats();
+      const auto n = [](const std::uint64_t value) {
+        return static_cast<unsigned long long>(value);
+      };
+      scfa::Logf(
+        "sim_PathAheadExpected: %llu navigators watched, %llu searches run ahead, %llu a tick ahead (%llu of them "
+        "kept, %llu not the same any more, %llu for another search), %llu as they were queued; %llu asked for as "
+        "expected, %llu asked for otherwise; on the turn %llu not started, %llu waited for (%.1f ms); %llu taken "
+        "(%llu expansions)",
+        n(s.mWatched),
+        n(s.mExpected),
+        n(s.mExpectedNext),
+        n(s.mExpectedKept),
+        n(s.mExpectedOld),
+        n(s.mExpectedMoved),
+        n(s.mAsked),
+        n(s.mExpectedAsked),
+        n(s.mExpectedOther),
+        n(s.mExpectedDropped),
+        n(s.mExpectedWaited),
+        static_cast<double>(s.mExpectedWaitNs) / 1e6,
+        n(s.mExpectedTaken),
+        n(s.mExpectedTakenExpansions)
       );
     }
 
@@ -4008,6 +5110,9 @@ namespace moho
       if (queue == nullptr || !queue->mImpl || queue->mImpl->mOwner == nullptr) {
         return;
       }
+      if (AskedAsExpected(finder)) {
+        return;
+      }
       // sim_PathAheadAcrossTicks: the queue's budget most likely goes to the searches before this one.
       if (const SPass* const pass = LaunchedPass(queue); pass != nullptr) {
         const bool done = CSimJobStream::Get().IsDone(pass->mTicket);
@@ -4015,6 +5120,12 @@ namespace moho
           ++PassStats().mBehind;
           return;
         }
+      }
+      if (sim_PathAheadQueued && sim_PathAheadAcrossTicks && scfa::AStarFlatNodeTableEnabled()) {
+        if (FLOW_LogLongSearches() <= 0) {
+          Ask(finder, *queue);
+        }
+        return;
       }
       // sim_PathReplay hands a recorded search over on its turn (or runs it there when a read changed): no job.
       if (
@@ -4035,6 +5146,7 @@ namespace moho
       }
       SJob& job = *phase.mJobs[phase.mUsed];
       ++phase.mUsed;
+      finder.mAheadJob = static_cast<std::uint32_t>(phase.mUsed);
       job.mFinder = &finder;
       job.mQueue = queue;
       job.mOwner = queue->mImpl->mOwner;
@@ -4069,20 +5181,29 @@ namespace moho
       // write. `structural` (the rect history, the unit) once was the only case that waited; a plain field written
       // while a search still read it was a data race even though that result was never taken.
       (void)structural;
+      if (PATH_WorkWaits() && WorkWaits(finder.mPathQueueProxy)) {
+        FinishArmyWork(); // another army's step: the search belongs before it
+      }
       PassFinderWrite(finder);
-      CSimJobStream& stream = CSimJobStream::Get();
-      for (std::size_t i = phase.mUsed; i > 0; --i) {
-        SJob& job = *phase.mJobs[i - 1];
-        if (job.mFinder != &finder) {
-          continue;
-        }
+      const auto endJob = [&phase](SJob& job) {
         if (sim_ParallelPathCancel) {
           job.mCancel.store(true, std::memory_order_relaxed);
         }
-        stream.Finish(job.mTicket);
+        CSimJobStream::Get().Finish(job.mTicket);
         if (!job.mStale) {
           job.mStale = true; // never taken: its finder changed after it was queued
           ++phase.mStale;
+        }
+      };
+      if (sim_ParallelPathJobLinks) {
+        if (SJob* const job = FindJob(finder); job != nullptr) {
+          endJob(*job); // the ones before it ended at the write before it was queued
+        }
+        return;
+      }
+      for (std::size_t i = phase.mUsed; i > 0; --i) {
+        if (SJob& job = *phase.mJobs[i - 1]; job.mFinder == &finder) {
+          endJob(job);
         }
       }
     }
@@ -4115,6 +5236,7 @@ namespace moho
       if (!phase.mActive || IsSimWorkerThread()) {
         return;
       }
+      FinishArmyWork(); // sim_PathWorkLater: the queues whose turn has passed read what was there
       PassBarrier(cause);
       CSimJobStream& stream = CSimJobStream::Get();
       if (sim_ParallelPathBarrierCancel && sim_ParallelPathCancel) {
@@ -4131,7 +5253,7 @@ namespace moho
       const std::uint64_t before = stream.Stats().mStolen + stream.Stats().mWaited;
       try {
         stream.FinishAll();
-      } catch (...) {}
+      } catch (...) {} // each search says itself what it goes on without
       if (stream.Stats().mStolen + stream.Stats().mWaited != before) {
         ++phase.mBarriers[static_cast<int>(cause)]; // it had searches to finish
       }
@@ -4144,11 +5266,15 @@ namespace moho
         return;
       }
       CancelStale(phase, true);
-      for (const std::unique_ptr<SPass>& pass : sPasses) {
-        pass->mCancel.store(true, std::memory_order_relaxed);
-        pass->mLaunched = false;
-      }
+      ForEachPass([](SPass& pass) {
+        pass.mCancel.store(true, std::memory_order_relaxed);
+        pass.mKept = pass.mLaunched && pass.mNext;
+        pass.mLaunched = false;
+      });
       CSimJobStream::Get().Close();
+      for (const std::unique_ptr<SPass>& pass : sExpected) {
+        pass->mKept = pass->mKept && pass->mRan == 1u;
+      }
       for (const std::unique_ptr<SPass>& pass : sPasses) {
         PutBack(*pass); // its army never came to its queue
       }
@@ -4167,6 +5293,7 @@ namespace moho
       LUA_SetCallGate(nullptr);
       if ((phase.mPhases % 500u) == 0u) {
         ReportPasses();
+        ReportExpected();
         scfa::Logf(
           "sim_ParallelPath: %llu phases, %llu searches run ahead, %llu left to a record (%llu stopped at a dirty "
           "cluster, %llu finders "
@@ -4174,7 +5301,7 @@ namespace moho
           "after), barriers that waited: cluster %llu, Lua %llu, unit grid %llu; %llu taken (%llu expansions), at the "
           "turn not started %llu, still running %llu; "
           "refused: inputs %llu, answers %llu, dirty %llu, budget "
-          "%llu; checked %llu, mismatches %llu",
+          "%llu; checked %llu, finders' own %llu, mismatches %llu",
           static_cast<unsigned long long>(phase.mPhases),
           static_cast<unsigned long long>(phase.mQueued),
           static_cast<unsigned long long>(phase.mSkippedRecorded),
@@ -4192,6 +5319,7 @@ namespace moho
           static_cast<unsigned long long>(phase.mRefusedDirty),
           static_cast<unsigned long long>(phase.mRefusedBudget),
           static_cast<unsigned long long>(phase.mChecked),
+          static_cast<unsigned long long>(phase.mLinksChecked),
           static_cast<unsigned long long>(phase.mMismatches)
         );
       }
@@ -4229,23 +5357,24 @@ namespace moho
     }
 
     /**
-     * On the army's turn, before `Work`'s loop: takes the searches run ahead while each is the one the loop would
-     * start next and would end within `budget`. Returns with `budget` as the loop would have left it after them.
+     * On the army's turn, between two searches: takes the searches run ahead while each is the one the loop would
+     * start next and would end within `budget`; `budget` is then as the loop would have left it. Whether it took any.
      */
-    static void Take(
+    static bool Take(
       PathQueue& queue,
       int& budget
     )
     {
       SPhase& phase = Phase();
-      if (!phase.mActive) {
-        return;
+      if (!phase.mActive || phase.mUsed == 0u) {
+        return false;
       }
       PathQueue::Impl& impl = *queue.mImpl;
       const bool check = sim_ParallelPathCheck;
+      const std::uint64_t before = phase.mTaken + phase.mChecked;
       while (budget > 0 && impl.mBase.mTraveler.empty() && !impl.mPendingTravelers.empty()) {
         CAiPathFinder* const finder = dynamic_cast<CAiPathFinder*>(impl.mPendingTravelers.front());
-        SJob* const job = finder != nullptr ? FindJob(finder) : nullptr;
+        SJob* const job = finder != nullptr ? FindJob(*finder) : nullptr;
         if (job == nullptr || job->mQueue != &queue || job->mStale) {
           break;
         }
@@ -4327,12 +5456,14 @@ namespace moho
         ++phase.mTaken;
         phase.mTakenExpansions += static_cast<std::uint64_t>(query.mExpandCount);
       }
+      return phase.mTaken + phase.mChecked != before;
     }
   };
 
   SPathPassCounts PATH_PassCounts() noexcept
   {
     const auto& stats = PathQueueAhead::PassStats();
+    const auto& phase = PathQueueAhead::Phase();
     return {
       .mTaken = stats.mTaken,
       .mContinued = stats.mContinued,
@@ -4346,6 +5477,20 @@ namespace moho
       .mRecordsTaken = ReplayTable().mStats.mPassTaken,
       .mRecordsChecked = ReplayTable().mStats.mPassChecked,
       .mRecordMismatches = ReplayTable().mStats.mMismatches,
+      .mExpected = stats.mExpected + stats.mExpectedNext,
+      .mExpectedTaken = stats.mExpectedTaken,
+      .mExpectedOther = stats.mExpectedOther,
+      .mExpectedKept = stats.mExpectedKept,
+      .mMismatches = stats.mMismatches,
+      .mSettles = stats.mSettles,
+      .mReadingCalls = stats.mReadingCalls,
+      .mLater = stats.mLater,
+      .mLaterMismatches = stats.mLaterMismatches,
+      .mJobs = phase.mQueued,
+      .mJobsTaken = phase.mTaken,
+      .mJobsWritten = phase.mStale,
+      .mJobsFound = phase.mLinksChecked,
+      .mJobMismatches = phase.mMismatches,
     };
   }
 
@@ -4363,7 +5508,34 @@ namespace moho
 
   void PATH_EndArmiesPhase()
   {
+    PathQueueAhead::ServeWaiting(true);
     PathQueueAhead::End();
+  }
+
+  void PATH_ArmyWork(
+    Sim& sim,
+    PathQueue& queue,
+    const int budget
+  )
+  {
+    PathQueueAhead::ArmyWork(sim, queue, budget);
+  }
+
+  void PATH_FinishArmyWork()
+  {
+    PathQueueAhead::FinishArmyWork();
+  }
+
+  void PATH_BeforeNavigatorUse(
+    const CAiPathNavigator& navigator
+  )
+  {
+    if (
+      PATH_WorkWaits() && !IsSimWorkerThread() && navigator.mPathFinder != nullptr &&
+      PathQueueAhead::WorkWaits(navigator.mPathFinder->mPathQueueProxy)
+    ) {
+      PathQueueAhead::FinishArmyWork();
+    }
   }
 
   void PATH_AheadBarrierSlow(
@@ -4386,6 +5558,28 @@ namespace moho
   )
   {
     PathQueueAhead::FinderWrite(finder, structural);
+  }
+
+  void PATH_AheadWatch(
+    CAiPathNavigator& navigator,
+    const std::int32_t steps
+  )
+  {
+    PathQueueAhead::Watch(navigator, steps);
+  }
+
+  void PATH_AheadUnwatch(
+    CAiPathNavigator& navigator
+  )
+  {
+    PathQueueAhead::Unwatch(navigator);
+  }
+
+  void PATH_AheadFinderGone(
+    const CAiPathFinder& finder
+  )
+  {
+    PathQueueAhead::FinderGone(finder);
   }
 #else
   bool sim_ParallelPath = false;
@@ -4411,6 +5605,22 @@ namespace moho
 
   void PATH_EndArmiesPhase() {}
 
+  void PATH_ArmyWork(
+    Sim&,
+    PathQueue& queue,
+    int budget
+  )
+  {
+    queue.Work(budget);
+  }
+
+  void PATH_FinishArmyWork() {}
+
+  void PATH_BeforeNavigatorUse(
+    const CAiPathNavigator&
+  )
+  {}
+
   void PATH_AheadBarrierSlow(
     EPathAheadWrite
   ) noexcept
@@ -4426,10 +5636,41 @@ namespace moho
     bool
   )
   {}
+
+  void PATH_AheadWatch(
+    CAiPathNavigator&,
+    std::int32_t
+  )
+  {}
+
+  void PATH_AheadUnwatch(
+    CAiPathNavigator&
+  )
+  {}
+
+  void PATH_AheadFinderGone(
+    const CAiPathFinder&
+  )
+  {}
 #endif
 
   void PathQueue::Work(
     int& budget
+  )
+  {
+    (void)WorkOn(budget, false);
+  }
+
+  bool PathQueue::WorkWhileReady(
+    int& budget
+  )
+  {
+    return WorkOn(budget, true);
+  }
+
+  bool PathQueue::WorkOn(
+    int& budget,
+    [[maybe_unused]] const bool mayLeave
   )
   {
     // Added in our engine implementation (flow-field pathing): what the queue did, for PATHSTATS (FlowField.h),
@@ -4456,8 +5697,9 @@ namespace moho
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_ParallelPath, PathAhead.h): the searches run ahead for this queue,
     // while each is the one the loop below would run and would end within the budget.
-    PathQueueAhead::TakePass(*this, budget, replayUsable);
-    PathQueueAhead::Take(*this, budget);
+    if (PathQueueAhead::TakePass(*this, budget, replayUsable, mayLeave) == PathQueueAhead::ETake::Later) {
+      return false;
+    }
 #endif
 
     while (budget > 0) {
@@ -4470,6 +5712,15 @@ namespace moho
         }
 
 #if SCFA_ARCH_64BIT
+        // Added in our engine implementation (sim_PathAheadExpected, sim_ParallelPath): the search run ahead for this
+        // finder, before it was queued or since.
+        const PathQueueAhead::ETake taken = PathQueueAhead::TakeExpected(*this, budget, replayUsable, mayLeave);
+        if (taken == PathQueueAhead::ETake::Later) {
+          return false;
+        }
+        if (taken == PathQueueAhead::ETake::Taken || PathQueueAhead::Take(*this, budget)) {
+          continue;
+        }
         // Added in our engine implementation (sim_PathReplay): a repeat of a recorded search whose reads all
         // hold is handed over.
         const SReplayRecord* replayExpected = nullptr;
@@ -4589,7 +5840,7 @@ namespace moho
     }
 
     if (!statsOn) {
-      return;
+      return true;
     }
     const Impl& impl = *mImpl;
     for (const IPathTraveler* const waiting : impl.mPendingTravelers) {
@@ -4605,6 +5856,7 @@ namespace moho
       ) -
       shadowNanoseconds;
     stats.shadowNanoseconds += shadowNanoseconds;
+    return true;
   }
 
   /**
@@ -4616,6 +5868,7 @@ namespace moho
     IPathTraveler& traveller
   )
   {
+    PATH_FinishArmyWork(); // sim_PathWorkLater: a cluster both rebuild is paid for by the earlier one
     ImplBase scratch;
 
     scratch.BeginQuery(traveller, *mImpl->mOwner);
@@ -4686,6 +5939,21 @@ namespace moho
     , mFootprint(other.mFootprint)
   {}
 
+  TConVar<bool> gTConVar_sim_PathMergeByIndex(
+    "sim_PathMergeByIndex",
+    "A path cluster of 4 by 4 smaller ones is worked out over numbered nodes with their costs laid out once; 0 "
+    "searches with a table of nodes (same path tables).",
+    &scfa::HaStar::gMergeByIndex
+  );
+
+  bool sim_PathOccupancyRows = true;
+  TConVar<bool> gTConVar_sim_PathOccupancyRows(
+    "sim_PathOccupancyRows",
+    "Which cells of a path cluster a footprint can't stand on is read a row of cells at a time; 0 asks cell by cell "
+    "(same path tables).",
+    &sim_PathOccupancyRows
+  );
+
   /**
    * Builds one 9-lane HaStar occupation mask neighborhood for the supplied
    * world cell using footprint occupancy filtering.
@@ -4712,7 +5980,22 @@ namespace moho
     const std::uint32_t widthMask = (1u << footprintWidth) - 1u;
 
     std::array<std::uint32_t, kMaxRowMaskCount> rowMasks{};
-    for (std::uint32_t row = 0; row < activeRowCount && row < rowMasks.size(); ++row) {
+    const std::uint32_t cells = footprintWidth + static_cast<std::uint32_t>(kOccupationResultColumnCount - 1u);
+    const bool asRows =
+      sim_PathOccupancyRows && footprintWidth != 0u && cells <= 32u && activeRowCount <= rowMasks.size();
+    if (asRows) {
+      std::array<std::uint32_t, kMaxRowMaskCount> closed;
+      OCCUPY_ClosedCells(*mFootprint, *mGrid, worldX, worldY, cells, activeRowCount, closed.data());
+      for (std::uint32_t row = 0; row < activeRowCount; ++row) {
+        // A closed cell shuts every place whose footprint would stand on it: itself and the ones before it.
+        std::uint64_t shut = closed[row];
+        for (std::uint32_t width = 1u; width < footprintWidth; ++width) {
+          shut |= std::uint64_t{closed[row]} >> width;
+        }
+        rowMasks[row] = 0x1FFu & ~static_cast<std::uint32_t>(shut);
+      }
+    }
+    for (std::uint32_t row = 0; !asRows && row < activeRowCount && row < rowMasks.size(); ++row) {
       rowMasks[row] = 0x1FFu;
       for (std::uint32_t x = 0; x < (footprintWidth + static_cast<std::uint32_t>(kOccupationResultColumnCount - 1u));
            ++x) {
@@ -4739,6 +6022,17 @@ namespace moho
     for (std::size_t i = 0; i < kOccupationResultColumnCount; ++i) {
       outData.mRows[i] = static_cast<std::uint16_t>(rowMasks[i]);
     }
+  }
+
+  void PATH_ReadOccupancy(
+    COGrid& grid,
+    SNamedFootprint& footprint,
+    const int worldX,
+    const int worldY,
+    scfa::HaStar::OccupationData& outData
+  )
+  {
+    OccupySourceBinding(&grid, &footprint).GetOccupationData(worldX, worldY, outData);
   }
 
   /**
@@ -5005,8 +6299,10 @@ namespace moho
     FLOW_InvalidateRect(dirtyRect);
   }
 
-  // Static cached RType slot for the placeholder `PathQueue` type;
-  // populated lazily by `scfa::RRef_PathQueue` via cached lookup.
+  /**
+   * Static cached RType slot for the placeholder `PathQueue` type;
+   * populated lazily by `scfa::RRef_PathQueue` via cached lookup.
+   */
   scfa::RType* PathQueue::sType = nullptr;
 } // namespace moho
 

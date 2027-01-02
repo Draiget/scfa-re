@@ -2030,7 +2030,9 @@ namespace scfa::editor
            markers = true, playable = true, readme = true;
       float waterSoft = 0.5f;    // the water mask's soft edge (units)
       float markerRadius = 3.0f; // the start and resource discs' radius (samples)
-      // The link watches the folder: new heights or masks by their names (height*, layer<n>*, mask<n>*).
+      /**
+       * The link watches the folder: new heights or masks by their names (height*, layer<n>*, mask<n>*).
+       */
       bool watch = false;
       float interval = 2.0f;
     };
@@ -2645,8 +2647,10 @@ namespace scfa::editor
       float spacing = 6.0f;
       float maxSlope = 30.0f; // degrees
       bool dry = true;
-      // FAF Studio's scatter panel: a lowest slope, a height window, the margin from the edge, room round the props
-      // already there, the mask generator's rules as the density, decals instead, a dry run, a seed.
+      /**
+       * FAF Studio's scatter panel: a lowest slope, a height window, the margin from the edge, room round the props
+       * already there, the mask generator's rules as the density, decals instead, a dry run, a seed.
+       */
       float minSlope = 0.0f;
       bool heightWindow = false;
       float heightLow = 0.0f;
@@ -4233,7 +4237,9 @@ namespace scfa::editor
     bool mWaterSunFollows = true;
     bool mWaterMaskPaint = false;
     bool mWavePick = false;
-    // The water textures' picker: the slot it is for (-1 closed), the game's textures listed once, the search.
+    /**
+     * The water textures' picker: the slot it is for (-1 closed), the game's textures listed once, the search.
+     */
     int mWaterTexturePick = -1;
     bool mWaterTexturePickOpen = false;
     std::vector<std::string> mGameTextures;
@@ -4344,7 +4350,9 @@ namespace scfa::editor
     int mDetectedResources = 0;
     float mDetectedOffsetX = 0.0f;
     float mDetectedOffsetZ = 0.0f;
-    // Make symmetric: the source part, how copies combine (SymmetryCombine), the seam, and the layers it reaches.
+    /**
+     * Make symmetric: the source part, how copies combine (SymmetryCombine), the seam, and the layers it reaches.
+     */
     int mSymPart = 0;
     int mSymCombine = 0;
     float mSymSeam = 0.0f;

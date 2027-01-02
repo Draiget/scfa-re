@@ -177,8 +177,10 @@ namespace
     return took;
   }
 
-  // Added in our engine implementation (ui_RenderSites): the draw walk's time by control class, logged with each
-  // profile block.
+  /**
+   * Added in our engine implementation (ui_RenderSites): the draw walk's time by control class, logged with each
+   * profile block.
+   */
   struct RenderSite
   {
     std::string name;
@@ -592,8 +594,10 @@ namespace moho
     return true;
   }
 
-  // Added in our engine implementation: names the controls that still draw through the batcher, each of which
-  // splits the interface's instanced draw in two.
+  /**
+   * Added in our engine implementation: names the controls that still draw through the batcher, each of which
+   * splits the interface's instanced draw in two.
+   */
   int ui_BatcherWho = 0;
 
   TConVar<int> gTConVar_ui_BatcherWho(
@@ -603,7 +607,9 @@ namespace moho
     &ui_BatcherWho
   );
 
-  // Added in our engine implementation: says which controls a draw pass still visits one by one, and why.
+  /**
+   * Added in our engine implementation: says which controls a draw pass still visits one by one, and why.
+   */
   int ui_KeptWho = 0;
 
   TConVar<int> gTConVar_ui_KeptWho(
@@ -846,8 +852,10 @@ namespace moho
 
     constexpr std::uint32_t kCoverRescanFrames = 30u;
 
-    // The last cover search of a pass: the shown list's generation and the frame it ran on, how many frames since,
-    // and the index of the cover it found (none: npos). Only the index is kept, so a destroyed control is never read.
+    /**
+     * The last cover search of a pass: the shown list's generation and the frame it ran on, how many frames since,
+     * and the index of the cover it found (none: npos). Only the index is kept, so a destroyed control is never read.
+     */
     struct CoverMemo
     {
       const void* root = nullptr;
@@ -1352,18 +1360,18 @@ void moho::CMauiFrame::Dump()
 }
 
 /**
- * Resets frame origin to `(0,0)` and stores integer client-size bounds into
+ * Resets frame origin to `(0,0)` and stores the size, in units, into the
  * width/height lazy-var lanes.
  */
 void moho::CMauiFrame::SetBounds(
-  const int width,
-  const int height
+  const float width,
+  const float height
 )
 {
   CScriptLazyVar_float::SetValue(&mLeftLV, 0.0f);
   CScriptLazyVar_float::SetValue(&mTopLV, 0.0f);
-  CScriptLazyVar_float::SetValue(&mWidthLV, static_cast<float>(width));
-  CScriptLazyVar_float::SetValue(&mHeightLV, static_cast<float>(height));
+  CScriptLazyVar_float::SetValue(&mWidthLV, width);
+  CScriptLazyVar_float::SetValue(&mHeightLV, height);
 }
 
 /**

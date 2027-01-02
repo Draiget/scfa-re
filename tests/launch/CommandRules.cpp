@@ -45,7 +45,7 @@ namespace
     const std::string& command
   )
   {
-    static const std::regex part("test (?!memory$|races$|coverage$)([a-z]+)");
+    static const std::regex part("test (?!memory$|races$|coverage$|shipped$)([a-z]+)");
     return std::regex_replace(command, part, "test (?:<how>|[a-z|]+) $1");
   }
 
@@ -720,40 +720,25 @@ namespace
      {"NOT", "verdict", "STREQUAL", "stretch"},
      "a game that differs in the stretch, or was never compared, would count as one that matches"},
     {"cmake/launch/replays.cmake",
-     "scfa_play_replays",
+     "scfa_ready_replays",
      "file",
      {"SHA256", "${file}", "digest"},
      "the recorded games would be played on old files of the game: a changed one can keep its size and its second"},
-    {"tools/coverage/report.sh",
+    {"tools/coverage/Report.cmake",
      "",
-     "sh",
-     {"merge", "-sparse", "-input-files=$OUT/profiles.txt"},
+     "run_llvm",
+     {"${PROFDATA}", "merge", "-input-files=${OUT}/profiles.txt"},
      "every test leaves a file of counters, and Windows starts no program with more than 32,767 characters"},
-    {"tools/coverage/report.sh",
+    {"tools/coverage/Report.cmake",
      "",
-     "sh",
-     {"report", "@$OUT/objects.txt"},
-     "with some more test programs LLVM would not start on Windows"},
-    {"tools/coverage/report.sh",
-     "",
-     "sh",
-     {"export", "@$OUT/objects.txt"},
-     "with some more test programs LLVM would not start on Windows"},
-    {"tools/coverage/report.sh",
-     "",
-     "sh",
-     {"show", "@$OUT/objects.txt"},
+     "set",
+     {"words", "@${OUT}/objects.txt"},
      "with some more test programs LLVM would not start on Windows"},
     {"cmake/launch/systems/windows.cmake",
      "scfa_system_health",
      "if",
      {"length", "GREATER", "125"},
      "in a checkout with a longer path CMake's own trials of the compiler fail, and nothing tells the reason"},
-    {"cmake/launch/systems/windows.cmake",
-     "scfa_system_health",
-     "if",
-     {"largest", "STREQUAL", "2147483647"},
-     "`perf` builds the game for minutes and only then says that it needs a 64-bit Python"},
     {"tools/release/windows/scfa-launch.cmake",
      "",
      "string",
@@ -769,7 +754,7 @@ namespace
      "",
      "set",
      {"SCFA_PROGRAM_${_name}", "${_git}/bin/${_name}.exe"},
-     "a script of `coverage` finds sed, find and wc only when Git's shell for other programs starts it"},
+     "`clean` would ask through a shell that is not on PATH, and a script that a command starts would run in WSL"},
     {kSteps,
      "scfa_start_game",
      "list",
@@ -1004,7 +989,7 @@ namespace
       const char* preset;
       std::size_t presets; ///< with this mode
     };
-    for (const Mode& mode : {Mode{"TEST", "-test", 3u}, Mode{"RACES", "-races", 2u}, Mode{"MEMORY", "-memory", 3u}}) {
+    for (const Mode& mode : {Mode{"TEST", "-test", 4u}, Mode{"RACES", "-races", 3u}, Mode{"MEMORY", "-memory", 4u}}) {
       Texts planted = Checkout();
       std::string& text = planted[kModes];
       const std::string row = std::string(R"((\nscfa_mode\()") + mode.name + R"( [^\n]*) ORDER_CHECK\b)";
@@ -1327,7 +1312,7 @@ namespace
   )
   {
     static const std::regex preset(
-      R"re("name": "(?:linux-x64|macos-arm64|windows-x64)-([a-z]+)", "configurePreset")re"
+      R"re("name": "(?:linux-x64|linux-arm64|macos-arm64|windows-x64)-([a-z]+)", "configurePreset")re"
     );
     const std::string& presets = texts.at("CMakePresets.json");
     std::set<std::string> profiles;
@@ -1736,6 +1721,8 @@ namespace
           preset = "release-" + pair.preset;
         } else if (command == "profile") {
           preset = pair.preset + "-profile";
+        } else if (command == "test" && part == "shipped") { // with --target also for a system without `play`
+          preset = pair.preset + "-shipped";
         }
         const auto own = texts.find("cmake/launch/systems/" + InLowerCase(pair.system) + ".cmake");
         const std::string lacks = "set(SCFA_NOT_HERE_" + command;
@@ -2053,11 +2040,16 @@ namespace
       "`test coverage` on Windows x64: the reason has no proof"
     );
     plant(kGuide, "Windows x86 (legacy)", "Windows x86", "the column Windows x86");
-    plant(kGuide, "| Linux ARM64 |", "| Linux on ARM |", "no reason for Linux ARM64");
-    plant(kSupport, "scfa_support(LINUX ARM64 \"-- ", "scfa_support(LINUX ARM64 CLANG \"", "no column for Linux ARM64");
+    plant(kGuide, "| Windows ARM64 |", "| Windows on ARM |", "no reason for Windows ARM64");
+    plant(
+      kSupport,
+      "scfa_support(WINDOWS ARM64 \"-- ",
+      "scfa_support(WINDOWS ARM64 CLANG_CL \"",
+      "no column for Windows ARM64"
+    );
     plant(kSupport, "", "\nscfa_support(HAIKU X64 CLANG)\n", "no column for HAIKU x64");
     plant(kPresets, "\"linux-x64-play\"", "\"linux-x64-start\"", "`play` on Linux x64");
-    plant("cmake/settings/modes.cmake", " LINKER_CACHE)", ")", "linker cache on Linux x64");
+    plant("cmake/settings/modes.cmake", " THINLTO VTABLES LINKER_CACHE)", ")", "linker cache on Linux x64");
     // A way to build that one system does not have, and the cache left out for one system or one way.
     plant(
       kPresets,
@@ -2069,7 +2061,10 @@ namespace
       kPresets, "\"name\": \"macos-arm64-dev\", \"conf", "\"name\": \"macos-old\", \"conf", "`play` on macOS ARM64"
     );
     for (const auto& [system, shown] : std::map<std::string, std::string>{
-           {"windows-x64", "Windows x64"}, {"linux-x64", "Linux x64"}, {"macos-arm64", "macOS ARM64"}
+           {"windows-x64", "Windows x64"},
+           {"linux-x64", "Linux x64"},
+           {"linux-arm64", "Linux ARM64"},
+           {"macos-arm64", "macOS ARM64"}
          }) {
       Texts off = Checkout();
       std::string& presets = off.at(kPresets);
@@ -2093,8 +2088,8 @@ namespace
     plant(client, "", "\nscfa_build_once(scfa_mesa_build NAME mesa)\n", "no row for `scfa_mesa_build`");
     plant(
       client,
-      "if(SCFA_PLATFORM_MACOS)\n  set(_scfa_ffmpeg_prefix",
-      "if(TRUE)\n  set(_scfa_ffmpeg_prefix",
+      "elseif(SCFA_PLATFORM_ANDROID)\n  set(_scfa_ffmpeg_prefix",
+      "elseif(SCFA_PLATFORM_MACOS)\n  set(_scfa_ffmpeg_prefix",
       "FFmpeg on Android ARM64"
     );
     plant(client, "  scfa_launcher_for_make(_scfa_ffmpeg", "  scfa_no_launcher(_scfa_ffmpeg", "FFmpeg on Linux x64");

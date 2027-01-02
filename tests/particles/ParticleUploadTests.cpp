@@ -46,6 +46,7 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "scfa/gal/DepthStencilTarget.hpp"
 #include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/Error.hpp"
@@ -55,6 +56,8 @@ namespace moho
 {
   extern int ren_ParticleLinearUpload;
   extern int ren_ParticleBatch;
+  extern bool ren_ParticleCoarse;
+  extern float ren_ParticleCoarseSteps;
   extern int ren_ParticleMerge;
   extern int ren_ParticleTrim;
   extern int ren_ParticleVertices;
@@ -392,8 +395,10 @@ namespace
     scfa::gal::DepthStencilTargetContext mContext;
   };
 
-  // The map editor's particle preview draws soft particles over a depth target that no shader can read:
-  // there they need a copy of it, whatever the device allows.
+  /**
+   * The map editor's particle preview draws soft particles over a depth target that no shader can read:
+   * there they need a copy of it, whatever the device allows.
+   */
   TEST(
     SharedDepth,
     OnlyATargetMadeForSamplingIsReadInPlace
@@ -891,8 +896,10 @@ namespace
     }
   );
 
-  // Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
-  // full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+  /**
+   * Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
+   * full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+   */
   TEST_P(
     GatheredDraw,
     EachFrameSendsWhatTheBuffersSend
@@ -1367,7 +1374,8 @@ namespace
       ParticleDraw::SetUp();
       device->features = scfa::gal::kGpuFeatureEffectTextureList;
       device->onDraw = [this](const IndexedDraw& draw) {
-        if (building && scfa::gal::gPipelineDeferDepth > 0) {
+        const bool lacks = building || (ownBuilding && !draw.technique.starts_with("Merged"));
+        if (lacks && scfa::gal::gPipelineDeferDepth > 0) {
           ++scfa::gal::gDeferredDraws;
           techniques.emplace_back("left out");
           return;
@@ -1401,6 +1409,7 @@ namespace
       GetParticleMergeRunsShaderVar().mEffectVariable.reset();
       D3D_GetDevice()->mResources.mEffects.clear();
       ren_ParticleMerge = mMerge;
+      scfa::gal::gFramePacing = {};
       ParticleDraw::TearDown();
     }
 
@@ -1467,6 +1476,7 @@ namespace
     };
     std::vector<const SParticleRenderBucket*> bucketOf; // by a particle's id
     bool building = false;                              // draws that may wait for their pipeline have to
+    bool ownBuilding = false;                           // those with a bucket's own technique have to
 
   private:
     const int mMerge = ren_ParticleMerge;
@@ -1547,6 +1557,51 @@ namespace
     EXPECT_EQ(drawn(), together);
     particlemerge::SetBuiltTechniques({}); // the effect was built anew, without them
     EXPECT_EQ(drawn(), each);
+  }
+
+  /**
+   * The frames wait for the card: the buckets draw themselves, and share again once they don't.
+   */
+  TEST_F(
+    MergedDraw,
+    BucketsShareOnlyWhileTheFramesDoNotWaitForTheCard
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 3; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    const std::vector<std::string> each(3, "Test_ALPHABLEND");
+    const std::vector<std::string> together{"MergedAlpha"};
+    const auto after = [&](const float cardWaitMs, const int frames) {
+      for (int frame = 0; frame < frames; ++frame) {
+        scfa::gal::gFramePacing = {100.0f, cardWaitMs, scfa::gal::gFramePacing.frame + 1U};
+        Prepare(buckets, 1, 1.0f);
+        const InstanceBytes sent = Draw(buckets, 1);
+        EXPECT_EQ(sent.size(), 30U * kInstance);
+        EXPECT_TRUE(sent == Draw(buckets, 0));
+        Prepare(buckets, 1, 1.0f); // a second view of the same frame
+        EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+      }
+      return techniques;
+    };
+    EXPECT_EQ(after(0.0f, 5), together);
+    ownBuilding = true;
+    EXPECT_EQ(
+      after(50.0f, 100),
+      (std::vector<std::string>{"left out", "MergedAlpha", "left out", "MergedAlpha", "left out", "MergedAlpha"})
+    ) << "the merged pipeline stands in while a bucket's own is built";
+    ownBuilding = false;
+    EXPECT_EQ(after(50.0f, 1), each);
+    for (const int always : {2, 3}) {
+      ren_ParticleMerge = always;
+      EXPECT_EQ(after(50.0f, 1), together) << always;
+    }
+    ren_ParticleMerge = 1;
+    EXPECT_EQ(after(50.0f, 1), each);
+    EXPECT_EQ(after(0.0f, 200), together);
   }
 
   TEST_F(
@@ -1778,6 +1833,82 @@ namespace
     particletrim::SetBuiltTechniques({}); // the effect was built anew, without the shaders
     EXPECT_EQ(IdsOf(Draw(buckets, 1)), ids);
     EXPECT_EQ(corners.back(), 4U);
+  }
+
+  /**
+   * ren_ParticleCoarse
+   */
+  TEST_F(
+    TrimmedDraw,
+    ALargeViewDrawsSoftParticlesInBlocksOfPixels
+  )
+  {
+    using scfa::gal::CoarseShading;
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (const int index : {2, 0, 1}) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    ren_ParticleBatch = 1; // on before the first view is told
+    ren_ParticleMerge = 1;
+    device->features |= scfa::gal::kGpuFeatureShadingRates;
+    particlemerge::Techniques built = particlemerge::BuiltTechniques();
+    built.coarse = true;
+    std::vector<CoarseShading> rates;
+    device->onDraw = [&rates, record = device->onDraw](const IndexedDraw& draw) {
+      record(draw);
+      rates.push_back(draw.coarse);
+    };
+    const auto look = [&](const std::uint32_t width, const std::uint32_t height) {
+      device->viewport[0] = width;
+      device->viewport[1] = height;
+      BindParticleTrimView();
+    };
+    const auto table = [&](const float steps) {
+      std::vector<float> together;
+      for (const std::size_t index : {2U, 0U, 1U}) {
+        std::vector<float> one(kFloats);
+        const particletrim::Shape shape = particletrim::FindShape(files[index], particletrim::Shown::Alpha, {});
+        particletrim::WriteShape(&shape, one.data(), steps);
+        together.insert(together.end(), one.begin(), one.end());
+      }
+      return together;
+    };
+    float at = 1.0f;
+    const auto drawn = [&] {
+      Prepare(buckets, 1, at += 1.0f);
+      EXPECT_EQ(DrawTrimmed(buckets), Sequence(0, 30));
+      EXPECT_EQ(tables.size(), 1U);
+      rates.erase(rates.begin(), rates.end() - 1);
+      return std::pair(rates.back(), tables.back());
+    };
+    using Drawn = std::pair<CoarseShading, std::vector<float>>;
+
+    look(3840U, 2160U);
+    EXPECT_TRUE(ParticleCoarseWanted());
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f))) << "not built yet";
+    particlemerge::SetBuiltTechniques(built);
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Drawn, table(6.0f)));
+    EXPECT_EQ(drawn().first, CoarseShading::Drawn) << "each draw says so anew";
+
+    look(1920U, 1080U); // a small second view
+    EXPECT_TRUE(ParticleCoarseWanted()) << "the effect isn't built anew for it";
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f)));
+    look(3840U, 2160U);
+    ren_ParticleCoarseSteps = 12.0f;
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Drawn, table(12.0f)));
+    ren_ParticleCoarseSteps = 6.0f;
+    ren_ParticleCoarse = false;
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f)));
+    ren_ParticleCoarse = true;
+    device->features = scfa::gal::kGpuFeatureEffectTextureList;
+    EXPECT_FALSE(ParticleCoarseWanted()) << "the card shades every pixel";
+    EXPECT_EQ(drawn().first, CoarseShading::Off);
+    ren_ParticleMerge = 0;
+    device->features |= scfa::gal::kGpuFeatureShadingRates;
+    EXPECT_FALSE(ParticleCoarseWanted());
+    look(640U, 480U); // the next test's
   }
 
   TEST_F(

@@ -42,13 +42,21 @@ namespace moho
   class RScmResource;
   struct GeomCamera3;
 
-  // 1: a frame without a shadow map builds the scene from the view's own mesh batch (RayScene::WaitForViewBatch).
+  /**
+   * 1: a frame without a shadow map builds the scene from the view's own mesh batch (RayScene::WaitForViewBatch).
+   */
   extern int ren_RayViewBatch;
-  // 1: the kernels of ambient and bounce light leave out rays that stay above all that is traced (RayRoofs.h).
+  /**
+   * 1: the kernels of ambient and bounce light leave out rays that stay above all that is traced (RayRoofs.h).
+   */
   extern int ren_RayRoofs;
-  // 1: they look a second time, in narrower cells, at the rays that the first look doesn't rule out.
+  /**
+   * 1: they look a second time, in narrower cells, at the rays that the first look doesn't rule out.
+   */
   extern int ren_RayRoofsCloser;
-  // 1: a worker lays that map's meshes out while the frame goes on, until the first kernel asks for the map.
+  /**
+   * 1: a worker lays that map's meshes out while the frame goes on, until the first kernel asks for the map.
+   */
   extern int ren_RayRoofsAhead;
 
   /**
@@ -173,8 +181,10 @@ namespace moho
     std::vector<std::uint16_t> mUploadedMeshes; // what its first elements hold
     bool mRoofsWanted = false;                  // this frame's kernels leave rays out
     bool mRoofsReady = false;
-    // From StartRoofs to FinishRoofs or DropRoofs the map's meshes, mUploadedMeshes and mRoofsChanged are the task's,
-    // and mInstances and mRoofBounds stay as they are.
+    /**
+     * From StartRoofs to FinishRoofs or DropRoofs the map's meshes, mUploadedMeshes and mRoofsChanged are the task's,
+     * and mInstances and mRoofBounds stay as they are.
+     */
     CUserSideTask mRoofWork;
     bool mRoofsPending = false;
     std::vector<RayPieceBounds> mRoofBounds; // of the mesh pieces, in the order of mInstances
@@ -182,12 +192,18 @@ namespace moho
     float mRoofNarrowest = 1.0f;
     bool mRoofsChanged = false; // the meshes laid out differ from what the buffer held
     std::uint32_t mLoggedFrames = 0U;
-    // WaitForViewBatch: the frame's scene is still to be built. Any Submit ends the wait, so one left over by a frame
-    // that drew no view can't add a second scene to a later frame.
+    /**
+     * WaitForViewBatch: the frame's scene is still to be built. Any Submit ends the wait, so one left over by a frame
+     * that drew no view can't add a second scene to a later frame.
+     */
     bool mWaitsForViewBatch = false;
-    // The batch being added is a view's: meshes laid out for one camera (ground clutter) stay out of the scene.
+    /**
+     * The batch being added is a view's: meshes laid out for one camera (ground clutter) stay out of the scene.
+     */
     bool mSkipCameraBound = false;
-    // The bottom-level pieces built this frame (first sight of a mesh) and what they cost the render thread.
+    /**
+     * The bottom-level pieces built this frame (first sight of a mesh) and what they cost the render thread.
+     */
     std::uint32_t mBuiltPieces = 0U;
     std::uint32_t mBuiltTriangles = 0U;
     double mBuildMilliseconds = 0.0;

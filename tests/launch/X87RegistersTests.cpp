@@ -108,7 +108,9 @@ TEST(
   }
 }
 
-// What the compiler writes itself, and what does not calculate.
+/**
+ * What the compiler writes itself, and what does not calculate.
+ */
 TEST(
   X87Registers,
   AreNotAskedForAfterOtherInstructions
@@ -137,7 +139,9 @@ TEST(
   }
 }
 
-// Many instructions replace a part of a register. What they leave is as old as before.
+/**
+ * Many instructions replace a part of a register. What they leave is as old as before.
+ */
 TEST(
   X87Registers,
   AreFoundInThePartThatWasNotWritten
@@ -199,7 +203,9 @@ TEST(
   EXPECT_EQ(written("movd\txmm1, eax", "movaps\txmmword ptr [edx], xmm1"), 0U);
 }
 
-// The limit that X87Registers.h names: one straight piece of code.
+/**
+ * The limit that X87Registers.h names: one straight piece of code.
+ */
 TEST(
   X87Registers,
   AreNotFollowedOverAJump
@@ -211,7 +217,9 @@ TEST(
   EXPECT_EQ(After("nop\n\n00401010 <other>:\n  401010:      \taddss\txmm1, xmm2"), 0U);
 }
 
-// Another form of the disassembly must not pass for a program without a fault: the program then says so and fails.
+/**
+ * Another form of the disassembly must not pass for a program without a fault: the program then says so and fails.
+ */
 TEST(
   X87Registers,
   OfATextThatIsNoDisassemblyAreNotRead

@@ -25,7 +25,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation: see HiddenUnits.h.
+  /**
+   * Added in our engine implementation: see HiddenUnits.h.
+   */
   int ren_HiddenUnits = kHiddenUnitsDefaultLevel;
   static float ren_HiddenUnitsBias = 1.0f;
 
@@ -45,7 +47,9 @@ namespace moho
       &ren_HiddenUnitsBias
     );
 
-    // The Options > Video entry (render features registry). Live: the renderer reads the console variable each frame.
+    /**
+     * The Options > Video entry (render features registry). Live: the renderer reads the console variable each frame.
+     */
     const bool gRegisteredFeature = [] {
       using render::Api;
       render::Feature feature;

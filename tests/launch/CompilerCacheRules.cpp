@@ -18,8 +18,10 @@ namespace
   constexpr const char* kWindows = "cmake/ScfaCompilerCacheWindows.cmake";
   constexpr const char* kHeaders = "cmake/ScfaPrecompiledHeaders.cmake";
 
-  // What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
-  // for. https://ccache.dev/manual/latest.html#_configuration_options
+  /**
+   * What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
+   * for. https://ccache.dev/manual/latest.html#_configuration_options
+   */
   const std::vector<Need> kNeeds{
     // ---- ccache's settings ----
     {kCache,
@@ -933,8 +935,10 @@ namespace
     return "";
   }
 
-  // Whoever changes how the cache compiles sees here, on each system and in each way to build, whether an object of
-  // the text is still the one of the files.
+  /**
+   * Whoever changes how the cache compiles sees here, on each system and in each way to build, whether an object of
+   * the text is still the one of the files.
+   */
   TEST(
     CompilerCacheRules,
     TheObjectOfTheTextIsTheOneOfTheFiles
@@ -947,12 +951,13 @@ namespace
       std::future<std::string> got;
     };
     const char* const small = "src/moho/math/Vector3f.cpp";
+    const char* const assembly = "src/moho/math/MathReflection.cpp"; // a header of it has a line of inline assembly
     std::vector<Case> cases;
     for (const char* const source :
          {"src/scfa/core/algorithms/Cluster.cpp",
           "src/legacy/math/Libm.cpp",
           "src/moho/task/CTaskThread.cpp",
-          "src/moho/math/MathReflection.cpp",
+          assembly,
           "dependencies/zlib/adler32.c"}) {
       cases.push_back({source, "", {}});
     }
@@ -969,7 +974,10 @@ namespace
       const std::string counters =
         command.contains(" -fcoverage-mapping ") ? "-fno-coverage-mapping -fno-profile-instr-generate " : "";
       const std::string options = counters + "-frewrite-includes -fdebug-default-version=4 -gno-record-command-line " +
-        (one.options.empty() ? "" : "-fno-sanitize=all " + one.options);
+        (one.options.empty() ? "" : "-fno-sanitize=all " + one.options) +
+        // What a build that optimizes at its link keeps is no machine code yet. It holds the place of the assembly in
+        // the text, for messages about it, and no text gives that again. So this source is compared as machine code.
+        (one.source == assembly && command.contains(" -flto") ? " -fno-lto -fno-whole-program-vtables" : "");
       command.replace(command.find("%options%"), 9, options);
       const std::string script = (kSource / "tests/launch/same-object.sh").generic_string();
       const std::string run = "cd \"" SCFA_TEST_BUILD "\" && SCFA_COMPILE_FILES=\"" SCFA_TEST_COMPILE_FILES "\" sh \"" +

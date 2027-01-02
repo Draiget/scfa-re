@@ -803,8 +803,10 @@ namespace
   // the mountain.
 
 #ifdef OLD_BRUSH
-  // (building this test against the brush of commit 009f88a / ef5c44a for before / after numbers: the window rule it
-  // had)
+  /**
+   * (building this test against the brush of commit 009f88a / ef5c44a for before / after numbers: the window rule it
+   * had)
+   */
   namespace scfa::editor::field::erosion
   {
     inline void BrushWindow(

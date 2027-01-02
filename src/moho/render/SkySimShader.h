@@ -19,6 +19,7 @@
 //    puts the zenith at the map's own sky colour, and a tint towards the map's sky and horizon colours.
 // Tables are structured buffers of float4 read with manual bilinear filtering.
 
+#include "moho/render/SunDiscShader.h"
 #include "moho/render/SunShadowHlsl.h"
 
 namespace moho
@@ -42,6 +43,9 @@ cbuffer SkySimConstants : register(b0)
                                      // open level ground (0..1); unused, unused
     float4 ShadowCascades[9];        // the effects' scfa_ShadowCascades (scfa/gal/effects/ShadowCascades.h)
     float4 Eye;                      // the camera's world position, then unused
+    float4 Disc;     // where the sun's disc is drawn (ren_SunDisc: lower than the sun stands), how much of it shows
+    float4 DiscLook; // what to add to a direction's height for the air the disc's light came through; 0 the plain disc,
+                     // 1 ren_SunDisc's sun, 2 its moon; how far the clouds open round it (0..1); unused
 };
 
 RWStructuredBuffer<float4> Out0 : register(u0);
@@ -54,7 +58,7 @@ StructuredBuffer<float4> NoiseVolume : register(t3); // kNoiseSize^3: shape, det
 [[vk::binding(10, 0)]]
 #endif
 Texture2D<float> SceneDepth : register(t6); // the bound depth, for the cloud shadows
-)hlsl" SCFA_MESH_SUN_SEEN_HLSL R"hlsl(
+)hlsl" SCFA_MESH_SUN_SEEN_HLSL SCFA_SUN_DISC_HLSL R"hlsl(
 
 static const float kPi = 3.14159265;
 static const float kBottom = 6360.0;     // planet radius, km
@@ -466,6 +470,9 @@ bool CloudIsNone(float most, float height)
     return most * CloudProfile(height) * 1.0001 <= 1.0 - saturate(Output.w);
 }
 
+// How much thinner the clouds are along the ray being marched, for the opening round the sun.
+static float gOpening = 0.0;
+
 // Cloud density per km at a point; the detail erodes only where the shape has density.
 float CloudDensity(float3 p, bool detail)
 {
@@ -478,7 +485,7 @@ float CloudDensity(float3 p, bool detail)
             return 0.0;
         }
     }
-    float shape = saturate(CloudShape(p));
+    float shape = saturate(CloudShape(p) - gOpening);
     if (detail) {
         if (shape > 0.0) {
             const float4 fine = NoiseAt(mul(kTurn, p + CloudWind() * 1.6) / 3.0);
@@ -505,6 +512,9 @@ float4 MarchClouds(float3 dir, float3 sun, float3 sunLight, float3 ambient, floa
         return float4(0.0, 0.0, 0.0, 1.0);
     }
     const float tExit = min((Clouds.w - kCameraHeight) / dir.y, min(tEnter + 15.0, reach));
+    // ren_SunDiscGap: the clouds wear thin towards the disc, whole again 14 degrees from it.
+    const float fromDisc = length(dir - normalize(Disc.xyz));
+    gOpening = 1.3 * DiscLook.z * (1.0 - smoothstep(0.05, 0.25, fromDisc));
     const int steps = clamp((int)Clouds.x, 4, 64);
     const float dt = (tExit - tEnter) / steps;
     // A 4x4 ordered offset per pixel: even steps show as stripes along the layer, random ones as grain.
@@ -647,19 +657,31 @@ float4 SkyPS(float4 position : SV_Position) : SV_Target
 
     // The sun's disc, dimmed towards its rim and by the air in front of it: eight times white, so it stays white
     // under any tone curve and the bloom catches it. The clouds, drawn after, cover it.
-    const float angle = acos(clamp(dot(look.dir, look.sun), -1.0, 1.0));
+    const float3 discAt = normalize(Disc.xyz);
+    const float angle = acos(clamp(dot(look.dir, discAt), -1.0, 1.0));
     float glow = 0.0;
     if (angle < Sun.w && look.dir.y > -0.02) {
         const float rim = angle / Sun.w;
-        const float limb = 1.0 - 0.6 * (1.0 - sqrt(max(0.0, 1.0 - rim * rim)));
+        const float limb = SunLimb(rim);
         // The clouds drawn next cover the disc's colour; its glow (alpha, which they leave) is dimmed here by the
         // light they let through along the same ray, or the bloom would light the sun up behind them.
         float through = 1.0;
         if (Output.y > 0.5) {
             through = MarchClouds(look.dir, look.sun, look.sunLight, look.ambient, floor(position.xy)).w;
         }
-        light += Transmittance(kBottom + kCameraHeight, look.dir.y) * limb * 8.0 * HorizonColor.w;
-        glow = limb * through;
+        if (DiscLook.y < 0.5) {
+            light += Transmittance(kBottom + kCameraHeight, look.dir.y) * limb * 8.0 * HorizonColor.w;
+            glow = limb * through;
+        } else {
+            const float cover = SunCover(rim) * Disc.w;
+            if (DiscLook.y > 1.5) {
+                light += MoonFace(look.dir - discAt, discAt, Sun.w) * cover; // it doesn't glow
+            } else {
+                const float3 air = Transmittance(kBottom + kCameraHeight, saturate(look.dir.y + DiscLook.x));
+                light += air * SunTint.rgb * (limb * 8.0 * cover);
+                glow = limb * cover * through;
+            }
+        }
     }
 
     // Below the horizon is the void past the map's edge: dark, as the sky dome leaves it.

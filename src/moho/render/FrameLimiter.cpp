@@ -26,7 +26,9 @@ namespace moho
 
   namespace
   {
-    // The most in a phone's game mode "battery saver".
+    /**
+     * The most in a phone's game mode "battery saver".
+     */
     constexpr float kBatterySaverFps = 30.0f;
 
     TConVar<int> gTConVar_ren_FpsLimit(
@@ -53,7 +55,9 @@ namespace moho
       return framelimit::RateText(APP_DisplayRate(), Part);
     }
 
-    // The Options > Video entry (render features registry). Pure CPU pacing, so every API supports it; applies at once.
+    /**
+     * The Options > Video entry (render features registry). Pure CPU pacing, so every API supports it; applies at once.
+     */
     const bool gRegisteredFeature = [] {
       using render::Api;
       render::Feature feature;

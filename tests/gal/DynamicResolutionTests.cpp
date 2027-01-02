@@ -18,8 +18,10 @@ namespace
 {
   using scfa::gal::DynamicResolution;
 
-  // A card: `fixedMs` of work at any resolution plus `pixelMs` at full size, a frame thread that needs `cpuMs`, and
-  // a frame limit of `limitMs` a frame (0: none).
+  /**
+   * A card: `fixedMs` of work at any resolution plus `pixelMs` at full size, a frame thread that needs `cpuMs`, and
+   * a frame limit of `limitMs` a frame (0: none).
+   */
   struct Machine
   {
     float fixedMs = 3.0f;
@@ -111,7 +113,9 @@ TEST(
   }
 }
 
-// 3D resolution above 100 % and a frame rate to hold: the world is drawn larger only as far as the card keeps up.
+/**
+ * 3D resolution above 100 % and a frame rate to hold: the world is drawn larger only as far as the card keeps up.
+ */
 TEST(
   GalDynamicResolution,
   AboveTheViewsSizeOnlyWhereTheRateHolds
@@ -423,8 +427,10 @@ TEST(
   EXPECT_GE(sum / 4000.0, 0.5);
 }
 
-// Frames as a computer in use makes them: the card's time a few percent off, a display that shows a frame a little
-// early or late, and once a second or so a stall with a few short frames after it.
+/**
+ * Frames as a computer in use makes them: the card's time a few percent off, a display that shows a frame a little
+ * early or late, and once a second or so a stall with a few short frames after it.
+ */
 struct UnevenCase
 {
   const char* name;
@@ -633,7 +639,9 @@ TEST(
   EXPECT_FLOAT_EQ(outcome.share, 0.5f);
 }
 
-// The frame rate Adaptive holds is the player's, and never above the frame rate limit: more frames would be waited for.
+/**
+ * The frame rate Adaptive holds is the player's, and never above the frame rate limit: more frames would be waited for.
+ */
 TEST(
   GalDynamicResolution,
   TheTargetIsNeverAboveTheLimit
@@ -646,7 +654,9 @@ TEST(
   EXPECT_FLOAT_EQ(DynamicResolutionTargetFps(0.0f, 60.0f), 0.0f);   // off
 }
 
-// A tablet: 1.5 of its 3.9 million pixels, a frame limit of 60 and a card a little too slow for that.
+/**
+ * A tablet: 1.5 of its 3.9 million pixels, a frame limit of 60 and a card a little too slow for that.
+ */
 TEST(
   GalDynamicResolution,
   ATabletsAutomaticGivesAFewPixelsForTheLimit
@@ -699,7 +709,9 @@ TEST(
   EXPECT_FLOAT_EQ(share, 0.75f);
 }
 
-// Issue #1193: a frame has one decision, and each of two displays applies it to what it may have.
+/**
+ * Issue #1193: a frame has one decision, and each of two displays applies it to what it may have.
+ */
 TEST(
   GalDynamicResolution,
   AnotherDisplayGoesAsFarBelowItsOwnCeiling
@@ -717,7 +729,9 @@ TEST(
   EXPECT_FLOAT_EQ(DynamicResolutionShareFor(0.5f, 1.0f, 0.4f, 0.5f), 0.4f);
 }
 
-// Issue #1113: a large display has pixels to give away, a small one does not.
+/**
+ * Issue #1113: a large display has pixels to give away, a small one does not.
+ */
 TEST(
   GalDynamicResolution,
   TheSmallestShareGoesByTheWindow
@@ -739,7 +753,9 @@ TEST(
   EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(std::nanf(""), 1920.0f, 1080.0f), 0.5f);
 }
 
-// A card for which half of a 4K display's sides is still too much gets there with a third.
+/**
+ * A card for which half of a 4K display's sides is still too much gets there with a third.
+ */
 TEST(
   GalDynamicResolution,
   ALowerFloorHoldsWhatHalfDoesNot
@@ -771,7 +787,9 @@ namespace
     float share = 0.0f; // after 20 seconds
   };
 
-  // The first 20 seconds of a game that starts at `given`, 0: at the ceiling. The armies grow after 16 of them.
+  /**
+   * The first 20 seconds of a game that starts at `given`, 0: at the ceiling. The armies grow after 16 of them.
+   */
   Start PlayStart(
     const Machine& machine,
     const float given,
@@ -819,8 +837,10 @@ TEST(
   EXPECT_NEAR(second.next, first.next, 0.03f);
 }
 
-// A start that was learned beside another program, or with heavier effects: the card has room, whatever paces its
-// frames, so the share is up again within the first game and the next one starts at the full size.
+/**
+ * A start that was learned beside another program, or with heavier effects: the card has room, whatever paces its
+ * frames, so the share is up again within the first game and the next one starts at the full size.
+ */
 TEST(
   GalDynamicResolution,
   AStartThatWasTooSmallIsForgotten
@@ -894,8 +914,10 @@ namespace
     float latePart = 0.0f;
   };
 
-  // `seconds` of frames on a card that needs `targetsMs` more for each frame while the targets are the larger ones, as
-  // the 3D resolution of 200 % is drawn (REN_DynamicRenderScale).
+  /**
+   * `seconds` of frames on a card that needs `targetsMs` more for each frame while the targets are the larger ones, as
+   * the 3D resolution of 200 % is drawn (REN_DynamicRenderScale).
+   */
   LargerOutcome PlayLarger(
     DynamicResolution& controller,
     LargerWorld& larger,
@@ -976,7 +998,9 @@ TEST(
   EXPECT_GT(part.share, 1.1f);
 }
 
-// The graphics memory can allow no more than 104 % of a 4K window: that little is what the player gets.
+/**
+ * The graphics memory can allow no more than 104 % of a 4K window: that little is what the player gets.
+ */
 TEST(
   GalLargerWorld,
   ACeilingJustAboveTheViewCounts
@@ -1072,7 +1096,9 @@ namespace
     float lateMs = 0.0f;       // over the time of the target, in all
   };
 
-  // `seconds` of frames as the renderer plays them: the ceiling is above the view's size only while Larger().
+  /**
+   * `seconds` of frames as the renderer plays them: the ceiling is above the view's size only while Larger().
+   */
   AdaptiveOutcome PlayAdaptive(
     AdaptiveResolution& adaptive,
     Machine machine,
@@ -1133,7 +1159,9 @@ TEST(
   EXPECT_FALSE(adaptive.Larger());
 }
 
-// 3, first half: at full size, spare time is more frames, not more pixels.
+/**
+ * 3, first half: at full size, spare time is more frames, not more pixels.
+ */
 TEST(
   GalAdaptiveResolution,
   SpareTimeIsMoreFramesUpToTheLimit
@@ -1147,7 +1175,9 @@ TEST(
   EXPECT_NEAR(outcome.frameMs, 11.0f, 0.01f);
 }
 
-// 3, second half: a card that holds the limit too draws the world larger, up to the player's highest.
+/**
+ * 3, second half: a card that holds the limit too draws the world larger, up to the player's highest.
+ */
 TEST(
   GalAdaptiveResolution,
   TimeBeyondTheLimitIsMorePixels
@@ -1178,7 +1208,9 @@ TEST(
   EXPECT_FLOAT_EQ(PlayAdaptive(hundred, Machine{1.0f, 1.0f, 3.0f}, 60.0f, 60.0f, 1.0f, 60.0f).highest, 1.0f);
 }
 
-// A battle begins while the world is drawn at 200 %: the target is what counts from the first late frames on.
+/**
+ * A battle begins while the world is drawn at 200 %: the target is what counts from the first late frames on.
+ */
 TEST(
   GalAdaptiveResolution,
   ASuddenLoadGoesBelowTheViewAtOnce
@@ -1193,8 +1225,10 @@ TEST(
   EXPECT_FALSE(adaptive.Larger());
 }
 
-// A game has a long frame now and then, when a simulation step or a loaded picture takes its time. The limit is held
-// all the same, and the larger world neither waits for a minute without one nor goes at each.
+/**
+ * A game has a long frame now and then, when a simulation step or a loaded picture takes its time. The limit is held
+ * all the same, and the larger world neither waits for a minute without one nor goes at each.
+ */
 TEST(
   GalAdaptiveResolution,
   AHitchEachSecondDoesNotKeepTheWorldSmall
@@ -1209,8 +1243,10 @@ TEST(
   }
 }
 
-// Another program takes its part of the card: frames are late at any size, and more pixels hardly make them longer. The
-// larger world is not kept all the same.
+/**
+ * Another program takes its part of the card: frames are late at any size, and more pixels hardly make them longer. The
+ * larger world is not kept all the same.
+ */
 TEST(
   GalAdaptiveResolution,
   ALargerWorldGoesWhenTheLimitIsMissedAtAnySize

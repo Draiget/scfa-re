@@ -8,12 +8,16 @@
 #include <fstream>
 #include <utility>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace scfa::gal
 {
   namespace
   {
-    // The file's lines: the driver first, then the pipelines, each behind its mark. A file that begins with "driver "
-    // told the shaders by their names and is not read.
+    /**
+     * The file's lines: the driver first, then the pipelines, each behind its mark. A file that begins with "driver "
+     * told the shaders by their names and is not read.
+     */
     constexpr std::string_view kDriver = "shaders by code, driver ";
     constexpr std::string_view kBuilding = "building ";
     constexpr std::string_view kFailed = "failed ";
@@ -159,6 +163,7 @@ namespace scfa::gal
       return;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::CacheFile);
       std::ofstream file(mPath, std::ios::binary | std::ios::trunc);
       file << kDriver << mDriver << '\n';
       for (const auto& [line, build] : mBuilding) {

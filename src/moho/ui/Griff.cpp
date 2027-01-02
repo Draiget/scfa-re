@@ -60,6 +60,7 @@
 #include "platform/sdl/TouchSdl.h"
 #include "moho/ui/TouchTaskPlaces.h"
 #include "moho/ui/TouchWorldView.h"
+#include "moho/ui/UiPlacement.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/command/CommandIssueHelper.h"
 #include "moho/command/UserCommandQueue.h"
@@ -76,12 +77,16 @@
 #include "moho/ui/UiPrivate.h"
 #include "moho/unit/core/UserUnit.h"
 
-// The window system's touch host (src/platform/sdl/TouchSdl.h).
+/**
+ * The window system's touch host (src/platform/sdl/TouchSdl.h).
+ */
 namespace host = platform::window::touch;
 
 namespace moho
 {
-  // CWldSessionRender.cpp's: the size of the strategic icons (FAF's option strat_icon_scale).
+  /**
+   * CWldSessionRender.cpp's: the size of the strategic icons (FAF's option strat_icon_scale).
+   */
   extern float ui_StrategicIconScale;
 } // namespace moho
 
@@ -123,7 +128,9 @@ namespace
     return units.size() == 1 ? std::optional<int>(static_cast<int>(units.front()->mParams.mEntityId)) : std::nullopt;
   }
 
-  // TouchInput::kStep: a tap's step on its ladder.
+  /**
+   * TouchInput::kStep: a tap's step on its ladder.
+   */
   constexpr int kStepTap = 0;
   constexpr int kStepAgain = 1;
   constexpr int kStepAllOfType = 2;
@@ -132,7 +139,9 @@ namespace
   constexpr int kStepTypeInView = 5;
   constexpr int kStepGroupAgain = 6;
 
-  // TouchInput::kTap: what a tap was, for its ladder.
+  /**
+   * TouchInput::kTap: what a tap was, for its ladder.
+   */
   constexpr int kTapUi = 1;
   constexpr int kTapOwn = 2;
   constexpr int kTapGround = 3;
@@ -140,13 +149,17 @@ namespace
   constexpr int kTapOther = 5;
   constexpr int kTapGroup = 6;
 
-  // The stroke's ends (platform::touch::stroke::kEnd) that the game decides, and its flag for FAF's attack-move armed;
-  // griff.lua's StrokeKind answers the others.
+  /**
+   * The stroke's ends (platform::touch::stroke::kEnd) that the game decides, and its flag for FAF's attack-move armed;
+   * griff.lua's StrokeKind answers the others.
+   */
   constexpr int kEndPanel = 8;
   constexpr int kEndMinimap = 9;
   constexpr int kEndAttackMove = 64;
 
-  // What the game says to the touch layer (moho::griff::input::Said).
+  /**
+   * What the game says to the touch layer (moho::griff::input::Said).
+   */
   constexpr int kSaidTap = moho::griff::input::kSaidTap;
   constexpr int kSaidGroupStored = moho::griff::input::kSaidGroupStored;
   constexpr int kSaidCommitted = moho::griff::input::kSaidCommitted;
@@ -157,8 +170,10 @@ namespace
   constexpr int kSaidDraftRest = moho::griff::input::kSaidDraftRest;
   constexpr int kSaidDistributes = moho::griff::input::kSaidDistributes;
 
-  // The hints: griff.lua's Hint words them where FAF prints its own messages. The control groups' (10 to 12) come from
-  // their hook, the stroke's Cancelled from the touch layer.
+  /**
+   * The hints: griff.lua's Hint words them where FAF prints its own messages. The control groups' (10 to 12) come from
+   * their hook, the stroke's Cancelled from the touch layer.
+   */
   constexpr int kHintNoFreeResource = 1;
   constexpr int kHintTaken = 2;
   constexpr int kHintFull = 3;
@@ -173,12 +188,16 @@ namespace
   constexpr int kHintNotUndone = 15;
   constexpr int kHintNotDeleted = 16;
 
-  // A draft gesture's phase (TouchInput::kDraftShow, kDraftEnd, kDraftAbort).
+  /**
+   * A draft gesture's phase (TouchInput::kDraftShow, kDraftEnd, kDraftAbort).
+   */
   constexpr int kDraftShow = 0;
   constexpr int kDraftEnd = 1;
   constexpr int kDraftAbort = 2;
 
-  // The answer of TapKind in griff.lua.
+  /**
+   * The answer of TapKind in griff.lua.
+   */
   constexpr int kOwnUnit = 1;
   constexpr int kSelection = 2;
   constexpr int kUnitUnder = 4;
@@ -200,10 +219,14 @@ namespace
    */
   constexpr moho::griff::tap::RestLook kRestDistribute = moho::griff::tap::RestLook::kFormation;
 
-  // griff.lua's yes and no for Ask, whose 0 is no answer.
+  /**
+   * griff.lua's yes and no for Ask, whose 0 is no answer.
+   */
   constexpr int kYes = 2;
 
-  // The answer of Pulls in griff.lua.
+  /**
+   * The answer of Pulls in griff.lua.
+   */
   constexpr int kPullsEnemies = 1;
   constexpr int kPullsWrecks = 2;
 
@@ -523,8 +546,8 @@ namespace
   // --- The handle -------------------------------------------------------------------------------
 
   /**
-   * A control's box as its layout last worked it out; false where it has not since it last changed. Only FAF's own use
-   * works a layout out: from here it could come before FAF has laid the control out.
+   * A control's box on the picture as its layout last worked it out; false where it has not since it last changed. Only
+   * FAF's own use works a layout out: from here it could come before FAF has laid the control out.
    */
   [[nodiscard]] bool LaidOutBox(
     moho::CMauiControl* const control,
@@ -542,8 +565,17 @@ namespace
       value = static_cast<float>(number.GetNumber());
       return true;
     };
-    return cached(control->mLeftLV, box.left) && cached(control->mTopLV, box.top) &&
-      cached(control->mRightLV, box.right) && cached(control->mBottomLV, box.bottom);
+    if (
+      !cached(control->mLeftLV, box.left) || !cached(control->mTopLV, box.top) ||
+      !cached(control->mRightLV, box.right) || !cached(control->mBottomLV, box.bottom)
+    ) {
+      return false;
+    }
+    const moho::UiPlacement placement = moho::UI_PlacementOf(control);
+    const moho::math::Vector2f first = placement.ToScreen(box.left, box.top);
+    const moho::math::Vector2f last = placement.ToScreen(box.right, box.bottom);
+    box = Box{first.x, first.y, last.x, last.y};
+    return true;
   }
 
   /**
@@ -647,6 +679,7 @@ namespace
     std::vector<moho::griff::groups::Icon> places;
     std::vector<std::uint64_t> numbers;
     bool selection = false;
+    moho::griff::place::RouteStarts routes;
   };
 
   std::mutex gHandleMutex;
@@ -707,6 +740,7 @@ namespace
    */
   struct Selection
   {
+    bool direct = false;
     int count = 0;
     float middleX = 0;
     float middleY = 0;
@@ -993,7 +1027,9 @@ namespace
     std::unordered_set<int> again;
   };
 
-  // What kSaidUndone says an undo did.
+  /**
+   * What kSaidUndone says an undo did.
+   */
   constexpr int kUndoneWhole = 0;
   constexpr int kUndoneInPart = 1;
   constexpr int kNotUndone = 2;
@@ -1026,7 +1062,9 @@ namespace
   std::mutex gDraftShownMutex;
   std::vector<float> gDraftShown{0};
 
-  // platform::touch::Draft's numbers: a plan's flags, and how many numbers come before the plans and for each.
+  /**
+   * platform::touch::Draft's numbers: a plan's flags, and how many numbers come before the plans and for each.
+   */
   constexpr float kPlanNewest = 1;
   constexpr float kPlanOnDeposit = 2;
   constexpr float kPlanTaken = 4;
@@ -1057,6 +1095,12 @@ namespace
       return false;
     }
     map.view = view;
+    if (moho::UI_SafeInsets() != scfa::view::Insets{}) { // the camera's picture goes on past the layout
+      const auto& area = view->GetCamera()->CameraGetView().viewport.r[3];
+      if (area.z > 1.0f && area.w > 1.0f) { // drawn once
+        map.box = Box{area.x, area.y, area.x + area.z, area.y + area.w};
+      }
+    }
     return true;
   }
 
@@ -1333,7 +1377,9 @@ namespace
     gDraftShown = std::move(shown);
   }
 
-  // The flags of a place Griff_Plans gives griffmap.lua, which draws it as the ghost of FAF's build preview.
+  /**
+   * The flags of a place Griff_Plans gives griffmap.lua, which draws it as the ghost of FAF's build preview.
+   */
   constexpr int kGhostNewest = 1;
   constexpr int kGhostTaken = 2;
   constexpr int kGhostLine = 4;
@@ -1607,9 +1653,25 @@ namespace
     const moho::griff::camera_clear::Rules rules{
       kPanelOverlap * height, kPanelTouch * height, kPanelPast * height, kPanelMost
     };
-    const moho::griff::camera_clear::Margins now = moho::griff::camera_clear::Measure(
+    moho::griff::camera_clear::Margins now = moho::griff::camera_clear::Measure(
       pieces, moho::griff::camera_clear::Rect{view.left, view.top, view.right, view.bottom}, rules
     );
+    // The camera's picture goes on past this view, under a phone's camera hole: what covers an edge covers that too.
+    static scfa::view::Insets keptBefore;
+    const scfa::view::Insets& kept = moho::UI_SafeInsets();
+    const float shown =
+      moho::UI_PixelsPerUnit() / moho::UI_WindowPixelsPerUnit(); // the window's pixels in the picture's
+    const auto widen = [shown](float& covered, const float size, const int before, const int after) {
+      const float whole = size + static_cast<float>(before + after) * shown;
+      covered = covered > 0 && whole > 0 ? (covered * size + static_cast<float>(before) * shown) / whole : 0;
+    };
+    widen(now.left, view.right - view.left, kept.left, kept.right);
+    widen(now.right, view.right - view.left, kept.right, kept.left);
+    widen(now.top, height, kept.top, kept.bottom);
+    widen(now.bottom, height, kept.bottom, kept.top);
+    if (kept != std::exchange(keptBefore, kept)) { // the phone was turned round: its hole is at the other side
+      moho::griff::camera_clear::gWorldCamera = moho::griff::camera_clear::Margins{};
+    }
     moho::griff::camera_clear::gWorldCamera =
       moho::griff::camera_clear::Larger(moho::griff::camera_clear::gWorldCamera, now);
     gMarginsFrame = gFrame;
@@ -1706,7 +1768,7 @@ namespace
         return;
       }
       moho::CUIWorldView* mainMap = nullptr;
-      const moho::griff::place::FreeMap free = FreeMapOver(selection.view, &mainMap);
+      moho::griff::place::FreeMap free = FreeMapOver(selection.view, &mainMap);
       const moho::griff::place::Cross cross = moho::griff::place::CrossAt(free, selection.view);
       Circles circles = drafting ? Circles{} : CirclesOver(free);
       Box units = selection.units;
@@ -1719,9 +1781,37 @@ namespace
         units = gCrowd.further->KeptClear(units, selection.middleX, selection.middleY, gCrowdReach.load());
       }
       // Where the selection is one group whose circle takes the drag, the handle would be the same thing twice.
-      const Handle handle = selection.count > 0 && !drafting && !circles.selection
+      const Handle handle = selection.count > 0 && !drafting && !circles.selection && !selection.direct
         ? Place(free, selection.count, selection.middleX, selection.middleY, units, selection.view)
         : Handle{};
+      if (selection.direct && selection.count > 0 && !drafting && !CommandModeArmed()) {
+        MapView map;
+        auto* const session = moho::WLD_GetActiveSession();
+        if (session != nullptr && MapOf(mainMap, map)) {
+          auto& routes = circles.routes;
+          routes.map = std::move(free);
+          routes.members.reserve(selection.count);
+          routes.reach = gTouchRadius.load();
+          const auto& selected = session->GetSelection();
+          if (selection.count == 1 && selected.Size() == 1) {
+            // A close-up factory or a tall experimental can be much larger than the touch radius.
+            routes.singleBody = selection.units;
+          }
+          for (moho::UserEntity* const entity : selected) {
+            auto* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
+            if (unit == nullptr || unit->IsDead() || unit->GetAttachmentParent() != nullptr) {
+              continue;
+            }
+            auto seen = unit->GetInterpolatedPosition(session->mTimeSinceLastTick);
+            seen.y += moho::ShownIconLift(*unit, *map.view->GetCamera());
+            float x = 0;
+            float y = 0;
+            if (Project(map, seen.x, seen.y, seen.z, x, y) && map.box.Contains(x, y)) {
+              routes.members.emplace_back(x, y);
+            }
+          }
+        }
+      }
       if (drafting) {
         PublishDraft(free, mainMap);
       }
@@ -1742,17 +1832,20 @@ namespace
     lua_State* const lua
   )
   {
-    const auto number = [lua](const int index) {
-      return static_cast<float>(lua_tonumber(lua, index));
-    };
+    std::array<float, 10> places{};
+    for (std::size_t at = 0; at < places.size(); ++at) {
+      places[at] = static_cast<float>(lua_tonumber(lua, static_cast<int>(at) + 2));
+    }
+    moho::UI_PlacesToScreen(places.data(), places.size());
     Selection selection;
     if (lua_gettop(lua) >= 11) {
       selection.count = static_cast<int>(lua_tonumber(lua, 1));
-      selection.middleX = number(2);
-      selection.middleY = number(3);
-      selection.units = Box{number(4), number(5), number(6), number(7)};
+      selection.middleX = places[0];
+      selection.middleY = places[1];
+      selection.units = Box{places[2], places[3], places[4], places[5]};
       selection.viewKnown = true;
-      selection.view = Box{number(8), number(9), number(10), number(11)};
+      selection.view = Box{places[6], places[7], places[8], places[9]};
+      selection.direct = lua_gettop(lua) >= 12 && lua_toboolean(lua, 12) != 0;
     }
     gSelection = selection;
     return 0;
@@ -2136,6 +2229,11 @@ namespace
     for (std::size_t at = 0; at < kHudPlaces && static_cast<int>(at) < lua_gettop(lua); ++at) {
       places[at] = static_cast<float>(lua_tonumber(lua, static_cast<int>(at) + 1));
     }
+    constexpr std::size_t kCorners = 4; // and then the flag
+    for (std::size_t piece = 0; piece < kHudPlaces; piece += moho::griff::input::kHudPiece) {
+      const bool drawn = places[piece + 2] > places[piece] && places[piece + 3] > places[piece + 1];
+      moho::UI_PlacesToScreen(&places[piece], drawn ? kCorners : 0);
+    }
     const std::lock_guard<std::mutex> lock(gHudPlacesMutex);
     gHudPlaces = places;
     return 0;
@@ -2163,6 +2261,7 @@ namespace
     for (int at = 1; at <= count; ++at) {
       opened.push_back(static_cast<float>(lua_tonumber(lua, at)));
     }
+    moho::UI_PlacesToScreen(opened.data(), opened.size());
     const std::lock_guard<std::mutex> lock(gOpenedMutex);
     gOpened = std::move(opened);
     return 0;
@@ -2765,6 +2864,7 @@ namespace
       viewport.r[1].x * focus.x + viewport.r[1].y * focus.y + viewport.r[1].z * focus.z + viewport.r[1].w;
     const float maxZoom = camera->GetMaxZoom();
     const float side = kIconSide * moho::ui_StrategicIconScale;
+    const moho::UiPlacement inUnits = moho::UI_InterfacePlacement(); // as Lua places the icons
     const std::size_t selectedUnits = SelectedUnits(*session).size();
     int at = 1;
     for (const auto& [origin, units] : gGroups.UnitsByOrigin()) {
@@ -2794,7 +2894,8 @@ namespace
       if (!drawn || !Project(map, sumX / count, sumY / count, sumZ / count, x, y) || !map.box.Contains(x, y)) {
         continue;
       }
-      for (const float value : {x, y, count, selected ? 1.0f : 0.0f}) {
+      const moho::math::Vector2f place = inUnits.ToLayout(x, y);
+      for (const float value : {place.x, place.y, count, selected ? 1.0f : 0.0f}) {
         lua_pushnumber(lua, value);
         lua_rawseti(lua, 1, at++);
       }
@@ -2804,7 +2905,7 @@ namespace
       gIcons.push_back(moho::griff::groups::Icon{x, y, side / 2});
       gIconOrigins.push_back(origin);
     }
-    return answer(gIcons.size(), side, IconColour(*session, *army));
+    return answer(gIcons.size(), side / inUnits.mScale, IconColour(*session, *army));
   }
 
   moho::CScrLuaBinder
@@ -6846,6 +6947,15 @@ moho::griff::input::Handle moho::griff::input::HandleNow()
   handle.stroke = static_cast<int>(answer >> 32);
   handle.strokeEnd = static_cast<int>(answer & 0xFFFFFFFF);
   return handle;
+}
+
+bool moho::griff::input::OnSelectedUnit(
+  const int x,
+  const int y
+)
+{
+  const std::lock_guard<std::mutex> lock(gHandleMutex);
+  return gOn.load() && gCircles.routes.Hit(static_cast<float>(x), static_cast<float>(y));
 }
 
 std::uint64_t moho::griff::input::CircleAt(

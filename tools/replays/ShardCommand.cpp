@@ -73,7 +73,6 @@ job and each game are.)";
       Option{"--delay", kWord, false, "seconds between two requests to FAF; 1"},
       Option{"--perf", kAlone, false, "one replay at a time, timed; on Linux"},
       Option{"--load-trace", kAlone, false, "with --perf: also each game's series, for tools/simspeed"},
-      Option{"--probe-script", kWord, false, "with --load-trace: tools/simspeed/mkprobe.py"},
     };
 
     /**
@@ -107,24 +106,6 @@ job and each game are.)";
       if (perf && !CanMeasure()) {
         throw Failure("--perf reads what Linux says of a process");
       }
-    }
-
-    std::vector<Shard::Item> ItemsOf(
-      const JsonNode& plan,
-      long long number
-    )
-    {
-      for (const JsonNode& shard : Need(plan, "shards").items) {
-        if (WholeIn(shard, "shard") != number) {
-          continue;
-        }
-        std::vector<Shard::Item> items;
-        for (const JsonNode& one : Need(shard, "replays").items) {
-          items.push_back({WholeIn(one, "id"), WholeIn(one, "ticks"), WholeIn(one, "players"), WholeIn(one, "est")});
-        }
-        return items;
-      }
-      throw Failure(std::format("the plan has no shard {}", number));
     }
 
     /**
@@ -172,6 +153,24 @@ job and each game are.)";
     }
   } // namespace
 
+  std::vector<Shard::Item> ItemsOf(
+    const JsonNode& plan,
+    long long number
+  )
+  {
+    for (const JsonNode& shard : Need(plan, "shards").items) {
+      if (WholeIn(shard, "shard") != number) {
+        continue;
+      }
+      std::vector<Shard::Item> items;
+      for (const JsonNode& one : Need(shard, "replays").items) {
+        items.push_back({WholeIn(one, "id"), WholeIn(one, "ticks"), WholeIn(one, "players"), WholeIn(one, "est")});
+      }
+      return items;
+    }
+    throw Failure(std::format("the plan has no shard {}", number));
+  }
+
   int ShardCommand(
     const Words& words
   )
@@ -201,7 +200,6 @@ job and each game are.)";
     how.simWorkers = options.Whole("--simworkers", 1);
     how.engineArgs = options.Get("--engine-args");
     how.checks = {options.Has("--oracle-check"), options.Has("--spy-check")};
-    how.probeScript = PathOf(options.Get("--probe-script", "tools/simspeed/mkprobe.py"));
 
     const long long number = options.Whole("--shard");
     const std::vector<Shard::Item> items = ItemsOf(LoadJson(PathOf(options.Get("--plan"))), number);

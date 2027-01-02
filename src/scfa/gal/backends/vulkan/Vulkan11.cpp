@@ -51,7 +51,9 @@ namespace scfa::gal::vulkan
       std::map<VkImageView, VkFormat> views;
       std::map<std::pair<Formats, Loads>, VkRenderPass> renderPasses;
       std::map<Target, VkFramebuffer> framebuffers;
-      // The driver's functions behind the ones replaced here.
+      /**
+       * The driver's functions behind the ones replaced here.
+       */
       PFN_vkCreateImageView vkCreateImageView = nullptr;
       PFN_vkDestroyImageView vkDestroyImageView = nullptr;
       PFN_vkCreateGraphicsPipelines vkCreateGraphicsPipelines = nullptr;

@@ -122,6 +122,7 @@ namespace moho
     Unit* mCur;
   };
 
+  extern bool sim_IdleEntitySets;
   extern bool sim_EntityFlatLists;
 
   /**
@@ -280,8 +281,10 @@ namespace moho
     struct SEntry
     {
       std::uint32_t mId;
-      // The blueprint's ordinal, read at the first WalkBlueprints after the entity is stored: an entity keeps the
-      // blueprint it is made or loaded with. Only the sim thread reads or writes it.
+      /**
+       * The blueprint's ordinal, read at the first WalkBlueprints after the entity is stored: an entity keeps the
+       * blueprint it is made or loaded with. Only the sim thread reads or writes it.
+       */
       mutable std::uint32_t mOrdinal;
       Entity* mEntity;
     };
@@ -370,9 +373,11 @@ namespace moho
      */
     void StoreEntity(std::uint32_t id, Entity* entity);
 
-    // Reflection RTTI cache slot -- confirmed against the real
-    // `EntityDBSerializer::Init()` body, which reads/writes
-    // `moho::EntityDB::sType` directly (not a local/file-static cache).
+    /**
+     * Reflection RTTI cache slot -- confirmed against the real
+     * `EntityDBSerializer::Init()` body, which reads/writes
+     * `moho::EntityDB::sType` directly (not a local/file-static cache).
+     */
     inline static scfa::RType* sType = nullptr;
 
     /**
@@ -457,6 +462,12 @@ namespace moho
     void RegisterEntitySet(EntitySetBase& set) noexcept;
 
     /**
+     * Added in our engine implementation (sim_IdleEntitySets): registers an empty set whose owner calls
+     * `RegisterEntitySet` again before the first entity goes in.
+     */
+    void RegisterIdleEntitySet(EntitySetBase& set) noexcept;
+
+    /**
      * Loads EntityDB-owned entity/id-pool/set payload lanes from a read archive.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
@@ -490,26 +501,39 @@ namespace moho
     void SerSets(scfa::WriteArchive* archive);
 
   public:
-    // `std::map<moho::EntId, moho::Entity*>`: every live entity by id.
+    /**
+     * `std::map<moho::EntId, moho::Entity*>`: every live entity by id.
+     */
     fa::map<std::uint32_t, Entity*> mAllUnits;
-    // `std::map<unsigned int, moho::IdPool>`. Confirmed against
-    // `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
-    // reflection typing, both of which read this field through
-    // `typeid(std::map<unsigned int, moho::IdPool>)`.
+    /**
+     * `std::map<unsigned int, moho::IdPool>`. Confirmed against
+     * `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
+     * reflection typing, both of which read this field through
+     * `typeid(std::map<unsigned int, moho::IdPool>)`.
+     */
     fa::map<std::uint32_t, IdPool> mIdPoolTree;
-    // Every live entity set (`EntitySetBase` and each `EntitySetTemplate<T>`),
-    // for `Purge` to drop destroyed entities from and `SerSets` to save.
+    /**
+     * Every live entity set (`EntitySetBase` and each `EntitySetTemplate<T>`),
+     * for `Purge` to drop destroyed entities from and `SerSets` to save.
+     */
     TDatList<EntitySetBase, void> mRegisteredEntitySets;
-    // `std::list<moho::Entity*>` (`moho::EntityDB::mEntList`): the entities
-    // waiting for `Purge` to destroy them. `Entity::OnDestroy` appends with
-    // `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole.
-    // Every live entity is in `mAllUnits`, not here.
+    /**
+     * `std::list<moho::Entity*>` (`moho::EntityDB::mEntList`): the entities
+     * waiting for `Purge` to destroy them. `Entity::OnDestroy` appends with
+     * `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole.
+     * Every live entity is in `mAllUnits`, not here.
+     */
     fa::list<Entity*> mEntList;
     CEntityDbBoundedPropQueue mBoundedProps;
     CEntityFlatList mFlatUnits;
     CEntityFlatList mFlatBlips;
 #if SCFA_ARCH_64BIT
     CUnitCapLists mUnitCaps; // Added in our engine implementation (sim_SubsetUnitCap)
+    /**
+     * Added in our engine implementation (sim_IdleEntitySets): live entity sets that hold nothing, which `Purge` need
+     * not look at. Whoever puts the first entity into one moves it to `mRegisteredEntitySets`.
+     */
+    TDatList<EntitySetBase, void> mIdleEntitySets;
 #endif
 
   private:

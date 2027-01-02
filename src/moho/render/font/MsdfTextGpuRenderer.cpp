@@ -34,6 +34,7 @@
 #include "moho/render/d3d/CD3DFont.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
 
@@ -183,18 +184,24 @@ namespace moho
   namespace
   {
     constexpr std::uint32_t kVerticesPerQuad = 6u;
-    // A ring of quads: each upload goes after the last one, so a range the GPU may still read isn't
-    // overwritten until the ring comes around. 6 MB; a screen of interface is a few thousand quads.
+    /**
+     * A ring of quads: each upload goes after the last one, so a range the GPU may still read isn't
+     * overwritten until the ring comes around. 6 MB; a screen of interface is a few thousand quads.
+     */
     constexpr std::uint32_t kBufferQuads = 65536u;
     constexpr std::size_t kMaxPendingQuads = 16384u;
-    // Shapes ride a ring of their own.
+    /**
+     * Shapes ride a ring of their own.
+     */
     constexpr std::uint32_t kBufferShapes = 16384u; // 160 bytes each: 2.5 MB
     constexpr std::size_t kMaxPendingShapes = 4096u;
     constexpr const char* kUiTechnique = "TAlphaBlendLinearSampleNoDepth";
 
-    // TAlphaBlendLinearSampleNoDepth's pass: src-alpha/inv-src-alpha into RGB, no depth, no culling and
-    // D3D9's alpha test.
-    // Follows UiShape.h's kUiShapeHlsl, which declares UiShape and UiShapeShade.
+    /**
+     * TAlphaBlendLinearSampleNoDepth's pass: src-alpha/inv-src-alpha into RGB, no depth, no culling and
+     * D3D9's alpha test.
+     * Follows UiShape.h's kUiShapeHlsl, which declares UiShape and UiShapeShade.
+     */
     constexpr char kMsdfTextShaderSource[] = R"hlsl(
 cbuffer MsdfTextConstants : register(b0)
 {
@@ -383,10 +390,14 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     scfa::gal::Device* sDeviceOfResources = nullptr;
 
-    // B8G8R8A8_UNORM (scfa/gal/backends/dxgi/DxgiFormats.cpp): the raster cache's texture.
+    /**
+     * B8G8R8A8_UNORM (scfa/gal/backends/dxgi/DxgiFormats.cpp): the raster cache's texture.
+     */
     constexpr int kCacheFormat = 2;
 
-    // ui_DrawLayers: the layer laid over the screen on its tiles (64 pixels, x | y << 16), premultiplied.
+    /**
+     * ui_DrawLayers: the layer laid over the screen on its tiles (64 pixels, x | y << 16), premultiplied.
+     */
     constexpr char kLayerCompositeSource[] = R"hlsl(
 cbuffer LayerConstants : register(b0)
 {
@@ -467,8 +478,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       AppendBytes(key, &value, sizeof(value));
     }
 
-    // Texels to the cache texture's clip space with the interface's own half-pixel offset (CD3DPrimBatcher::
-    // SetToViewport): pixel centres fall the same way on the coordinates in both, so a piece's pixels map to texels.
+    /**
+     * Texels to the cache texture's clip space with the interface's own half-pixel offset (CD3DPrimBatcher::
+     * SetToViewport): pixel centres fall the same way on the coordinates in both, so a piece's pixels map to texels.
+     */
     VMatrix4 CacheComposite(
       const int side
     )
@@ -513,8 +526,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     expected.r[1].y = view.scale;
     expected.r[3].x = view.x;
     expected.r[3].y = view.y;
+    // the interface's own size and place (UI_InterfacePlacement) move nothing
+    const UiPlacement home = UI_InterfacePlacement();
+    const bool rests = mViewRests || (view.scale == home.mScale && view.x == home.mX && view.y == home.mY);
     if (
-      !mViewRests || !ren_UiRasterCacheMoved || !(view.scale > 0.0f) ||
+      !rests || !ren_UiRasterCacheMoved || !(view.scale > 0.0f) ||
       std::memcmp(&batcher.mViewMatrix, &expected, sizeof(expected)) != 0
     ) {
       return std::nullopt;
@@ -529,7 +545,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     mViewRests = rests;
   }
 
-  // Added in our engine implementation: says what changed in a layered draw, to find what keeps a layer from standing.
+  /**
+   * Added in our engine implementation: says what changed in a layered draw, to find what keeps a layer from standing.
+   */
   int ui_LayerWhy = 0;
 
   TConVar<int> gTConVar_ui_LayerWhy(
@@ -565,7 +583,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     &ui_DrawLayers
   );
 
-  // Added in our engine implementation: a retained string's or picture's quads appended in one copy.
+  /**
+   * Added in our engine implementation: a retained string's or picture's quads appended in one copy.
+   */
   bool ui_BulkReplay = true;
 
   TConVar<bool> gTConVar_ui_BulkReplay(
@@ -766,10 +786,11 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   )
   {
     // TechniqueAllowsQuads: the interface's technique, the one the text's own check asks for too
-    // blocks are noted under no view alone (CMauiFrame.cpp)
+    // blocks are noted under the interface's own view alone (CMauiFrame.cpp), and DrawSwitches says its size and place
+    const UiPlacement home = UI_InterfacePlacement();
     if (
       !IsActive() || !TechniqueAllowsQuads() || !ren_UiRasterCache || mCacheFailed ||
-      CacheView(batcher) != UiRestingView{}
+      CacheView(batcher) != UiRestingView{home.mScale, home.mX, home.mY}
     ) {
       return false;
     }
@@ -1657,8 +1678,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    // A picture quad's corners (top left, top right, bottom right, bottom left) in picture units: the part `uv` of
-    // its view box. Added in our engine implementation.
+    /**
+     * A picture quad's corners (top left, top right, bottom right, bottom left) in picture units: the part `uv` of
+     * its view box. Added in our engine implementation.
+     */
     void PictureCorners(
       const float box[4],
       const float uv[4],
@@ -2442,8 +2465,14 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   )
   {
     CD3DDevice* const d3d = D3D_GetDevice();
-    const int width = d3d->GetHeadWidth(static_cast<unsigned int>(mLayerHead));
-    const int height = d3d->GetHeadHeight(static_cast<unsigned int>(mLayerHead));
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float minZ = 0.0f;
+    float maxZ = 1.0f;
+    d3d->GetView(&viewPos, &viewSize, &minZ, &maxZ);
+    // The view ends past the head's size where the interface stands between the bars of a window (InterfaceInWindow).
+    const int width = std::max(d3d->GetHeadWidth(static_cast<unsigned int>(mLayerHead)), viewPos.x + viewSize.x);
+    const int height = std::max(d3d->GetHeadHeight(static_cast<unsigned int>(mLayerHead)), viewPos.y + viewSize.y);
     if (width <= 0 || height <= 0) {
       return false;
     }
@@ -2482,11 +2511,6 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     }
 
     // the tiles the quads reach on the screen, from their corners through the composite and the viewport
-    moho::math::Vector2i viewPos{};
-    moho::math::Vector2i viewSize{};
-    float minZ = 0.0f;
-    float maxZ = 1.0f;
-    d3d->GetView(&viewPos, &viewSize, &minZ, &maxZ);
     const int tilesX = (width + 63) / 64;
     const int tilesY = (height + 63) / 64;
     static std::vector<std::uint8_t> sCovered; // the UI draws on one thread

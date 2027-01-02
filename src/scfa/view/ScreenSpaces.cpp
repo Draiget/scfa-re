@@ -3,6 +3,7 @@
 #include "scfa/view/ScreenSpaces.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cstdint>
 
 namespace scfa::view
@@ -16,9 +17,11 @@ namespace scfa::view
       return extent.width > 0 && extent.height > 0;
     }
 
-    // The largest area of the window with the picture's shape. Where the two shapes are the same to the nearest pixel,
-    // of the window or of the picture, it is the whole window: 1280x720 fills 1366x768, and that fills 1920x1080,
-    // without a bar one pixel wide.
+    /**
+     * The largest area of the window with the picture's shape. Where the two shapes are the same to the nearest pixel,
+     * of the window or of the picture, it is the whole window: 1280x720 fills 1366x768, and that fills 1920x1080,
+     * without a bar one pixel wide.
+     */
     [[nodiscard]] Area Fit(
       const Extent window,
       const Extent picture
@@ -46,7 +49,9 @@ namespace scfa::view
       return {(window.width - area.width) / 2, (window.height - area.height) / 2, area.width, area.height};
     }
 
-    // The pixel of a row of `to` under the middle of pixel `value` of a row of `from`, both rows equally long.
+    /**
+     * The pixel of a row of `to` under the middle of pixel `value` of a row of `from`, both rows equally long.
+     */
     [[nodiscard]] int PixelUnder(
       const int value,
       const int from,
@@ -133,5 +138,44 @@ namespace scfa::view
     const Point first = ToWindow(Point{picture.x, picture.y});
     const Point next = ToWindow(Point{picture.x + picture.width, picture.y + picture.height});
     return {first.x, first.y, next.x - first.x, next.y - first.y};
+  }
+
+  Insets ScreenSpaces::InsetsOfPicture(
+    const Insets& window
+  ) const noexcept
+  {
+    const auto left = [](const int inset, const int bar, const int size) {
+      return std::clamp(inset - bar, 0, std::max(size / 4, 0));
+    };
+    return {
+      left(window.left, mArea.x, mArea.width),
+      left(window.top, mArea.y, mArea.height),
+      left(window.right, mWindow.width - mArea.x - mArea.width, mArea.width),
+      left(window.bottom, mWindow.height - mArea.y - mArea.height, mArea.height)
+    };
+  }
+
+  std::optional<Insets> ReadInsets(
+    std::string_view text
+  ) noexcept
+  {
+    Insets insets;
+    int* const edges[] = {&insets.left, &insets.top, &insets.right, &insets.bottom};
+    for (int* const edge : edges) {
+      const char* const end = text.data() + text.size();
+      const auto [stopped, error] = std::from_chars(text.data(), end, *edge);
+      if (error != std::errc{} || *edge < 0) {
+        return std::nullopt;
+      }
+      text.remove_prefix(static_cast<std::size_t>(stopped - text.data()));
+      if (edge == &insets.bottom) {
+        return text.empty() ? std::optional<Insets>(insets) : std::nullopt;
+      }
+      if (!text.starts_with(',')) {
+        return std::nullopt;
+      }
+      text.remove_prefix(1);
+    }
+    return std::nullopt;
   }
 } // namespace scfa::view

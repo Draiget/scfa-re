@@ -329,7 +329,7 @@ local function OptionsPlace()
     return w, h, left, top
 end
 
--- The design's compact options window (optionsglass.lua), over the world dimmed a little and
+-- The design's compact options window (optionsglass.lua), over the world as it is (a change of the light shows) and
 -- still clickable around it; moved by its title band, resized by its edges, its place kept. Nil when it can't open.
 local function OpenGlass(opts)
     local Glass = import('/scfa/modules/lua/ui/game/optionsglass.lua')
@@ -346,11 +346,6 @@ local function OpenGlass(opts)
         end,
     })
     local panel = cover.panel
-    local dim = Bitmap(cover)
-    dim:SetSolidColor('47000000')
-    dim:DisableHitTest()
-    LayoutHelpers.FillParent(dim, root)
-    dim.Depth:Set(function() return cover.Depth() end)
     Backdrop.Own(panel)
     local dialog = { cover = cover, opts = opts }
     currentOptions = dialog

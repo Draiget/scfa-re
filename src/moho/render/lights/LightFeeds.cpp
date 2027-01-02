@@ -56,7 +56,7 @@ namespace moho::lights
     "ren_DynLights",
     "Dynamic lights from explosion flashes, glows, beams, trails and Lua lights: 0 off (the default), 1 only the "
     "biggest, 2 large, 3 most, 4 all. "
-    "Render only; the simulation never sees them. Normally set by the Dynamic Lights option (Options, Video; the "
+    "Render only; the simulation never sees them. Normally set by Options > Video > Explosion and weapon lights (the "
     "effects are patched at start-up when it is not Off) or /dynlights on the command line "
     "(docs/graphics/DYNAMIC_LIGHTS.md).",
     &ren_DynLights
@@ -109,14 +109,18 @@ namespace moho::lights
 
   namespace
   {
-    // Whether the effects in use were built with the light pass (the answer LightsWanted gave when the render thread
-    // built them).
+    /**
+     * Whether the effects in use were built with the light pass (the answer LightsWanted gave when the render thread
+     * built them).
+     */
     bool gEffectsBuiltLit = false;
 
-    // Direct3D 11 compiles the lit effects with fxc, 20 to 40 s: the compile runs on worker threads while the game goes
-    // on (each thread builds one effect into a throw-away object, which leaves the compiled bytecode in the effect
-    // cache), and the render thread then swaps the effects in when all are done, which takes the cache hit and a
-    // fraction of a second.
+    /**
+     * Direct3D 11 compiles the lit effects with fxc, 20 to 40 s: the compile runs on worker threads while the game goes
+     * on (each thread builds one effect into a throw-away object, which leaves the compiled bytecode in the effect
+     * cache), and the render thread then swaps the effects in when all are done, which takes the cache hit and a
+     * fraction of a second.
+     */
     thread_local bool tWarmupThread = false;
     struct WarmupThreads
     {
@@ -135,36 +139,47 @@ namespace moho::lights
         Join();
       }
     };
-    // Stopped before the end by `StopLightThreads`.
+    /**
+     * Stopped before the end by `StopLightThreads`.
+     */
     WarmupThreads gWarmup;
     std::atomic<int> gWarmupPending{0};
     std::atomic<int> gLitEffects{0}; // bit 0: the mesh effect in use has the light pass, bit 1: the terrain effect
     int gWarmupState = 0;            // 0 not started, 1 running, 2 done (the swap may go on)
     std::chrono::steady_clock::time_point gWarmupStarted;
 
-    // The Options > Video entry of the lights (render features registry): Off / Low .. Ultra are ren_DynLights 0..4.
-    // The effects are patched when they load; going from Off to a level rebuilds them once in the running game
-    // (ApplyLiveLevel), the levels in between apply live. The effect patch and the light pass run on the Direct3D 11,
-    // 12 and Vulkan backends (the Direct3D 10 effect dialect); Direct3D 9 has the first patch's lights in the
-    // executable patch (its vs_1_1 / ps_2_0 techniques cannot host a ps_3_0 light loop), Direct3D 10 does not start.
+    /**
+     * The option's state Simple; those after it are the levels of ren_DynLights.
+     */
+    constexpr int kSimpleLevel = 1;
+
+    /**
+     * The Options > Video entry of the lights (render features registry). Simple is ren_DynamicLights (DynamicLights.h,
+     * Direct3D 12 and Vulkan), which draws nothing beside these lights; Low .. Ultra are ren_DynLights 1..4.
+     * The effects are patched when they load; going from Off to a level rebuilds them once in the running game
+     * (ApplyLiveLevel), the levels in between apply live. The effect patch and the light pass run on the Direct3D 11,
+     * 12 and Vulkan backends (the Direct3D 10 effect dialect); Direct3D 9 has the first patch's lights in the
+     * executable patch (its vs_1_1 / ps_2_0 techniques cannot host a ps_3_0 light loop), Direct3D 10 does not start.
+     */
     const bool gRegisteredFeature = [] {
       using render::Api;
       render::Feature feature;
       feature.key = "dynlights_quality";
-      feature.title = "Dynamic Lights";
-      feature.tip = "Explosions, fire, plasma, beams, trails and glowing buildings light the ground, the water and the "
-                    "units around them, with shadows. Render only, never affects the game. "
-                    "While it is on, the simpler Explosion and weapon lights option does nothing. "
-                    "Turning it on the first time rebuilds the shaders (a fraction of a second on Direct3D 12 and "
-                    "Vulkan; Direct3D 11 compiles them in the background for about half a minute first); every change "
-                    "after that applies at once.";
+      feature.title = "Explosion and weapon lights";
+      feature.tip =
+        "Explosions, fire, beams, trails and glowing buildings light the ground, the water and the units around "
+        "them, with shadows. Higher levels light from more sources. \"Simple\" lights only what is on the screen, "
+        "without shadows; it needs Direct3D 12 or Vulkan. Turning on Low or more the first time rebuilds the shaders "
+        "(a fraction of a second on Direct3D 12 and Vulkan; Direct3D 11 compiles them in the background for about "
+        "half a minute first); every change after that applies at once.";
       feature.console = "ren_DynLights";
       feature.states = {
-        {"Off", "off"},
-        {"Low (big explosions)", "low"},
-        {"Medium", "medium"},
-        {"High", "high"},
-        {"Ultra (everything)", "ultra"}
+        {"Off", "off", "0", nullptr, "ren_DynamicLights 0"},
+        {"Simple", "simple", "0", nullptr, "ren_DynamicLights 1", render::StateNeeds::Compute},
+        {"Low (big explosions)", "low", "1", nullptr, "ren_DynamicLights 0"},
+        {"Medium", "medium", "2", nullptr, "ren_DynamicLights 0"},
+        {"High", "high", "3", nullptr, "ren_DynamicLights 0"},
+        {"Ultra (everything)", "ultra", "4", nullptr, "ren_DynamicLights 0"}
       };
       feature.defaultLevel = 0;
       feature.needsRestart = false;
@@ -174,8 +189,9 @@ namespace moho::lights
       feature.apis[static_cast<int>(Api::D3D12)].supported = true;
       feature.apis[static_cast<int>(Api::Vulkan)].supported = true;
       feature.apply = [](const int level) {
-        if (level > 0) {
-          ren_DynLights = level;
+        ren_DynamicLights = level == kSimpleLevel ? 1 : 0;
+        if (level > kSimpleLevel) {
+          ren_DynLights = level - kSimpleLevel;
         }
       };
       render::RegisterFeature(feature);
@@ -214,7 +230,9 @@ namespace moho::lights
     CUserSideTask gWorkTask;
     bool gFrameStarted = false; // gWork is this frame's (StartFrame)
 
-    // Width and depth of the active map in world units; false when there is no map (front end, loading).
+    /**
+     * Width and depth of the active map in world units; false when there is no map (front end, loading).
+     */
     bool ActiveMapSize(
       float& sizeX,
       float& sizeZ
@@ -254,7 +272,7 @@ namespace moho::lights
   {
     try {
       FinishFrameWork();
-    } catch (...) { // out of memory: the next frame starts over
+    } catch (...) { // a fault of the work: the next frame starts over
     }
   }
 
@@ -268,8 +286,10 @@ namespace moho::lights
 
   namespace
   {
-    // Only the big world view builds a light field: the minimap and the other small views render too, and each would
-    // move the field to its own camera.
+    /**
+     * Only the big world view builds a light field: the minimap and the other small views render too, and each would
+     * move the field to its own camera.
+     */
     bool BuildsField(
       const GeomCamera3& camera
     )
@@ -277,7 +297,9 @@ namespace moho::lights
       return camera.viewport.r[3].z * camera.viewport.r[3].w >= 200000.0f;
     }
 
-    // The map's ground, waters and sun, as the field asks for them.
+    /**
+     * The map's ground, waters and sun, as the field asks for them.
+     */
     FieldTerrain GroundOfMap()
     {
       CWldSession* const session = WLD_GetActiveSession();
@@ -324,7 +346,9 @@ namespace moho::lights
       return terrain;
     }
 
-    // The pool of the frame, strongest first.
+    /**
+     * The pool of the frame, strongest first.
+     */
     void CollectLights()
     {
       // A light in the fog of war would show a fight it hides (LightPlaceVisible). A beam or trail counts as seen when
@@ -341,7 +365,9 @@ namespace moho::lights
       }
     }
 
-    // The light data and casters of the frame, and with `cells` the light grid.
+    /**
+     * The light data and casters of the frame, and with `cells` the light grid.
+     */
     void LayOutLights()
     {
       if (gWork.hasMap) {
@@ -351,7 +377,9 @@ namespace moho::lights
       }
     }
 
-    // The main thread's part before the lights of a frame are worked out; false while the lights are off.
+    /**
+     * The main thread's part before the lights of a frame are worked out; false while the lights are off.
+     */
     bool PrepareFrame(
       const int tick,
       const float frameAlpha
@@ -695,7 +723,8 @@ namespace moho::lights
   {
     // Read live: the option (or ren_DynLights) can be switched on in a running game, and ApplyLiveLevel then rebuilds
     // the effects. The answer of the last call is what the effects in use were built with.
-    const bool wanted = ren_DynLights > 0 || render::FeatureLevel("dynlights_quality", render::ApiFromDevice(api)) > 0;
+    const bool wanted =
+      ren_DynLights > 0 || render::FeatureLevel("dynlights_quality", render::ApiFromDevice(api)) > kSimpleLevel;
     if (!tWarmupThread) {
       gEffectsBuiltLit = wanted;
     }

@@ -14,8 +14,10 @@ namespace moho::effectcover
 {
   namespace
   {
-    // Appended to particle.fx before the wrappers. `HdrCover.x` is how much of the ground an additive effect's own
-    // brightness takes away: any number of layers of one colour then ends at that colour / HdrCover.x.
+    /**
+     * Appended to particle.fx before the wrappers. `HdrCover.x` is how much of the ground an additive effect's own
+     * brightness takes away: any number of layers of one colour then ends at that colour / HdrCover.x.
+     */
     constexpr std::string_view kParticleCode = R"HLSL(
 
 // ---- FAF: effects over a bright floating-point frame (EffectCover.cpp) ----
@@ -48,7 +50,9 @@ float4 ScfaCoverExclude(float4 color)
 }
 )HLSL";
 
-    // Before the first shield shader of mesh.fx.
+    /**
+     * Before the first shield shader of mesh.fx.
+     */
     constexpr std::string_view kShieldCode =
       R"HLSL(// ---- FAF: shields over a bright floating-point frame (EffectCover.cpp) ----
 // x: 1 holds a shield at its own colour, at most 1; y: the share of its white taken out; z: how much an additive shield
@@ -83,8 +87,10 @@ float4 ScfaShieldAdd(float4 color)
 
 )HLSL";
 
-    // Appended to frame.fx: g (at most GlowRoom, its hue kept) * (1 - head) + head, so the glow fills the room up to
-    // white and never reaches it. Colour only, as TFrameAdd: the head's alpha is the glow amount and the water mask.
+    /**
+     * Appended to frame.fx: g (at most GlowRoom, its hue kept) * (1 - head) + head, so the glow fills the room up to
+     * white and never reaches it. Colour only, as TFrameAdd: the head's alpha is the glow amount and the water mask.
+     */
     constexpr std::string_view kBloomRoomCode = R"HLSL(
 
 // ---- FAF: the bloom into the room left up to white (EffectCover.cpp) ----

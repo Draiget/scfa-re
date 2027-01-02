@@ -225,6 +225,15 @@ namespace scfa::remote::net
     Closed,
   };
 
+  /**
+   * A path's round trip as its answers gave it.
+   */
+  struct SRoundTrip
+  {
+    std::uint64_t smoothedUs = 0;
+    std::uint64_t lowestUs = 0; // the path with empty queues
+  };
+
   struct ChannelStats
   {
     std::uint64_t datagramsSent = 0;
@@ -325,6 +334,14 @@ namespace scfa::remote::net
      */
     std::uint64_t rttBaseUs = 0;
     std::uint64_t rttSamples = 0;
+    /**
+     * What the owner may show: none before the first answer, as rttSmoothedUs is a guess until then
+     * (ChannelConfig::initialRttUs).
+     */
+    [[nodiscard]] std::optional<SRoundTrip> RoundTrip() const noexcept
+    {
+      return rttSamples != 0 ? std::optional(SRoundTrip{rttSmoothedUs, rttMinUs}) : std::nullopt;
+    }
     std::uint64_t rtoUs = 0;
     /**
      * Resend timeouts in a row now (each doubles the timeout, up to 6), and timeouts in all.
@@ -375,7 +392,7 @@ namespace scfa::remote::net
      */
     [[nodiscard]] std::size_t MaxUnreliableSize() const noexcept;
 
-    ReceiveResult Receive(const void* data, std::size_t size, std::uint64_t nowUs);
+    [[nodiscard]] ReceiveResult Receive(const void* data, std::size_t size, std::uint64_t nowUs);
     /**
      * Appends the datagrams to send now to `out`.
      */
@@ -443,8 +460,10 @@ namespace scfa::remote::net
       bool sent = false;
     };
 
-    // Appends lane chunks to `out` within `budget`: new messages, then repeats
-    // of unacked ones (newest first) unless `newOnly`.
+    /**
+     * Appends lane chunks to `out` within `budget`: new messages, then repeats
+     * of unacked ones (newest first) unless `newOnly`.
+     */
     void WriteLane(ByteWriter& out, std::size_t budget, bool newOnly, std::vector<std::uint32_t>& carried);
     [[nodiscard]] bool HasLaneRepeats() const noexcept;
     void LaneAcked(const std::vector<std::uint32_t>& sequences);
@@ -500,7 +519,9 @@ namespace scfa::remote::net
     ChannelStats mStats;
     std::optional<ChannelKeys> mKeys;
 
-    // Sending.
+    /**
+     * Sending.
+     */
     std::uint32_t mNextSequence = 1;
     std::deque<SentDatagram> mSent; // ack-eliciting datagrams not yet acked, by sequence
     std::uint32_t mLargestAcked = 0;
@@ -513,8 +534,10 @@ namespace scfa::remote::net
     std::uint64_t mOutstanding = 0; // reliable bytes in datagrams neither acked nor counted lost (the window's measure)
     double mSlowStartEnd = 1.0e18;
     std::uint64_t mLastCutUs = 0;
-    // congestionDelayTargetUs: the current 10 s period of round trips (its start and least sample), and the drain
-    // that holds the window at its least until mDrainUntilUs (its least sample).
+    /**
+     * congestionDelayTargetUs: the current 10 s period of round trips (its start and least sample), and the drain
+     * that holds the window at its least until mDrainUntilUs (its least sample).
+     */
     std::uint64_t mBasePeriodStartUs = 0;
     std::uint64_t mBasePeriodMinUs = 0;
     std::uint64_t mDrainUntilUs = 0;
@@ -527,8 +550,10 @@ namespace scfa::remote::net
     std::size_t mRecentNext = 0;
     std::size_t mRecentCount = 0;
     std::size_t mRecentLost = 0;
-    // Issue #529: of those lost, the ones whose late ack came while they were still in the window
-    // (lossRecentConfirmed).
+    /**
+     * Issue #529: of those lost, the ones whose late ack came while they were still in the window
+     * (lossRecentConfirmed).
+     */
     std::vector<bool> mRecentSpurious;
     std::size_t mRecentSpuriousCount = 0;
     std::vector<std::uint64_t> mRecentResolvedUs; // when each slot's datagram was acked or counted lost
@@ -551,7 +576,9 @@ namespace scfa::remote::net
     std::uint64_t mLostSeen = 0;       // datagramsLost when Poll last looked
     std::uint64_t mLastLaneRepeatUs = 0;
 
-    // Receiving.
+    /**
+     * Receiving.
+     */
     ReceiveWindow mWindow;
     std::uint64_t mNewestReceivedUs = 0;
     std::uint64_t mLastReceivedUs = 0;

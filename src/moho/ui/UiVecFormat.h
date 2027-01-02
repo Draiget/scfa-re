@@ -17,7 +17,9 @@ namespace moho
 {
   inline constexpr std::uint32_t kUiVecMagic = 0x43455653u; // "SVEC"
   inline constexpr std::uint32_t kUiVecVersion = 2u; // 2: up to 4 gradient stops per paint (8 with a Stops paint)
-  // Added in our engine implementation: a gradient of 5 to 8 stops keeps stops 4-7 in a Stops paint right after it
+  /**
+   * Added in our engine implementation: a gradient of 5 to 8 stops keeps stops 4-7 in a Stops paint right after it
+   */
   inline constexpr std::uint32_t kUiVecMaxStops = 8u;
 
   struct UiVecHeader

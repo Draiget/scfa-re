@@ -15,7 +15,7 @@ namespace moho
    * Added in our engine implementation: FAF UI Lua that scfa-re ships before FAF releases it.
    *
    * `scfa-lua.nx2` next to the executable (data/fa-lua in the repository, written by
-   * tools/fa-lua/refresh.py) holds whole replacements for FAF files and a manifest.txt that pairs
+   * tools/fa-lua/Refresh.cmake) holds whole replacements for FAF files and a manifest.txt that pairs
    * each one with the SHA-256 of the FAF file it was made from. A replacement is used only while
    * the FAF file the init file mounted is exactly that file, so a FAF release that changes the
    * file, or takes our change, wins without anyone updating anything. Only UI Lua can be replaced

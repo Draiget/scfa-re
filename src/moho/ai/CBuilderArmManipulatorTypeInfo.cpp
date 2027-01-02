@@ -3,11 +3,11 @@
 #include "moho/ai/CBuilderArmManipulatorTypeInfo.h"
 
 #include <cstdlib>
-#include <new>
 #include <typeinfo>
 
 #include "moho/ai/CBuilderArmManipulator.h"
 #include "moho/animation/IAniManipulator.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
@@ -157,8 +157,7 @@ namespace moho
    */
   scfa::RRef CBuilderArmManipulatorTypeInfo::NewRef()
   {
-    auto* const manipulator = new (std::nothrow) CBuilderArmManipulator();
-    return MakeBuilderArmManipulatorRef(manipulator);
+    return scfa::NewObjectRef<CBuilderArmManipulator>();
   }
 
   /**

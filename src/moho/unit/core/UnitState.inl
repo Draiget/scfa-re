@@ -295,6 +295,11 @@ bool Unit::IsUnitState(
   if (bit >= 64u) {
     return false;
   }
+#if SCFA_ARCH_64BIT // sim_PathWorkLater
+  if (PATH_WorkWaits() && (kPathUnitStates >> bit & 1u) != 0u) {
+    PATH_FinishArmyWork(); // a path queue whose turn has passed still has to write it
+  }
+#endif
   // A path search running ahead on a sim worker reads this while the sim thread may write it (SimSharedField.h).
   return (SIM_SharedRead(mUnitVarDat.mUnitStates) & (1ull << bit)) != 0ull;
 }

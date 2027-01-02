@@ -45,8 +45,10 @@ namespace moho::uiart
     int width = 0;
     int height = 0;
     std::vector<std::uint8_t> rgba;
-    // The size the UI lays the picture out at inside its 1-pixel border, when it is drawn finer than that; 0 when
-    // the picture's own size is its layout size. Added in our engine implementation.
+    /**
+     * The size the UI lays the picture out at inside its 1-pixel border, when it is drawn finer than that; 0 when
+     * the picture's own size is its layout size. Added in our engine implementation.
+     */
     int logicalWidth = 0;
     int logicalHeight = 0;
   };
@@ -77,7 +79,9 @@ namespace moho::uiart
     std::string document;
     float blur = 0.0f;
     float opacity = 1.0f;
-    // pixels left clear at each edge: the document is scaled to the rest (a UI picture's 1-pixel border)
+    /**
+     * pixels left clear at each edge: the document is scaled to the rest (a UI picture's 1-pixel border)
+     */
     int inset = 0;
   };
 
@@ -85,7 +89,12 @@ namespace moho::uiart
    * `layers` drawn at `width` x `height` pixels (each document scaled to that size), the first at the bottom.
    */
   [[nodiscard]] std::expected<Image, std::string>
-  DrawSvgLayers(int width, int height, std::span<const SvgLayer> layers);
+  DrawSvgLayers(int width, int height, std::span<const SvgLayer> layers, float pixels = 1.0f);
+
+  /**
+   * `size` texels, of them one on each side the texture's border, with what is inside drawn `pixels` times as large.
+   */
+  [[nodiscard]] int TexelsOnScreen(int size, float pixels) noexcept;
 
   /**
    * PNG bytes (8-bit RGBA, deflated) of `image`.

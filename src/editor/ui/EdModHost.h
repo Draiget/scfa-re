@@ -132,7 +132,9 @@ namespace scfa::editor
       return mMods;
     }
 
-    // The Lua side (static functions find their mod through an upvalue).
+    /**
+     * The Lua side (static functions find their mod through an upvalue).
+     */
     void AddCommand(Mod& mod, const std::string& id, const std::string& title, const std::string& keys, int ref);
     void AddPanel(Mod& mod, const std::string& id, const std::string& title, int ref);
     void AddMenu(Mod& mod, const std::string& command, const std::string& label);

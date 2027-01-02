@@ -96,8 +96,10 @@ namespace moho
     VTransform mCompositeTransform;
     std::uint8_t mCompositeDirty;
     std::uint8_t mCompositeIsLocal;
-    // Changed in our engine implementation: the two flags the per-step reset and visibility copies write sit next
-    // to the two above, in the padding, so those writes stay in the bone's first 64 bytes.
+    /**
+     * Changed in our engine implementation: the two flags the per-step reset and visibility copies write sit next
+     * to the two above, in the padding, so those writes stay in the bone's first 64 bytes.
+     */
     std::uint8_t mVisible;
     std::uint8_t mSkipNextInterp;
     VTransform mLocalTransform;
@@ -455,8 +457,10 @@ namespace moho
     std::shared_ptr<const CAniSkel> mSkeleton;
     float mScale;
     VTransform mLocalTransform;
-    // Changed in our engine implementation: these ahead of the bone array, whose inline bone slot pushed them two
-    // cache lines further; every pose step reads or writes them.
+    /**
+     * Changed in our engine implementation: these ahead of the bone array, whose inline bone slot pushed them two
+     * cache lines further; every pose step reads or writes them.
+     */
     float mMaxOffset;
     /**
      * Added in our engine implementation (sim_PoseRestStart): what is known about the

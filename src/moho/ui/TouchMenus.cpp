@@ -18,11 +18,14 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/ui/TouchTaskPlaces.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiPrivate.h"
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/ListDrag.h"
 
-// The window system's touch host (src/platform/sdl/TouchSdl.h).
+/**
+ * The window system's touch host (src/platform/sdl/TouchSdl.h).
+ */
 namespace host = platform::window::touch;
 
 namespace
@@ -103,6 +106,7 @@ namespace
     for (int i = 1; i <= usable; ++i) {
       boxes.push_back(static_cast<float>(lua_tonumber(lua, i)));
     }
+    moho::UI_PlacesToScreen(boxes.data(), boxes.size());
     const std::lock_guard<std::mutex> lock(gMenuBoxesMutex);
     gMenuBoxes.swap(boxes);
     return 0;
@@ -133,7 +137,7 @@ namespace
     &SetMenuBoxes,
     nullptr,
     "<global>",
-    "Touch_SetMenuBoxes(left, top, right, bottom, ...) - screen-pixel boxes of open in-game dialogs and panels whose "
+    "Touch_SetMenuBoxes(left, top, right, bottom, ...) - boxes of open in-game dialogs and panels whose "
     "touch gestures use menu fingers (tap, slider drag, scroll/fling) instead of game fingers."
   );
 

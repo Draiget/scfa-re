@@ -10,7 +10,9 @@
 
 #include "scfa/gal/effects/EffectText.h"
 
-// Added in our engine implementation (`ren_ParticleRampOnce`): the changes to particle.fx of ParticleRamp.h.
+/**
+ * Added in our engine implementation (`ren_ParticleRampOnce`): the changes to particle.fx of ParticleRamp.h.
+ */
 namespace moho::particleramp
 {
   namespace
@@ -20,7 +22,9 @@ namespace moho::particleramp
     constexpr std::size_t kNone = std::string_view::npos;
     constexpr std::string_view kStruct = "struct WORLD_OUTPUT";
     constexpr std::string_view kLast = "return Out;";
-    // The file's two vertex shaders, and what AddParticleVertices makes of them where it did.
+    /**
+     * The file's two vertex shaders, and what AddParticleVertices makes of them where it did.
+     */
     constexpr std::string_view kVertexShaders[] = {"WorldVS", "WorldVSAlign", "WorldVSVertex", "WorldVSAlignVertex"};
 
     constexpr std::string_view kFunction = R"HLSL(
@@ -32,7 +36,9 @@ float4 ScfaRampAt(float2 uv)
 
 )HLSL";
 
-    // Nothing of a particle shows whose ramp is at alpha 0, where the alpha rules: its corners fall together.
+    /**
+     * Nothing of a particle shows whose ramp is at alpha 0, where the alpha rules: its corners fall together.
+     */
     constexpr std::string_view kCorner = R"HLSL(Out.mScfaRamp = ScfaRampAt(Out.mTex1);
 	if( inFades && Out.mScfaRamp.a <= 0 )
 		Out.mPos = 0;

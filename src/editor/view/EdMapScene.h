@@ -713,7 +713,9 @@ namespace scfa::editor
       std::uint32_t rgb = 0xFFFFFF;
     };
     [[nodiscard]] std::vector<ViewLabel> ViewLabels() const;
-    // Areas in the view (FAF Studio's area tools): picked by their outline, moved, resized by their handles, drawn.
+    /**
+     * Areas in the view (FAF Studio's area tools): picked by their outline, moved, resized by their handles, drawn.
+     */
     int mAreaDrag = 0; // 1 left, 2 top, 4 right, 8 bottom (resize), 16 move, 32 a new area
     std::string mAreaDragName;
     EdDocument::SaveSnapshot mAreaBefore;
@@ -1386,7 +1388,9 @@ namespace scfa::editor
     void RefreshHeights(const std::vector<SampleRect>& rects);
     EdTools* mTools = nullptr;
     PathEditState* mPathEdit = nullptr;
-    // The unit viewer's animated unit.
+    /**
+     * The unit viewer's animated unit.
+     */
     UnitPreviewState* mUnitPreview = nullptr;
     moho::MeshInstance* mPreviewInstance = nullptr;
     std::string mPreviewKey; // unit and army the instance was made for
@@ -1422,7 +1426,9 @@ namespace scfa::editor
     void TickUnitPreview(float frameSeconds);
     void DrawUnitPreview(moho::CD3DPrimBatcher& batcher);
     void DropUnitPreview();
-    // A mesh terrain map's patches (EdMeshData), drawn shaded over the field, and what placing stands on.
+    /**
+     * A mesh terrain map's patches (EdMeshData), drawn shaded over the field, and what placing stands on.
+     */
     edmesh::MeshMap mMeshMap;
     int mMeshMode = 1;
     std::vector<moho::CD3DPrimBatcher::Vertex> mMeshTris;
@@ -1471,7 +1477,9 @@ namespace scfa::editor
     [[nodiscard]] float PlacementHeight(float x, float z) const;
 
   private:
-    // Kept paths: a point drag (its model before), the preview's place in the undo order.
+    /**
+     * Kept paths: a point drag (its model before), the preview's place in the undo order.
+     */
     bool mPathDragging = false;
     bool mPathDragMoved = false;
     float mPathDragX = 0.0f;
@@ -1530,7 +1538,9 @@ namespace scfa::editor
     std::vector<TerrainTypeRun> mSlopeRuns;
     std::uint64_t mSlopeHeights = 0;
     std::uint64_t mSlopeKey = 0;
-    // Follow symmetry (EdSymmetryFollow): the selected objects' mirrored copies, found when an edit starts.
+    /**
+     * Follow symmetry (EdSymmetryFollow): the selected objects' mirrored copies, found when an edit starts.
+     */
     [[nodiscard]] bool FollowOn() const;
     [[nodiscard]] std::vector<std::vector<int>> PropPartners() const;
     [[nodiscard]] std::vector<std::vector<std::string>> MarkerPartners() const;
@@ -1893,7 +1903,9 @@ namespace scfa::editor
      * The mask stroke in progress (FAF Studio's stroke model: the texels before it, their coverage).
      */
     MaskStroke mMaskStroke;
-    // The texture stamp stroke: where the last dab fell, the way since, its random turns.
+    /**
+     * The texture stamp stroke: where the last dab fell, the way since, its random turns.
+     */
     bool mMaskStamped = false;
     float mMaskStampLastX = 0.0f;
     float mMaskStampLastZ = 0.0f;
@@ -2032,20 +2044,28 @@ namespace scfa::editor
      */
     void DecalBrushAt(float x, float z);
     bool mDecalBrushing = false;
-    // The Units tool's line (FAF Studio's placer.lua): a drag places units a footprint apart from where it began.
+    /**
+     * The Units tool's line (FAF Studio's placer.lua): a drag places units a footprint apart from where it began.
+     */
     bool mUnitLining = false;
     float mUnitLineFrom[2] = {0.0f, 0.0f};
-    // The last line's end (units or props): Ctrl+click goes on from it, a corner at a time.
+    /**
+     * The last line's end (units or props): Ctrl+click goes on from it, a corner at a time.
+     */
     bool mLineEndKept = false;
     float mLineEnd[2] = {0.0f, 0.0f};
-    // PlaceUnits called for a line: the units gathered into the line's one undo step.
+    /**
+     * PlaceUnits called for a line: the units gathered into the line's one undo step.
+     */
     bool mUnitBatch = false;
     std::vector<std::pair<std::string, std::string>> mUnitBatchPlaced;
     /**
      * Units of the Units tool's type from (x0, z0) to (x1, z1), a footprint apart (with their copies): one step.
      */
     void PlaceUnitLine(float x0, float z0, float x1, float z1);
-    // The Props tool's Line: where the drag began.
+    /**
+     * The Props tool's Line: where the drag began.
+     */
     bool mPropLine = false;
     float mPropLineFromX = 0.0f;
     float mPropLineFromZ = 0.0f;
@@ -2065,7 +2085,9 @@ namespace scfa::editor
     };
     const UnitRings& RingsOf(const std::string& type);
     std::map<std::string, UnitRings> mUnitRings;
-    // The Water tool's picked wave generators (indexes into the document's) and a drag of them.
+    /**
+     * The Water tool's picked wave generators (indexes into the document's) and a drag of them.
+     */
     std::vector<int> mWaveSelection;
     bool mWaveDrag = false;
     float mWaveDragFromX = 0.0f;
@@ -2088,13 +2110,17 @@ namespace scfa::editor
     bool UndoLighting(bool redo);
     bool UndoLook(bool redo);
     bool UndoWaterMasks(bool redo);
-    // The Erosion window: its preview is an ordinary height undo step, taken off by Revert while it is the newest step.
+    /**
+     * The Erosion window: its preview is an ordinary height undo step, taken off by Revert while it is the newest step.
+     */
     bool mErosionPreviewShown = false;
     std::size_t mErosionPreviewDepth = 0;
     std::string RunErosion(const std::string& solver, const ErosionValues& values, bool preview);
     bool RevertErosionPreview();
     bool UndoHeightsAndMasks(bool redo);
-    // SC tools: the last pads on the map (their change, and the undo depth they were applied at), and the auto tick.
+    /**
+     * SC tools: the last pads on the map (their change, and the undo depth they were applied at), and the auto tick.
+     */
     PadResult mPadResult;
     std::size_t mPadDepth = 0;
     std::string mPadQuietSignature;
@@ -2102,8 +2128,10 @@ namespace scfa::editor
     [[nodiscard]] std::vector<PadMarker> PadMarkers() const;
     std::string RunScTool(EdTools::ScAsk ask);
     void TickPads(float frameSeconds);
-    // Import / Export: the last import (its undo depth and the heights it left, to revert or replace it while it is
-    // the newest step; whether the live link made it) and the link's watch.
+    /**
+     * Import / Export: the last import (its undo depth and the heights it left, to revert or replace it while it is
+     * the newest step; whether the live link made it) and the link's watch.
+     */
     std::size_t mImportDepth = 0;
     std::uint64_t mImportHash = 0;
     bool mImportLive = false;
@@ -2117,7 +2145,9 @@ namespace scfa::editor
     std::string InteropImport(bool live);
     [[nodiscard]] bool ImportIsNewest(bool exact = true) const;
     void TickInterop(float frameSeconds);
-    // The Water tool's mask brush: a stroke's before, and the overlay's runs for the mask shown.
+    /**
+     * The Water tool's mask brush: a stroke's before, and the overlay's runs for the mask shown.
+     */
     bool mPaintingWaterMask = false;
     EdDocument::WaterMaskSnapshot mWaterMaskBefore;
     std::vector<TerrainTypeRun> mWaterMaskRuns;
@@ -2275,15 +2305,21 @@ namespace scfa::editor
      * Stamp mode: the click's stamp is down.
      */
     bool mStamped = false;
-    // Spaced dabs (the brush with its airbrush off): where the last went and the way since.
+    /**
+     * Spaced dabs (the brush with its airbrush off): where the last went and the way since.
+     */
     bool mDabbed = false;
     float mDabTravelled = 0.0f;
     float mDabLastX = 0.0f;
     float mDabLastZ = 0.0f;
-    // The Ramp brush: a drag from its start.
+    /**
+     * The Ramp brush: a drag from its start.
+     */
     bool mRampDrag = false;
     TerrainPathPoint mRampFrom;
-    // The stamp stroke in progress: where the last step ended, the way since the last dab, its base, its draws.
+    /**
+     * The stamp stroke in progress: where the last step ended, the way since the last dab, its base, its draws.
+     */
     float mStampLastX = 0.0f;
     float mStampLastZ = 0.0f;
     float mStampTravelled = 0.0f;
@@ -2300,7 +2336,9 @@ namespace scfa::editor
     std::unique_ptr<RingHook> mRingHook;
     float mFlattenTo = 0.0f;
     POINT mCursor{};
-    // Whether the cursor is over the view now (the app's each frame; mouse messages and test runs that place it).
+    /**
+     * Whether the cursor is over the view now (the app's each frame; mouse messages and test runs that place it).
+     */
     bool mCursorInView = false;
     /**
      * The ground under the cursor, only while it is over the view.
@@ -2320,7 +2358,9 @@ namespace scfa::editor
     }
 
   private:
-    // Held movement keys (WASD and the arrows), and Shift for speed.
+    /**
+     * Held movement keys (WASD and the arrows), and Shift for speed.
+     */
     bool mForward = false;
     bool mBack = false;
     bool mLeft = false;
@@ -2337,7 +2377,9 @@ namespace scfa::editor
      */
     void DrawViewOverlays();
     bool mOverlaysDrawn = false;
-    // The minimap: an overhead orthographic camera over the whole map, drawn in the rectangle the shell keeps for it.
+    /**
+     * The minimap: an overhead orthographic camera over the whole map, drawn in the rectangle the shell keeps for it.
+     */
     moho::CameraImpl* mMiniCamera = nullptr;
     std::unique_ptr<class EdMiniMapView> mMiniView;
     float mMiniRect[4]{};
@@ -2358,7 +2400,9 @@ namespace scfa::editor
     };
     std::map<std::string, EffectDecoration> mEffects;
     void UpdateEffects();
-    // The orbit camera: the point it looks at, its heading and pitch (radians) and its distance from it.
+    /**
+     * The orbit camera: the point it looks at, its heading and pitch (radians) and its distance from it.
+     */
     float mTargetX = 0.0f;
     float mTargetY = 0.0f;
     float mTargetZ = 0.0f;

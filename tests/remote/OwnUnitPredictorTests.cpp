@@ -176,8 +176,10 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().predictedDisplayed, 0u);
 }
 
-// A commander (no MaxBrake in its blueprint) walking at full speed and sent the other way slows down at its
-// acceleration, as the engine's steering brakes it, and doesn't stop dead on the click's tick.
+/**
+ * A commander (no MaxBrake in its blueprint) walking at full speed and sent the other way slows down at its
+ * acceleration, as the engine's steering brakes it, and doesn't stop dead on the click's tick.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitWithoutMaxBrakeSlowsAtItsAccelerationWhenSentBack
@@ -492,8 +494,10 @@ TEST(
   EXPECT_FALSE(rig.predictor.LeadAt(0x00100099u, 25, ahead)); // not known at all
 }
 
-// When the unit turns, the place asked for when a view arrived misses what is drawn later by the correction the
-// newer views bring, far less than the view's own place misses it.
+/**
+ * When the unit turns, the place asked for when a view arrived misses what is drawn later by the correction the
+ * newer views bring, far less than the view's own place misses it.
+ */
 TEST(
   OwnUnitPredictor,
   AViewsEffectsStayCloseToTheUnitDrawnThroughATurn
@@ -510,9 +514,11 @@ TEST(
   EXPECT_LT(gaps.leadMost, gaps.dataMost) << "lead " << gaps.leadMost << ", data " << gaps.dataMost;
 }
 
-// A correction offset on the currently displayed tick decays by `smoothSeconds` over the ticks until a newly arrived
-// view is shown; `LeadAt` must apply that decayed offset to the future beat rather than baking 100% of the stale
-// offset.
+/**
+ * A correction offset on the currently displayed tick decays by `smoothSeconds` over the ticks until a newly arrived
+ * view is shown; `LeadAt` must apply that decayed offset to the future beat rather than baking 100% of the stale
+ * offset.
+ */
 TEST(
   OwnUnitPredictor,
   LeadAtDecaysCorrectionForFutureBeat
@@ -690,11 +696,13 @@ TEST(
   EXPECT_NEAR(left.px, -right.px, 1e-3f);
 }
 
-// A commander walking at full speed is sent the other way, twice; the server takes each order at once but its data
-// shows the unit going straight on for three more beats before it brakes (the sim starts a move a few beats after the
-// order goes in). The predictor measures that start from the first order; on the second the shown unit brakes and
-// turns from the click on, doesn't run straight on meanwhile (carried on from the newest view, it did until the
-// server's turn came, as late as with no prediction at all), and the server's turn doesn't make it jump.
+/**
+ * A commander walking at full speed is sent the other way, twice; the server takes each order at once but its data
+ * shows the unit going straight on for three more beats before it brakes (the sim starts a move a few beats after the
+ * order goes in). The predictor measures that start from the first order; on the second the shown unit brakes and
+ * turns from the click on, doesn't run straight on meanwhile (carried on from the newest view, it did until the
+ * server's turn came, as late as with no prediction at all), and the server's turn doesn't make it jump.
+ */
 TEST(
   OwnUnitPredictor,
   AWalkingUnitTurnsAtOnceAndTheServersLaterStartDoesNotJump
@@ -805,10 +813,12 @@ TEST(
   EXPECT_NEAR(rig.shown.back().px, rig.place(led).px, 0.05f);
 }
 
-// Two commanders moved together: the client guesses each one's place around the target (its offset from the group's
-// middle), but the sim lays the formation out its own way, and keeps its spacing by slowing a unit for a beat now and
-// then. Once the server's data shows them going, each is shown as the data moves it: no stall, no jump, and it stops
-// where the server stops it, not at the guess.
+/**
+ * Two commanders moved together: the client guesses each one's place around the target (its offset from the group's
+ * middle), but the sim lays the formation out its own way, and keeps its spacing by slowing a unit for a beat now and
+ * then. Once the server's data shows them going, each is shown as the data moves it: no stall, no jump, and it stops
+ * where the server stops it, not at the guess.
+ */
 TEST(
   OwnUnitPredictor,
   AGroupFollowsTheServersFormationWithoutStallsOrJumps
@@ -923,10 +933,12 @@ TEST(
   EXPECT_EQ(predictor.Stats().snaps, 0u);
 }
 
-// The prediction gets a unit going at its blueprint acceleration, but the server has it at full speed from its first
-// step (a unit already rolling, a slope): once the data shows the unit going, the prediction moves a long way ahead at
-// once. The screen catches up over a few ticks, never drawing a step longer than one and a half of the unit's own
-// (with a little to spare), instead of half of the whole correction in one tick.
+/**
+ * The prediction gets a unit going at its blueprint acceleration, but the server has it at full speed from its first
+ * step (a unit already rolling, a slope): once the data shows the unit going, the prediction moves a long way ahead at
+ * once. The screen catches up over a few ticks, never drawing a step longer than one and a half of the unit's own
+ * (with a little to spare), instead of half of the whole correction in one tick.
+ */
 TEST(
   OwnUnitPredictor,
   APredictionBehindTheServerCatchesUpWithoutAJump
@@ -1052,8 +1064,10 @@ TEST(
   ExpectNoStallAndNoStepBack(StepsOfACommanderSlowedByANewOrder(200.0f, 0.0f));
 }
 
-// The order's point lies to its side: the server walks it on in an arc while it turns, slowly at first, and the screen
-// doesn't stop it dead or step it back either.
+/**
+ * The order's point lies to its side: the server walks it on in an arc while it turns, slowly at first, and the screen
+ * doesn't stop it dead or step it back either.
+ */
 TEST(
   OwnUnitPredictor,
   ACommanderTurnedToItsSideDoesNotStopForATickOnScreen
@@ -1062,8 +1076,10 @@ TEST(
   ExpectNoStallAndNoStepBack(StepsOfACommanderSlowedByANewOrder(0.0f, 200.0f));
 }
 
-// A unit on its way with an order far ahead is moved 50 units on along its way at once (a teleport) and walks on: the
-// screen snaps there and then draws the unit's own steps, instead of holding the snap's length as a step to slow from.
+/**
+ * A unit on its way with an order far ahead is moved 50 units on along its way at once (a teleport) and walks on: the
+ * screen snaps there and then draws the unit's own steps, instead of holding the snap's length as a step to slow from.
+ */
 TEST(
   OwnUnitPredictor,
   AStepAfterASnapIsTheUnitsOwn
@@ -1108,9 +1124,11 @@ TEST(
   }
 }
 
-// Issue #795: the server's path runs 2 units to the side of where the unit was shown going (its pathing moved it). The
-// correction fades over a few ticks; meanwhile the unit is drawn facing the way it is drawn moving, not driving across
-// its own facing, which looked like sliding sideways.
+/**
+ * Issue #795: the server's path runs 2 units to the side of where the unit was shown going (its pathing moved it). The
+ * correction fades over a few ticks; meanwhile the unit is drawn facing the way it is drawn moving, not driving across
+ * its own facing, which looked like sliding sideways.
+ */
 TEST(
   OwnUnitPredictor,
   ACorrectionTurnsTheUnitWithItsDrawnPathInsteadOfSlidingIt
@@ -1152,8 +1170,10 @@ TEST(
   EXPECT_GT(sideways, 0u); // the correction was drawn over ticks, not snapped
 }
 
-// Issue #795, with a turn rate: the drawn facing turns toward the drawn path no faster than the unit turns, and once
-// the correction has been drawn it faces the way it moves again.
+/**
+ * Issue #795, with a turn rate: the drawn facing turns toward the drawn path no faster than the unit turns, and once
+ * the correction has been drawn it faces the way it moves again.
+ */
 TEST(
   OwnUnitPredictor,
   ACorrectionTurnsTheUnitAtItsTurnRate
@@ -1183,8 +1203,10 @@ TEST(
   EXPECT_NEAR(std::remainder(YawOf(end) - std::atan2(end.px - before.px, end.pz - before.pz), 6.2831853f), 0.0f, 0.02f);
 }
 
-// Issue #795: a unit that stops while a correction still turns it doesn't snap back to its old heading: the turn fades
-// with the rest of the correction.
+/**
+ * Issue #795: a unit that stops while a correction still turns it doesn't snap back to its old heading: the turn fades
+ * with the rest of the correction.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitStoppingDuringACorrectionDoesNotSnapItsFacing
@@ -1819,8 +1841,10 @@ namespace
     return out;
   }
 
-  // The click at wall beat 40; the command reaches the server 2 beats later and goes in there (beat 42). The display
-  // shows beat now - 4 and leads 6, so the click's tick shows the beat the order goes in.
+  /**
+   * The click at wall beat 40; the command reaches the server 2 beats later and goes in there (beat 42). The display
+   * shows beat now - 4 and leads 6, so the click's tick shows the beat the order goes in.
+   */
   constexpr std::int32_t kStopClick = 40;
   constexpr std::int32_t kStopApplied = 42;
 
@@ -1873,8 +1897,10 @@ TEST(
   EXPECT_GT(carried.back, 0.9f);
 }
 
-// The server takes the stop a beat later than the client guessed: the unit stands a step short at the click, and the
-// answer eases it on to where the server rests it, never back.
+/**
+ * The server takes the stop a beat later than the client guessed: the unit stands a step short at the click, and the
+ * answer eases it on to where the server rests it, never back.
+ */
 TEST(
   OwnUnitPredictor,
   AStopTakenLaterThanGuessedEasesOn
@@ -1901,7 +1927,9 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// The server refuses the stop: the unit goes on, and ends where the server has it at the led beat.
+/**
+ * The server refuses the stop: the unit goes on, and ends where the server has it at the led beat.
+ */
 TEST(
   OwnUnitPredictor,
   ARefusedStopLetsTheUnitGoOn
@@ -1974,8 +2002,10 @@ TEST(
   EXPECT_LE(travel.back, 0.05f);
 }
 
-// A stop is done once the data has shown it: what the server moves the unit on afterwards (an order the client doesn't
-// predict) goes by the server's route again, braking at its end instead of running past it.
+/**
+ * A stop is done once the data has shown it: what the server moves the unit on afterwards (an order the client doesn't
+ * predict) goes by the server's route again, braking at its end instead of running past it.
+ */
 TEST(
   OwnUnitPredictor,
   ARouteAfterAStopIsFollowed
@@ -2079,9 +2109,11 @@ TEST(
   }
 }
 
-// A standing unit is sent off while the game is paused (beats 20 to 59): the server takes the order at beat 42, and the
-// sim acts on it from the first beat that ticks again. The unit stands through the pause and sets off on the tick that
-// beat's view comes, as on a click in a running game; the start the predictor measures has no pause in it.
+/**
+ * A standing unit is sent off while the game is paused (beats 20 to 59): the server takes the order at beat 42, and the
+ * sim acts on it from the first beat that ticks again. The unit stands through the pause and sets off on the tick that
+ * beat's view comes, as on a click in a running game; the start the predictor measures has no pause in it.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderGivenInAPauseStartsWhenTheGameGoesOn
@@ -2121,11 +2153,13 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// A commander walking at full speed is sent the other way while the game is paused (beats 40 to 79). The sim acts on
-// the order from the first beat that ticks again, and its data shows the unit going straight on for three more beats.
-// The shown unit brakes from the tick the game goes on. Counted in beats, the order was 20 beats old by then and the
-// data's standstill looked like the unit's start: it ran straight on until the server's turn came (the run not told
-// of the pause).
+/**
+ * A commander walking at full speed is sent the other way while the game is paused (beats 40 to 79). The sim acts on
+ * the order from the first beat that ticks again, and its data shows the unit going straight on for three more beats.
+ * The shown unit brakes from the tick the game goes on. Counted in beats, the order was 20 beats old by then and the
+ * data's standstill looked like the unit's start: it ran straight on until the server's turn came (the run not told
+ * of the pause).
+ */
 TEST(
   OwnUnitPredictor,
   AWalkingUnitTurnedInAPauseTurnsWhenTheGameGoesOn
@@ -2215,9 +2249,11 @@ TEST(
   }
 }
 
-// The game stops and goes on every few beats for a long time (two beats in five without game time, 150 pauses): a led
-// unit never goes back, holds through each one, and ends where the server has it at the led beat. Only the last pauses
-// are kept apart; the ones before them are counted.
+/**
+ * The game stops and goes on every few beats for a long time (two beats in five without game time, 150 pauses): a led
+ * unit never goes back, holds through each one, and ends where the server has it at the led beat. Only the last pauses
+ * are kept apart; the ones before them are counted.
+ */
 TEST(
   OwnUnitPredictor,
   ManyShortPausesNeverMoveALedUnitBack
@@ -2251,9 +2287,11 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// Two views in three never come while the game is paused (beats 40 to 69), so the display ticks without a new view,
-// as it does when one is late. The beats between two views without game time had none either, and the led unit holds
-// as when every view comes on time. Counted as game time, each such tick drew the unit a step on.
+/**
+ * Two views in three never come while the game is paused (beats 40 to 69), so the display ticks without a new view,
+ * as it does when one is late. The beats between two views without game time had none either, and the led unit holds
+ * as when every view comes on time. Counted as game time, each such tick drew the unit a step on.
+ */
 TEST(
   OwnUnitPredictor,
   ViewsMissingInAPauseTakeNoGameTime
@@ -2355,10 +2393,12 @@ TEST(
   EXPECT_LE(carried.most, rest + 0.05f);
 }
 
-// The same with the places rounded as the wire rounds them, at a speed whose steps don't fall on the wire's grid: the
-// first view after the stop holds a step nearly twice the full one, and one step is known only roughly. The unit still
-// slows from the click on, is drawn no step longer than before the click (the rounding alone varies those), and rests
-// where the server rests it.
+/**
+ * The same with the places rounded as the wire rounds them, at a speed whose steps don't fall on the wire's grid: the
+ * first view after the stop holds a step nearly twice the full one, and one step is known only roughly. The unit still
+ * slows from the click on, is drawn no step longer than before the click (the rounding alone varies those), and rests
+ * where the server rests it.
+ */
 TEST(
   OwnUnitPredictor,
   AStopOnRoundedPlacesBrakesWithoutAJump
@@ -2493,8 +2533,10 @@ TEST(
   EXPECT_LE(usual.travel.back, 0.05f);
 }
 
-// A move and, four beats later, a stop, before the server's view of either: the unit sets off and then brakes, and ends
-// where the server rests it. The stop is the newer order from its beat on, answered or not.
+/**
+ * A move and, four beats later, a stop, before the server's view of either: the unit sets off and then brakes, and ends
+ * where the server rests it. The stop is the newer order from its beat on, answered or not.
+ */
 TEST(
   OwnUnitPredictor,
   AStopRightAfterAMoveWins
@@ -2708,8 +2750,10 @@ TEST(
   EXPECT_EQ(moving.snaps, carried.snaps);
 }
 
-// A Stop and, two beats later, a move on along the way, before the server's view of either: the move is the newer
-// order from its beat on, and the unit ends where the server has it, never drawn back.
+/**
+ * A Stop and, two beats later, a move on along the way, before the server's view of either: the move is the newer
+ * order from its beat on, and the unit ends where the server has it, never drawn back.
+ */
 TEST(
   OwnUnitPredictor,
   AMoveRightAfterAStopWins
@@ -2755,8 +2799,10 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// A stop given while the game is paused (beats 20 to 59) to a unit going at full speed: the unit holds through the
-// pause and brakes on the tick the game goes on, where the server rests it.
+/**
+ * A stop given while the game is paused (beats 20 to 59) to a unit going at full speed: the unit holds through the
+ * pause and brakes on the tick the game goes on, where the server rests it.
+ */
 TEST(
   OwnUnitPredictor,
   AStopGivenInAPauseHaltsTheUnitWhenTheGameGoesOn
@@ -2793,8 +2839,10 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// The lead own units are shown with is the lower median of the last answers' leads. A single answer a stalled link
-// held back (65 beats) set the lead by itself, as the first answer of a game, and as one of the first two.
+/**
+ * The lead own units are shown with is the lower median of the last answers' leads. A single answer a stalled link
+ * held back (65 beats) set the lead by itself, as the first answer of a game, and as one of the first two.
+ */
 TEST(
   OwnUnitPredictor,
   OneLateAnswerDoesNotSetTheLead
@@ -2821,9 +2869,11 @@ TEST(
   EXPECT_EQ(lead({0, 0, 0}), 1);     // never less than a beat
 }
 
-// An order added to the queue (shift) right after a move: the views still show the unit's queue empty, but the unit
-// has the move to do first, so the queued order changes nothing on screen. Given to a unit with no order of this
-// client's, it starts at the click as a move does.
+/**
+ * An order added to the queue (shift) right after a move: the views still show the unit's queue empty, but the unit
+ * has the move to do first, so the queued order changes nothing on screen. Given to a unit with no order of this
+ * client's, it starts at the click as a move does.
+ */
 TEST(
   OwnUnitPredictor,
   AQueuedOrderWaitsBehindAnOrderJustGiven
@@ -2877,8 +2927,10 @@ TEST(
   EXPECT_LE(backAlone, 0.01f);
 }
 
-// A unit's multipliers scale its blueprint's motion as the sim's steering does: the speed, the acceleration with the
-// brake, the turn rate. One the view never gave (0) leaves the blueprint's value.
+/**
+ * A unit's multipliers scale its blueprint's motion as the sim's steering does: the speed, the acceleration with the
+ * brake, the turn rate. One the view never gave (0) leaves the blueprint's value.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitsMultipliersScaleItsMotion
@@ -2907,8 +2959,10 @@ TEST(
   EXPECT_EQ(scfa::remote::client::ScaleMotion(motion, {}), motion);
 }
 
-// A unit slowed to half its blueprint's speed (a buff): led by the blueprint's speed, it was shown running ahead of
-// where the server has it after a click and drawn back. With its multiplier the prediction goes at the server's pace.
+/**
+ * A unit slowed to half its blueprint's speed (a buff): led by the blueprint's speed, it was shown running ahead of
+ * where the server has it after a click and drawn back. With its multiplier the prediction goes at the server's pace.
+ */
 TEST(
   OwnUnitPredictor,
   ASlowedUnitIsLedAtItsOwnSpeed
@@ -3034,8 +3088,10 @@ TEST(
   EXPECT_EQ(attack.snaps, 0u);
 }
 
-// The same order with the target in reach already (8 away, a reach of 10): the unit has no need to move, and none is
-// predicted.
+/**
+ * The same order with the target in reach already (8 away, a reach of 10): the unit has no need to move, and none is
+ * predicted.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderTowardsATargetInReachMovesNothing
@@ -3048,9 +3104,11 @@ TEST(
   EXPECT_EQ(inReach.snaps, 0u);
 }
 
-// An order towards a target that the server's unit never acts on (it can't get there, another weapon reaches): the
-// start shown is taken back once an order's usual time to show has passed, well before a move's grace of a second,
-// and the unit ends where the server has it.
+/**
+ * An order towards a target that the server's unit never acts on (it can't get there, another weapon reaches): the
+ * start shown is taken back once an order's usual time to show has passed, well before a move's grace of a second,
+ * and the unit ends where the server has it.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderTowardsATargetTheServerDoesNotActOnIsTakenBack
@@ -3066,9 +3124,11 @@ TEST(
   EXPECT_EQ(stays.snaps, 0u);
 }
 
-// A move, and three seconds on an order that replaces it and that the client doesn't predict (a transport's load, an
-// upgrade), which turns the unit off its way. Told of the order, the client doesn't steer the unit at the old point
-// any more from the beat the new order acts: it goes no further off the server's place than a unit with no order.
+/**
+ * A move, and three seconds on an order that replaces it and that the client doesn't predict (a transport's load, an
+ * upgrade), which turns the unit off its way. Told of the order, the client doesn't steer the unit at the old point
+ * any more from the beat the new order acts: it goes no further off the server's place than a unit with no order.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderThatReplacesAMoveTakesTheUnitOffItsPoint
@@ -3084,8 +3144,10 @@ TEST(
   EXPECT_EQ(replaced.snaps, carried.snaps);
 }
 
-// A patrol's first leg: the unit goes to the point and turns back there without resting. It starts at the click as a
-// move does, and at the point it follows the server's unit round instead of braking to a stand there.
+/**
+ * A patrol's first leg: the unit goes to the point and turns back there without resting. It starts at the click as a
+ * move does, and at the point it follows the server's unit round instead of braking to a stand there.
+ */
 TEST(
   OwnUnitPredictor,
   APatrolsFirstLegStartsAtTheClickAndTurnsWithTheServer
@@ -3340,7 +3402,9 @@ TEST(
   EXPECT_EQ(waits.led, 0u);
 }
 
-// The hover-aircraft branch of `LeadAt` must also decay the current display tick's correction over future beats.
+/**
+ * The hover-aircraft branch of `LeadAt` must also decay the current display tick's correction over future beats.
+ */
 TEST(
   OwnUnitPredictor,
   LeadAtDecaysHoverCorrectionForFutureBeat
@@ -3493,8 +3557,10 @@ TEST(
   EXPECT_NEAR(resumed.px, expectedX, 0.01f);
 }
 
-// A gunship flying on something this client didn't order is shown with the data. An order then leads it: the lead
-// grows a part of a beat a tick, so the drawn aircraft speeds up by a quarter for a while and never jumps.
+/**
+ * A gunship flying on something this client didn't order is shown with the data. An order then leads it: the lead
+ * grows a part of a beat a tick, so the drawn aircraft speeds up by a quarter for a while and never jumps.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftsLeadGrowsWithoutAJump
@@ -3522,8 +3588,10 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// A Stop flies a gunship at the place a second of its flight ahead of where the Stop found it: it brakes into that
-// place, and the shown aircraft does so with the server's instead of flying on for its lead and being drawn back.
+/**
+ * A Stop flies a gunship at the place a second of its flight ahead of where the Stop found it: it brakes into that
+ * place, and the shown aircraft does so with the server's instead of flying on for its lead and being drawn back.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftStopsWithTheServer
@@ -3565,8 +3633,10 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// A gunship in flight acts on a new order from the beat after it goes in (from rest it takes a beat more): sent back
-// the way it came, the shown aircraft brakes and turns with the server's.
+/**
+ * A gunship in flight acts on a new order from the beat after it goes in (from rest it takes a beat more): sent back
+ * the way it came, the shown aircraft brakes and turns with the server's.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftInFlightTurnsABeatAfterItsOrder
@@ -3598,7 +3668,9 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// With the switch off no aircraft is led: a gunship in flight stays on the display's beat through an order.
+/**
+ * With the switch off no aircraft is led: a gunship in flight stays on the display's beat through an order.
+ */
 TEST(
   OwnUnitPredictor,
   TheAircraftSwitchLeavesAGunshipToTheData
@@ -3622,7 +3694,9 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// A gunship sent on patrol turns back before it reaches the point, so the client leaves it to the data.
+/**
+ * A gunship sent on patrol turns back before it reaches the point, so the client leaves it to the data.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftOnPatrolIsLeftToTheData
@@ -3647,8 +3721,10 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// A pause finds a led gunship drawn ahead of where the game stands: it is held there, not drawn back, and flies on
-// with the server's when the game goes on.
+/**
+ * A pause finds a led gunship drawn ahead of where the game stands: it is held there, not drawn back, and flies on
+ * with the server's when the game goes on.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftLedIntoAPauseIsHeldAndFliesOn
@@ -3719,8 +3795,10 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// A view that never comes leaves a led gunship's speed to the views around it: the way between two of them is flown
-// over the beats between, so the aircraft isn't drawn at twice its speed for a tick.
+/**
+ * A view that never comes leaves a led gunship's speed to the views around it: the way between two of them is flown
+ * over the beats between, so the aircraft isn't drawn at twice its speed for a tick.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftIsNotThrownAheadByALostView
@@ -3778,8 +3856,10 @@ TEST(
   EXPECT_EQ(rig.predictor.Stats().snaps, 0u);
 }
 
-// A gunship moved in a formation flies at its place in the formation, which moves at the formation's pace: left to
-// the data as well.
+/**
+ * A gunship moved in a formation flies at its place in the formation, which moves at the formation's pace: left to
+ * the data as well.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftInAFormationMoveIsLeftToTheData
@@ -3804,8 +3884,10 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// Of a group the client only guesses each gunship's place in the formation (issue #1240). Once one flies on the order
-// its own steps say where it flies: it is drawn on the server's way there, and slows down where the server's does.
+/**
+ * Of a group the client only guesses each gunship's place in the formation (issue #1240). Once one flies on the order
+ * its own steps say where it flies: it is drawn on the server's way there, and slows down where the server's does.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftOfAGroupIsLedToThePlaceItReallyFliesAt
@@ -3860,7 +3942,9 @@ TEST(
   }
 }
 
-// A gunship follows the ground at its height. Led, it stayed at the newest view's and was drawn above a slope.
+/**
+ * A gunship follows the ground at its height. Led, it stayed at the newest view's and was drawn above a slope.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftIsLedDownASlopeToo
@@ -3893,7 +3977,9 @@ TEST(
   EXPECT_LE(run.mostHigh, 0.75f); // with the newest view's height: 6 beats of 0.25
 }
 
-// A gunship on an attack-move circles what it meets on the way, so the client leaves that to the data too.
+/**
+ * A gunship on an attack-move circles what it meets on the way, so the client leaves that to the data too.
+ */
 TEST(
   OwnUnitPredictor,
   AHoverAircraftOnAnAttackMoveIsLeftToTheData
@@ -3918,8 +4004,10 @@ TEST(
   EXPECT_EQ(run.snaps, 0u);
 }
 
-// A hover gunship that settles short of its guessed group-move slot must retire that Move goal so later autonomous
-// flight away from the stale goal is not re-led and pulled back toward it.
+/**
+ * A hover gunship that settles short of its guessed group-move slot must retire that Move goal so later autonomous
+ * flight away from the stale goal is not re-led and pulled back toward it.
+ */
 TEST(
   OwnUnitPredictor,
   ASettledHoverMoveGoalIsRetiredSoLaterFlightIsNotPulledBack
@@ -4046,8 +4134,10 @@ TEST(
   }
 }
 
-// Nothing the client knows of keeps the unit there (an enemy it stays to fight): the start shown is taken back once an
-// order's usual time to show has passed, not after a second of driving on.
+/**
+ * Nothing the client knows of keeps the unit there (an enemy it stays to fight): the start shown is taken back once an
+ * order's usual time to show has passed, not after a second of driving on.
+ */
 TEST(
   OwnUnitPredictor,
   AnAttackMoveTheUnitDoesNotFollowIsTakenBackSoon
@@ -4065,7 +4155,9 @@ TEST(
   }
 }
 
-// The same two cases with each unit's own lead (net_ClientPredictMode 1 and 2), which starts units another way.
+/**
+ * The same two cases with each unit's own lead (net_ClientPredictMode 1 and 2), which starts units another way.
+ */
 TEST(
   OwnUnitPredictor,
   AnAttackMoveTheUnitStaysOnIsNotDrivenOffWithItsOwnLead
@@ -4089,7 +4181,9 @@ TEST(
   }
 }
 
-// The nearest thing to reclaim lies behind the unit and out of reach: it is shown going there, not towards the point.
+/**
+ * The nearest thing to reclaim lies behind the unit and out of reach: it is shown going there, not towards the point.
+ */
 TEST(
   OwnUnitPredictor,
   AnEngineerOnAnAttackMoveGoesForWhatItReclaimsFirst
@@ -4125,7 +4219,9 @@ TEST(
   EXPECT_NEAR(rig.shown.back().px, -6.0f, 0.05f);
 }
 
-// The area the sim searches on the way: as wide as the unit's scan radius to each side, and as far past both ends.
+/**
+ * The area the sim searches on the way: as wide as the unit's scan radius to each side, and as far past both ends.
+ */
 TEST(
   OwnUnitPredictor,
   TheSearchAreaLiesAlongTheWay
@@ -4141,8 +4237,10 @@ TEST(
   EXPECT_TRUE(InSearchArea(5.0f, 5.0f, 5.0f, 5.0f, 26.0f, 20.0f, 20.0f)); // ordered where it stands
 }
 
-// A single-beat sideways shove or alternating bump in a crowd must not be extrapolated as a constant turn rate or
-// acceleration across the whole lead window: that amplified tiny collision impulses into wild oscillations.
+/**
+ * A single-beat sideways shove or alternating bump in a crowd must not be extrapolated as a constant turn rate or
+ * acceleration across the whole lead window: that amplified tiny collision impulses into wild oscillations.
+ */
 TEST(
   OwnUnitPredictor,
   ACrowdBumpDoesNotAmplifyOscillatingTurnOrSpeed
@@ -4262,7 +4360,9 @@ TEST(
   EXPECT_GT(accelAhead.px, 1.75f) << "sustained accel should extrapolate past 0.75 + 4*0.20=1.55, x=" << accelAhead.px;
 }
 
-// Missing beats at `from - 3` or `from - 2` must not be read as 1-beat steps when checking turn/speed oscillation.
+/**
+ * Missing beats at `from - 3` or `from - 2` must not be read as 1-beat steps when checking turn/speed oscillation.
+ */
 TEST(
   OwnUnitPredictor,
   MissingEarlierBeatDoesNotFakeOscillationCheck
@@ -4340,8 +4440,10 @@ TEST(
   EXPECT_NEAR(gap2Ahead.px, 2.45f, 0.05f);
 }
 
-// End-to-end check through `BeginDisplay` / `Display` (including correction fade and `FaceDrawnStep`) when a land
-// unit receives a single-beat sideways shove in a crowd.
+/**
+ * End-to-end check through `BeginDisplay` / `Display` (including correction fade and `FaceDrawnStep`) when a land
+ * unit receives a single-beat sideways shove in a crowd.
+ */
 TEST(
   OwnUnitPredictor,
   CrowdBumpThroughDisplayDoesNotSnapOrReverse
@@ -4383,8 +4485,10 @@ TEST(
   EXPECT_EQ(predictor.Stats().snaps, 0u);
 }
 
-// Variant A (`perUnitLead`): a fresh order raises the unit's lead up to the full horizon, then relaxes back to
-// `mNewest` (`basePastNewest = 0`) once the order is settled, while `ShownLeadOf` matches `Display`.
+/**
+ * Variant A (`perUnitLead`): a fresh order raises the unit's lead up to the full horizon, then relaxes back to
+ * `mNewest` (`basePastNewest = 0`) once the order is settled, while `ShownLeadOf` matches `Display`.
+ */
 TEST(
   OwnUnitPredictor,
   PerUnitLeadRampsUpOnFreshOrderAndRelaxesBack
@@ -4443,8 +4547,10 @@ TEST(
   EXPECT_NEAR(predictor.ShownLeadOf(kTank), 2.0f, 0.26f);
 }
 
-// Variant C (`adaptiveCrowdHorizon`): approaching neighbors are flagged and clamped during steady motion, while a
-// fresh player click (`freshMove`) is NOT choked to `mNewest`, and an isolated unit stays unclamped.
+/**
+ * Variant C (`adaptiveCrowdHorizon`): approaching neighbors are flagged and clamped during steady motion, while a
+ * fresh player click (`freshMove`) is NOT choked to `mNewest`, and an isolated unit stays unclamped.
+ */
 TEST(
   OwnUnitPredictor,
   AdaptiveCrowdHorizonClampsSteadyApproachingPairAndPreservesFreshMove
@@ -4505,8 +4611,10 @@ TEST(
   EXPECT_GT(predictor.ShownLeadOf(kOther), 2.0f);
 }
 
-// With realistic tank braking (`brake = 3.4f`, `turnRateDegrees = 180.0f`, `groundFollow = true`), pressing Stop in
-// `perUnitLead` mode must never ramp `unitLead` upward or lurch forward faster than cruise speed on ticks 1-2.
+/**
+ * With realistic tank braking (`brake = 3.4f`, `turnRateDegrees = 180.0f`, `groundFollow = true`), pressing Stop in
+ * `perUnitLead` mode must never ramp `unitLead` upward or lurch forward faster than cruise speed on ticks 1-2.
+ */
 TEST(
   OwnUnitPredictor,
   PerUnitLeadStopDoesNotLurchForwardWithRealisticTank
@@ -4571,8 +4679,10 @@ TEST(
   EXPECT_LE(secondStep, 0.245f) << "Stop did not decelerate enough on tick 2: " << secondStep;
 }
 
-// In `perUnitLead` mode, `RawBetween` must interpolate orientation and `FaceDrawnStep` must run across fractional
-// lead ramp ticks so turning tanks do not slide sideways.
+/**
+ * In `perUnitLead` mode, `RawBetween` must interpolate orientation and `FaceDrawnStep` must run across fractional
+ * lead ramp ticks so turning tanks do not slide sideways.
+ */
 TEST(
   OwnUnitPredictor,
   PerUnitLeadTurningArcInterpolatesFacingWithoutSlide
@@ -4650,8 +4760,10 @@ TEST(
   EXPECT_LT(maxSlideDeg, 12.0f) << "Fractional lead ramp caused sideways slide: " << maxSlideDeg << " deg";
 }
 
-// `strictStepFloor` must NOT bypass the forward `release` limiter on undershoot (`ex * rdx < 0`), preventing large
-// single-tick spikes like `step=1.215` seen before the sign fix.
+/**
+ * `strictStepFloor` must NOT bypass the forward `release` limiter on undershoot (`ex * rdx < 0`), preventing large
+ * single-tick spikes like `step=1.215` seen before the sign fix.
+ */
 TEST(
   OwnUnitPredictor,
   StrictStepFloorDoesNotSpikeOnUndershootOrOvershoot
@@ -4761,8 +4873,10 @@ TEST(
   EXPECT_NEAR(runLargeOvershoot(true), runLargeOvershoot(false), 1e-4f);
 }
 
-// Goal priority in `perUnitLead`: a newer Stop beats an older unanswered Move, and a newer Move beats an older Stop
-// (the stale Stop must not clamp-brake the unit after the new Move).
+/**
+ * Goal priority in `perUnitLead`: a newer Stop beats an older unanswered Move, and a newer Move beats an older Stop
+ * (the stale Stop must not clamp-brake the unit after the new Move).
+ */
 TEST(
   OwnUnitPredictor,
   PerUnitLeadNewestGoalWinsPriority
@@ -4831,7 +4945,9 @@ TEST(
   EXPECT_GT(predictor.ShownLeadOf(kTank), 3.0f) << "Stale Stop blocked newer Move";
 }
 
-// Live toggle `perUnitLead` 0 -> 1 -> 0 resets per-unit lead/crowd state cleanly without snaps.
+/**
+ * Live toggle `perUnitLead` 0 -> 1 -> 0 resets per-unit lead/crowd state cleanly without snaps.
+ */
 TEST(
   OwnUnitPredictor,
   LiveTogglePerUnitLeadResetsStateCleanly
@@ -4876,8 +4992,10 @@ TEST(
   EXPECT_EQ(predictor.Stats().snaps, 0u);
 }
 
-// A unit with `BackUpDistance` and `MaxSpeedReverse` given a short Move behind it drives straight backward without
-// spinning 180 degrees. A Move farther than `BackUpDistance` behind it turns around and drives forward instead.
+/**
+ * A unit with `BackUpDistance` and `MaxSpeedReverse` given a short Move behind it drives straight backward without
+ * spinning 180 degrees. A Move farther than `BackUpDistance` behind it turns around and drives forward instead.
+ */
 TEST(
   OwnUnitPredictor,
   ShortMoveBehindWithinBackUpDistanceReversesWithoutSpinning
@@ -4961,8 +5079,10 @@ TEST(
   EXPECT_GT(spotMinZ, 19.5f);
 }
 
-// The sim backs up only a unit that stands (or already backs up): one on its way forward, sent a short way behind
-// itself, drives on and turns round. It isn't drawn braking and backing up, or turning its back to the point first.
+/**
+ * The sim backs up only a unit that stands (or already backs up): one on its way forward, sent a short way behind
+ * itself, drives on and turns round. It isn't drawn braking and backing up, or turning its back to the point first.
+ */
 TEST(
   OwnUnitPredictor,
   AMovingUnitSentAShortWayBackTurnsRoundInsteadOfBackingUp
@@ -5054,8 +5174,10 @@ TEST(
   }
 }
 
-// When a correction draws a moving unit back (early return in `FaceDrawnStep`), the drawn yaw still respects
-// `TurnRate` instead of snapping straight to the new predicted orientation.
+/**
+ * When a correction draws a moving unit back (early return in `FaceDrawnStep`), the drawn yaw still respects
+ * `TurnRate` instead of snapping straight to the new predicted orientation.
+ */
 TEST(
   OwnUnitPredictor,
   FaceDrawnStepClampsYawRateOnBackwardCorrection
@@ -5170,8 +5292,10 @@ TEST(
   }
 }
 
-// When a correction pulls a ground unit forward along its drawn facing, `Display()` allows a faster longitudinal
-// catch-up (capped at 1.5x max speed per tick) without accelerating pure sideways corrections. Only with own leads.
+/**
+ * When a correction pulls a ground unit forward along its drawn facing, `Display()` allows a faster longitudinal
+ * catch-up (capped at 1.5x max speed per tick) without accelerating pure sideways corrections. Only with own leads.
+ */
 TEST(
   OwnUnitPredictor,
   ForwardCorrectionCatchesUpWithoutRelaxingSidewaysLimit
@@ -5426,7 +5550,9 @@ TEST(
   }
 }
 
-// Driving, it brakes, and backs up: far away it turns its nose to the target while it does.
+/**
+ * Driving, it brakes, and backs up: far away it turns its nose to the target while it does.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitOnItsWaySentBackIsSteeredAsTheServerSteersIt
@@ -5631,7 +5757,9 @@ TEST(
   }
 }
 
-// Which way it turns round to a point behind it hangs on the place in the formation: left to the views.
+/**
+ * Which way it turns round to a point behind it hangs on the place in the formation: left to the views.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitWithAGuessedPointBehindItIsLeftToTheViews
@@ -5648,7 +5776,9 @@ TEST(
   EXPECT_EQ(sent.leadAtLast, static_cast<float>(sent.rig.depth));
 }
 
-// A few degrees off straight behind it, the side it turns to is known: a group under way sent back answers the click.
+/**
+ * A few degrees off straight behind it, the side it turns to is known: a group under way sent back answers the click.
+ */
 TEST(
   OwnUnitPredictor,
   AGroupUnderWaySentBackAnswersTheClickWhereItsSideIsKnown
@@ -5666,8 +5796,10 @@ TEST(
   }
 }
 
-// Sent straight back alone, a unit under way may turn round to the other side on the server: it is drawn going on, and
-// turns when the views show it turning.
+/**
+ * Sent straight back alone, a unit under way may turn round to the other side on the server: it is drawn going on, and
+ * turns when the views show it turning.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitUnderWaySentStraightBackTurnsToTheSideTheServersDoes
@@ -5687,8 +5819,10 @@ TEST(
   EXPECT_LE(SendOff(false, {3.0f, -14.0f}, {3.0f, -14.0f}, 200, 200, 90).answered, 32) << "a little off it answers";
 }
 
-// Still speeding up when the order went in, it shows no beat its own motion begins at, and the server may be late: the
-// side is open until the views show it turned, lost ones or not.
+/**
+ * Still speeding up when the order went in, it shows no beat its own motion begins at, and the server may be late: the
+ * side is open until the views show it turned, lost ones or not.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitSpeedingUpSentStraightBackWaitsForTheServersSide
@@ -5722,8 +5856,10 @@ TEST(
   }
 }
 
-// Sent to one side a few beats after that, with the first side still open, it answers the second click and ends up
-// where the server has it.
+/**
+ * Sent to one side a few beats after that, with the first side still open, it answers the second click and ends up
+ * where the server has it.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitSentStraightBackAnswersTheNextClick
@@ -5761,7 +5897,9 @@ TEST(
   }
 }
 
-// Slow enough and the point near, the server brakes and backs it up: no side to wait for, so it answers the click.
+/**
+ * Slow enough and the point near, the server brakes and backs it up: no side to wait for, so it answers the click.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitThatBacksUpToAPointStraightBehindAnswersTheClick
@@ -5786,8 +5924,10 @@ TEST(
   EXPECT_LT(backs, turns) << "it backs up at the click; one that has to turn waits for the views";
 }
 
-// A group's unit that turns on the spot stays at its place, so nothing kept the change from the click's lead to the
-// views from being made at once: its nose snapped back by as many beats of its turn, and turned on a moment later.
+/**
+ * A group's unit that turns on the spot stays at its place, so nothing kept the change from the click's lead to the
+ * views from being made at once: its nose snapped back by as many beats of its turn, and turned on a moment later.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitTurningOnTheSpotIsNotTurnedBackWhenTheViewsTakeOver
@@ -5813,8 +5953,10 @@ TEST(
   }
 }
 
-// Handed from the click's lead to the views in the middle of its turn, a group's unit is drawn beside its place: it
-// turned its nose back to steer there, and then on again.
+/**
+ * Handed from the click's lead to the views in the middle of its turn, a group's unit is drawn beside its place: it
+ * turned its nose back to steer there, and then on again.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitHandedToTheViewsInATurnTurnsOnlyOneWay
@@ -5844,9 +5986,11 @@ TEST(
   }
 }
 
-// The place it was sent to by guess lies further round than its own: turned past the way it goes, the nose comes back
-// to it. What the wire rounds off the server's nose, beat by beat, is no turn to
-// wait for.
+/**
+ * The place it was sent to by guess lies further round than its own: turned past the way it goes, the nose comes back
+ * to it. What the wire rounds off the server's nose, beat by beat, is no turn to
+ * wait for.
+ */
 TEST(
   OwnUnitPredictor,
   ANoseTurnedTooFarComesBackToTheWayTheUnitGoes
@@ -5868,8 +6012,10 @@ TEST(
   }
 }
 
-// An order that goes in later than the client thought leaves the drawn nose ahead of the prediction by those beats: it
-// waits there, where it turned back once and then on again.
+/**
+ * An order that goes in later than the client thought leaves the drawn nose ahead of the prediction by those beats: it
+ * waits there, where it turned back once and then on again.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderGoingInLateDoesNotTurnTheNoseBack
@@ -5905,8 +6051,10 @@ TEST(
   }
 }
 
-// Between buildings the server takes a gap the client didn't guess, or the unit bumps into a wall and turns there. It
-// was drawn driving straight on, up to four units off; now it answers the click and then goes by the views.
+/**
+ * Between buildings the server takes a gap the client didn't guess, or the unit bumps into a wall and turns there. It
+ * was drawn driving straight on, up to four units off; now it answers the click and then goes by the views.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitWhoseWayPassesBuildingsIsLedUntilTheViewsShowItOnItsWay
@@ -5923,7 +6071,9 @@ TEST(
   EXPECT_GT(SendOff(false, {14.0f, 2.0f}, {14.0f, 2.0f}, 200, 200, 60).leadAtLast, 4.0f) << "on open ground it is led";
 }
 
-// Sent back between buildings: which way round it turns hangs on the gap the server takes.
+/**
+ * Sent back between buildings: which way round it turns hangs on the gap the server takes.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitSentBackBetweenBuildingsIsLeftToTheViews
@@ -5947,8 +6097,10 @@ TEST(
   EXPECT_LT(most, 0.15f) << "not turned to the first corner of a guess";
 }
 
-// Something in its way holds the unit up where the client can't know it. It was drawn driving on, put back by every
-// view and driven on again; now it waits for the views, and is led again once they show it going as foretold.
+/**
+ * Something in its way holds the unit up where the client can't know it. It was drawn driving on, put back by every
+ * view and driven on again; now it waits for the views, and is led again once they show it going as foretold.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitHeldUpOnItsWayIsHandedToTheViews
@@ -6103,8 +6255,10 @@ TEST(
   ExpectRoutedAsServer(TrackedTank(), {27, 60});
 }
 
-// An order that goes in just before the unit is in that cell keeps it going: it was drawn braking there, and behind the
-// server's from then on. (A beat's way is left: what is shown at the click is braking already.)
+/**
+ * An order that goes in just before the unit is in that cell keeps it going: it was drawn braking there, and behind the
+ * server's from then on. (A beat's way is left: what is shown at the click is braking already.)
+ */
 TEST(
   OwnUnitPredictor,
   AUnitWithANewOrderDrivesOnThroughTheEndOfItsLastRoute
@@ -6113,8 +6267,10 @@ TEST(
   ExpectRoutedAsServer(HoverTank(), {13, 14, 15, 16}, false, 0.3f);
 }
 
-// A new route's first view has the corner it was searched from too, which the unit has left. Steered at that, the unit
-// was predicted the other way for a tick.
+/**
+ * A new route's first view has the corner it was searched from too, which the unit has left. Steered at that, the unit
+ * was predicted the other way for a tick.
+ */
 TEST(
   OwnUnitPredictor,
   TheCornerARouteWasSearchedFromIsNotSteeredAt
@@ -6124,8 +6280,10 @@ TEST(
   ExpectRoutedAsServer(TrackedTank(), {12, 15, 16, 17, 18}, true);
 }
 
-// Orders clicked every second and a bit reach a unit that still turns on the last one. The client took that turn for
-// its answer to the new order, measured no reaction at all, and from then on started every order two beats early.
+/**
+ * Orders clicked every second and a bit reach a unit that still turns on the last one. The client took that turn for
+ * its answer to the new order, measured no reaction at all, and from then on started every order two beats early.
+ */
 TEST(
   OwnUnitPredictor,
   OrdersGivenWhileItStillTurnsAreStartedWhenTheServerStartsThem
@@ -6207,8 +6365,10 @@ TEST(
   }
 }
 
-// A commander warping in, a stunned or a held unit takes an order and stands until the sim lets it go. It was drawn
-// setting off at the click and then slid back to where it stood.
+/**
+ * A commander warping in, a stunned or a held unit takes an order and stands until the sim lets it go. It was drawn
+ * setting off at the click and then slid back to where it stood.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitTheSimHoldsInPlaceStandsUntilTheViewsShowItMove
@@ -6255,8 +6415,10 @@ TEST(
   EXPECT_GT(most, 0.3f) << "a unit that may move answers the click at once";
 }
 
-// The sim takes an order it can't carry out (no way to the place) and lets it go at once. The unit was driven on for a
-// second after the views had shown its empty queue, and slid back from there.
+/**
+ * The sim takes an order it can't carry out (no way to the place) and lets it go at once. The unit was driven on for a
+ * second after the views had shown its empty queue, and slid back from there.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderTheSimLetsGoEndsWithTheFirstViewThatShowsIt
@@ -6299,8 +6461,10 @@ TEST(
   EXPECT_LT(told, 0.3f * untold) << "told " << told << ", untold " << untold;
 }
 
-// A click right beside a standing unit, in the map cell it stands in: the server's unit is there already and stays. The
-// client drove it to the point, past it, and slid it back. A point one cell on is driven to as before.
+/**
+ * A click right beside a standing unit, in the map cell it stands in: the server's unit is there already and stays. The
+ * client drove it to the point, past it, and slid it back. A point one cell on is driven to as before.
+ */
 TEST(
   OwnUnitPredictor,
   AnOrderIntoTheCellAUnitStandsInDoesNotMoveIt
@@ -6340,8 +6504,10 @@ TEST(
   EXPECT_GT(furthest(8.0f, 1), 0.05f) << "the next cell the other way";
 }
 
-// A commander or a hover tank sent up a slope: its height goes with the ground under the place it is drawn at. It kept
-// the newest view's height for as long as it was led, and sank into the hill.
+/**
+ * A commander or a hover tank sent up a slope: its height goes with the ground under the place it is drawn at. It kept
+ * the newest view's height for as long as it was led, and sank into the hill.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitOnTheGroundClimbsTheSlopeItIsDrawnOn
@@ -6383,7 +6549,9 @@ TEST(
   EXPECT_GT(worst(false), 0.1f) << "a ship keeps its height";
 }
 
-// A hover tank driven off the shore was lowered to the sea bed and came up again with the views.
+/**
+ * A hover tank driven off the shore was lowered to the sea bed and came up again with the views.
+ */
 TEST(
   OwnUnitPredictor,
   AHovercraftLedOffTheShoreStaysOnTheWater
@@ -6419,8 +6587,10 @@ TEST(
   EXPECT_GT(rig.shown.back().px, 0.4f) << "it has to be over the water";
 }
 
-// A destroyer that can walk ashore goes at half its speed off the beach. Led at its full speed, it was drawn back
-// again.
+/**
+ * A destroyer that can walk ashore goes at half its speed off the beach. Led at its full speed, it was drawn back
+ * again.
+ */
 TEST(
   OwnUnitPredictor,
   AShipThatWalksAshoreIsLedSlowerInTheShallows
@@ -6462,7 +6632,9 @@ TEST(
   EXPECT_LT(reaches(1.0f), 0.65f * full);
 }
 
-// The simulation stops units at the playable area's border, so the client doesn't draw them past it.
+/**
+ * The simulation stops units at the playable area's border, so the client doesn't draw them past it.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitIsNotDrawnPastTheMapsEdge
@@ -6501,8 +6673,10 @@ TEST(
   }
 }
 
-// A unit drawn behind its place catches up at no more than 1.6 times its top speed, and does catch up: also while its
-// lead grows back after it was left to the views (`second`: the beat it is put ahead again).
+/**
+ * A unit drawn behind its place catches up at no more than 1.6 times its top speed, and does catch up: also while its
+ * lead grows back after it was left to the views (`second`: the beat it is put ahead again).
+ */
 TEST(
   OwnUnitPredictor,
   AUnitCatchingUpIsNotDrawnMuchFasterThanItDrives
@@ -6537,8 +6711,10 @@ TEST(
   }
 }
 
-// The server takes nine beats over a group's order back, and a view comes a beat late meanwhile (at tick `stall`): the
-// unit, left to the views, is drawn on from where they have it. It jumped to where the order was foretold to have it.
+/**
+ * The server takes nine beats over a group's order back, and a view comes a beat late meanwhile (at tick `stall`): the
+ * unit, left to the views, is drawn on from where they have it. It jumped to where the order was foretold to have it.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitLeftToTheViewsBeforeItActsOnItsOrderDoesNotJump
@@ -6576,8 +6752,10 @@ TEST(
   }
 }
 
-// A unit moved by something that isn't an order of the player's (a patrol, a shove, a formation) was drawn ahead of the
-// server and put back with each change of its way. It goes by the views, and answers the next order at the click.
+/**
+ * A unit moved by something that isn't an order of the player's (a patrol, a shove, a formation) was drawn ahead of the
+ * server and put back with each change of its way. It goes by the views, and answers the next order at the click.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitMovedWithoutAnOrderIsDrawnWhereTheViewsHaveIt
@@ -6613,8 +6791,10 @@ TEST(
   EXPECT_GT(rig.shown.back().pz, 0.02f) << "it answers the click";
 }
 
-// A player clicked again and again for a unit the server kept where it stood. Led off anew with each click, on a way
-// the client only guesses, it was drawn six units from its place; and its error wasn't corrected while it was led.
+/**
+ * A player clicked again and again for a unit the server kept where it stood. Led off anew with each click, on a way
+ * the client only guesses, it was drawn six units from its place; and its error wasn't corrected while it was led.
+ */
 TEST(
   OwnUnitPredictor,
   ClicksAgainAndAgainDoNotDrawAHeldUnitAway
@@ -6656,7 +6836,9 @@ TEST(
   }
 }
 
-// A tank drawn to the side of its place while both drove on stayed beside it for seconds. It steers back into its lane.
+/**
+ * A tank drawn to the side of its place while both drove on stayed beside it for seconds. It steers back into its lane.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitDrawnBesideItsPlaceSteersBackToIt
@@ -6688,8 +6870,10 @@ TEST(
   EXPECT_LE(back, kShoved + 35);
 }
 
-// Issue #795: put to its side (another unit shoved it, `at` the beat), a tank comes back to its place driving: it isn't
-// drawn sliding across its body, nor turned faster than it turns.
+/**
+ * Issue #795: put to its side (another unit shoved it, `at` the beat), a tank comes back to its place driving: it isn't
+ * drawn sliding across its body, nor turned faster than it turns.
+ */
 TEST(
   OwnUnitPredictor,
   AUnitPutAsideComesBackWithoutSlidingOrSpinning
@@ -6730,7 +6914,9 @@ TEST(
   }
 }
 
-// An edit takes a unit off its prediction only when it is of the order the unit is acting on.
+/**
+ * An edit takes a unit off its prediction only when it is of the order the unit is acting on.
+ */
 TEST(
   OwnUnitPredictor,
   AnEditConcernsOnlyTheOrderAUnitActsOn
@@ -6764,9 +6950,11 @@ TEST(
   EXPECT_FALSE(rig.predictor.ActsOn(kTank, 9, false)) << "a later one of its queue";
 }
 
-// Matches `CAiPathSpline.cpp`: land steering allows `max(TurnRate * dt, speedPerTick / TurnRadius)` rad/tick, so a
-// fast unit with a tight `TurnRadius` (like a scout with `TurnRate = 50 deg/s`, `TurnRadius = 1`) turns at ~24 deg/tick
-// while moving, while remaining capped at `TurnRate * dt` (5 deg/tick) when standing still.
+/**
+ * Matches `CAiPathSpline.cpp`: land steering allows `max(TurnRate * dt, speedPerTick / TurnRadius)` rad/tick, so a
+ * fast unit with a tight `TurnRadius` (like a scout with `TurnRate = 50 deg/s`, `TurnRadius = 1`) turns at ~24 deg/tick
+ * while moving, while remaining capped at `TurnRate * dt` (5 deg/tick) when standing still.
+ */
 TEST(
   OwnUnitPredictor,
   TurnRadiusAllowsFasterTurnsWhileMoving
@@ -6849,8 +7037,10 @@ TEST(
   }
 }
 
-// When `stepKeepsFacing` trims a sideways component from the drawn step of a `TurnRadius` unit, `FaceDrawnStep` must
-// re-clamp yaw against the shortened final step so `|dYaw|` never exceeds `max(TurnRate * dt, finalStep / TurnRadius)`.
+/**
+ * When `stepKeepsFacing` trims a sideways component from the drawn step of a `TurnRadius` unit, `FaceDrawnStep` must
+ * re-clamp yaw against the shortened final step so `|dYaw|` never exceeds `max(TurnRate * dt, finalStep / TurnRadius)`.
+ */
 TEST(
   OwnUnitPredictor,
   FaceDrawnStepReclampsYawAfterHoldingSidewaysSlide
@@ -6924,8 +7114,10 @@ TEST(
   EXPECT_GT(predictor.Stats().slidesHeld, slidesBefore) << "test must exercise stepKeepsFacing trimming";
 }
 
-// A tank backing up that is drawn past its place is eased back to it: the faster catch-up is for a unit driving
-// forward, and drew a jerk forward at the end of a short move backwards.
+/**
+ * A tank backing up that is drawn past its place is eased back to it: the faster catch-up is for a unit driving
+ * forward, and drew a jerk forward at the end of a short move backwards.
+ */
 TEST(
   OwnUnitPredictor,
   BackingUpTooFarIsEasedBackWithoutAJerkForward
@@ -6973,8 +7165,10 @@ TEST(
   EXPECT_LT(most, 0.10f);
 }
 
-// An engineer already reversing along a multi-corner route keeps cruising in reverse past intermediate corners
-// instead of braking to flip gear in `StepAlong` and letting `Display` lag behind `raw`.
+/**
+ * An engineer already reversing along a multi-corner route keeps cruising in reverse past intermediate corners
+ * instead of braking to flip gear in `StepAlong` and letting `Display` lag behind `raw`.
+ */
 TEST(
   OwnUnitPredictor,
   ReversingUnitOnMultiCornerRouteKeepsCruisingInReverse
@@ -7019,9 +7213,11 @@ TEST(
   }
 }
 
-// A ship already cruising straight south on a group Move command must keep its current heading when a new group Move
-// clears the server path and guesses an offset formation slot off to the side, rather than rewinding (`sinceOrder`) and
-// turning hard toward the guessed slot before the server's path arrives.
+/**
+ * A ship already cruising straight south on a group Move command must keep its current heading when a new group Move
+ * clears the server path and guesses an offset formation slot off to the side, rather than rewinding (`sinceOrder`) and
+ * turning hard toward the guessed slot before the server's path arrives.
+ */
 TEST(
   OwnUnitPredictor,
   MovingGroupUnitKeepsHeadingOverGuessedSlot
@@ -7089,8 +7285,10 @@ TEST(
   }
 }
 
-// A group under way that is sent off to the side or back turns before the server's data shows it. Otherwise a click on
-// a moving group was answered no sooner than without the prediction.
+/**
+ * A group under way that is sent off to the side or back turns before the server's data shows it. Otherwise a click on
+ * a moving group was answered no sooner than without the prediction.
+ */
 TEST(
   OwnUnitPredictor,
   AMovingGroupSentElsewhereTurnsBeforeTheServerShowsIt
@@ -7132,8 +7330,10 @@ TEST(
   }
 }
 
-// Only a unit's guessed place in a group is left alone until the server's route comes, and only with leads of their
-// own: one unit's order towards a target and a way round something are steered at from the click on.
+/**
+ * Only a unit's guessed place in a group is left alone until the server's route comes, and only with leads of their
+ * own: one unit's order towards a target and a way round something are steered at from the click on.
+ */
 TEST(
   OwnUnitPredictor,
   OnlyAPlaceInAGroupKeepsTheHeadingAndOnlyWithOwnLeads

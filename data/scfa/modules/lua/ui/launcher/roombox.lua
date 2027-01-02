@@ -1,6 +1,7 @@
 -- Added in our engine implementation (#853): the window of a room on the room server (docs/servers/CLIENT_SERVER.md,
 -- "Rooms"). Players gather in it, press ready, and its owner starts the game; the engine takes each player to the game's
--- server by itself once it has a place there (OnlineLauncher.cpp PollRoom).
+-- server by itself once it has a place there (OnlineLauncher.cpp PollRoom). A room with a lobby on a server (#854)
+-- has no ready and no start here: its players are taken to that lobby, and the game starts from there.
 
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
@@ -49,6 +50,12 @@ function Said(room, status)
     elseif room.state ~= 'open' then
         return room.error ~= '' and T('The room is closed: %s', EngineSays(room.error)) or T('The room is closed.'), C.bad
     end
+    if room.lobby then
+        if status.match == 'failed' then
+            return EngineSays(status.matchMessage), C.bad
+        end
+        return T("The room's lobby is being started on a server."), C.accent
+    end
     local ready, all = CountReady(room)
     if all < 2 then
         return T('A game needs a second player.'), C.muted
@@ -65,11 +72,12 @@ end
 --- Which of the window's buttons there are for the room now: { ready, start, startEnabled, again, leave }.
 function Buttons(room, status)
     local open = room.state == 'open'
-    local failed = room.state == 'handed' and status.match == 'failed'
+    local gathers = open and not room.lobby
+    local failed = (room.state == 'handed' or (open and room.lobby)) and status.match == 'failed'
     return {
-        ready = open,
-        start = open and room.yours,
-        startEnabled = open and room.yours and room.allReady and room.waiting == '' and not room.busy,
+        ready = gathers,
+        start = gathers and room.yours,
+        startEnabled = gathers and room.yours and room.allReady and room.waiting == '' and not room.busy,
         again = failed,
         leave = open or failed or (room.state ~= 'launching' and room.state ~= 'handed'),
     }

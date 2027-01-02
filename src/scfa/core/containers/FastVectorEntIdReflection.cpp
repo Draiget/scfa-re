@@ -14,7 +14,9 @@ namespace
 {
   constexpr auto kInvalidEntId = static_cast<moho::EntId>(0xF0000000u);
 
-  // Its serializer is bound to EntIdValue's RTTI key.
+  /**
+   * Its serializer is bound to EntIdValue's RTTI key.
+   */
   [[nodiscard]] scfa::RType* CachedEntIdType()
   {
     static scfa::RType* cached = nullptr;

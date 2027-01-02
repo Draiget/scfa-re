@@ -69,9 +69,9 @@ namespace
   {
     int nodes = 0;
     for (int cell = 0; cell <= grid.mLastIndex; ++cell) {
-      for (const auto* node = grid.mUnitBuckets[cell]; node != nullptr; node = node->next) {
+      grid.ForEachUnitShape(cell, [&nodes](const moho::CollisionShapeBase*) {
         ++nodes;
-      }
+      });
     }
     return nodes;
   }
@@ -283,8 +283,10 @@ namespace
     }
   }
 
-  // The simulation's own list of sources (src/sim_sources.cmake) once left the beam's out: `SetBeamParam` worked in the
-  // game and raised an error on a game server and in headless.
+  /**
+   * The simulation's own list of sources (src/sim_sources.cmake) once left the beam's out: `SetBeamParam` worked in the
+   * game and raised an error on a game server and in headless.
+   */
   TEST(
     BadValues,
     ScriptsCanNameTheParametersOfEveryEffect

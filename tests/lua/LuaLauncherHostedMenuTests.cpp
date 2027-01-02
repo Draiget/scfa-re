@@ -471,7 +471,9 @@ namespace
     )LUA");
   }
 
-  // The page's footer while FAF's lobby is left or lost: our servers' games stay listed, and the button reconnects.
+  /**
+   * The page's footer while FAF's lobby is left or lost: our servers' games stay listed, and the button reconnects.
+   */
   TEST_F(
     LuaLauncherHostedMenu,
     TheFooterReconnectsWhileOtherGamesAreListed
@@ -593,8 +595,10 @@ namespace
     )LUA");
   }
 
-  // Options > Launcher music: the launcher has its music and its movie's sound only when they are wanted, whatever the
-  // music volume, which is the games' too.
+  /**
+   * Options > Launcher music: the launcher has its music and its movie's sound only when they are wanted, whatever the
+   * music volume, which is the games' too.
+   */
   TEST_F(
     LuaLauncherHostedMenu,
     TheLaunchersMusicFollowsItsOption

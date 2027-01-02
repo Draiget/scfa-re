@@ -85,6 +85,12 @@ namespace scfa
     size_t len
   )
   {
+    if (this == sHeld.load(std::memory_order_relaxed)) [[unlikely]] {
+      const auto* const bytes = static_cast<const std::uint8_t*>(ptr);
+      sHeldBytes->insert(sHeldBytes->end(), bytes, bytes + len);
+      return;
+    }
+
     // Accumulate total byte count
     size += static_cast<int64_t>(len);
 
@@ -166,8 +172,10 @@ namespace scfa
 
   namespace
   {
-    // RFC 1321 step `a = b + ((a + fn(b,c,d) + m + k) <<< S)` with the shift as
-    // a compile-time constant, so every rotate is a single `rol reg, imm`.
+    /**
+     * RFC 1321 step `a = b + ((a + fn(b,c,d) + m + k) <<< S)` with the shift as
+     * a compile-time constant, so every rotate is a single `rol reg, imm`.
+     */
     template <unsigned int S>
     [[nodiscard]] inline uint32_t Md5StepF(
       const uint32_t a,

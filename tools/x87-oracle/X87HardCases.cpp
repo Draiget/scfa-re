@@ -417,7 +417,9 @@ namespace
 
   // ---- the choice ------------------------------------------------------------------------------
 
-  // Cases per routine: closest to a boundary, on it, and with special values.
+  /**
+   * Cases per routine: closest to a boundary, on it, and with special values.
+   */
   constexpr std::size_t kNear = 160;
   constexpr std::size_t kTies = 64;
   constexpr std::size_t kSpecial = 32;

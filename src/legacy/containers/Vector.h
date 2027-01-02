@@ -15,6 +15,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace fa
 {
   namespace detail
@@ -166,7 +168,7 @@ namespace fa
     )
     {
       if (count != 0 && (static_cast<std::size_t>(0xFFFFFFFFu) / count) < sizeof(T)) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::ThrowForMany(count, sizeof(T));
       }
       return static_cast<T*>(::operator new(count * sizeof(T)));
     }
@@ -181,15 +183,17 @@ namespace fa
   class vector
   {
   public:
-    // `iterator`/`const_iterator` are public (unlike the fields below) so
-    // that generic code written against this container -- e.g.
-    // `boost::range_iterator<fa::vector<T>>` resolving
-    // `boost::algorithm::split`'s `SequenceSequenceT` for
-    // `BuildLobbyIgnoreNameList` (`CMatchLobby.cpp`) -- can name them, the same
-    // way every real STL/Dinkumware container exposes its iterator
-    // typedefs publicly. Purely a visibility fix: both aliases already
-    // existed with this exact meaning, just unreachable from outside the
-    // class.
+    /**
+     * `iterator`/`const_iterator` are public (unlike the fields below) so
+     * that generic code written against this container -- e.g.
+     * `boost::range_iterator<fa::vector<T>>` resolving
+     * `boost::algorithm::split`'s `SequenceSequenceT` for
+     * `BuildLobbyIgnoreNameList` (`CMatchLobby.cpp`) -- can name them, the same
+     * way every real STL/Dinkumware container exposes its iterator
+     * typedefs publicly. Purely a visibility fix: both aliases already
+     * existed with this exact meaning, just unreachable from outside the
+     * class.
+     */
     using iterator = T*;
     using const_iterator = const T*;
 
@@ -1618,8 +1622,10 @@ namespace fa
       return *this;
     }
 
-    // Moving hands over the whole node chain and leaves the source as a
-    // fresh empty list, so its destructor stays valid.
+    /**
+     * Moving hands over the whole node chain and leaves the source as a
+     * fresh empty list, so its destructor stays valid.
+     */
     list(
       list&& other
     ) noexcept

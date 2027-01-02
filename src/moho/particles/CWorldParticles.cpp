@@ -35,6 +35,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -144,8 +145,10 @@ namespace
   constexpr int kPooledTrailSegmentBufferCount = 100;
   constexpr std::uint32_t kTrailSegmentCapacity = 100U;
 
-  // FAF FA-Binary-Patches #165 (Increase particle and segment render-buffer pool capacities):
-  // the pools `Init` fills, 4096 particle buffers (was 400) and 400 trail-segment buffers (was 100).
+  /**
+   * FAF FA-Binary-Patches #165 (Increase particle and segment render-buffer pool capacities):
+   * the pools `Init` fills, 4096 particle buffers (was 400) and 400 trail-segment buffers (was 100).
+   */
   constexpr int kLargePooledTrailSegmentBufferCount = 400;
 
   constexpr int kTrailVertexFormatToken = 12;
@@ -587,6 +590,7 @@ namespace moho
       const auto count = mParticleBuffers.size();
       if (count >= kLargePooledParticleBufferCount && count < kMaxPooledParticleBufferCount) {
         try {
+          const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
           auto buffer = mParticleBuffers.back()->MakeSibling();
           mParticleBuffers.push_back(buffer.get());
           return buffer.release();

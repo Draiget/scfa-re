@@ -9,7 +9,7 @@
 [![Replay parity](https://img.shields.io/badge/replay%20parity-99.9%25%20pass%20on%203841-brightgreen)](#same-game-as-retail)
 [![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.77%C3%97%20one%20thread%2C%202.01%C3%97%204%20threads-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
-[![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
+[![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
@@ -35,7 +35,7 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable 
 
 [**README.ru.md**](README.ru.md) says in Russian what this is and how to install it; the [project's page](https://scfa.draiget.dev/ru/) is in Russian too. In short:
 
-1. **Download setup** from GitHub: [Windows](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe), [Linux](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux), or the [latest release](https://github.com/Draiget/scfa-re/releases/latest) for macOS and Android.
+1. **Download setup** from GitHub: [Windows](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe), [Linux](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux) on x64, or the [latest release](https://github.com/Draiget/scfa-re/releases/latest) for Linux on ARM64, macOS and Android.
 2. **Run it and sign in to FAF.** It finds your copy of Forged Alliance and downloads the rest.
 
 FAF's sign-in, FAF's game files and the project's page go through Cloudflare, and Russian providers limit connections to it. So the sign-in page may not open, or a download may stop. Installing again doesn't help.
@@ -100,7 +100,7 @@ Real games from the FAF replay vault (stock and community maps, 1–12 human pla
 | 17/11/2026, nightly set | 3840 | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
 
 - **Live game splits count as passes.** In 22 games of the 3841 run, and 6 sample and 18 nightly games on 3840, the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
-- **Five more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690 and 28234273 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
+- **Six more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690, 28234273 and 28240194 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
 - **Fixed since the 3841 run:** the crash in 28221238 (`43d206fda`).
 - **Open on 3840:** the crashes in 27990940 (both runs) and 28044601 (nightly).
 - **Left out:** replays with sim mods or for another game version (1,138 on 3841; 287 in the sample and 1,368 in the nightly on 3840), and replays the run had no time for (1,503; 10 and 1,057).
@@ -187,9 +187,9 @@ You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF'
 
 ### Linux
 
-x64, any distribution whose glibc (`ldd --version`) is at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
+x64 or ARM64, any distribution whose glibc (`ldd --version`) is at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 
-1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
+1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). On an ARM64 computer take `scfa-re-setup-linux-arm64`, which releases after 2027.01.001 have; that one is new, so please [tell us](https://github.com/Draiget/scfa-re/issues) how the game runs there. The SHA-256 of each is in the release's `SHA256SUMS.txt`.
 2. **Run it:** `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`. It finds Forged Alliance (FAF's `fa_path.lua`, Steam, including the Flatpak one, GOG, or `--fa-dir <folder>`).
 3. **Sign in to FAF** when it asks, as on Windows. Setup downloads FAF's game files into FAF's data folder (the FAF client's, else `~/.faforever`) and keeps the sign-in.
 4. **Play.** Setup installs the engine into `~/.local/share/faf-re/engine` and adds **Forged Alliance (scfa-re)** to the menu and the desktop. It starts `scfa-launch`, which finds Forged Alliance and FAF's game files at every start.
@@ -229,7 +229,7 @@ A new release downloads while you're in the launcher and installs when you close
 
   This leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it. If FAF's client starts this engine, clear its setting "Command Line Format for Executable" first.
 - **Windows x86:** unzip `scfa-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
-- **Linux x64:** extract `scfa-engine-<version>-linux-x64.tar.gz` into a folder of its own and start `./scfa-launch`.
+- **Linux:** extract `scfa-engine-<version>-linux-x64.tar.gz`, or `-linux-arm64.tar.gz` on an ARM64 computer, into a folder of its own and start `./scfa-launch`.
 
 Each package carries an `INSTALL.txt` with the steps.
 
@@ -296,6 +296,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 | `scfa test races` | finds data races between threads in what the tests run | [macOS](launch/macos/test-races.command), [Linux](launch/linux/test-races.sh), [Windows](launch/windows/test-races.cmd) |
 | `scfa test dev replays`, `scfa test release replays`, `scfa test debug replays` | plays recorded games and compares every beat's checksum with the players'. Run it after a change to the simulation, a container, the network code or the replay code; it needs a network and the game's files | dev: [macOS](launch/macos/test-dev-replays.command), [Linux](launch/linux/test-dev-replays.sh), [Windows](launch/windows/test-dev-replays.cmd); release: [macOS](launch/macos/test-release-replays.command), [Linux](launch/linux/test-release-replays.sh), [Windows](launch/windows/test-release-replays.cmd); debug: [macOS](launch/macos/test-debug-replays.command), [Linux](launch/linux/test-debug-replays.sh), [Windows](launch/windows/test-debug-replays.cmd) |
 | `scfa test release scripts` | looks for faults in scripts, Python and workflows | only in a terminal |
+| `scfa test shipped` | runs the tests on the very code that people download; with `--target windows-x86` on Windows on the 32-bit game | [macOS](launch/macos/test-shipped.command), [Linux](launch/linux/test-shipped.sh), [Windows](launch/windows/test-shipped.cmd) |
 | `scfa test coverage` | runs every test and shows which lines of `src/` they reach | [macOS](launch/macos/test-coverage.command), [Linux](launch/linux/test-coverage.sh), [Windows](launch/windows/test-coverage.cmd) |
 | **Make it faster** | | |
 | `scfa perf` | starts the game as `play` does and lists the functions it spent its time in | [macOS](launch/macos/perf.command), [Linux](launch/linux/perf.sh), [Windows](launch/windows/perf.cmd) |
@@ -314,7 +315,7 @@ Run the command in a terminal, from the checkout; on Windows write `scfa`. Or do
 - [docs/development/BUILDING.md](docs/development/BUILDING.md) says which command to use for what, which settings of a build you may change, and which nobody may.
 - [docs/development/COMMANDS.md](docs/development/COMMANDS.md) says why the commands and their cache are as they are, and what a change of them needs.
 - **For scripts and AI agents** the output is short: when it does not go to a terminal, a long step prints one line at its start and one at its end, and after a failure the errors and the failed tests. The whole output is in `tmp/logs/`. `--quiet` and `--verbose`, right after the command, choose the form.
-- **All your checkouts on one computer share one cache**, worktrees too: downloads, compiled code, what the linker compiled, on macOS and Linux also the pictures, and on macOS FFmpeg and the shader compiler. The first build fills it; another checkout then needs no network, and it compiles only what the cache lacks. `health` shows where it is and what it takes; [Shared cache](docs/reference/SWITCHES.md#shared-cache) says how to move it or to switch it off.
+- **All your checkouts on one computer share one cache**, worktrees too: downloads, compiled code, what the linker compiled, on macOS and Linux also the pictures, and on macOS and for Android FFmpeg and the shader compiler. The first build fills it; another checkout then needs no network, and it compiles only what the cache lacks. `health` shows where it is and what it takes; [Shared cache](docs/reference/SWITCHES.md#shared-cache) says how to move it or to switch it off.
 - **A further worktree,** for a second branch beside the first, needs no download and no submodule step by hand:
 
   ```
@@ -385,7 +386,7 @@ Configuring brings `dependencies/` up to date: it clones missing submodules, fet
 
 ### Linux
 
-An x86-64 build with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on the Ubuntu of the row `LINUX image` by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
+An x86-64 or ARM64 build, for the processor of your computer, with the rows `LINUX` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake): clang, lld and libc++ of LLVM, CMake and Ninja, installed on the Ubuntu of the row `LINUX image` by `tools/linux/toolchain.sh` (or the image in `tools/linux/Dockerfile`). The simulation must match the Windows builds bit for bit, so a release has one clang and one glibc; a build of your own takes newer ones too. The programs run on the glibc of the row `LINUX oldest-glibc` or a newer one. It builds the headless simulation and its tests, the dedicated server, and the game client (in progress, #270).
 
 **1. Get the code and install the tools**, once, on that Ubuntu. The script installs the compiler, CMake, Ninja, ccache and, with `--client`, the headers of the window system.
 
@@ -482,8 +483,8 @@ cmake --build --preset android-arm64-release --target scfa_client
 cd android && ./gradlew assembleRelease
 ```
 
-For generated maps the APK includes a headless Android build of OpenJDK. The Gradle build uses Python 3 to fetch
-and check the archives of `LIBRARY map-java` in [`tools.cmake`](cmake/settings/tools.cmake),
+For generated maps the APK includes a headless Android build of OpenJDK. The Gradle build fetches
+and checks the archives of `LIBRARY map-java` in [`tools.cmake`](cmake/settings/tools.cmake),
 from [MojoLauncher's Android OpenJDK build](https://github.com/MojoLauncher/android-openjdk-build-17-25).
 The app unpacks the runtime into its private code cache only when a replay or match first needs it. Allow about
 150 MiB for that copy, plus the generator and its maps. Each generator downloads once from

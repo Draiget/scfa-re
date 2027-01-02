@@ -169,7 +169,9 @@ namespace scfa::headless
      */
     void DumpCommandQueues(moho::Sim& sim);
 
-    // Plan WP5.14 (`EnableCommands`): each army's client of the lanes, as it reads them (each by its view's job).
+    /**
+     * Plan WP5.14 (`EnableCommands`): each army's client of the lanes, as it reads them (each by its view's job).
+     */
     struct SCommandClient
     {
       remote::wire::CCommandLaneReceiver receiver;
@@ -215,7 +217,9 @@ namespace scfa::headless
     std::vector<SLuaTestStep> mLuaResyncs;
     bool mLuaSpyOn = false;
     std::unique_ptr<CReplaySyncSpy> mSyncSpy;
-    // `EnableEffects`: the beat's ops (written on the sim thread before the views) and each view's two lanes.
+    /**
+     * `EnableEffects`: the beat's ops (written on the sim thread before the views) and each view's two lanes.
+     */
     static constexpr std::size_t kEffectKinds = static_cast<std::size_t>(moho::EEffectOp::Count);
     /**
      * Plan WP9.3: a view's client as the bench models it: the entities its frames hold, by the ids it holds them
@@ -269,8 +273,10 @@ namespace scfa::headless
       remote::wire::CEffectLaneReader reader;
       std::vector<remote::wire::SEffectLaneOp> ops;
       std::vector<std::uint8_t> lane;
-      // Plan WP9.3: the client's applier on the routed lane, and each beat its effects against those the routes
-      // count as its client's (`CEffectRoutes::HeldBy`).
+      /**
+       * Plan WP9.3: the client's applier on the routed lane, and each beat its effects against those the routes
+       * count as its client's (`CEffectRoutes::HeldBy`).
+       */
       std::unique_ptr<CEffectClient> client;
       std::unique_ptr<remote::client::CEffectLaneApplier> applier;
       std::uint64_t beatsDiffering = 0; // beats whose two counts differ
@@ -280,9 +286,11 @@ namespace scfa::headless
       std::uint64_t routesOnly = 0;     // and only the routes count
       std::uint32_t firstDiffering = 0; // that beat
       std::uint64_t routesHeldSum = 0;  // the routes' count, summed over the beats (for a mean)
-      // Summed over the beats that differ: effects only the client holds (0: ended or unknown to the routes; 1-4: not
-      // sent there, by where its entity is: follows nothing, a record, a blip, neither but the client follows a blip
-      // record it holds), only the routes count (5-8), and (9) neither and the client follows no blip.
+      /**
+       * Summed over the beats that differ: effects only the client holds (0: ended or unknown to the routes; 1-4: not
+       * sent there, by where its entity is: follows nothing, a record, a blip, neither but the client follows a blip
+       * record it holds), only the routes count (5-8), and (9) neither and the client follows no blip.
+       */
       std::array<std::uint64_t, 10> why{};
       std::uint64_t routedBytes = 0;
       std::uint64_t allBytes = 0;
@@ -301,12 +309,16 @@ namespace scfa::headless
     // Plan WP8.5: the dump army's session record for its next view (its view's own job only).
     std::vector<std::vector<std::uint8_t>> mPoseDumpTables;
     moho::RRuleGameRules* mRules = nullptr;                 // the sim's, from the first beat (the pose dump's client)
-    // Plan WP8.4, with poses: each view's pose lane bytes, one entry per beat, by army (each written by its view's
-    // own job only).
+    /**
+     * Plan WP8.4, with poses: each view's pose lane bytes, one entry per beat, by army (each written by its view's
+     * own job only).
+     */
     std::vector<std::vector<std::uint32_t>> mPoseLaneBytes;
-    // Issue #718, `EnableLaneDigests`: by army, one entry per beat (each written by its view's own job only). The
-    // lanes in order: frame, armies, grids, Lua (the Sync table), team, poses, commands, effects, the Lua lane's log
-    // lines, the view's check, the client's session table record.
+    /**
+     * Issue #718, `EnableLaneDigests`: by army, one entry per beat (each written by its view's own job only). The
+     * lanes in order: frame, armies, grids, Lua (the Sync table), team, poses, commands, effects, the Lua lane's log
+     * lines, the view's check, the client's session table record.
+     */
     struct SLaneDigest
     {
       std::uint32_t beat = 0;
@@ -317,7 +329,9 @@ namespace scfa::headless
     std::FILE* mLaneText = nullptr; // left open: the sim may run on past the run's end
     std::uint32_t mLaneTextFrom = 0;
     std::vector<std::vector<SLaneDigest>> mLaneDigests;
-    // By army, for its next entry: the size and hash of its table record, which is written before its lanes are noted.
+    /**
+     * By army, for its next entry: the size and hash of its table record, which is written before its lanes are noted.
+     */
     std::vector<std::pair<std::uint32_t, std::uint64_t>> mTableDigests;
     float mMapSizeX = 0.0f;
     float mMapSizeZ = 0.0f;

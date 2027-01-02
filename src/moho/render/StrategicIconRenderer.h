@@ -142,7 +142,9 @@ namespace moho
       const void* mViewKey = nullptr;
       std::uint64_t mLastUsedFrame = 0U;
       GpuArrayStream mRecords{"StrategicIcons", sizeof(StrategicIconInstance)};
-      // `DrawClassified`: the view's sources and selection bits, and the versions they hold.
+      /**
+       * `DrawClassified`: the view's sources and selection bits, and the versions they hold.
+       */
       GpuArrayStream mSources{"StrategicIconSources", 64U};
       GpuArrayStream mSelection{"StrategicIconSelection", sizeof(std::uint32_t)};
       std::uint64_t mSourcesVersion = ~0ULL;

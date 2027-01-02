@@ -69,17 +69,30 @@ namespace
      "",
      "externalproject_add_stepdependencies",
      {"scfa_ffmpeg_build", "configure", "${_scfa_ffmpeg_pin}"},
-     "another release of FFmpeg would not be built on Linux and Android in a folder that was kept"},
+     "another release of FFmpeg would not be built on Linux in a folder that was kept"},
     {"cmake/ScfaPosixClient.cmake",
      "",
-     "externalproject_add_stepdependencies",
-     {"scfa_dxc_tablegen", "configure", "${_scfa_dxc_pins}"},
-     "another version of DXC would not be built on Android in a folder that was kept"},
+     "scfa_build_once",
+     {"scfa_ffmpeg_build",
+      "INPUTS",
+      "${_scfa_ffmpeg}",
+      "${_scfa_android_tools}",
+      "CROSS",
+      "${CMAKE_C_COMPILER_TARGET}"},
+     "Android would keep the FFmpeg of another release or of another NDK"},
     {"cmake/ScfaPosixClient.cmake",
      "",
-     "externalproject_add_stepdependencies",
-     {"scfa_dxc_build", "configure", "${_scfa_dxc_pins}"},
-     "another version of DXC would not be built on Android in a folder that was kept"},
+     "scfa_build_once",
+     {"scfa_dxc_build",
+      "INPUTS",
+      "${SCFA_DEPENDENCIES_DIR}/dxc-source",
+      "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-headers",
+      "${SCFA_DEPENDENCIES_DIR}/dxc-spirv-tools",
+      "${SCFA_DEPENDENCIES_DIR}/dxc-directx-headers",
+      "${_scfa_android_tools}",
+      "CROSS",
+      "${CMAKE_C_COMPILER_TARGET}"},
+     "Android would keep the DXC of another version or of another NDK"},
     {"cmake/ScfaPosixClient.cmake",
      "",
      "add_custom_command",
@@ -1095,7 +1108,7 @@ namespace
   )
   {
     static const std::set<std::string> keywords{
-      "NAME", "TITLE", "FOLDER", "FILES", "COMMAND", "ENVIRONMENT", "INPUTS", "ASK"
+      "NAME", "TITLE", "FOLDER", "FILES", "COMMAND", "ENVIRONMENT", "INPUTS", "ASK", "CROSS"
     };
     std::vector<OnceCall> calls;
     for (const Command& command : CommandsOf(texts, R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)")) {
@@ -1192,13 +1205,17 @@ namespace
           return word.contains(name);
         });
       };
-      bool compiles = false;
+      const bool cross = call.words.contains("CROSS");
+      bool compiles = cross; // the toolchain file can name the compiler in place of the command
       std::set<std::string> told;
       for (const std::string& word : words("COMMAND")) {
         for (std::sregex_iterator it(word.begin(), word.end(), tool), end; it != end; ++it) {
           std::string name = it->str();
           name = name == "${CMAKE_CXX_COMPILER}" ? "${CMAKE_C_COMPILER}" : name; // one program with two names
           name = name == "${CMAKE_OSX_SYSROOT}" ? "${_scfa_macos_sdk}" : name;
+          if (cross && name == "${_scfa_macos_sdk}") {
+            continue; // expanded from the file-wide options list; only macOS sets it
+          }
           compiles = compiles || name == "${CMAKE_C_COMPILER}";
           if (!known(name) && told.insert(name).second) {
             breach(
@@ -1218,12 +1235,17 @@ namespace
             "Name in ENVIRONMENT the variables that its programs need"
           );
         }
-        for (const char* const part : {"${_scfa_macos_resources}", "${CMAKE_LINKER}"}) {
+        // The NDK has its compiler, headers and linker in one release, which this file of it names.
+        const std::vector<std::string> parts = cross
+          ? std::vector<std::string>{"${SCFA_ANDROID_NDK}/source.properties", "${CMAKE_TOOLCHAIN_FILE}"}
+          : std::vector<std::string>{"${_scfa_macos_resources}", "${CMAKE_LINKER}"};
+        for (const std::string& part : parts) {
           if (!known(part)) {
             breach(
-              std::string("it compiles, and ") + part + " is not in its key",
+              "it compiles, and " + part + " is not in its key",
               "the compiler takes its own headers and the linker by itself, so no command names them",
-              "Add ${_scfa_macos_tools} to INPUTS and `ASK \"${CMAKE_LINKER}\" -v`"
+              cross ? "Add ${_scfa_android_tools} to INPUTS. CROSS is only for a build with the NDK"
+                    : "Add ${_scfa_macos_tools} to INPUTS and `ASK \"${CMAKE_LINKER}\" -v`"
             );
           }
         }
@@ -1256,5 +1278,10 @@ namespace
     plant("ASK \"${CMAKE_LINKER}\" -v\n    ASK \"${SCFA_MAKE}\"", "ASK \"${SCFA_MAKE}\"", "${CMAKE_LINKER}");
     plant("set(_scfa_macos_tools \"${CMAKE_C_COMPILER}\"", "set(_scfa_macos_tools", "${CMAKE_C_COMPILER}");
     plant("\"${CMAKE_NM}\")\nforeach", "\"${CMAKE_STRIP_EXECUTABLE}\")\nforeach", "${CMAKE_STRIP_EXECUTABLE}");
+    // The two calls for Android, and a native one that says it is a cross build.
+    plant("INPUTS \"${_scfa_ffmpeg}\" ${_scfa_android_tools}", "INPUTS \"${_scfa_ffmpeg}\"", "source.properties");
+    plant("dxc-directx-headers\" ${_scfa_android_tools}", "dxc-directx-headers\"", "source.properties");
+    plant("ENVIRONMENT ${_scfa_android_environment}\n    INPUTS", "INPUTS", "without ENVIRONMENT");
+    plant("ASK /usr/bin/python3 --version)", "ASK /usr/bin/python3 --version\n    CROSS any)", "source.properties");
   }
 } // namespace

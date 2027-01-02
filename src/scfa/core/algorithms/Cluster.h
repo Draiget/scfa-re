@@ -488,6 +488,12 @@ namespace scfa::HaStar
   [[nodiscard]] Cluster ClusterBuild(const SubclusterData& subclusterData);
 
   /**
+   * Added in our engine implementation (`sim_PathMergeByIndex`): the merge of 4 by 4 clusters runs over numbered nodes
+   * with their edge costs laid out once, instead of a search with a node table; the same clusters.
+   */
+  inline bool gMergeByIndex = true;
+
+  /**
    * Cell extent of one cluster at each hierarchy level.
    */
   inline constexpr std::uint8_t sClusterSize[4] = {1u, 8u, 32u, 128u};

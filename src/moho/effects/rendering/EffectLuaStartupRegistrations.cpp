@@ -911,10 +911,12 @@ namespace moho
     return &binder;
   }
 
-  // Two calls can have identical entity, bone, army and blueprint. Only the
-  // terrain dispatcher knows which effect block it is instantiating. Inspect
-  // the two arguments on the immediate Lua caller, without running script.
-  // Missing debug data or a different dispatcher leaves the effect alone.
+  /**
+   * Two calls can have identical entity, bone, army and blueprint. Only the
+   * terrain dispatcher knows which effect block it is instantiating. Inspect
+   * the two arguments on the immediate Lua caller, without running script.
+   * Missing debug data or a different dispatcher leaves the effect alone.
+   */
   bool IsLandMovementEffect(
     lua_State* const state
   )
@@ -3089,8 +3091,10 @@ namespace
 
   const EffectLuaStartupRegistrationsLuaFuncDefBootstrap gEffectLuaStartupRegistrationsLuaFuncDefBootstrap{};
 
-  // The original Sim class-binder record publishes the same factory table
-  // targeted by CDecalHandle.Destroy's method binder.
+  /**
+   * The original Sim class-binder record publishes the same factory table
+   * targeted by CDecalHandle.Destroy's method binder.
+   */
   moho::CScrLuaClassBinder gDecalHandleClassBinder(
     SimLuaInitSet(),
     "moho.CDecalHandle",

@@ -16,11 +16,11 @@ extern "C" void lua_collectkeepingweaktables(lua_State* state);
 extern "C" {
 /**
  * Added in our engine implementation, headless `--bone-stats` (dedicated-server plan
- * WP8.5): when set, `luaD_precall` calls it with every C function it is about to run.
- * Null in the game.
+ * WP8.5): while it is set, it is called with every C function that a script is about to
+ * run. Null in the game, where nothing asks for it.
  */
 using LuaCFunctionCallHook = void (*)(int (*function)(lua_State*));
-extern LuaCFunctionCallHook gLuaCFunctionCallHook;
+void LUA_SetCFunctionCallHook(LuaCFunctionCallHook hook) noexcept;
 }
 
 namespace scfa
@@ -432,6 +432,11 @@ namespace LuaPlus
      * (no link into the state's object list).
      */
     [[nodiscard]] const TObject* RawSlotByName(const char* name) const;
+
+    /**
+     * Added in our engine implementation: `RawSlotByName` for a table that has no LuaObject.
+     */
+    [[nodiscard]] static const TObject* RawSlotByName(lua_State* state, Table* table, const char* name);
 
     /**
      * Looks up a string key in a table object using the VM's interned-string

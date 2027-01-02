@@ -5,6 +5,7 @@
 // (DisplayModel.h), on scripted view arrivals: steady, jittery, bursts behind a lost datagram, a lone late view, a cut.
 // No engine and no game: the model plays the session's clock as `CWldSession::SessionFrame` runs it.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -967,9 +968,11 @@ namespace
     EXPECT_EQ(mostLoaded, 1);
   }
 
-  // The views held before the first beat size nothing, and the load's are forgotten. A link whose views come up to 0.4
-  // s late still gets the depth it needs, which is the one of a display that saw them all: four seconds after the load
-  // at the latest, and for good.
+  /**
+   * The views held before the first beat size nothing, and the load's are forgotten. A link whose views come up to 0.4
+   * s late still gets the depth it needs, which is the one of a display that saw them all: four seconds after the load
+   * at the latest, and for good.
+   */
   TEST(
     InterpBuffer,
     ASlowLinkHasItsDepthSoonAfterTheLoad

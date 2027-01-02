@@ -319,6 +319,32 @@ TEST(
   EXPECT_EQ(Alpha(*image, 1, 0), 0);
 }
 
+/**
+ * In an interface drawn at 150 %, a picture has half as many texels again inside the border of one that textures have.
+ */
+TEST(
+  UiArt,
+  DrawsAPictureAtItsSizeOnTheScreen
+)
+{
+  EXPECT_EQ(TexelsOnScreen(10, 1.0f), 10);
+  EXPECT_EQ(TexelsOnScreen(10, 1.5f), 14);
+  EXPECT_EQ(TexelsOnScreen(2, 1.5f), 2);
+  const std::vector<SvgLayer> layers{
+    {.document =
+       R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="4" height="8" fill="#ffffff"/></svg>)",
+     .inset = 1}
+  };
+  const auto image = DrawSvgLayers(10, 10, layers, 1.5f);
+  ASSERT_TRUE(image.has_value()) << image.error();
+  ASSERT_EQ(image->width, 14);
+  ASSERT_EQ(image->height, 14);
+  EXPECT_EQ(Alpha(*image, 0, 7), 0);
+  EXPECT_EQ(Alpha(*image, 1, 7), 255);
+  EXPECT_EQ(Alpha(*image, 6, 7), 255);
+  EXPECT_EQ(Alpha(*image, 7, 7), 0);
+}
+
 TEST(
   UiArt,
   BlursAnElementWithTheBlurFilter
@@ -358,7 +384,9 @@ TEST(
   EXPECT_FALSE(DrawSvgLayers(4, 4, std::vector<SvgLayer>{{"not svg"}}).has_value());
 }
 
-// The blurred world behind a glass panel covers the panel's cut shape: whole in the middle, narrowed along the cuts.
+/**
+ * The blurred world behind a glass panel covers the panel's cut shape: whole in the middle, narrowed along the cuts.
+ */
 TEST(
   UiArt,
   BackdropCoversACutPanelAndNothingOutside
@@ -422,7 +450,9 @@ TEST(
   EXPECT_TRUE(moho::UI_BackdropRects(broken, 200, 100, 2).empty());
 }
 
-// The blur behind a panel that opens from a line or slides moves with it.
+/**
+ * The blur behind a panel that opens from a line or slides moves with it.
+ */
 TEST(
   UiArt,
   BackdropFollowsAPanelsTransition
@@ -448,7 +478,9 @@ TEST(
   EXPECT_TRUE(moho::UI_GentleBackdrop({moved, moho::UI_MovedBackdropArea(area, 1.0f, 0.5f, -30.0f, 22.5f)}));
 }
 
-// Kept pictures stay within their budget: the least recently used go first, one read keeps a picture.
+/**
+ * Kept pictures stay within their budget: the least recently used go first, one read keeps a picture.
+ */
 TEST(
   UiArt,
   KeptPicturesStayWithinTheirBudget

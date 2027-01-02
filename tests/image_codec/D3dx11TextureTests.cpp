@@ -237,7 +237,9 @@ TEST_F(
   }
 }
 
-// The picture is Existing_ImageCodec.PictureD3dxFaultsOn's.
+/**
+ * The picture is Existing_ImageCodec.PictureD3dxFaultsOn's.
+ */
 TEST_F(
   D3dx11Texture,
   APictureTheDllFaultsOnBecomesATexture

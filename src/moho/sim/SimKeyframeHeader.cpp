@@ -16,13 +16,19 @@ namespace moho
   {
     constexpr std::uint32_t kHeaderMagic = 0x4B465246u; // "FRFK"
     constexpr std::uint32_t kHeaderVersion = 10u;
-    // Without `SSimKeyframeHeader::hasLaneState`. Version 8 is the same but for what follows.
+    /**
+     * Without `SSimKeyframeHeader::hasLaneState`. Version 8 is the same but for what follows.
+     */
     constexpr std::uint32_t kHeaderVersionWithoutLaneState = 9u;
-    // It also has what the blocks behind the numbers of SimBlockLane held, and their addresses for numbers. An address
-    // names one block, so it serves as a number.
+    /**
+     * It also has what the blocks behind the numbers of SimBlockLane held, and their addresses for numbers. An address
+     * names one block, so it serves as a number.
+     */
     constexpr std::uint32_t kHeaderVersionWithBlocks = 8u;
 
-    // A keyframe's header is read from a file; a length past this is not one.
+    /**
+     * A keyframe's header is read from a file; a length past this is not one.
+     */
     constexpr std::uint32_t kMaxListLength = 64u * 1024u * 1024u;
 
     template <typename T>

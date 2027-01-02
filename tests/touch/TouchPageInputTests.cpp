@@ -273,7 +273,9 @@ TEST_F(
   EXPECT_EVENTS("press 100 200", "move 100 240", "move 100 150", "release 100 150");
 }
 
-// The game's thread says what is under the finger, which can take longer than the finger's first way.
+/**
+ * The game's thread says what is under the finger, which can take longer than the finger's first way.
+ */
 TEST_F(
   PageFixture,
   PageAWindowsTitleHeardOfLateTakesTheFingerFromWhereItCameDown

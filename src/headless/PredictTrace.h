@@ -146,7 +146,9 @@ namespace scfa::headless
     fa::auto_ptr<scfa::Stream> mNoRecording;
     std::unique_ptr<moho::CDecoder> mDecoder;
 
-    // Sim-thread-only tracking state (accessed inside OnCommandsPublished).
+    /**
+     * Sim-thread-only tracking state (accessed inside OnCommandsPublished).
+     */
     std::map<std::uint32_t, SUnitState> mKnownOwnUnits;
     std::map<std::uint32_t, STargetState> mTrackedTargets;
     std::unordered_set<std::uint32_t> mReferencedTargets;
@@ -156,7 +158,9 @@ namespace scfa::headless
     remote::wire::SPathLane mPathLane;
     std::uint64_t mCmdSeq = 0;
 
-    // Counters (protected by mMutex for Summary()).
+    /**
+     * Counters (protected by mMutex for Summary()).
+     */
     std::uint64_t mBeatsWritten = 0;
     std::uint64_t mUnitRows = 0;
     std::uint64_t mPathRows = 0;

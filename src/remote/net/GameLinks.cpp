@@ -14,9 +14,13 @@ namespace scfa::remote::net
 {
   namespace
   {
-    // Larger than any datagram either end sends: a bigger one is cut, and then fails its checks.
+    /**
+     * Larger than any datagram either end sends: a bigger one is cut, and then fails its checks.
+     */
     constexpr std::size_t kReceiveBuffer = 2048;
-    // In one pass, so a flood can't keep the channels from being served.
+    /**
+     * In one pass, so a flood can't keep the channels from being served.
+     */
     constexpr int kMaxDatagramsPerPump = 4096;
   } // namespace
 

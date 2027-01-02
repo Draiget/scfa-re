@@ -22,6 +22,7 @@
 #include "CPlatoon.h"
 #include "CSquad.h"
 #include "CEconomy.h"
+#include "moho/ai/SteeringAhead.h"
 #include "CInfluenceMap.h"
 #include "UserArmy.h"
 #include "scfa/core/containers/String.h"
@@ -36,6 +37,7 @@
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/misc/LaunchInfoBase.h"
+#include "moho/path/PathAhead.h"
 #include "moho/path/PathTables.h"
 #include "moho/sim/ArmyUnitSetVectorReflection.h"
 #include "moho/sim/CEconStorage.h"
@@ -859,7 +861,9 @@ namespace
     army.PathCapacityBoth = ReadScenarioGlobalInt(sim, "ScenarioInfo.pathcap_both", army.PathCapacityBoth);
   }
 
-  // The getter's copy holds one reference; the field takes its own and `source` lets go at return.
+  /**
+   * The getter's copy holds one reference; the field takes its own and `source` lets go at return.
+   */
   void AssignRetainedReconGrid(
     std::shared_ptr<moho::CIntelGrid>& destination,
     const std::shared_ptr<moho::CIntelGrid>& source
@@ -1001,22 +1005,6 @@ namespace
 
     platoon->RunScript(kOnDestroyScriptName);
     delete platoon;
-  }
-
-  /**
-   * Spends this tick's pathfinding allowance on the army's traveller queue.
-   * `CArmyImpl::PathFinder` holds the `PathQueue`.
-   */
-  void ProcessArmyPathQueueBudget(
-    void* const pathQueue,
-    int budget
-  )
-  {
-    if (pathQueue == nullptr) {
-      return;
-    }
-
-    static_cast<moho::PathQueue*>(pathQueue)->Work(budget);
   }
 
 } // namespace
@@ -1635,11 +1623,15 @@ namespace moho
 
     if (AiBrain != nullptr) {
       SCFA_PROFILE_ZONE_NAMED("Army::AiStages");
-      if (AiBrain->mAiThreadStage != nullptr) {
-        AiBrain->mAiThreadStage->UserFrame();
-      }
-      if (AiBrain->mAttackerThreadStage != nullptr) {
-        AiBrain->mAttackerThreadStage->UserFrame();
+      {
+        SteeringAheadStage ahead(AiBrain->mAttackerThreadStage, Simulation); // added in our engine implementation
+        if (AiBrain->mAiThreadStage != nullptr) {
+          AiBrain->mAiThreadStage->UserFrame();
+        }
+        ahead.Ready();
+        if (AiBrain->mAttackerThreadStage != nullptr) {
+          AiBrain->mAttackerThreadStage->UserFrame();
+        }
       }
       if (AiBrain->mReservedThreadStage != nullptr) {
         AiBrain->mReservedThreadStage->UserFrame();
@@ -1650,7 +1642,9 @@ namespace moho
     if (Simulation != nullptr) {
       (void)moho::ReadSimConVarValue<int>(Simulation, kConVarPathArmyBudget, pathBudget);
     }
-    ProcessArmyPathQueueBudget(PathFinder, pathBudget);
+    if (PathFinder != nullptr && Simulation != nullptr) {
+      PATH_ArmyWork(*Simulation, *PathFinder, pathBudget); // Added in our engine implementation (sim_PathWorkLater)
+    }
 
     RenderDebugPlayableRect();
 
@@ -1662,6 +1656,7 @@ namespace moho
     if (!renderAttackVectors || AiBrain == nullptr) {
       return;
     }
+    PATH_FinishArmyWork(); // the overlay shows the paths as they are after this turn
 
     int debugArmyIndex = -1;
     if (Simulation != nullptr) {

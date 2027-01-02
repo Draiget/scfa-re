@@ -17,8 +17,10 @@ namespace platform::window::test::steps
 {
   namespace
   {
-    // The modifiers a `hold` step holds (SDL_Keymod bits). Read by IsModifierHeld on the main thread's
-    // key polls; written by the steps on the main thread.
+    /**
+     * The modifiers a `hold` step holds (SDL_Keymod bits). Read by IsModifierHeld on the main thread's
+     * key polls; written by the steps on the main thread.
+     */
     std::atomic<unsigned int> sHeldModifiers{0};
     ToolMaskHooks sToolMasks{};
     struct HeldModifier

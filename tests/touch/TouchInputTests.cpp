@@ -3,6 +3,7 @@
 // Added in our engine implementation (issue #480): TouchInput's gestures (src/platform/touch/TouchInput.h), as what
 // reaches the game. Each test has a fixture of its own.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
@@ -291,6 +292,15 @@ namespace
     ) override
     {
       events.push_back("two again " + I(x) + " " + I(y));
+    }
+
+    bool onSelection = false;
+    bool OnSelectedUnit(
+      float,
+      float
+    ) override
+    {
+      return onSelection;
     }
 
     bool OnGriff(
@@ -2438,6 +2448,48 @@ TEST_F(
   Up(0, 4600);
   EXPECT_EVENTS(
     "move 300 50", "rest tap 300 50 rail 1", "move 400 50", "held", "griff rest 400 50", "rest tap 400 50 rail 0"
+  );
+}
+
+TEST_F(
+  TouchFixture,
+  WheelStartsAtTheSelectedUnitOnlyAfterDragSlop
+)
+{
+  Griff();
+  mouse.onSelection = true;
+  Tap(100, 50, 1000, 0);
+  EXPECT_EVENTS("move 100 50", "smart tap 100 50 rail 0");
+  mouse.events.clear();
+  Down(0, 100, 50, 3000);
+  mouse.onSelection = false; // The unit has moved since finger-down.
+  StrokeFirst(100, 50, 400, 50);
+  EXPECT_GT(mouse.shown, 1);
+  EXPECT_EQ(mouse.shownMode, platform::touch::stroke::kRoute);
+  Up(0, 3500);
+  EXPECT_EVENTS("move 100 50", "route 250 50, 400 50 rail 0");
+  EXPECT_EQ(mouse.shown, 0);
+}
+
+TEST_F(
+  TouchFixture,
+  WheelLeavesTwoFingersAndBoxInCharge
+)
+{
+  Griff();
+  mouse.onSelection = true;
+  Down(0, 100, 50, 1000);
+  Down(1, 300, 50, 1050);
+  Up(1, 1100);
+  Up(0, 1110);
+  EXPECT_EVENTS("move 100 50", "move 300 50", "deselect");
+  mouse.events.clear();
+  mouse.rail = TouchInput::kRailBox;
+  Down(0, 100, 50, 3000);
+  MoveFirst(200, 50, 3050);
+  Up(0, 3500);
+  EXPECT_EVENTS(
+    "move 100 50", "griff drag 100 50 now 200 50 rail 1", "move 200 50", "rail used 1", "griff drag end 200 50"
   );
 }
 

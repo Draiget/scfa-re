@@ -7,7 +7,9 @@
 
 namespace libm_gate_planted
 {
-  // Volatile, so that no compiler computes a result itself. Two, so that none makes one call of a sine and a cosine.
+  /**
+   * Volatile, so that no compiler computes a result itself. Two, so that none makes one call of a sine and a cosine.
+   */
   volatile double angle = 0.5;
   volatile double otherAngle = 0.25;
 

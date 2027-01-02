@@ -162,8 +162,7 @@ int moho::cfunc_WorldIsLoadingL(
 {
   moho::SCR_ExpectExactArgs(state, 0, kWorldIsLoadingHelpText);
 
-  const EWldFrameAction frameAction = WLD_GetFrameAction();
-  lua_pushboolean(state->m_state, frameAction == EWldFrameAction::Loading || frameAction == EWldFrameAction::Preload);
+  lua_pushboolean(state->m_state, WLD_IsLoading());
   (void)lua_gettop(state->m_state);
   return 1;
 }
@@ -1999,6 +1998,16 @@ namespace
       "<global>",
       "number GetDisplayScale() - the system's scale of the display the game window is on: 1.0 at 100 %, 1.5 at "
       "150 %. Absent on the original executable."
+    );
+    static CScrLuaBinder interfaceSize(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaUi_InterfaceSize",
+      &ReplayTimelineBinding<&moho::UI_InterfaceSizeForLua>,
+      nullptr,
+      "<global>",
+      "number|nil ScfaUi_InterfaceSize([pixels]) - a unit of the interface is so many pixels of the picture from here "
+      "on, 1 by default: root frames, layouts, events and the world view's functions count in units. Nil where Lua "
+      "enlarges the interface itself (ui_EngineUnits 0). Absent on the original executable."
     );
     static CScrLuaBinder reclaimZoomThreshold(
       moho::SCR_UserLuaInitSet(),

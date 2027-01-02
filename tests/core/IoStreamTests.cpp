@@ -180,11 +180,13 @@ namespace
     EXPECT_TRUE(pipe.Empty());
   }
 
-  // Bug in src/scfa/core/streams/PipeStream.cpp, PipeStream::VirtAtEnd: it returns
-  // `mClosed && mReadHead == mReadEnd`. A closed pipe whose bytes the reader has not scanned yet
-  // keeps mReadEnd at mReadHead, so ours reports the end (and Empty() true) with the bytes still
-  // unread.
-  // Minimal input: Write("ab"), VirtClose(ModeSend), then VirtAtEnd() / Empty() before any read.
+  /**
+   * Bug in src/scfa/core/streams/PipeStream.cpp, PipeStream::VirtAtEnd: it returns
+   * `mClosed && mReadHead == mReadEnd`. A closed pipe whose bytes the reader has not scanned yet
+   * keeps mReadEnd at mReadHead, so ours reports the end (and Empty() true) with the bytes still
+   * unread.
+   * Minimal input: Write("ab"), VirtClose(ModeSend), then VirtAtEnd() / Empty() before any read.
+   */
   TEST(
     ScfaPipeStream,
     DISABLED_ClosedPipeWithUnreadBytesIsNotAtTheEnd
@@ -211,8 +213,10 @@ namespace
     EXPECT_EQ(Drain(pipe), bytes);
   }
 
-  // The held count includes what was read of the first chunk, so it is at most one chunk more than GetLength, and it
-  // drops by a chunk once the reader moves past one.
+  /**
+   * The held count includes what was read of the first chunk, so it is at most one chunk more than GetLength, and it
+   * drops by a chunk once the reader moves past one.
+   */
   TEST(
     ScfaPipeStream,
     HeldLengthCountsPublishedBytesUpToOneChunkThatWasRead
@@ -239,8 +243,10 @@ namespace
     EXPECT_EQ(out, bytes.substr(0u, kChunk + 50u));
   }
 
-  // The network thread writes and asks for the held count while the game thread reads with ReadNonBlocking, as a
-  // connection's input does; every byte arrives in order, and the count is asked between writes.
+  /**
+   * The network thread writes and asks for the held count while the game thread reads with ReadNonBlocking, as a
+   * connection's input does; every byte arrives in order, and the count is asked between writes.
+   */
   TEST(
     ScfaPipeStream,
     AWriterMayAskTheHeldLengthWhileTheReaderReads
@@ -332,8 +338,10 @@ namespace
   // FileStream
   // ---------------------------------------------------------------------------------------------
 
-  // `attributes` low three bits pick the creation disposition (FileStream.cpp's table): 0 creates or truncates,
-  // 3 opens an existing file. Bits 3-4 are the share mode.
+  /**
+   * `attributes` low three bits pick the creation disposition (FileStream.cpp's table): 0 creates or truncates,
+   * 3 opens an existing file. Bits 3-4 are the share mode.
+   */
   constexpr unsigned int kCreateAlways = 0u;
   constexpr unsigned int kOpenExisting = 3u;
 

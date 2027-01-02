@@ -56,6 +56,7 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/render/PerformanceHooks.h"
 #include "moho/net/NetConVars.h"
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
@@ -78,6 +79,7 @@
 #include "online/FafAuth.h"
 #include "online/FafChat.h"
 #include "online/FafServerSession.h"
+#include "online/FafMatchmaker.h"
 #include "online/FafSocial.h"
 #include "online/FafUid.h"
 #include "online/GameLink.h"
@@ -490,7 +492,9 @@ namespace
     std::atomic<bool> left{false};
     std::thread worker;
   };
-  // Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::shared_ptr<ServerRequestJob> gServerRequest;
 
   /**
@@ -499,7 +503,9 @@ namespace
    * waits to join it (the server loads the game's files first).
    */
 #if SCFA_SERVER_MODE
-  // Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
   bool gHostedLaunched = false; ///< its server launched the game here
@@ -529,13 +535,17 @@ namespace
     "Hosting needs net_StunCheck 1 for it. Read when hosting or joining starts.",
     &net_ServerPunch
   );
-  // Google's doesn't answer in Russia, and one answer alone can't tell whether players get through: ours is the spare.
+  /**
+   * Google's doesn't answer in Russia, and one answer alone can't tell whether players get through: ours is the spare.
+   */
   constexpr const char* kSpareStunServer = "faf-ru1.draiget.dev:3478";
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
-  // Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
-  // service, so it goes before that one does (`DropSeatMeeting`). Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
+   * service, so it goes before that one does (`DropSeatMeeting`). Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::unique_ptr<scfa::online::SeatMeeting> gSeatMeeting;
   std::string gSeatMeetingSaid; // the last line about it in the log
 
@@ -598,9 +608,11 @@ namespace
    */
   [[maybe_unused]] constexpr const char* kOwnGameKey = "player/own";
 
-  // A closing socket can outlive the account that opened it. Keep the one-viewer limit
-  // across sign-out and server changes without joining its HTTP or WebSocket work here.
-  // Stopped before the end by `ONLINE_JoinThreads`.
+  /**
+   * A closing socket can outlive the account that opened it. Keep the one-viewer limit
+   * across sign-out and server changes without joining its HTTP or WebSocket work here.
+   * Stopped before the end by `ONLINE_JoinThreads`.
+   */
   std::future<void> gClosingViewer;
 
   struct Service
@@ -616,6 +628,7 @@ namespace
       std::string name;
       int teamSize = 0;
       int players = 0;                             ///< searching in it now
+      std::vector<int> ratings;                    ///< about the rating of each search, highest first
       std::chrono::steady_clock::time_point popAt; ///< when the queue next makes matches
     };
     std::map<std::string, MatchQueue> queues;
@@ -661,7 +674,9 @@ namespace
      * Every player the lobby told us about (player_info), by login: ratings, country and clan for the game list.
      */
     std::map<std::string, LaunchPlayer> players;
-    // Map nodes keep their address across other inserts and erases. Drop the ID before erasing its player.
+    /**
+     * Map nodes keep their address across other inserts and erases. Drop the ID before erasing its player.
+     */
     std::map<std::string, const LaunchPlayer*> playersById;
 
     void ClearPlayers()
@@ -824,7 +839,9 @@ namespace
      */
     struct MatchMemory
     {
-      // The server game that runs.
+      /**
+       * The server game that runs.
+       */
       bool seen = false;     ///< its session began, and it was written down when the servers' list can give it back
       bool over = false;     ///< its session said that the game is over
       bool linkLost = false; ///< nothing came from its server lately: the seat waits there, however the session ends
@@ -863,7 +880,8 @@ namespace
      * The master server's rooms (RoomServerAddress), followed as long; null without a room server.
      */
     std::unique_ptr<scfa::online::MasterRooms> rooms;
-    std::string roomJoined; ///< the room whose game this player was sent to
+    std::string roomJoined; ///< the room whose lobby or game this player was sent to
+    std::string roomLeft;   ///< the open room whose lobby this player left: they aren't sent there again
     /**
      * The player's Discord status (issue #561, UpdateDiscord): null while the player turned it off.
      */
@@ -1063,7 +1081,9 @@ namespace
       return handoff ? handoff->Token() : auth.AccessToken();
     }
 
-    // Token refresh and the initial HTTP handshake can still be running when the user clicks Cancel.
+    /**
+     * Token refresh and the initial HTTP handshake can still be running when the user clicks Cancel.
+     */
     void CancelLiveViewer()
     {
       if (liveViewer) {
@@ -1136,7 +1156,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::unique_ptr<Service> gService;
 
   Service& TheService()
@@ -2012,6 +2034,46 @@ namespace
   }
 
   /**
+   * The player leaves the lobby of a match before its game: it closes, and the next poll ends the match (FinishMatch).
+   */
+  void LeaveMatchLobby(
+    Service& s
+  )
+  {
+    s.match = MatchState::Ending;
+    s.endedFromLobby = true;
+    if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
+      (void)moho::SCR_LuaDoString("import('/scfa/modules/lua/ui/lobby/reload.lua').LeaveLobby()", state);
+    }
+  }
+
+  /**
+   * FAF gave up on the match: it gives the host a minute to open the game's lobby and every player a minute and some to
+   * join it (ladder_service.py launch_match), and the other players' clients leave at once. So does this one, unless
+   * its game has begun.
+   */
+  void CancelMatch(
+    Service& s,
+    const JsonNode& message
+  )
+  {
+    if (s.serverGame || s.returning || !scfa::online::CancelsLaunch(message, s.launch)) {
+      return;
+    }
+    if (s.match == MatchState::Preparing) {
+      AbortMatch(s, "FAF cancelled the match before this game was ready (a player didn't get into it in time).");
+    } else if (s.match == MatchState::Running) {
+      if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
+        LogLine(("match " + s.launch.uid + ": cancelled by FAF, but its game has begun; it goes on").c_str());
+        return;
+      }
+      LogLine(("match " + s.launch.uid + ": cancelled by FAF; leaving its lobby").c_str());
+      s.matchProblem = "FAF cancelled the match: not every player got into it.";
+      LeaveMatchLobby(s);
+    }
+  }
+
+  /**
    * A FAF match whose game ended by another way than the launcher's exit (the console's quit, a load that failed) ends
    * here too: its switches and its file must not reach the next game of this process.
    */
@@ -2670,6 +2732,69 @@ namespace
   }
 
   /**
+   * table FafOnline_Roster(): who the players online are to this one, and the games they are in, in one light answer
+   * for a list of hundreds of names: friends, foes and clan (the player's own clan), each a table of logins to true;
+   * games = {{uid, title, map, host, state, visibility, playingSeconds, logins}, ...}.
+   */
+  int RosterBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    lua_newtable(L);
+    for (const auto& [key, ids] : {std::pair{"friends", &s.social.Friends()}, std::pair{"foes", &s.social.Foes()}}) {
+      lua_pushstring(L, key);
+      lua_newtable(L);
+      for (const std::string& id : *ids) {
+        if (const auto it = s.playersById.find(id); it != s.playersById.end()) {
+          SetBool(L, it->second->login.c_str(), true);
+        }
+      }
+      lua_rawset(L, -3);
+    }
+    lua_pushstring(L, "clan");
+    lua_newtable(L);
+    if (s.haveMe && !s.me.clan.empty()) {
+      for (const auto& [login, player] : s.players) {
+        if (player.clan == s.me.clan) {
+          SetBool(L, login.c_str(), true);
+        }
+      }
+    }
+    lua_rawset(L, -3);
+    lua_pushstring(L, "games");
+    lua_newtable(L);
+    if (!s.lobbyPaused) {
+      int index = 1;
+      for (const FafGame& game : s.lobby.Games(false)) {
+        lua_newtable(L);
+        SetField(L, "uid", game.uid);
+        SetField(L, "title", game.title);
+        SetField(L, "map", game.mapname);
+        SetField(L, "host", game.host);
+        SetField(L, "state", game.state);
+        SetField(L, "visibility", game.visibility);
+        if (game.playingSeconds) {
+          SetField(L, "playingSeconds", *game.playingSeconds);
+        }
+        lua_pushstring(L, "logins");
+        lua_newtable(L);
+        int loginIndex = 1;
+        for (const auto& [team, logins] : game.teams) {
+          for (const std::string& login : logins) {
+            lua_pushstring(L, login.c_str());
+            lua_rawseti(L, -2, loginIndex++);
+          }
+        }
+        lua_rawset(L, -3);
+        lua_rawseti(L, -2, index++);
+      }
+    }
+    lua_rawset(L, -3);
+    return 1;
+  }
+
+  /**
    * ok, why = FafOnline_SetFoe(id, on): adds the player with that FAF id to the foes (on) or removes them.
    */
   int SetFoeBody(
@@ -3014,8 +3139,10 @@ namespace
   }
 
 #if SCFA_PLATFORM_WINDOWS
-  // Windows only, as the tray icon that shows the notice (NetworkTray.cpp). Elsewhere the binding is missing, so the
-  // launcher sends no desktop notice and Options shows no "Windows notifications" switch (both check for it).
+  /**
+   * Windows only, as the tray icon that shows the notice (NetworkTray.cpp). Elsewhere the binding is missing, so the
+   * launcher sends no desktop notice and Options shows no "Windows notifications" switch (both check for it).
+   */
   int DesktopNoticeBody(
     lua_State* const L
   )
@@ -3053,7 +3180,7 @@ namespace
 
   /**
    * table FafOnline_Queues(): FAF's matchmaker: state (idle, searching, found, cancelled), matched (the queue a match
-   * was found in), queues = {{name, teamSize, players, popIn (seconds), searching}, ...}.
+   * was found in), queues = {{name, teamSize, players, ratings (of each search), popIn (seconds), searching}, ...}.
    */
   int QueuesBody(
     lua_State* const L
@@ -3073,6 +3200,13 @@ namespace
       SetField(L, "name", queue.name);
       SetField(L, "teamSize", static_cast<double>(queue.teamSize));
       SetField(L, "players", static_cast<double>(queue.players));
+      lua_pushstring(L, "ratings");
+      lua_newtable(L);
+      for (std::size_t i = 0; i < queue.ratings.size(); ++i) {
+        lua_pushnumber(L, static_cast<lua_Number>(queue.ratings[i]));
+        lua_rawseti(L, -2, static_cast<int>(i) + 1);
+      }
+      lua_rawset(L, -3);
       const double popIn = queue.popAt == std::chrono::steady_clock::time_point{}
         ? 0.0
         : std::max(0.0, std::chrono::duration<double>(queue.popAt - now).count());
@@ -3427,7 +3561,9 @@ namespace
     return 0;
   }
 
-  // The launcher can show the first list on the next frame without polling the entire lobby status.
+  /**
+   * The launcher can show the first list on the next frame without polling the entire lobby status.
+   */
   int GameListReadyBody(
     lua_State* const L
   )
@@ -3822,7 +3958,13 @@ namespace
     args.push_back("/init");
     args.push_back(init);
     args.insert(args.end(), extra.begin(), extra.end());
-    return platform::process::Start(*program, args);
+    moho::perfpanel::ApplyPlaceReset(); // this game saves nothing any more once the other one runs
+    moho::USER_SavePreferences();
+    const auto started = platform::process::Start(*program, args);
+    if (started) {
+      moho::USER_SuppressPreferenceSaves(true);
+    }
+    return started;
   }
 
   /**
@@ -4263,6 +4405,7 @@ namespace
     }
     const auto own = s.rooms->Look().own;
     if (!own || own->id != id) {
+      s.roomLeft.clear();
       s.rooms->Join(id, code, moho::SCFA_GetGameDataVersion());
       return {};
     }
@@ -4274,7 +4417,8 @@ namespace
   }
 
   /**
-   * Once a frame: the player goes to their room's game when it stands on a server, and leaves it for another game.
+   * Once a frame: the player goes to their room's lobby or game when it stands on a server, and leaves the room for
+   * another game.
    */
   void PollRoom(
     Service& s
@@ -4284,14 +4428,16 @@ namespace
       return;
     }
     const bool inGame = s.match != MatchState::Idle && s.match != MatchState::Failed;
-    s.rooms->SetPaused(inGame);
     const auto own = s.rooms->Look().own;
+    const bool itsGame = own && s.roomJoined == own->id;
+    const bool open = own && own->member && own->state == "open";
+    // In the room's own lobby it goes on: the room server takes a player whose launcher is silent out of an open room.
+    s.rooms->SetPaused(inGame && !(itsGame && open));
     if (!own) {
       return;
     }
-    const bool itsGame = s.roomJoined == own->id;
     if (inGame) {
-      if (!itsGame && own->member && own->state == "open") {
+      if (!itsGame && open) {
         LogLine(("room " + own->id + ": left for another game").c_str());
         s.rooms->Leave();
         s.rooms->Forget();
@@ -4299,9 +4445,16 @@ namespace
       return;
     }
     if (itsGame && s.match == MatchState::Idle) {
-      s.rooms->Forget(); // back from its game. After a failed join it stays, to be joined again.
-    } else if (!itsGame && !own->join.empty() && ServerGameBusy(s).empty()) {
-      LogLine(("room " + own->id + ": its game is ready, joining").c_str());
+      // Back from its lobby or its game. After a failed join it stays, to be joined again.
+      if (open) {
+        LogLine(("room " + own->id + ": left with its lobby").c_str());
+        s.rooms->Leave();
+        s.roomLeft = own->id;
+      }
+      s.rooms->Forget();
+      s.roomJoined.clear();
+    } else if (!itsGame && !own->join.empty() && own->id != s.roomLeft && ServerGameBusy(s).empty()) {
+      LogLine(("room " + own->id + (open ? ": its lobby is up, joining" : ": its game is ready, joining")).c_str());
       if (auto joined = JoinRoom(s, own->id, ""); !joined) {
         Fail(s, joined.error());
       }
@@ -4622,10 +4775,14 @@ namespace
     }
     if (!scfa::remote::ServerSessionUp()) {
       // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so.
-      LogLine(("server game " + s.serverGameKey + ": the connection to the game server was lost").c_str());
+      std::string why = scfa::remote::TakeServerMoveFailure(); // on the way from its lobby to the game server
+      if (why.empty()) {
+        why = "The connection to the game server was lost.";
+      }
+      LogLine(("server game " + s.serverGameKey + ": " + why).c_str());
       s.endedFromLobby = true;
       FinishMatch(s);
-      Fail(s, "The connection to the game server was lost.");
+      Fail(s, why);
     }
 #else
     (void)s;
@@ -4796,6 +4953,7 @@ namespace
     SetField(L, "state", own.state);
     SetField(L, "waiting", own.waiting);
     SetField(L, "error", own.error);
+    SetBool(L, "lobby", own.lobby);
     SetBool(L, "yours", own.yours);
     SetBool(L, "allReady", own.AllReady());
     SetBool(L, "joined", s.roomJoined == own.id);
@@ -5641,7 +5799,9 @@ namespace
     }
   }
 
-  // Only a game in the signed-in player's public lobby feed can start a stream.
+  /**
+   * Only a game in the signed-in player's public lobby feed can start a stream.
+   */
   std::expected<void, std::string> StartLiveReplay(
     Service& s,
     const std::string& uid,
@@ -5983,6 +6143,14 @@ namespace
       nullptr,
       "<global>",
       "table FafOnline_Contacts() - friends and foes: online ones with login, country, clan and rating, others by id."
+    );
+    static CScrLuaBinder roster(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_Roster",
+      &Binding<&RosterBody>,
+      nullptr,
+      "<global>",
+      "table FafOnline_Roster() - the friends, foes and clan members online, by login, and every game with its players."
     );
     static CScrLuaBinder setFoe(
       moho::SCR_UserLuaInitSet(),
@@ -6839,6 +7007,9 @@ namespace
       if (moho::SERVERROOM_Launched()) {
         return std::nullopt;
       }
+      if (key.starts_with(kRoomKey)) {
+        return RoomToInviteTo(s);
+      }
       if (key.starts_with(kPlayerGameKey)) {
         const auto listed = FindPlayerGame(s, key.substr(std::string_view(kPlayerGameKey).size())).second;
         if (listed && listed->openSeats <= 0) {
@@ -6847,7 +7018,7 @@ namespace
         const bool locked = listed ? listed->password : !s.serverPassword.empty();
         return scfa::online::SteamInvite{true, key, s.serverPassword, locked};
       }
-      // One of our servers' own lobbies has no password. The seats of a room's or a tournament's game are given out.
+      // One of our servers' own lobbies has no password. The seats of a tournament's game are given out.
       if (HasSeatForAFriend(s, key)) {
         return scfa::online::SteamInvite{true, key, {}};
       }
@@ -7245,6 +7416,7 @@ void moho::ONLINE_Frame()
           if (const JsonNode* const players = queue.Get("num_players"); players != nullptr) {
             kept.players = static_cast<int>(players->number);
           }
+          kept.ratings = ReadSearchRatings(queue);
           if (const JsonNode* const pop = queue.Get("queue_pop_time_delta"); pop != nullptr) {
             kept.popAt = now + std::chrono::milliseconds(static_cast<long long>(pop->number * 1000.0));
           }
@@ -7275,15 +7447,7 @@ void moho::ONLINE_Frame()
       LogLine("matchmaker: the match was cancelled");
       s.matchmaking = "cancelled";
       s.searching.clear();
-      // The server gave up on the game while this player still prepared it (getting its map, say): it gives the host
-      // a minute to open the game's lobby and every player a minute and some to join it (ladder_service.py
-      // launch_match). Started later, the game would wait for players who left.
-      if (
-        const JsonNode* const id = message.Get("game_id");
-        s.match == MatchState::Preparing && !s.serverGame && id != nullptr && id->text == s.launch.uid
-      ) {
-        AbortMatch(s, "FAF cancelled the match before this game was ready (a player didn't get into it in time).");
-      }
+      CancelMatch(s, message);
     } else if (command == "update_party") {
       // The whole party each time: its owner and members with their factions; one member or none when it broke up.
       s.partyMembers.clear();
@@ -7580,7 +7744,7 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
   }
   Service& s = *gService;
   if (s.match == MatchState::Ending) {
-    return true; // FAF's lobby's own exit, from ReturnToMenu below
+    return true; // FAF's lobby's own exit, from its ReturnToMenu (LeaveMatchLobby)
   }
   if (s.match != MatchState::Running) {
     return false;
@@ -7589,19 +7753,14 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
     AbortReturn(s, "you left before the other players had answered.", false);
     return true;
   }
-  s.match = MatchState::Ending;
-  s.endedFromLobby = moho::WLD_GetActiveSession() == nullptr;
-  if (!s.endedFromLobby) {
-    // A game: its session ends as the engine ends any (the front end opens after it, and with it the launcher).
-    moho::CON_Execute("quit"); // the console's quit: CON_WLD_RequestEndSession, the session only
-  } else if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
-    // FAF's lobby: its own way back (lobby.lua ReturnToMenu), which closes its connections.
-    (void)moho::SCR_LuaDoString(
-      "local lobby = __modules and __modules['/lua/ui/lobby/lobby.lua'] "
-      "if lobby and lobby.ReturnToMenu then lobby.ReturnToMenu(false) end",
-      state
-    );
+  if (moho::WLD_GetActiveSession() == nullptr) {
+    LeaveMatchLobby(s);
+    return true;
   }
+  // A game: its session ends as the engine ends any (the front end opens after it, and with it the launcher).
+  s.match = MatchState::Ending;
+  s.endedFromLobby = false;
+  moho::CON_Execute("quit"); // the console's quit: CON_WLD_RequestEndSession, the session only
   return true;
 }
 

@@ -180,7 +180,11 @@ int LuaTableSort(
   const int count = luaL_getn(state, 1);
   luaL_checkstack(state, 40, "");
   lua_settop(state, 2);
-  LuaTableAuxSort(state, 1, count);
+  if (moho::lua_FastSort) {
+    LuaTableFastSort(state, count);
+  } else {
+    LuaTableAuxSort(state, 1, count);
+  }
   return 0;
 }
 

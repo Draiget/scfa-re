@@ -476,8 +476,10 @@ namespace fa
     template <class Compare, bool = std::is_empty_v<Compare> && !std::is_final_v<Compare>>
     class rb_compare_carrier;
 
-    // Public inheritance: a private base would make comp() unusable when Compare is a private nested type of the
-    // owning class (CD3DTextureBatcher::TextureAtlasEntryLess).
+    /**
+     * Public inheritance: a private base would make comp() unusable when Compare is a private nested type of the
+     * owning class (CD3DTextureBatcher::TextureAtlasEntryLess).
+     */
     template <class Compare>
     class rb_compare_carrier<Compare, true> : public Compare
     {

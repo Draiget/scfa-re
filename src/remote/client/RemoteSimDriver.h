@@ -137,7 +137,9 @@ namespace scfa::remote::client
 
     std::unique_ptr<moho::ISTIDriver> mServer;
     CLoopbackLink mLink;
-    // The command path (WP11.1): marshaller -> client manager -> the server's decoder -> intake.
+    /**
+     * The command path (WP11.1): marshaller -> client manager -> the server's decoder -> intake.
+     */
     CLoopbackCommandIntake mIntake;
     std::unique_ptr<LuaPlus::LuaState> mCommandLua; // decodes the Lua payloads on the server end
     fa::auto_ptr<scfa::Stream> mNoRecording;
@@ -151,7 +153,9 @@ namespace scfa::remote::client
      */
     void FlushGeomCams(bool force);
     SLoopbackOptions mOptions;
-    // Session requests (WP11.1).
+    /**
+     * Session requests (WP11.1).
+     */
     std::uint64_t mArmyRequests = 0;
     std::uint64_t mArmyRefusals = 0;
     fa::vector<moho::GeomCamera3> mPendingCams;

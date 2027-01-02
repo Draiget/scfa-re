@@ -27,7 +27,7 @@ namespace moho
       const std::size_t expected
     )
     {
-      std::size_t capacity = 16u;
+      std::size_t capacity = 4u;
       while (capacity < expected * 2u) {
         capacity *= 2u;
       }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <array>
 #include <atomic>
@@ -226,8 +227,8 @@ namespace lua
    * Additions made in our engine implementation, inert on 32-bit builds (no range there):
    * - `gArenaPrefetch` (lua_ArenaPrefetch): taking a small block asks for the next free block of its
    *   size, so the next allocation finds its list link in cache. The same blocks in the same order.
-   * - `gArenaHugePages` (lua_ArenaHugePages, Linux): the range is committed in 2 MB steps and advised
-   *   for transparent huge pages, so table and string reads miss the TLB less. Addresses are unchanged.
+   * - `gArenaHugePages` (lua_ArenaHugePages, Linux): the range is committed in 2 MB steps for
+   *   transparent huge pages (LargePageAdvice.h): table and string reads miss the TLB less. Addresses are unchanged.
    *   The environment variable SCFA_LUA_HUGEPAGES=0 turns it off before the first commit.
    */
   extern bool gArenaPrefetch;
@@ -259,7 +260,7 @@ namespace lua
     {
       void* const block = LargeBufferAllocate(count * sizeof(T));
       if (block == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(count * sizeof(T));
       }
       return static_cast<T*>(block);
     }

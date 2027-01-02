@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <limits>
 #include <span>
 #include <string>
 
@@ -27,6 +28,7 @@
 #include "moho/render/Shadow.h"
 #include "moho/render/SkyDome.h"
 #include "moho/render/SkySimShader.h"
+#include "moho/render/SunDisc.h"
 #include "moho/render/camera/EyeRelative.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -168,10 +170,14 @@ namespace moho
       float shadowParams[4];
       float shadowCascades[scfa::gal::effects::kShadowCascadeVectors][4];
       float eye[4];
+      float disc[4];
+      float discLook[4];
     };
-    static_assert(sizeof(SkySimConstants) == 432, "SkySimConstants matches the shader's cbuffer");
+    static_assert(sizeof(SkySimConstants) == 464, "SkySimConstants matches the shader's cbuffer");
 
-    // Table sizes, as in SkySimShader.h.
+    /**
+     * Table sizes, as in SkySimShader.h.
+     */
     constexpr std::uint32_t kTransmittanceWidth = 256U;
     constexpr std::uint32_t kTransmittanceHeight = 64U;
     constexpr std::uint32_t kMultiScatterWidth = 32U;
@@ -199,11 +205,15 @@ namespace moho
 
   namespace
   {
-    // The most a cloud takes of the sun's light: it spreads the rest over the sky, so ground under it is never dark.
+    /**
+     * The most a cloud takes of the sun's light: it spreads the rest over the sky, so ground under it is never dark.
+     */
     constexpr float kDarkestCloud = 0.3f;
 
-    // The share of open level ground's light that the sun gives (the rest is the sky's): what a cloud in front of the
-    // sun takes away.
+    /**
+     * The share of open level ground's light that the sun gives (the rest is the sky's): what a cloud in front of the
+     * sun takes away.
+     */
     float SunShareOnOpenGround()
     {
       const IWldTerrainRes* const terrain = REN_GetTerrainRes();
@@ -214,7 +224,9 @@ namespace moho
       return 1.0f - (0.3f * left[0] + 0.59f * left[1] + 0.11f * left[2]);
     }
 
-    // The clouds' noise as SkySimShader.h's LatticeHash, ValueNoise and Fbm make it.
+    /**
+     * The clouds' noise as SkySimShader.h's LatticeHash, ValueNoise and Fbm make it.
+     */
     float LatticeHash(
       const std::uint32_t x,
       const std::uint32_t y,
@@ -264,27 +276,34 @@ namespace moho
       return sum / total;
     }
 
-    // The cloud between the sun and the ground at `x`, `z` (km), as CloudShadowCS sums it: its optical depth.
-    float CloudAlongSun(
+    constexpr float kEye = 0.5f; // the shader's kCameraHeight
+
+    /**
+     * The cloud along `towards` from the ground at `x`, `z` (km), its optical depth over at most `longest` km: as
+     * CloudShadowCS sums it towards the sun, in `steps` samples.
+     */
+    float CloudAlong(
       const float x,
       const float z,
+      const float* const towards,
+      const int steps,
+      const float longest,
       const SkySimConstants& sky
     )
     {
-      constexpr float kEye = 0.5f; // kCameraHeight
-      const float enter = (sky.clouds[2] - kEye) / sky.sun[1];
-      const float step = ((sky.clouds[3] - kEye) / sky.sun[1] - enter) / 4.0f;
+      const float enter = (sky.clouds[2] - kEye) / towards[1];
+      const float step = std::min((sky.clouds[3] - kEye) / towards[1] - enter, longest) / static_cast<float>(steps);
       const float coverage = std::clamp(sky.output[3], 0.0f, 1.0f);
       float optical = 0.0f;
-      for (int i = 0; i < 4; ++i) {
+      for (int i = 0; i < steps; ++i) {
         const float t = enter + (static_cast<float>(i) + 0.5f) * step;
-        const float y = kEye + sky.sun[1] * t;
+        const float y = kEye + towards[1] * t;
         const float share =
           std::clamp((y - sky.clouds[2]) / std::max(sky.clouds[3] - sky.clouds[2], 0.01f), 0.0f, 1.0f);
         const float profile = std::clamp(share * 5.0f, 0.0f, 1.0f) * std::clamp((1.0f - share) * 2.5f, 0.0f, 1.0f);
-        const float px = x + sky.sun[0] * t + 0.012f * sky.output[2];
+        const float px = x + towards[0] * t + 0.012f * sky.output[2];
         const float py = y * 2.0f;
-        const float pz = z + sky.sun[2] * t + 0.006f * sky.output[2];
+        const float pz = z + towards[2] * t + 0.006f * sky.output[2];
         const auto wrap = [](const float v) {
           return v - std::floor(v);
         };
@@ -300,6 +319,18 @@ namespace moho
           std::clamp((n * profile - (1.0f - coverage)) / std::max(coverage, 0.05f), 0.0f, 1.0f) * sky.clouds[1] * step;
       }
       return optical;
+    }
+
+    /**
+     * The same between the sun and the ground.
+     */
+    float CloudAlongSun(
+      const float x,
+      const float z,
+      const SkySimConstants& sky
+    )
+    {
+      return CloudAlong(x, z, sky.sun, 4, std::numeric_limits<float>::infinity(), sky);
     }
   } // namespace
 
@@ -509,6 +540,17 @@ namespace moho
     constants.clouds[1] = std::clamp(ren_CloudsDensity, 1.0f, 100.0f);
     constants.clouds[2] = kCloudBottom;
     constants.clouds[3] = kCloudTop;
+    std::copy(sun, sun + 3, constants.disc);
+    constants.disc[3] = 1.0f;
+    // ren_SunDisc: its own disc in this one's place, so the clouds drawn next cover it
+    if (const SunDisc::Placed* const placed = SunDisc::Get().Now(); placed != nullptr) {
+      std::ranges::copy(placed->direction, constants.disc);
+      constants.disc[3] = placed->shown;
+      constants.sun[3] = placed->radius;
+      constants.discLook[0] = placed->slope;
+      constants.discLook[1] = placed->moon ? 2.0f : 1.0f;
+      constants.discLook[2] = SunDisc::CloudGap() * placed->shown;
+    }
     // A world unit is about 20 m (a 5 km map is 256 units across).
     constants.world[0] = camera.inverseView.r[3].x * kKilometresPerUnit;
     constants.world[1] = camera.inverseView.r[3].z * kKilometresPerUnit;
@@ -594,6 +636,9 @@ namespace moho
     look.inverseViewProjection = {};
     std::fill(std::begin(look.viewRect), std::end(look.viewRect), 0.0f);
     look.output[2] = 0.0f;
+    look.sun[3] = 0.0f; // the horizon is the sky's without the disc
+    std::fill(std::begin(look.disc), std::end(look.disc), 0.0f);
+    std::fill(std::begin(look.discLook), std::end(look.discLook), 0.0f);
     std::fill_n(look.world, 3, 0.0f);
     const auto* const lookBytes = reinterpret_cast<const std::uint8_t*>(&look);
     const bool sameLook = std::ranges::equal(mHorizonFor, std::span(lookBytes, sizeof(look)));
@@ -726,6 +771,27 @@ namespace moho
       cover[i] = 0.7f * std::clamp(taken * last.world[3] / 0.22f, 0.0f, 1.0f);
     }
     return cover;
+  }
+
+  float SkySim::LightThroughClouds(
+    const std::array<float, 3>& direction
+  ) const
+  {
+    // as the clouds are marched (MarchClouds): none under this slope or past this distance, and no more than 15 km
+    constexpr float kFarthest = 60.0f;
+    if (ren_Clouds == 0 || !mSupported || mLastConstants.size() != sizeof(SkySimConstants) || direction[1] < 0.02f) {
+      return 1.0f;
+    }
+    SkySimConstants last{};
+    std::memcpy(static_cast<void*>(&last), mLastConstants.data(), sizeof(last));
+    const float enter = (last.clouds[2] - kEye) / direction[1];
+    if (enter > kFarthest) {
+      return 1.0f;
+    }
+    const float longest = std::min(15.0f, kFarthest - enter);
+    const float through = std::exp(-CloudAlong(last.world[0], last.world[1], direction.data(), 8, longest, last));
+    // the disc is what this is asked for, and the clouds open round it (ren_SunDiscGap)
+    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f) * (1.0f - std::min(1.3f * last.discLook[2], 1.0f));
   }
 
   void SkySim::PrepareCloudShadows(

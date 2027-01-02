@@ -203,7 +203,9 @@ namespace
     EXPECT_FALSE(Bool("return JoinObserve.Pending()"));
   }
 
-  // FAF's own screen (the classic lobby, or the fallback after an error) still turns the seat into an observer's.
+  /**
+   * FAF's own screen (the classic lobby, or the fallback after an error) still turns the seat into an observer's.
+   */
   TEST_F(
     LuaRoomObserveWish,
     TheClassicScreenStillMovesASeatedJoiner

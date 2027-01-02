@@ -18,6 +18,29 @@ if(NOT found STREQUAL "test_ends" OR NOT "test_ends" IN_LIST chosen OR "test_end
   message(FATAL_ERROR "This test finds nothing: without the row of test_ends it named \"${found}\".")
 endif()
 
+# A program of several folders belongs to the parts of each of them, whatever the order of its sources, and one of the sim
+# alone never to the game's window (https://github.com/Draiget/scfa-re/issues/1470).
+set(sim tests/sim/BuildPlacementTests.cpp src/moho/sim/Sim.cpp)
+set(ui tests/ui/BuildDragLineTests.cpp)
+foreach(row
+    "game server headless|${sim};${ui}"
+    "game server headless|${ui};${sim}"
+    "server headless|${sim}"
+    "game|${ui};tests/view/A.cpp"
+    "server headless|src/moho/sim/Sim.cpp")
+  string(REPLACE "|" ";" row "${row}")
+  list(POP_FRONT row expected)
+  scfa_parts_of_program(parts none scfa_math_dump ${row})
+  list(JOIN parts " " parts)
+  if(NOT parts STREQUAL expected OR none)
+    message(FATAL_ERROR "A test program of ${row} belongs to \"${expected}\", not to \"${parts}\" (without a row: \"${none}\").")
+  endif()
+endforeach()
+scfa_parts_of_program(parts none scfa_x_tests tests/sim/A.cpp tests/no_such_folder/B.cpp)
+if(NOT none STREQUAL "no_such_folder")
+  message(FATAL_ERROR "A test program with a source in a folder that no part has stops the configure; \"${none}\" was named.")
+endif()
+
 if(homeless)
   list(JOIN homeless " " names)
   message(FATAL_ERROR "No part of the project has these tests: ${names}\n"

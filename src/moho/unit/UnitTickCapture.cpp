@@ -9,11 +9,13 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <new>
 #include <vector>
 
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiBuilderImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
+#include "moho/ai/CAiNavigatorAir.h"
 #include "moho/ai/CAiSteeringImpl.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiNavigator.h"
@@ -66,13 +68,13 @@ namespace moho
     constexpr std::size_t kReasons = static_cast<std::size_t>(EUnitTickSerial::Count);
 
     /**
-     * Counts of one class of units: [0] combat units, [1] engineers, [2] aircraft, [3] hovering units.
+     * Counts of one class of units: [0] combat units, [1] engineers, [2] aircraft, [3] hovering units, [4] ships.
      */
     struct SCoverage
     {
       std::uint64_t mTicks[kReasons]{};
     };
-    SCoverage sCoverage[4];
+    SCoverage sCoverage[5];
     std::uint64_t sCompared = 0u;
     std::uint64_t sDifferent = 0u;
     std::uint64_t sGathers = 0u;
@@ -103,6 +105,7 @@ namespace moho
 
     [[nodiscard]] EUnitTickSerial CaptureFormation(
       const Unit& unit,
+      const bool flies,
       SUnitFormationFacts& facts,
       SUnitTickReads& reads
     )
@@ -129,10 +132,15 @@ namespace moho
       if (formation->mCommandType == EUnitCommandType::UNITCOMMAND_Guard) {
         leader = unit.GuardedUnitRef.GetObjectPtr();
       } else {
-        if (!group->mLeader.HasValue()) {
+        // An air group over a ground group follows that one's leader, and has one of its own all the same.
+        SOffsetInfo& followed = formation->GetFollowedGroup(formation->GetLayer(self), *group);
+        if (!group->mLeader.HasValue() || !followed.mLeader.HasValue()) {
           return EUnitTickSerial::FormationLeader; // the group elects one, and keeps it
         }
-        leader = group->GetLeader();
+        if (const Unit* const own = group->GetLeader(); own != nullptr) {
+          reads.AddSeen(*own); // once it is gone, the ordinary tick elects another
+        }
+        leader = followed.GetLeader();
       }
 
       if (leader != nullptr) {
@@ -158,7 +166,8 @@ namespace moho
       facts.mAllInFormation = formation->IsInFormation(nullptr);
       facts.mLeaderCounts = leader == nullptr || formation->Contains(leader, false) || leader->IsMobile();
       facts.mIgnoresFormation = unit.AiNavigator->IsIgnoringFormation();
-      facts.mFollowsLeader = unit.AiNavigator->FollowingLeader();
+      // An aircraft's navigator answers from the unit's own record of its leader, which the tick writes before it asks.
+      facts.mFollowsLeader = flies ? CAiNavigatorAir::FollowsLeader(unit, leader) : unit.AiNavigator->FollowingLeader();
       facts.mIsLeader = leader == &unit;
       return EUnitTickSerial::None;
     }
@@ -536,6 +545,23 @@ namespace moho
     }
 
     /**
+     * What the record of a unit that floats leaves, through `put(field, value)`.
+     */
+    template <class Put>
+    void WriteWater(
+      CUnitMotion& motion,
+      const SUnitWaterState& water,
+      const Put& put
+    )
+    {
+      put(motion.mBodyTiltOffset, water.mRoll.mTilt);
+      put(motion.mRecoilImpulse, water.mRoll.mRecoil);
+      put(motion.mDiveRoll, water.mRoll.mDive);
+      put(motion.mSubElevation, water.mDepth);
+      put(motion.mDivingSpeed, water.mDivingSpeed);
+    }
+
+    /**
      * The unit's own state up to its animation, without links and hint bits.
      */
     template <class Put>
@@ -711,6 +737,11 @@ namespace moho
         {&motion.mCombatState, sizeof(EAirCombatState), "combat state"},
         {&motion.mBodyTiltOffset, sizeof(moho::math::Vector3f), "tilt"},
         {&motion.mWobbleOffset, 2u * sizeof(moho::math::Vector3f), "wobble"},
+        {&motion.mWobbleTarget, sizeof(moho::math::Vector3f), "wobble target"},
+        {&motion.mRecoilImpulse, sizeof(moho::math::Vector3f), "recoil"},
+        {&motion.mDiveRoll, sizeof(moho::math::Vector3f), "dive roll"},
+        {&motion.mSubElevation, sizeof(float), "depth"},
+        {&motion.mDivingSpeed, sizeof(float), "diving speed"},
       };
       const auto* const byte = static_cast<const unsigned char*>(at);
       for (const SFieldName& field : fields) {
@@ -852,6 +883,31 @@ namespace moho
     Add(UNIT_InputKey(&entity, EUnitInputPart::Alive));
   }
 
+  namespace
+  {
+    /**
+     * The layers on which the tick of a unit that doesn't fly can be split.
+     */
+    [[nodiscard]] int SplitLayersOf(
+      const ERuleBPUnitMovementType type
+    ) noexcept
+    {
+      const int water = sim_UnitTicksAheadNaval ? LAYER_Water : 0;
+      switch (type) {
+      case RULEUMT_Hover:
+        return LAYER_Land | LAYER_Water;
+      case RULEUMT_Water:
+        return water;
+      case RULEUMT_SurfacingSub:
+        return sim_UnitTicksAheadNaval ? LAYER_Water | LAYER_Sub : 0;
+      case RULEUMT_AmphibiousFloating:
+        return LAYER_Land | LAYER_Seabed | water;
+      default:
+        return LAYER_Land | LAYER_Seabed;
+      }
+    }
+  } // namespace
+
   bool UNIT_MayTickSplit(
     const Unit& unit
   ) noexcept
@@ -862,7 +918,8 @@ namespace moho
     const ERuleBPUnitMovementType type = unit.GetBlueprint()->Physics.MotionType;
     return type == RULEUMT_Land || type == RULEUMT_Biped || type == RULEUMT_Amphibious ||
       type == RULEUMT_AmphibiousFloating || (type == RULEUMT_Air && sim_UnitTicksAheadAir) ||
-      (type == RULEUMT_Hover && sim_UnitTicksAheadHover);
+      (type == RULEUMT_Hover && sim_UnitTicksAheadHover) ||
+      ((type == RULEUMT_Water || type == RULEUMT_SurfacingSub) && sim_UnitTicksAheadNaval);
   }
 
   bool UNIT_FliesAtTarget(
@@ -909,14 +966,15 @@ namespace moho
     if (unit.IsBeingBuilt()) {
       return EUnitTickSerial::BeingBuilt;
     }
-    const bool hovers = blueprint.Physics.MotionType == RULEUMT_Hover;
-    const auto layers = static_cast<std::uint32_t>(
-      flies      ? LAYER_Air
-        : hovers ? LAYER_Land | LAYER_Water
-                 : LAYER_Land | LAYER_Seabed
-    );
-    if ((static_cast<std::uint32_t>(entityData.mLayerMask) & layers) == 0u) {
+    const ERuleBPUnitMovementType type = blueprint.Physics.MotionType;
+    const bool hovers = type == RULEUMT_Hover;
+    const int layer = entityData.mLayerMask;
+    if ((layer & (flies ? LAYER_Air : SplitLayersOf(type))) == 0) {
       return EUnitTickSerial::Layer;
+    }
+    const bool floats = !hovers && (layer & (LAYER_Water | LAYER_Sub)) != 0;
+    if (floats && (unit.IsUnitState(UNITSTATE_MovingUp) || unit.IsUnitState(UNITSTATE_MovingDown))) {
+      return EUnitTickSerial::Diving;
     }
     if (
       motion.mMotionState == kUnitMotionStateAttached || motion.mMotionState == kUnitMotionStateBallistic ||
@@ -924,10 +982,11 @@ namespace moho
     ) {
       return EUnitTickSerial::MotionState;
     }
-    if (hovers && sim.mCurTick % surface_motion::kHoverWobbleReRollPeriodTicks == 0u) {
+    const bool drawsWobble = hovers && sim.mCurTick % surface_motion::kHoverWobbleReRollPeriodTicks == 0u;
+    if (drawsWobble && !sim_UnitTicksAheadWobble) {
       return EUnitTickSerial::Wobble;
     }
-    if (hovers && motion.mRaisedPlatformUnit.HasValue()) {
+    if ((hovers || floats) && motion.mRaisedPlatformUnit.HasValue()) {
       return EUnitTickSerial::MotionState; // one that stands stays on the deck it once found
     }
     if (motion.mLayerTransitionTicks != 0.0f) {
@@ -952,7 +1011,10 @@ namespace moho
     if (const EUnitTickSerial reason = CaptureEconomy(unit, in); reason != EUnitTickSerial::None) {
       return reason;
     }
-    if (const EUnitTickSerial reason = CaptureFormation(unit, in.mFormation, reads); reason != EUnitTickSerial::None) {
+    if (
+      const EUnitTickSerial reason = CaptureFormation(unit, flies, in.mFormation, reads);
+      reason != EUnitTickSerial::None
+    ) {
       return reason;
     }
 
@@ -1005,11 +1067,19 @@ namespace moho
     in.mFormationVec = motion.mFormationVec;
     in.mFlies = flies;
     in.mHovers = hovers;
+    in.mFloats = floats;
+    in.mDives = floats && unitData.mAttributes.spawnElevationOffset != 0.0f;
+    if (floats) {
+      in.mWater = {
+        {motion.mBodyTiltOffset, motion.mRecoilImpulse, motion.mDiveRoll}, motion.mSubElevation, motion.mDivingSpeed
+      };
+    }
     if (hovers) {
       in.mHover = {
         {motion.mBodyTiltOffset, motion.mWobbleOffset, motion.mWobbleVelocity},
         motion.mWobbleTarget,
-        unitData.mAttributes.spawnElevationOffset
+        unitData.mAttributes.spawnElevationOffset,
+        drawsWobble
       };
     }
     if (flies) {
@@ -1048,7 +1118,7 @@ namespace moho
   const char* UNIT_CheckTick(
     Unit& unit,
     const SUnitTickInput& in,
-    const SUnitTickRecord& out,
+    const SUnitTickRecord& record,
     int& result,
     const SCheckedTickRun* const run
   )
@@ -1060,8 +1130,24 @@ namespace moho
     static SImage sSteeringImage;
     static SImage sBodyImage;
     static SNeighbours sNeighbours;
+    static SUnitTickRecord sFinished;
     Sim& sim = *unit.SimulationRef;
     CUnitMotion& motion = *unit.UnitMotion;
+
+    // The random stream as the tick leaves it, and the record with what the tick draws from it.
+    alignas(CRandomStream) unsigned char random[sizeof(CRandomStream)];
+    std::memcpy(random, static_cast<const void*>(sim.mRngState), sizeof(random));
+    moho::math::Vector3f wobbleTarget = motion.mWobbleTarget;
+    const bool draws = in.mHovers && record.mWobble.mDraws;
+    if (draws) {
+      const RUnitBlueprintPhysics& physics = unit.GetBlueprint()->Physics;
+      CUnitMotion::DrawWobbleTarget(
+        std::launder(reinterpret_cast<CRandomStream*>(random))->twister, physics, wobbleTarget
+      );
+      sFinished = record;
+      (void)UNIT_FinishWobble(physics, wobbleTarget, record.mWobble, sFinished.mSway, sFinished.mPending);
+    }
+    const SUnitTickRecord& out = draws ? sFinished : record;
 
     sUnitImage.Take(unit);
     SkipUnitLinks(sUnitImage, unit);
@@ -1101,6 +1187,10 @@ namespace moho
     }
     if (in.mHovers) {
       WriteSway(motion, out.mSway, put);
+      put(motion.mWobbleTarget, wobbleTarget);
+    }
+    if (in.mFloats) {
+      WriteWater(motion, out.mWater, put);
     }
     WriteAfterPose(unit, out, put);
     put(unit.mShootersHint, static_cast<std::uint8_t>(unit.mShootersHint & ~out.mClearedTaskHints));
@@ -1156,8 +1246,6 @@ namespace moho
     const std::size_t notedBefore = MOTION_NotedQueries();
     const bool linksLast = out.mHealthChanges || (out.mMoves && unit.ListIsSingleton());
     const SEconTotals totals = economy != nullptr ? economy->mTotals : SEconTotals{};
-    unsigned char random[sizeof(CRandomStream)];
-    std::memcpy(random, static_cast<const void*>(sim.mRngState), sizeof(random));
 
     sInCheckedTick = true;
     result = run != nullptr ? run->mRun(unit, run->mContext) : unit.TaskTick();
@@ -1245,11 +1333,13 @@ namespace moho
       UNIT_ReportSplitTicks();
     }
 
+    const ERuleBPUnitMovementType type = unit->GetBlueprint()->Physics.MotionType;
     SCoverage& coverage = sCoverage
-      [unit->GetBlueprint()->Physics.MotionType == RULEUMT_Hover   ? 3
-         : unit->GetBlueprint()->Physics.MotionType == RULEUMT_Air ? 2
-         : unit->mIsEngineer                                       ? 1
-                                                                   : 0];
+      [type == RULEUMT_Water || type == RULEUMT_SurfacingSub ? 4
+         : type == RULEUMT_Hover                             ? 3
+         : type == RULEUMT_Air                               ? 2
+         : unit->mIsEngineer                                 ? 1
+                                                             : 0];
     EUnitTickSerial reason = UNIT_CaptureTick(*unit, false, sInput, sReads);
     if (reason == EUnitTickSerial::None) {
       reason = UNIT_ComputeTick(sInput, sRecord);
@@ -1280,7 +1370,7 @@ namespace moho
 
   void UNIT_ReportSplitTicks()
   {
-    static constexpr const char* kKinds[] = {"ground units", "ground engineers", "aircraft", "hovering units"};
+    static constexpr const char* kKinds[] = {"ground units", "ground engineers", "aircraft", "hovering units", "ships"};
     for (std::size_t kind = 0u; kind < std::size(sCoverage); ++kind) {
       const SCoverage& coverage = sCoverage[kind];
       std::uint64_t ticks = 0u;

@@ -131,8 +131,10 @@ namespace scfa
       return mEntries[0].mNode;
     }
 
-    // Added in our engine implementation (replay keyframes): the heap as it is, entry order
-    // and handles included.
+    /**
+     * Added in our engine implementation (replay keyframes): the heap as it is, entry order
+     * and handles included.
+     */
     [[nodiscard]] const fa::vector<Entry>& Entries() const noexcept
     {
       return mEntries;
@@ -550,6 +552,16 @@ namespace scfa
     }
 
     /**
+     * Asks for what `Find(cell)` reads first.
+     */
+    void Prefetch(
+      const TCell& cell
+    ) const noexcept
+    {
+      mIndex.Prefetch(Key(cell));
+    }
+
+    /**
      * Adds an unvisited node for `cell`, which must not be in the table.
      */
     [[nodiscard]] TNode& Insert(
@@ -725,6 +737,20 @@ namespace scfa
       TNode fresh;
       fresh.mCell = cell;
       return Legacy().insert(typename legacy_type::value_type(cell, fresh)).first->second;
+    }
+
+    /**
+     * Added in our engine implementation: `cell` will be looked up soon.
+     */
+    void Prefetch(
+      const TCell& cell
+    ) const noexcept
+    {
+      if constexpr (kAllowFlat) {
+        if (UseFlat()) {
+          Flat()->Prefetch(cell);
+        }
+      }
     }
 
     void clear()
@@ -1231,6 +1257,11 @@ namespace scfa
           }
         }
 #endif
+        if constexpr (kAllowFlatTable) {
+          for (const neighbour_type& neighbour : neighbours) {
+            mNodes.Prefetch(neighbour.mCell); // lines of a large table: all asked for, then read one after the other
+          }
+        }
         current->mState = AStarNodeState::Closed;
         (void)mOpen.Pop();
 

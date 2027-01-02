@@ -50,8 +50,10 @@
 
 using namespace moho;
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   /**
@@ -382,6 +384,7 @@ void CSimDriver::TakeNetGraphSample(
     SNetGraphPeer& peer = out.mPeers.emplace_back();
     peer.mClient = i;
     peer.mName = client->GetNickname().c_str();
+    peer.mUid = client->GetOwnerId();
     peer.mEjecting = !client->NoEjectionPending();
     if (peer.mEjecting) {
       continue;

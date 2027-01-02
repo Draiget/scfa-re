@@ -139,11 +139,13 @@ namespace moho
    */
   struct SExtraUnitDataPair
   {
-    // For an attacker unit, one pair per weapon: `key` is that weapon's
-    // `UnitWeapon::mBone` and `value` is its target entity's id, or
-    // `EEntityIdSentinel::Invalid` when it has none. For a transport carrying a
-    // teleport beacon, a single pair of `{-1, beacon id}`. See
-    // `Unit::GetExtraData`, which is what fills these.
+    /**
+     * For an attacker unit, one pair per weapon: `key` is that weapon's
+     * `UnitWeapon::mBone` and `value` is its target entity's id, or
+     * `EEntityIdSentinel::Invalid` when it has none. For a transport carrying a
+     * teleport beacon, a single pair of `{-1, beacon id}`. See
+     * `Unit::GetExtraData`, which is what fills these.
+     */
     std::int32_t key;
     std::int32_t value;
   };
@@ -178,8 +180,10 @@ namespace moho
      */
     void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    // `SInfoCacheSerializer::Init`; see
-    // `moho/unit/core/SInfoCacheReflection.cpp`.
+    /**
+     * `SInfoCacheSerializer::Init`; see
+     * `moho/unit/core/SInfoCacheReflection.cpp`.
+     */
     static scfa::RType* sType;
 
     /**
@@ -381,7 +385,9 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive);
 
-    // Changed in our engine implementation: states and flags first.
+    /**
+     * Changed in our engine implementation: states and flags first.
+     */
     fa::string mCustomName;
     std::uint64_t mUnitStates;
     std::uint32_t mScriptbits;
@@ -418,15 +424,19 @@ namespace moho
     SSTIUnitEconomyPair mProduced;
     SSTIUnitEconomyPair mResourcesSpent;
     SSTIUnitEconomyPair mMaintainenceCost;
-    // Changed in our engine implementation: both pose handles ahead of the three ids,
-    // so in a unit they share a cache line the step reads anyway; the sync step read the next line for mSharedPose
-    // alone (field x phase 109-mfp).
+    /**
+     * Changed in our engine implementation: both pose handles ahead of the three ids,
+     * so in a unit they share a cache line the step reads anyway; the sync step read the next line for mSharedPose
+     * alone (field x phase 109-mfp).
+     */
     std::shared_ptr<CAniPose> mPriorSharedPose;
     std::shared_ptr<CAniPose> mSharedPose;
     EntId mFocusUnit;
     EntId mGuardedUnit;
     EntId mTargetBlip;
-    // Inline storage for eight commands.
+    /**
+     * Inline storage for eight commands.
+     */
     scfa::fastvector_n<CmdId, 8> mCommands;
     scfa::fastvector_n<CmdId, 8> mBuildQueue;
     scfa::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo;
@@ -556,8 +566,10 @@ namespace moho
 #pragma clang diagnostic ignored "-Wunnecessary-virtual-specifier"
 #endif
 #endif
-  // `final` was added in our engine implementation: nothing derives from it, and calls through a
-  // `Unit*` need no vtable.
+  /**
+   * `final` was added in our engine implementation: nothing derives from it, and calls through a
+   * `Unit*` need no vtable.
+   */
   class Unit final : public IUnit, public Entity, public InstanceCounter<Unit>
   {
 #if SCFA_ARCH_64BIT
@@ -606,16 +618,6 @@ namespace moho
         return ::operator new(BlockBytes(size), std::align_val_t{kLineBytes});
       }
       return Entity::operator new(size + kPartBytes);
-    }
-    static void* operator new(
-      const std::size_t size,
-      const std::nothrow_t tag
-    ) noexcept
-    {
-      if (LineAligned()) {
-        return ::operator new(BlockBytes(size), std::align_val_t{kLineBytes}, tag);
-      }
-      return Entity::operator new(size + kPartBytes, tag);
     }
     static void operator delete(
       void* const block,
@@ -673,12 +675,16 @@ namespace moho
     explicit Unit(const SUnitConstructionParams& params);
 
     friend class Sim;
-    // CUnitCommand::CreateFerryBeacon constructs its beacon with this same
-    // private constructor - `operator new` followed by a direct call,
-    // not through Sim::CreateUnit.
+    /**
+     * CUnitCommand::CreateFerryBeacon constructs its beacon with this same
+     * private constructor - `operator new` followed by a direct call,
+     * not through Sim::CreateUnit.
+     */
     friend class CUnitCommand;
-    // CUnitUpgradeTask does the same for the upgraded unit, bypassing
-    // Sim::CreateUnit's unit-cap gate.
+    /**
+     * CUnitUpgradeTask does the same for the upgraded unit, bypassing
+     * Sim::CreateUnit's unit-cap gate.
+     */
     friend class CUnitUpgradeTask;
 
   public:
@@ -931,9 +937,10 @@ namespace moho
 
     /**
      * Added in our engine implementation (`sim_ParallelSyncWalk`, on a sim worker): what `Sync` does after
-     * `RefreshSyncBlock` up to queueing the records, for a unit whose `Sync` touches nothing but itself.
+     * `RefreshSyncBlock` up to queueing the records, for a unit whose `Sync` touches nothing but itself. With
+     * `withAttached` (sim_SyncWalkWide) also for one that has entities attached to it.
      */
-    void PrepareSyncWalk(SSyncWalkResult& result);
+    void PrepareSyncWalk(SSyncWalkResult& result, bool withAttached = false);
 
     bool IsUnitState(EUnitState) const override;
 
@@ -1136,6 +1143,11 @@ namespace moho
      * mirrors them into `AniActor::{mPose,mPriorPose}`.
      */
     void SetPoses(const std::shared_ptr<CAniPose>& priorSharedPose, const std::shared_ptr<CAniPose>& sharedPose);
+
+    /**
+     * Added in our engine implementation (`POSE_SetKeepClientHandles`): lets go of the poses only a client would read.
+     */
+    void DropUnreadPoses();
 
     /**
      * Tests whether `blueprint` is present in this unit's effective build
@@ -1370,7 +1382,9 @@ namespace moho
     int MotionTick() override;
 
   public:
-    // Changed in our engine implementation: the members every tick reads, side by side.
+    /**
+     * Changed in our engine implementation: the members every tick reads, side by side.
+     */
     CUnitCommandQueue* CommandQueue;
     CAiSiloBuildImpl* AiSiloBuild;
     CEconStorage* mExtraStorage;
@@ -1423,8 +1437,10 @@ namespace moho
     EntitySetTemplate<Unit> GuardedByList;
     class CAiAttackerImpl* AiAttacker;
     scfa::DList<CEconomyEvent> mEconomyEventListHead;
-    // The formation cache in one line: every mobile unit's PreMotion reads and writes it, and the two plain
-    // pointers that sat before the event list fill the rest of that line.
+    /**
+     * The formation cache in one line: every mobile unit's PreMotion reads and writes it, and the two plain
+     * pointers that sat before the event list fill the rest of that line.
+     */
     SInfoCache mInfoCache;
     IAiNavigator* AiNavigator;
     IAiSteering* AiSteering;
@@ -1453,7 +1469,9 @@ namespace moho
      * The units guarding this one: an `EntitySetTemplate<Unit>` (the serializer's type), kept
      * in entity-id order by the set's `Add` / `Remove`.
      */
-    // Tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
+    /**
+     * Tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
+     */
     std::int32_t PriorityBoost;
     class IAiCommandDispatchImpl* AiCommandDispatch;
     IAiTransport* AiTransport;
@@ -1472,7 +1490,17 @@ namespace moho
      * storage window and leaves the lane empty for range updates.
      */
     std::int32_t mBlipLastUpdateTick;
-    // Returned by Unit::GetReconBlipList.
+#if SCFA_ARCH_64BIT // sim_TargetGatherSlots
+    /**
+     * Added in our engine implementation (sim_TargetGatherSlots): the step for which the unit last noted a search for
+     * targets, and its place among that step's notes. Not saved: a loaded unit's next search gathers by itself.
+     */
+    std::uint32_t mGatherTick = 0u;
+    std::uint32_t mGatherSlot = 0u;
+#endif
+    /**
+     * Returned by Unit::GetReconBlipList.
+     */
     scfa::core::FastVectorN<ReconBlip*, 2> mReconBlips;
     std::int32_t CaptorCount;
 #if SCFA_ARCH_64BIT

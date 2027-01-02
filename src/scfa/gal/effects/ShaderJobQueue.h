@@ -16,6 +16,8 @@
 #include <mutex>
 #include <utility>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace scfa::gal::effects
 {
   /**
@@ -61,7 +63,9 @@ namespace scfa::gal::effects
     }
 
   private:
-    // A lambda, as the standard library's member functions may not have their address taken.
+    /**
+     * A lambda, as the standard library's member functions may not have their address taken.
+     */
     static constexpr auto IsEmpty = [](const std::deque<Job>& jobs) noexcept {
       return jobs.empty();
     };
@@ -80,6 +84,7 @@ namespace scfa::gal::effects
   ) noexcept
   {
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::Shader);
       try {
         job();
         return true;

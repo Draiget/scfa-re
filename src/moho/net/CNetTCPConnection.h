@@ -121,7 +121,9 @@ namespace moho
     std::uint8_t mPushFailed{0};
     std::uint8_t mPullFailed{0};
     std::uint8_t mScheduleDestroy{0};
-    // Set once the locally injected LOBMSG_ConnMade has been dispatched.
+    /**
+     * Set once the locally injected LOBMSG_ConnMade has been dispatched.
+     */
     std::uint8_t mDispatchedConnMade{0};
   };
 } // namespace moho

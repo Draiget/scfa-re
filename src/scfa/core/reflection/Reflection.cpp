@@ -291,8 +291,10 @@ namespace scfa
 
   namespace
   {
-    // Added in our engine implementation (#422): `boost::shared_ptr<` / `boost::weak_ptr<` become `shared_ptr<` /
-    // `weak_ptr<` wherever they start.
+    /**
+     * Added in our engine implementation (#422): `boost::shared_ptr<` / `boost::weak_ptr<` become `shared_ptr<` /
+     * `weak_ptr<` wherever they start.
+     */
     constexpr const char* kOldPointerPrefixes[] = {"boost::shared_ptr<", "boost::weak_ptr<"};
     constexpr std::size_t kBoostLength = 7; // "boost::"
 

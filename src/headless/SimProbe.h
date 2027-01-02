@@ -5,7 +5,7 @@
 #include <string>
 
 // Added in our engine implementation (issue #779): the sim-speed probe inside the game. It plays the probe replay
-// (data/scfa/maps/scfa_probe, the workload tools/simspeed/mkprobe.py writes for headless) on a thread of its own, with
+// (data/scfa/maps/scfa_probe, the workload of headless/SimProbeReplay.h) on a thread of its own, with
 // no world session and no window, the way headless plays a replay, while the menu or the lobby keeps running. It
 // loads the map with a session loader of its own, which shares process-wide load state with the game's loader, so the
 // two never load at once: it doesn't start while a session or a map load of the game's runs, and a game that starts
@@ -103,7 +103,9 @@ namespace scfa::headless
   {
     int sim = -1; // -1: not known, a build that didn't store it measured the curve
     int collections = -1;
-    // What the settings asked for when the system gave the numbers above; -1: not known, and taken for the same.
+    /**
+     * What the settings asked for when the system gave the numbers above; -1: not known, and taken for the same.
+     */
     int askedSim = -1;
     int askedCollections = -1;
     bool given = true; // false: nothing was asked of the system yet, and it may give fewer

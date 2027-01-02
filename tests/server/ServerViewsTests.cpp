@@ -822,7 +822,9 @@ TEST_F(
   EXPECT_EQ(late->Shown(kOther | 1u), "secret|/secret.dds");
 }
 
-// Issue #720: a player whose link broke while the game waits for its players gets the game's start a second time.
+/**
+ * Issue #720: a player whose link broke while the game waits for its players gets the game's start a second time.
+ */
 TEST_F(
   ServerViews,
   AGamesStartThatComesTwiceLeavesWhatItLeftOnce
@@ -1040,8 +1042,10 @@ TEST_F(
   EXPECT_EQ(a->mWholeStood, stood);
 }
 
-// A simulating player's program checks the players it carries every 2 beats while they hold few records, their team's
-// included, and every 8 beats when they hold more. `CPlayer` compares each hash with the frames it holds.
+/**
+ * A simulating player's program checks the players it carries every 2 beats while they hold few records, their team's
+ * included, and every 8 beats when they hold more. `CPlayer` compares each hash with the frames it holds.
+ */
 TEST_F(
   ServerViews,
   APlayerWithALargeViewIsCheckedLessOften
@@ -1099,8 +1103,10 @@ TEST_F(
   EXPECT_EQ(checksIn8Beats(*a), 4u);
 }
 
-// A player's game opens the Connectivity dialog once another player was silent for more than 5000 ms. The server's game
-// waits for nobody, so a seat kept for a player who lost the link must never open it, however long it is kept.
+/**
+ * A player's game opens the Connectivity dialog once another player was silent for more than 5000 ms. The server's game
+ * waits for nobody, so a seat kept for a player who lost the link must never open it, however long it is kept.
+ */
 TEST(
   RosterTest,
   ASeatKeptForAPlayerNeverOpensTheOthersConnectivityDialog

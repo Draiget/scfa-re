@@ -452,10 +452,12 @@ local function MissionList(parent, opts)
                 row.over = event.Type == 'MouseEnter'
                 PaintRow(row)
             elseif row.item and (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
-                if row.item.kind == 'group' then
-                    opts.OnFold(row.item.group)
-                else
-                    opts.OnPick(row.item, event.Type == 'ButtonDClick')
+                local item = row.item
+                local clicks = Widgets.Clicks(event, list, item.group or item)
+                if clicks and item.kind == 'group' then
+                    opts.OnFold(item.group)
+                elseif clicks then
+                    opts.OnPick(item, clicks == 2)
                 end
                 return true
             end
@@ -837,7 +839,8 @@ function Build(launcher, page)
         end)
         -- In a wide window at the end of the card's facts, else across the picture's foot.
         view.briefingButton.Width:Set(function()
-            return Wide() and math.max(Scale(130), math.floor((card.Width() - Scale(36 + 24)) / 4)) or
+            local words = view.briefingButton.icon.Width() + view.briefingButton.text.Width() + Scale(8 + 24)
+            return Wide() and math.max(Scale(130), words, math.floor((card.Width() - Scale(36 + 24)) / 4)) or
                 view.picture.Width() - 2
         end)
         view.briefingButton.Height:Set(function() return Scale(Wide() and 48 or 30) end)

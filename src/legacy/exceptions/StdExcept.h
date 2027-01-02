@@ -88,8 +88,10 @@ namespace fa
   using logic_error = message_exception<logic_error_tag>;
   using runtime_error = message_exception<runtime_error_tag>;
 
-  // mStr is the only member, so the sizes pin it between them. An offsetof
-  // would say it more directly but cannot reach a private member.
+  /**
+   * mStr is the only member, so the sizes pin it between them. An offsetof
+   * would say it more directly but cannot reach a private member.
+   */
   static_assert(
     sizeof(runtime_error) == sizeof(exception) + sizeof(string),
     "fa::runtime_error must be its base plus exactly one string"
