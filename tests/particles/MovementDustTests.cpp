@@ -11,6 +11,64 @@ namespace moho::movementdust
 {
   TEST(
     MovementDust,
+    OnlyVisibleTrianglesCanReachTheWaterline
+  )
+  {
+    const auto above = WaterSide(.15f), below = WaterSide(-.2f);
+    EXPECT_FALSE(MayCrossWater(above, above, above));
+    EXPECT_FALSE(MayCrossWater(below, below, below));
+    EXPECT_FALSE(MayCrossWater(above, below, 0));
+    EXPECT_TRUE(MayCrossWater(above, below, below));
+    EXPECT_TRUE(MayCrossWater(below, below, WaterSide(-.0001f)));
+  }
+
+  TEST(
+    MovementDust,
+    AWaterlineNeedsAnExposedEdge
+  )
+  {
+    struct Point
+    {
+      float x, y, z;
+    };
+    Waterline<Point> cut;
+    const Point forward{0, 0, 1};
+    const Point low{-1, 17, 2}, high{1, 18, 3}, other{5, 17, 3}, tangent{0, 17.5f, 1};
+    cut.Triangle(low, other, tangent, 17.5f, forward);
+    cut.Triangle(high, high, high, 17.5f, forward);
+    EXPECT_FALSE(cut.found);
+    cut.Triangle(low, high, other, 17.5f, forward);
+    EXPECT_TRUE(cut.found);
+    EXPECT_FLOAT_EQ(cut.left.x, 0);
+    EXPECT_FLOAT_EQ(cut.left.z, 2.5f);
+    EXPECT_FLOAT_EQ(cut.right.x, 3);
+    EXPECT_FLOAT_EQ(cut.high - cut.low, 3);
+  }
+
+  TEST(
+    MovementDust,
+    ASubmergedOriginDoesNotDecideTheWake
+  )
+  {
+    // A short exposed tower can be offset from the origin and the hull centre.
+    struct Point
+    {
+      float x, y, z;
+    };
+    Waterline<Point> cut;
+    const Point forward{1, 0, 0};
+    const Point lower{6, -.5f, -3}, peak{6, .5f, -3}, rear{6, -.5f, -2.5f};
+    cut.Triangle(lower, peak, rear, 0, forward);
+    EXPECT_TRUE(cut.found);
+    EXPECT_FLOAT_EQ(cut.left.z, -2.75f);
+    EXPECT_FLOAT_EQ(cut.right.z, -3);
+    EXPECT_FLOAT_EQ(cut.high - cut.low, .25f);
+    EXPECT_EQ(WaterMode(false, false, false, false, true, 1.1f, cut.found), WaterContact::Hull);
+    EXPECT_EQ(WaterMode(false, false, false, false, false, .6f), WaterContact::None);
+  }
+
+  TEST(
+    MovementDust,
     ShorelineSpansTwoSurfaces
   )
   {
