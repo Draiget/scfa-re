@@ -30,7 +30,7 @@
 
 namespace moho
 {
-  float ren_RenderScaleSharpness = 0.6f;
+  scfa::TSharedSetting<float> ren_RenderScaleSharpness{0.6f};
 
   namespace
   {
@@ -42,8 +42,9 @@ namespace moho
     constexpr int kDepthFormat = 3;
 
 #if SCFA_PLATFORM_ANDROID // Fast enlarging: one pass in place of the upscale, sharpening, FXAA and Post passes
-    bool ren_RenderScaleFast = true;
+    scfa::TSharedSetting<bool> ren_RenderScaleFast{true};
     TConVar<bool> gTConVar_ren_RenderScaleFast(
+      EConOwner::Window,
       "ren_RenderScaleFast",
       "Render scale below 1: one bilinear pass brings the world to the screen in place of the upscale, its "
       "sharpening, FXAA and Post, while anti-aliasing is FXAA or off, Sharpening Low or off, and TAA and colour "
@@ -52,6 +53,7 @@ namespace moho
     );
 #endif
     TConVar<float> gTConVar_ren_RenderScaleSharpness(
+      EConOwner::Window,
       "ren_RenderScaleSharpness",
       "Render scale: strength of the sharpening after the upscale, 0 (none) to 1. Default 0.6. Taken as 0 while "
       "ren_Sharpen is above 0, whose post pass sharpens the upscaled view.",
@@ -103,7 +105,7 @@ namespace moho
           "/renderscale %s is not default, adaptive, 200, 150, 125, 100, 85, 75, 67, 50 or 33; the render scale stays "
           "at %.2f",
           value.c_str(),
-          ren_RenderScale
+          ren_RenderScale.Get()
         );
       }
     }

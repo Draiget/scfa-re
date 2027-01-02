@@ -100,42 +100,48 @@ namespace scfa::remote::client
 
     // Plan WP10.9, WPR.14: the view buffer's switches (docs/reference/SWITCHES.md, server mode), read live. They change
     // only when this client shows what the server sent, never what it sends or what any sim computes.
-    std::int32_t net_ClientInterp = 1;
-    std::int32_t net_ClientInterpAdaptive = 1;
-    std::int32_t net_ClientInterpTicks = 1;
-    std::int32_t net_ClientInterpMaxTicks = 10;
-    std::int32_t net_ClientExtrapolateBeats = 2;
-    std::int32_t net_ClientCatchUpBeats = 10;
+    scfa::TSharedSetting<std::int32_t> net_ClientInterp{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientInterpAdaptive{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientInterpTicks{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientInterpMaxTicks{10};
+    scfa::TSharedSetting<std::int32_t> net_ClientExtrapolateBeats{2};
+    scfa::TSharedSetting<std::int32_t> net_ClientCatchUpBeats{10};
 
     moho::TConVar<std::int32_t> gTConVar_net_ClientInterp(
+      moho::EConOwner::Window,
       "net_ClientInterp",
       "Server-mode games: 1 (default) keeps the display a few beats behind the server's views and makes up a beat "
       "that comes late; 0 shows each view as it comes.",
       &net_ClientInterp
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientInterpAdaptive(
+      moho::EConOwner::Window,
       "net_ClientInterpAdaptive",
       "Server-mode games: 1 (default) sizes the view buffer from how late the views come; 0 keeps it at "
       "net_ClientInterpTicks.",
       &net_ClientInterpAdaptive
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientInterpTicks(
+      moho::EConOwner::Window,
       "net_ClientInterpTicks",
       "Server-mode games: the fewest beats the view buffer keeps (default 1).",
       &net_ClientInterpTicks
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientInterpMaxTicks(
+      moho::EConOwner::Window,
       "net_ClientInterpMaxTicks",
       "Server-mode games: the most beats the adaptive view buffer keeps (default 10).",
       &net_ClientInterpMaxTicks
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientCatchUpBeats(
+      moho::EConOwner::Window,
       "net_ClientCatchUpBeats",
       "Server-mode games: with more than this many beats waiting past the view buffer's depth (after a long frame or "
       "a cut), the display takes them at once instead of only hurrying its clock (default 10; 0 never).",
       &net_ClientCatchUpBeats
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientExtrapolateBeats(
+      moho::EConOwner::Window,
       "net_ClientExtrapolateBeats",
       "Server-mode games: beats past the last view the display may make up while the next is late, carrying moving "
       "entities on (default 2; 0 waits instead).",
@@ -146,25 +152,27 @@ namespace scfa::remote::client
      * docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
      * (docs/reference/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
      */
-    std::int32_t net_ClientPredict = 1;
-    std::int32_t net_ClientPredictMode = 4;
-    std::int32_t net_ClientPredictMaxLead = 8;
-    std::int32_t net_ClientPredictMaxExtrapolate = -1;
-    std::int32_t net_ClientPredictCrowdDamp = 1;
-    std::int32_t net_ClientPredictSmoothMs = 150;
-    std::int32_t net_ClientPredictPoses = 1;
-    std::int32_t net_ClientPredictAir = 1;
-    std::int32_t net_ClientPredictWalk = 1;
-    std::int32_t net_ClientPredictShotsMs = 300;
-    std::int32_t net_ClientPredictTrace = 0;
+    scfa::TSharedSetting<std::int32_t> net_ClientPredict{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictMode{4};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictMaxLead{8};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictMaxExtrapolate{-1};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictCrowdDamp{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictSmoothMs{150};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictPoses{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictAir{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictWalk{1};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictShotsMs{300};
+    scfa::TSharedSetting<std::int32_t> net_ClientPredictTrace{0};
 
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredict(
+      moho::EConOwner::Window,
       "net_ClientPredict",
       "Server-mode games: 1 (default) shows your own units where the server will have them when an order given now "
       "goes in, so they answer a click at once; 0 shows them with everything else.",
       &net_ClientPredict
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMode(
+      moho::EConOwner::Window,
       "net_ClientPredictMode",
       "Server-mode games: 4 (default) steers your own units by the simulation's rule and leaves them to the newest "
       "server view where that can't be foretold; 0 all by one lead, 1 a lead per unit, 2 as 1 and less in a crowd, "
@@ -172,53 +180,62 @@ namespace scfa::remote::client
       &net_ClientPredictMode
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMaxLead(
+      moho::EConOwner::Window,
       "net_ClientPredictMaxLead",
       "Server-mode games: the most beats your own units are shown ahead of the rest (default 8).",
       &net_ClientPredictMaxLead
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictMaxExtrapolate(
+      moho::EConOwner::Window,
       "net_ClientPredictMaxExtrapolate",
       "Server-mode games: cap beats extrapolated past the newest server view (-1 original: PredictLead + "
       "ReactionBeats; 0 newest server view only; 1 at most +1 beat).",
       &net_ClientPredictMaxExtrapolate
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictCrowdDamp(
+      moho::EConOwner::Window,
       "net_ClientPredictCrowdDamp",
       "Server-mode games: 1 (default) damps alternating speed/turn crowd bumps and ground sideways shoves during "
       "prediction extrapolation; 0 uses original un-damped extrapolation.",
       &net_ClientPredictCrowdDamp
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictSmoothMs(
+      moho::EConOwner::Window,
       "net_ClientPredictSmoothMs",
       "Server-mode games: how long a correction of your own units' predicted place takes to fade, in milliseconds "
       "(default 150; 0 applies it at once).",
       &net_ClientPredictSmoothMs
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictPoses(
+      moho::EConOwner::Window,
       "net_ClientPredictPoses",
       "Server-mode games: 1 (default) draws your own units' bodies and animation where they are predicted; 0 moves "
       "only their position (selection ring, bars) and leaves the body on the display's beat.",
       &net_ClientPredictPoses
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictAir(
+      moho::EConOwner::Window,
       "net_ClientPredictAir",
       "Server-mode games: 1 (default) shows your own gunships ahead too while they are under way, flown by the sim's "
       "rule for aircraft that hover; 0 shows every aircraft with everything else.",
       &net_ClientPredictAir
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictTrace(
+      moho::EConOwner::Window,
       "net_ClientPredictTrace",
       "Server-mode games, for diagnosis: an own unit's entity id whose prediction goes to the log every display tick "
       "(PREDLOG lines: beats, the server's place, the predicted and the shown place, its goal); 0 (default) none.",
       &net_ClientPredictTrace
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictWalk(
+      moho::EConOwner::Window,
       "net_ClientPredictWalk",
       "Server-mode games: 1 (default) starts and stops your own walking units' legs with them when they are shown "
       "ahead of the server's data; 0 leaves the legs as the data has them (needs net_ClientPredictPoses 1).",
       &net_ClientPredictWalk
     );
     moho::TConVar<std::int32_t> gTConVar_net_ClientPredictShotsMs(
+      moho::EConOwner::Window,
       "net_ClientPredictShotsMs",
       "Server-mode games: your own units' new shots start where the unit that fired them is shown ahead and join "
       "their real path over this many milliseconds (default 300); 0 shows them where the server has them.",

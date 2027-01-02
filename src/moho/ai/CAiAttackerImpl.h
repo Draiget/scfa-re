@@ -11,6 +11,7 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/script/CScriptObject.h"
 #include "moho/task/CTaskThread.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 #include <cstddef>
@@ -53,8 +54,8 @@ namespace moho
    * Added in our engine implementation: a weapon's search leaves the walk over the ground to the last test, and the
    * check mode that compares its answers with the plain search.
    */
-  extern bool sim_TargetRayLast;
-  extern bool sim_TargetRayLastCheck;
+  extern scfa::TSharedSetting<bool> sim_TargetRayLast;
+  extern scfa::TSharedSetting<bool> sim_TargetRayLastCheck;
 
   /**
    * `CScriptObject`. Both constructors run the two base constructors,

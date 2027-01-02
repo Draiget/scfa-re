@@ -1140,8 +1140,9 @@ namespace moho
    *
    * 0 keeps the fade on every output and no LFE send.
    */
-  bool snd_RetailSpatial = true;
+  scfa::TSharedSetting<bool> snd_RetailSpatial{true};
   TConVar<bool> gTConVar_snd_RetailSpatial(
+    EConOwner::Window,
     "snd_RetailSpatial",
     "3D sound as the original game: subwoofer send on 5.1/7.1, and no distance fade when the output's channels "
     "differ from the Windows speaker setting (1, the default); or the distance fade on every output (0). "
@@ -1155,8 +1156,9 @@ namespace moho
     return snd_RetailSpatial && !startupOff;
   }
 
-  float snd_DistantSounds = 0.0f;
+  scfa::TSharedSetting<float> snd_DistantSounds{0.0f};
   TConVar<float> gTConVar_snd_DistantSounds(
+    EConOwner::Window,
     "snd_DistantSounds",
     "Minimum distance-attenuation gain in [0.0, 1.0] for 3D sounds outside camera LOD cutoff (still gated by "
     "fog-of-war/LOS), or 0.0 for retail distance culling (default).",
@@ -1256,8 +1258,9 @@ namespace moho
     }
   }
 
-  bool snd_ReadAhead = true;
+  scfa::TSharedSetting<bool> snd_ReadAhead{true};
   TConVar<bool> gTConVar_snd_ReadAhead(
+    EConOwner::Window,
     "snd_ReadAhead",
     "Loading sound banks reads the start of each file with several threads first (1, the default), or leaves every "
     "read to the loader, one file at a time (0). Same bytes. /nosndreadahead turns it off at startup.",

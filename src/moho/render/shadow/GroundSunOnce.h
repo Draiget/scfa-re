@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 // Added in our engine implementation (ren_GroundSunOnce).
@@ -22,13 +24,13 @@ namespace moho::groundsun
   /**
    * `ren_GroundSunOnce`: 1 (the default) stores the ground's sun term once a frame, 0 looks it up per layer.
    */
-  extern bool ren_GroundSunOnce;
+  extern scfa::TSharedSetting<bool> ren_GroundSunOnce;
 
   /**
    * `ren_GroundSunSnow`: with the above, 1 (the default) lets the lying snow take the stored term too, 0 has it look
    * the term up itself.
    */
-  extern bool ren_GroundSunSnow;
+  extern scfa::TSharedSetting<bool> ren_GroundSunSnow;
 
   /**
    * Whether this frame's ground can store its sun term: the patched terrain effect, a valid parallel light.

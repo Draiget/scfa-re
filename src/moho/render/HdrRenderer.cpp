@@ -29,18 +29,20 @@
 
 namespace moho
 {
-  int ren_Hdr = 0;
+  scfa::TSharedSetting<int> ren_Hdr{0};
 
   TConVar<int> gTConVar_ren_Hdr(
+    EConOwner::Window,
     "ren_Hdr",
     "Draw the main world view into a floating-point frame and map it to the screen with ren_HdrCurve, on Direct3D 11, "
     "12 and Vulkan: 1 on, 0 (the default) off.",
     &ren_Hdr
   );
 
-  int ren_HdrCurve = 2;
+  scfa::TSharedSetting<int> ren_HdrCurve{2};
 
   TConVar<int> gTConVar_ren_HdrCurve(
+    EConOwner::Window,
     "ren_HdrCurve",
     "Tone curve of ren_Hdr: 0 clamp (the 8-bit picture), 1 a film curve, 2 (the default) roll-off (linear "
     "light below ren_HdrKnee unchanged, highlights compressed above it, so the interface drawn in the world keeps its "
@@ -48,34 +50,38 @@ namespace moho
     &ren_HdrCurve
   );
 
-  float ren_HdrExposure = 1.0f;
+  scfa::TSharedSetting<float> ren_HdrExposure{1.0f};
 
   TConVar<float> gTConVar_ren_HdrExposure(
+    EConOwner::Window,
     "ren_HdrExposure",
     "Multiplier on linear light before ren_HdrCurve, 0.05 to 8 (1 the default).",
     &ren_HdrExposure
   );
 
-  float ren_HdrKnee = 0.6f;
+  scfa::TSharedSetting<float> ren_HdrKnee{0.6f};
 
   TConVar<float> gTConVar_ren_HdrKnee(
+    EConOwner::Window,
     "ren_HdrKnee",
     "Linear light below which ren_HdrCurve 2 changes nothing (0.6 by default), 0.1 to 0.95.",
     &ren_HdrKnee
   );
 
-  int ren_HdrUiExact = 1;
+  scfa::TSharedSetting<int> ren_HdrUiExact{1};
 
   TConVar<int> gTConVar_ren_HdrUiExact(
+    EConOwner::Window,
     "ren_HdrUiExact",
     "With ren_Hdr: the range rings, selection brackets and playable boundary keep the colours they have without "
     "ren_Hdr (1, the default), by a mask of the pixels those passes change; 0 lets them take the tone curve.",
     &ren_HdrUiExact
   );
 
-  int ren_HdrUiCut = 1;
+  scfa::TSharedSetting<int> ren_HdrUiCut{1};
 
   TConVar<int> gTConVar_ren_HdrUiCut(
+    EConOwner::Window,
     "ren_HdrUiCut",
     "ren_HdrUiExact: 1 (the default) cuts the marked pixels to white in place, with no copy of the frame and no write "
     "to any other pixel, and does nothing after a pass that drew nothing; 0 copies the frame and multiplies every "
@@ -84,9 +90,10 @@ namespace moho
     &ren_HdrUiCut
   );
 
-  int ren_HdrBeginClear = 1;
+  scfa::TSharedSetting<int> ren_HdrBeginClear{1};
 
   TConVar<int> gTConVar_ren_HdrBeginClear(
+    EConOwner::Window,
     "ren_HdrBeginClear",
     "ren_Hdr: 1 (the default) the float frame starts cleared where the head it is made from is only cleared; 0 the "
     "head "
@@ -94,9 +101,10 @@ namespace moho
     &ren_HdrBeginClear
   );
 
-  int ren_HdrBeginRect = 1;
+  scfa::TSharedSetting<int> ren_HdrBeginRect{1};
 
   TConVar<int> gTConVar_ren_HdrBeginRect(
+    EConOwner::Window,
     "ren_HdrBeginRect",
     "ren_HdrBeginClear on Direct3D 12 and Vulkan: 1 (the default) where only a part of the head was drawn into since "
     "its clear, the float frame starts cleared and takes that part of the head; 0 the whole head is copied into it, as "
@@ -104,9 +112,10 @@ namespace moho
     &ren_HdrBeginRect
   );
 
-  int ren_HdrBeginUi = 1;
+  scfa::TSharedSetting<int> ren_HdrBeginUi{1};
 
   TConVar<int> gTConVar_ren_HdrBeginUi(
+    EConOwner::Window,
     "ren_HdrBeginUi",
     "ren_HdrBeginRect: 1 (the default) the interface's shapes, text and pictures drawn under the world say where they "
     "are too, so with them the float frame still takes only their part of the head; 0 they make it take the whole "
@@ -114,9 +123,10 @@ namespace moho
     &ren_HdrBeginUi
   );
 
-  int ren_HdrUiRect = 1;
+  scfa::TSharedSetting<int> ren_HdrUiRect{1};
 
   TConVar<int> gTConVar_ren_HdrUiRect(
+    EConOwner::Window,
     "ren_HdrUiRect",
     "ren_HdrUiCut on Direct3D 12 and Vulkan: 1 (the default) copies, marks and cuts only the rectangle of the view "
     "that the range rings, brackets or boundary can cover, and copies nothing when none is in view; 0 takes the "
@@ -124,9 +134,10 @@ namespace moho
     &ren_HdrUiRect
   );
 
-  int ren_HdrAutoExposure = 0;
+  scfa::TSharedSetting<int> ren_HdrAutoExposure{0};
 
   TConVar<int> gTConVar_ren_HdrAutoExposure(
+    EConOwner::Window,
     "ren_HdrAutoExposure",
     "With ren_Hdr: 1 meters each frame's brightness and eases the exposure toward ren_HdrAutoKey over about a second, "
     "within ren_HdrAutoMin to ren_HdrAutoMax, on top of ren_HdrExposure (Direct3D 11, 12 and Vulkan); 0 (the default) "
@@ -134,79 +145,88 @@ namespace moho
     &ren_HdrAutoExposure
   );
 
-  float ren_HdrAutoKey = 0.065f;
+  scfa::TSharedSetting<float> ren_HdrAutoKey{0.065f};
 
   TConVar<float> gTConVar_ren_HdrAutoKey(
+    EConOwner::Window,
     "ren_HdrAutoKey",
     "ren_HdrAutoExposure: the linear brightness a frame's log average is brought to (0.065 the default), 0.01 to 0.5.",
     &ren_HdrAutoKey
   );
 
-  float ren_HdrAutoMin = 1.0f;
+  scfa::TSharedSetting<float> ren_HdrAutoMin{1.0f};
 
   TConVar<float> gTConVar_ren_HdrAutoMin(
+    EConOwner::Window,
     "ren_HdrAutoMin",
     "ren_HdrAutoExposure: the lowest exposure it sets (1 the default: it only brightens murky frames and leaves bright "
     "maps, and snow tuned for the curve, as they are), 0.1 to 1.",
     &ren_HdrAutoMin
   );
 
-  float ren_HdrAutoMax = 4.0f;
+  scfa::TSharedSetting<float> ren_HdrAutoMax{4.0f};
 
   TConVar<float> gTConVar_ren_HdrAutoMax(
+    EConOwner::Window,
     "ren_HdrAutoMax",
     "ren_HdrAutoExposure: the highest exposure it sets (4 the default), 1 to 8.",
     &ren_HdrAutoMax
   );
 
-  float ren_HdrAutoSkipDark = 0.1f;
+  scfa::TSharedSetting<float> ren_HdrAutoSkipDark{0.1f};
 
   TConVar<float> gTConVar_ren_HdrAutoSkipDark(
+    EConOwner::Window,
     "ren_HdrAutoSkipDark",
     "ren_HdrAutoExposure: the darkest share of the metered frame it leaves out (0.1 the default: a tenth), so a "
     "strip of deep shade or unseen ground does not brighten the rest; 0 meters everything, up to 0.45.",
     &ren_HdrAutoSkipDark
   );
 
-  float ren_HdrAutoSkipBright = 0.05f;
+  scfa::TSharedSetting<float> ren_HdrAutoSkipBright{0.05f};
 
   TConVar<float> gTConVar_ren_HdrAutoSkipBright(
+    EConOwner::Window,
     "ren_HdrAutoSkipBright",
     "ren_HdrAutoExposure: the brightest share of the metered frame it leaves out (0.05 the default), so a blast or "
     "a beam does not darken the rest; 0 meters everything, up to 0.45.",
     &ren_HdrAutoSkipBright
   );
 
-  float ren_HdrContrast = 1.0f;
+  scfa::TSharedSetting<float> ren_HdrContrast{1.0f};
 
   TConVar<float> gTConVar_ren_HdrContrast(
+    EConOwner::Window,
     "ren_HdrContrast",
     "With ren_Hdr: the contrast of the world's picture about middle grey, after the tone curve; 1 (the default) "
     "leaves it as it is, 0.6 to 1.6. The interface is not changed.",
     &ren_HdrContrast
   );
 
-  float ren_HdrSaturation = 1.0f;
+  scfa::TSharedSetting<float> ren_HdrSaturation{1.0f};
 
   TConVar<float> gTConVar_ren_HdrSaturation(
+    EConOwner::Window,
     "ren_HdrSaturation",
     "With ren_Hdr: how strong the colours of the world's picture are, after the tone curve; 1 (the default) "
     "leaves them as they are, 0 is grey, up to 1.6. The interface is not changed.",
     &ren_HdrSaturation
   );
 
-  float ren_HdrBloom = 0.4f;
+  scfa::TSharedSetting<float> ren_HdrBloom{0.4f};
 
   TConVar<float> gTConVar_ren_HdrBloom(
+    EConOwner::Window,
     "ren_HdrBloom",
     "With ren_Hdr and the wide bloom (ren_BloomWide, Direct3D 12 and Vulkan): the strength of the glow spread from the "
     "light above white, added before the tone curve, 0 to 4; 0 off, 0.4 the default.",
     &ren_HdrBloom
   );
 
-  float ren_HdrBloomThreshold = 2.0f;
+  scfa::TSharedSetting<float> ren_HdrBloomThreshold{2.0f};
 
   TConVar<float> gTConVar_ren_HdrBloomThreshold(
+    EConOwner::Window,
     "ren_HdrBloomThreshold",
     "ren_HdrBloom: the linear light (1 is white before the exposure) above which a pixel spreads glow, ramped in over "
     "as "
@@ -214,9 +234,10 @@ namespace moho
     &ren_HdrBloomThreshold
   );
 
-  int ren_HdrDebug = 0;
+  scfa::TSharedSetting<int> ren_HdrDebug{0};
 
   TConVar<int> gTConVar_ren_HdrDebug(
+    EConOwner::Window,
     "ren_HdrDebug",
     "Measuring view of ren_Hdr: 1 shows white where any channel of the frame is above 1 and black elsewhere; 0 (the "
     "default) off.",
@@ -361,7 +382,7 @@ namespace moho
       }
       mSupported = mProgram != nullptr;
       if (mSupported) {
-        scfa::Logf("Hdr: floating-point world frame available on this renderer (ren_Hdr %d)", ren_Hdr);
+        scfa::Logf("Hdr: floating-point world frame available on this renderer (ren_Hdr %d)", ren_Hdr.Get());
       }
     }
     return mSupported;
@@ -537,7 +558,7 @@ namespace moho
 
   bool HdrRenderer::MarksInterface() const noexcept
   {
-    return mInView && ren_HdrUiExact != 0 && std::clamp(ren_HdrCurve, 0, 2) != 0 && ren_HdrDebug == 0 && mMask &&
+    return mInView && ren_HdrUiExact != 0 && std::clamp<int>(ren_HdrCurve, 0, 2) != 0 && ren_HdrDebug == 0 && mMask &&
       mMaskProgram != nullptr && mClampProgram != nullptr && mMaskAddProgram != nullptr && mMaskCutProgram != nullptr;
   }
 
@@ -735,15 +756,15 @@ namespace moho
     const bool restart = mExposureRestart[head] || !(seconds >= 0.0f && seconds < 1.0f);
     mExposureRestart[head] = false;
     const float step = restart ? 0.0f : seconds;
-    const float lowest = std::clamp(ren_HdrAutoMin, 0.1f, 1.0f);
+    const float lowest = std::clamp<float>(ren_HdrAutoMin, 0.1f, 1.0f);
     // Params.x: meter only inside the map's outline (Area, head pixels), so the dark beyond a map's edge seen from
     // far out does not count as a murky frame. Params.y: how far the exposure settles at 1. Params.z and w: the
     // darkest and the brightest share of what is metered that the average leaves out
     float constants[32] = {
       area ? 1.0f : 0.0f,
       mMeterSettle,
-      std::clamp(ren_HdrAutoSkipDark, 0.0f, 0.45f),
-      std::clamp(ren_HdrAutoSkipBright, 0.0f, 0.45f),
+      std::clamp<float>(ren_HdrAutoSkipDark, 0.0f, 0.45f),
+      std::clamp<float>(ren_HdrAutoSkipBright, 0.0f, 0.45f),
       mask != nullptr ? 1.0f : 0.0f,
       1.0f,
       restart ? 1.0f : 0.0f,
@@ -753,9 +774,9 @@ namespace moho
       view[2],
       view[3],
       // the map environment lowers the aim at night, so automatic exposure does not turn the night into day
-      std::clamp(std::clamp(ren_HdrAutoKey, 0.01f, 0.5f) * Environment::Get().ExposureKey(), 0.002f, 0.5f),
+      std::clamp(std::clamp<float>(ren_HdrAutoKey, 0.01f, 0.5f) * Environment::Get().ExposureKey(), 0.002f, 0.5f),
       lowest,
-      std::max(std::clamp(ren_HdrAutoMax, 1.0f, 8.0f), lowest),
+      std::max(std::clamp<float>(ren_HdrAutoMax, 1.0f, 8.0f), lowest),
       1.0f - std::exp(-kExposureBrighten * step),
     };
     if (area) {
@@ -822,7 +843,7 @@ namespace moho
     scfa::gal::RenderTarget* const scene
   )
   {
-    const float strength = std::clamp(ren_HdrBloom, 0.0f, 4.0f);
+    const float strength = std::clamp<float>(ren_HdrBloom, 0.0f, 4.0f);
     if (
       strength <= 0.0f || !WideBloomRenderer::Get(mHead).IsActive() || ren_HdrDebug != 0 || mBloomDown == nullptr ||
       mBloomHalve == nullptr || mBloomUp == nullptr || !EnsureBloomLevels()
@@ -874,7 +895,9 @@ namespace moho
       return surface;
     };
     // Down: the frame's light above white into the first level, then halved four more times.
-    pass(mBloomDown.get(), scene, mWidth, mHeight, mBloomLevels[0], std::clamp(ren_HdrBloomThreshold, 1.0f, 16.0f));
+    pass(
+      mBloomDown.get(), scene, mWidth, mHeight, mBloomLevels[0], std::clamp<float>(ren_HdrBloomThreshold, 1.0f, 16.0f)
+    );
     for (int index = 1; index < kBloomLevels; ++index) {
       const ID3DRenderTarget::SurfaceHandle source = surfaceOf(mBloomLevels[index - 1]);
       if (!source) {
@@ -1004,18 +1027,18 @@ namespace moho
     }
     const float constants[16] = {
       std::clamp(ren_HdrExposure * Environment::Get().ExposureGain(), 0.05f, 8.0f),
-      static_cast<float>(std::clamp(ren_HdrCurve, 0, 2)),
+      static_cast<float>(std::clamp<int>(ren_HdrCurve, 0, 2)),
       ren_HdrDebug != 0 ? 1.0f : 0.0f,
-      std::clamp(ren_HdrKnee, 0.1f, 0.95f),
+      std::clamp<float>(ren_HdrKnee, 0.1f, 0.95f),
       mask ? 1.0f : 0.0f,
       exposure ? 1.0f : 0.0f,
-      std::clamp(ren_HdrContrast, 0.6f, 1.6f) - 1.0f,
-      std::clamp(ren_HdrSaturation, 0.0f, 1.6f) - 1.0f,
+      std::clamp<float>(ren_HdrContrast, 0.6f, 1.6f) - 1.0f,
+      std::clamp<float>(ren_HdrSaturation, 0.0f, 1.6f) - 1.0f,
       view[0],
       view[1],
       view[2],
       view[3],
-      bloom != nullptr ? std::clamp(ren_HdrBloom, 0.0f, 4.0f) / static_cast<float>(kBloomLevels) : 0.0f,
+      bloom != nullptr ? std::clamp<float>(ren_HdrBloom, 0.0f, 4.0f) / static_cast<float>(kBloomLevels) : 0.0f,
       1.0f / static_cast<float>(std::max(mWidth, 1)),
       1.0f / static_cast<float>(std::max(mHeight, 1)),
       effectcover::BloomRoom(),

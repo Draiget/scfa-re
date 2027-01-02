@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
+
 #include <ostream>
 
 /**
@@ -19,7 +21,7 @@ namespace scfa
    * logging thread at every flush, as the original (false; `/logsync` at startup, console variable
    * `log_Background`). Read at every flush.
    */
-  extern bool log_Background;
+  extern scfa::TSharedSetting<bool> log_Background;
 
   /**
    * Opens `path` for writing (truncated, text mode as `std::ofstream` opens it) and returns a stream over it whose

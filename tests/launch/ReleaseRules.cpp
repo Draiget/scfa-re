@@ -418,9 +418,12 @@ namespace
       if (!name.starts_with("release-") || name == "release-base") {
         continue;
       }
-      // linux-arm64 has a job apart, as a release goes out without it when that fails.
+      // These two have a job apart, as a release goes out without them when that fails.
       const std::string package = name.substr(8);
-      const std::string system = package == "linux-arm64" ? "linux_arm64" : package.substr(0, package.find('-'));
+      std::string system = package.substr(0, package.find('-'));
+      if (package == "linux-arm64" || package == "windows-arm64") {
+        system += "_arm64";
+      }
       if (
         !workflow.contains("fromJSON(needs.plan.outputs." + system + ")") ||
         !workflow.contains(" " + system + ": ${{ steps.packages.outputs." + system + " }}")
@@ -456,7 +459,7 @@ namespace
       "      - uses: $/.github/actions/python\n        with:\n",
       "bring the pinned tools"
     );
-    for (const std::string system : {"windows", "linux", "linux_arm64", "android", "macos"}) {
+    for (const std::string system : {"windows", "windows_arm64", "linux", "linux_arm64", "android", "macos"}) {
       expect(
         kNightly,
         "fromJSON(needs.plan.outputs." + system + ")",
@@ -511,6 +514,7 @@ namespace
     {"build", "--version $env:TAG --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-linux", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-linux-arm64", "steps: *linux", "", kDirty},
+    {"build-windows-arm64", "steps: *windows", "", kDirty},
     {"build-android", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"build-macos", "--version \"$TAG\" --fa-lua build/fa-lua-refreshed", "", kDirty},
     {"plan",
@@ -533,7 +537,7 @@ namespace
     {"release", "needs.check-linux.result == 'success'", "    needs:", kWithout},
     {"release", "needs.build-android.result == 'success'", "    needs:", kWithout},
     {"release",
-     " build, build-linux, check-linux, build-android, build-macos, check-linux-arm64]",
+     " build, build-linux, check-linux, build-android, build-macos, check-linux-arm64, build-windows-arm64]",
      "    steps:",
      kWithout},
     {"release",
@@ -582,6 +586,8 @@ namespace
     {"retry", "build-macos", "a second attempt after a failed Mac app would publish the release again"},
     {"release", "needs.build-macos.result", "a failed Mac app would stop the release for everybody else"},
     {"build-linux-arm64", "continue-on-error", "the run has to show that the package for Linux on ARM64 failed"},
+    {"build-windows-arm64", "continue-on-error", "the run has to show that the package for Windows on ARM64 failed"},
+    {"retry", "windows-arm64", "a second attempt after a failed package for ARM64 would publish the release again"},
     {"retry", "linux-arm64", "a second attempt after a failed package for ARM64 would publish the release again"},
   };
 

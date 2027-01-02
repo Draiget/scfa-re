@@ -1637,15 +1637,19 @@ moho::MovieManagerPresentHook moho::sMovieManagerPresent = nullptr;
  * gates emitters by it (CEffectManagerImpl.cpp); the client's fidelity setup
  * writes it. Device caps and the options apply later.
  */
-std::int32_t moho::graphics_Fidelity = 2;
+scfa::TSharedSetting<std::int32_t> moho::graphics_Fidelity{2};
 
 namespace
 {
   /**
    * Here for a headless build too: a replay's checksums are the same at every level.
    */
-  moho::TConVar<int>
-    gTConVar_graphics_Fidelity("graphics_Fidelity", "current graphics fidelity setting", &moho::graphics_Fidelity);
+  moho::TConVar<int> gTConVar_graphics_Fidelity(
+    moho::EConOwner::Window,
+    "graphics_Fidelity",
+    "current graphics fidelity setting",
+    &moho::graphics_Fidelity
+  );
 } // namespace
 
 /**

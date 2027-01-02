@@ -199,7 +199,7 @@ namespace moho
       std::string& text
     )
     {
-      BUGREPORT_MaskBytes(text, telemetry_Token.c_str());
+      BUGREPORT_MaskBytes(text, telemetry_Token.Get()->c_str());
       TELEMETRY_Scrub(text);
     }
 
@@ -358,7 +358,7 @@ namespace moho
       if (file.text) {
         CleanText(*bytes);
       } else {
-        BUGREPORT_MaskBytes(*bytes, telemetry_Token.c_str());
+        BUGREPORT_MaskBytes(*bytes, telemetry_Token.Get()->c_str());
       }
       report += "  " + file.name + ": " + std::to_string(bytes->size()) + " bytes\n";
       entries.push_back({file.name, std::move(*bytes)});

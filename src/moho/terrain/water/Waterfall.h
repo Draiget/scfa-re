@@ -4,6 +4,8 @@
 
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   struct GeomCamera3;
@@ -26,7 +28,7 @@ namespace moho::water::falls
   /**
    * 0 off, 1 low, 2 normal (the default), 3 high: the range, the budgets and the density (WaterfallPlan.h `QualityOf`).
    */
-  extern int ren_Waterfalls;
+  extern scfa::TSharedSetting<int> ren_Waterfalls;
 
   /**
    * What the last frame and the last beat did, for the log (`ren_WaterfallLog`) and the tests of the scenarios.

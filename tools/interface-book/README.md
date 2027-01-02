@@ -6,7 +6,7 @@ The design of the game's own interface, drawn and working in a browser: its scre
 node tools/interface-book/serve.js
 ```
 
-Open the address it prints. There is nothing to install: the book is plain scripts, and the same files are on [the documentation's website](https://draiget.github.io/scfa-re/interface-book/). Its font, Exo 2, comes from Google Fonts, so without a connection words have another width, and the Checks page says so.
+Open the address it prints. There is nothing to install: the book is plain scripts, and [scfa.draiget.dev/storybook](https://scfa.draiget.dev/storybook/) shows the same files as they are on `master`. Its font, Exo 2, comes from Google Fonts, so without a connection words have another width, and the Checks page says so.
 
 ## What is in it
 
@@ -22,7 +22,7 @@ The address holds everything that is chosen around a part or screen: its switche
 
 ## Pictures
 
-The game's own pictures and its Zeroes font are not ours to give away, so they are not in this repository. The book draws a simple stand-in for each unit, map and background. To see the real ones, give the server a folder with them:
+The game's own pictures and its Zeroes font are not ours to give away, so they are not in this repository. The book draws a simple stand-in for each unit, map and background; the project's logo is the real one. To see the real ones, give the server a folder with them:
 
 ```
 node tools/interface-book/serve.js --art <folder>

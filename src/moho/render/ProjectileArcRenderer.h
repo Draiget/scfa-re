@@ -7,6 +7,7 @@
 
 #include "moho/math/Vector3.h"
 #include "scfa/core/containers/FastVector.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/Map.h"
 
 namespace moho
@@ -19,7 +20,7 @@ namespace moho
    * `int32_t`: `register_SimConVar_UI_RenProjectileArcs` constructs a
    * `TConVar<bool>` over this storage, not `TConVar<int>`.
    */
-  extern bool UI_RenProjectileArcs;
+  extern scfa::TSharedSetting<bool> UI_RenProjectileArcs;
   struct GeomCamera3;
 
   /**

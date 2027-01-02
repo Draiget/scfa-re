@@ -237,12 +237,13 @@ namespace
 
 namespace moho
 {
-  bool ren_BuildGhostsPerBeat = true;
-  bool ren_BuildGhostPrefetch = true;
+  scfa::TSharedSetting<bool> ren_BuildGhostsPerBeat{true};
+  scfa::TSharedSetting<bool> ren_BuildGhostPrefetch{true};
 
   namespace
   {
     TConVar<bool> gTConVar_ren_BuildGhostPrefetch(
+      EConOwner::Window,
       "ren_BuildGhostPrefetch",
       "A planned building's ghost appears once a worker has read its textures (1, the default), instead of reading and "
       "unpacking them in the frame that first draws it (0).",
@@ -250,6 +251,7 @@ namespace moho
     );
 
     TConVar<bool> gTConVar_ren_BuildGhostsPerBeat(
+      EConOwner::Window,
       "ren_BuildGhostsPerBeat",
       "The ghosts at queued build orders are rebuilt once per sim beat (1, the default), or for each view of each "
       "frame as in the original (0). Read each frame.",
@@ -2954,7 +2956,7 @@ void moho::CUIWorldView::UpdateSelection(
         const GeomCamera3& cameraView = mCamera->CameraGetView();
         const float depthW = cameraView.viewport.ProjectViewportWidthRow2(hit.mMouseWorldPos);
         float snapPixels = ui_ExtractSnapTolerance / depthW;
-        snapPixels = std::clamp(snapPixels, ui_MinExtractSnapPixels, ui_MaxExtractSnapPixels);
+        snapPixels = std::clamp<float>(snapPixels, ui_MinExtractSnapPixels, ui_MaxExtractSnapPixels);
         const float snapRadius = snapPixels * depthW;
 
         // Search center: the raycast hit position, inset by half the

@@ -608,7 +608,7 @@ TEST(
   EXPECT_TRUE(moho::SYNC_WritesRecords()) << "the game and the server never say anything";
   moho::SYNC_SetRecordsRead(false);
   EXPECT_FALSE(moho::SYNC_WritesRecords());
-  for (bool* const kept : {&moho::sim_SyncWalkCheck, &moho::sim_SyncUnitDeltaCheck}) {
+  for (scfa::TSharedSetting<bool>* const kept : {&moho::sim_SyncWalkCheck, &moho::sim_SyncUnitDeltaCheck}) {
     *kept = true;
     EXPECT_TRUE(moho::SYNC_WritesRecords());
     *kept = false;

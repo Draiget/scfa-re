@@ -446,29 +446,29 @@ namespace
   fa::auto_ptr<moho::CMovieManager> sMovieManager;
 } // namespace
 
-std::int32_t moho::wnd_MinCmdLineWidth = 1024;
-std::int32_t moho::wnd_MinCmdLineHeight = 720;
-std::int32_t moho::wnd_MinDragWidth = 1024;
-std::int32_t moho::wnd_MinDragHeight = 768;
+scfa::TSharedSetting<std::int32_t> moho::wnd_MinCmdLineWidth{1024};
+scfa::TSharedSetting<std::int32_t> moho::wnd_MinCmdLineHeight{720};
+scfa::TSharedSetting<std::int32_t> moho::wnd_MinDragWidth{1024};
+scfa::TSharedSetting<std::int32_t> moho::wnd_MinDragHeight{768};
 /**
  * Changed in our engine implementation: 1024x768 in the original game, which used the pair as the smallest size of a
  * full screen too (kSmallestScreen).
  */
-std::int32_t moho::wnd_DefaultCreateWidth = moho::kDefaultScreen.width;
-std::int32_t moho::wnd_DefaultCreateHeight = moho::kDefaultScreen.height;
+scfa::TSharedSetting<std::int32_t> moho::wnd_DefaultCreateWidth{moho::kDefaultScreen.width};
+scfa::TSharedSetting<std::int32_t> moho::wnd_DefaultCreateHeight{moho::kDefaultScreen.height};
 
 /**
  * graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
  * Device caps and the options apply later.
  */
-std::int32_t moho::graphics_FidelitySupported = 2;
-std::int32_t moho::shadow_Fidelity = 2;
-std::int32_t moho::shadow_FidelitySupported = 3;
-bool moho::d3d_UseRefRast = false;
-bool moho::d3d_ForceSoftwareVP = false;
-bool moho::d3d_NoPureDevice = false;
-bool moho::d3d_ForceDirect3DDebugEnabled = false;
-bool moho::d3d_WindowsCursor = false;
+scfa::TSharedSetting<std::int32_t> moho::graphics_FidelitySupported{2};
+scfa::TSharedSetting<std::int32_t> moho::shadow_Fidelity{2};
+scfa::TSharedSetting<std::int32_t> moho::shadow_FidelitySupported{3};
+scfa::TSharedSetting<bool> moho::d3d_UseRefRast{false};
+scfa::TSharedSetting<bool> moho::d3d_ForceSoftwareVP{false};
+scfa::TSharedSetting<bool> moho::d3d_NoPureDevice{false};
+scfa::TSharedSetting<bool> moho::d3d_ForceDirect3DDebugEnabled{false};
+scfa::TSharedSetting<bool> moho::d3d_WindowsCursor{false};
 std::uint32_t moho::sAdapterNotCLOverridden = 1;
 bool moho::sDeviceLock = false;
 

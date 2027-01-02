@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "lua/LuaJoinedOps.h"
 
 #include "legacy/containers/String.h"
@@ -16,9 +17,9 @@
 
 namespace moho
 {
-  extern bool lua_JoinedOps;    // LuaObjectBaseLib.inl
-  extern bool lua_TailDispatch; // LuaObjectBaseLib.inl
-  extern bool lua_LoopAhead;    // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_JoinedOps;    // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_TailDispatch; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_LoopAhead;    // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace lua::joined_ops

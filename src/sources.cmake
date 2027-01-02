@@ -200,6 +200,8 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/CRandomStreamSerializer.cpp
   moho/console/CConCommand.cpp
   moho/console/ClientConCommands.cpp
+  moho/console/ConOwnerQueue.cpp
+  moho/console/WindowConsole.cpp
   moho/console/ConsoleTrailSeal.cpp
   moho/console/ConsoleTrail.cpp
   moho/console/CVarAccess.cpp
@@ -551,6 +553,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SSTIArmyVariableData.cpp
   moho/sim/SSTICommandSource.cpp
   moho/sim/IArmyTypeInfo.cpp
+  moho/sim/SimConsole.cpp
   moho/sim/SimDriver.cpp
   moho/sim/SimKeyframe.cpp
   moho/sim/SimKeyframeHeader.cpp

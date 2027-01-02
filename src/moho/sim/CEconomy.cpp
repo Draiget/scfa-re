@@ -25,8 +25,9 @@
 
 namespace
 {
-  bool sim_FastEconStats = true;
+  scfa::TSharedSetting<bool> sim_FastEconStats{true};
   moho::TConVar<bool> gTConVar_sim_FastEconStats(
+    moho::EConOwner::Simulation,
     "sim_FastEconStats",
     "Bypasses string map lookups for per-tick army economy statistics updates.",
     &sim_FastEconStats
@@ -121,10 +122,10 @@ namespace
 
 namespace moho
 {
-  extern float ai_InitialEnergyCurrency;
-  extern float ai_InitialMassCurrency;
-  extern float ai_InitialEnergyCurrencyMax;
-  extern float ai_InitialMassCurrencyMax;
+  extern scfa::TSharedSetting<float> ai_InitialEnergyCurrency;
+  extern scfa::TSharedSetting<float> ai_InitialMassCurrency;
+  extern scfa::TSharedSetting<float> ai_InitialEnergyCurrencyMax;
+  extern scfa::TSharedSetting<float> ai_InitialMassCurrencyMax;
 
   /**
    * Constructs/preregisters RTTI metadata for `SEconValue`.

@@ -35,12 +35,13 @@
 
 namespace moho
 {
-  bool ren_SplatAtlasFix = true;
-  int ren_SplatCornersKept = 1;
-  int ren_SplatStack = 0;
+  scfa::TSharedSetting<bool> ren_SplatAtlasFix{true};
+  scfa::TSharedSetting<int> ren_SplatCornersKept{1};
+  scfa::TSharedSetting<int> ren_SplatStack{0};
   namespace
   {
     TConVar<int> gTConVar_ren_SplatCornersKept(
+      moho::EConOwner::Window,
       "ren_SplatCornersKept",
       "A ground splat (tread or scorch mark) keeps its four corners and their heights until it or the ground under the "
       "map changes (1, the default); 0 works them out again for every splat in view every frame, as before. Same "
@@ -50,6 +51,7 @@ namespace moho
       &ren_SplatCornersKept
     );
     TConVar<int> gTConVar_ren_SplatStack(
+      moho::EConOwner::Window,
       "ren_SplatStack",
       "Most ground splats (scorch and tread marks) drawn one over another at a spot: a new one whose middle already "
       "lies under that many of at least half its size is not drawn, and the longest-lasting of those lasts as long as "
@@ -184,6 +186,7 @@ namespace moho
 namespace
 {
   moho::TConVar<bool> gTConVar_ren_SplatAtlasFix(
+    moho::EConOwner::Window,
     "ren_SplatAtlasFix",
     "Terrain splats (tread and scorch marks) use a 2048x2048 texture atlas that is cleared and refilled when a frame's "
     "splats do not fit, and a splat without a place is not drawn (1, the default); or retail's 1024x1024 atlas that is "

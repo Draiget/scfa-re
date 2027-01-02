@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "moho/containers/TDatList.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/misc/WeakSet.h"
 
 namespace moho
@@ -46,7 +47,7 @@ namespace moho
    * `SelectionBracketRenderer.cpp`; `func_RenUI` reads it and the convar
    * registration exposes it.
    */
-  extern bool ren_SelectBoxes;
+  extern scfa::TSharedSetting<bool> ren_SelectBoxes;
 
   /**
    * Draws the four corner brackets of one entity's selection box into `batcher`. Sizes come from the entity's mesh

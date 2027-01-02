@@ -15,6 +15,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/WeakPtr.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace scfa
@@ -258,19 +259,19 @@ namespace moho
    * Added in our engine implementation (ReconBlip.cpp): Refresh rewrites the unit-data flag copies
    * only when one changed.
    */
-  extern bool sim_BlipRefreshShadow;
-  extern bool sim_BlipHotFlags;
+  extern scfa::TSharedSetting<bool> sim_BlipRefreshShadow;
+  extern scfa::TSharedSetting<bool> sim_BlipHotFlags;
   /**
    * Added in our engine implementation (64-bit): the blip refresh reads its unit's attachment only when the
    * unit's hint says it may be attached (ReconBlip::Refresh).
    */
-  extern bool sim_BlipBusyHint;
+  extern scfa::TSharedSetting<bool> sim_BlipBusyHint;
 #endif
   /**
    * Added in our engine implementation (ReconBlip.cpp): the refresh walk asks for the next
    * blips' lines ahead.
    */
-  extern bool sim_BlipRefreshPrefetch;
+  extern scfa::TSharedSetting<bool> sim_BlipRefreshPrefetch;
 
 #if SCFA_ARCH_64BIT // sim_SyncUnitDelta
   /**

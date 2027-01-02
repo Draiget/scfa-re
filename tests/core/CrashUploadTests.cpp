@@ -284,12 +284,12 @@ TEST(
   const char* const endpoint = std::getenv("SCFA_CRASH_E2E_ENDPOINT");
   ASSERT_NE(endpoint, nullptr) << "set SCFA_CRASH_E2E_ENDPOINT";
   const char* const token = std::getenv("SCFA_CRASH_E2E_TOKEN");
-  const std::string savedEndpoint = moho::telemetry_Endpoint.c_str();
-  const std::string savedDumps = moho::telemetry_DumpEndpoint.c_str();
-  const std::string savedToken = moho::telemetry_Token.c_str();
-  moho::telemetry_Endpoint = fa::string((std::string(endpoint) + "/v1/logs").c_str());
-  moho::telemetry_DumpEndpoint = fa::string((std::string(endpoint) + "/dumps").c_str());
-  moho::telemetry_Token = fa::string(token != nullptr ? token : "");
+  const std::string savedEndpoint = moho::telemetry_Endpoint.Get()->c_str();
+  const std::string savedDumps = moho::telemetry_DumpEndpoint.Get()->c_str();
+  const std::string savedToken = moho::telemetry_Token.Get()->c_str();
+  moho::telemetry_Endpoint.Set((std::string(endpoint) + "/v1/logs").c_str());
+  moho::telemetry_DumpEndpoint.Set((std::string(endpoint) + "/dumps").c_str());
+  moho::telemetry_Token.Set(token != nullptr ? token : "");
 
   const std::filesystem::path folder = std::filesystem::path(scfa::diag::CrashLatestReportPath()).parent_path();
   const std::filesystem::path report = folder / "scfa_crash_20261217_235959.txt";
@@ -306,7 +306,7 @@ TEST(
     std::error_code error;
     std::filesystem::remove(folder / ("scfa_crash_20261217_235959.txt" + std::string(suffix)), error);
   }
-  moho::telemetry_Endpoint = fa::string(savedEndpoint.c_str());
-  moho::telemetry_DumpEndpoint = fa::string(savedDumps.c_str());
-  moho::telemetry_Token = fa::string(savedToken.c_str());
+  moho::telemetry_Endpoint.Set(savedEndpoint.c_str());
+  moho::telemetry_DumpEndpoint.Set(savedDumps.c_str());
+  moho::telemetry_Token.Set(savedToken.c_str());
 }

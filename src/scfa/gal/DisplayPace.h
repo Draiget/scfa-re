@@ -13,13 +13,15 @@
 #include <cstdint>
 #include <utility>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   /**
    * `ren_FramesAhead`: 1 or 2 pictures wait for the display at most; 0 chooses, one in the menus and two in a match,
    * and one more where refreshes are missed. 3 or more: the frames do not follow the display (FollowsDisplay).
    */
-  inline int gFramesAhead = 0;
+  inline scfa::TSharedSetting<int> gFramesAhead{0};
 
   /**
    * What the main loop tells the device once a frame.

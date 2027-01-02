@@ -31,9 +31,10 @@
 
 namespace moho::lights
 {
-  int ren_DynLightsMode = 1;
+  scfa::TSharedSetting<int> ren_DynLightsMode{1};
 
   static TConVar<int> gTConVar_ren_DynLightsMode(
+    EConOwner::Window,
     "ren_DynLightsMode",
     "How the dynamic lights reach the shaders: 1 (the default) the irradiance field, 0 the light grid (every pixel "
     "loops over the lights of its cell). The field: "
@@ -42,12 +43,13 @@ namespace moho::lights
     &ren_DynLightsMode
   );
 
-  int ren_DynLightsFieldShadows = 1;
-  int ren_DynLightsSunShadows = 1;
-  int ren_DynLightsTerrainSunShadow = 0;
-  int ren_DynLightsWaterLevels = 1;
+  scfa::TSharedSetting<int> ren_DynLightsFieldShadows{1};
+  scfa::TSharedSetting<int> ren_DynLightsSunShadows{1};
+  scfa::TSharedSetting<int> ren_DynLightsTerrainSunShadow{0};
+  scfa::TSharedSetting<int> ren_DynLightsWaterLevels{1};
 
   static TConVar<int> gTConVar_ren_DynLightsWaterLevels(
+    EConOwner::Window,
     "ren_DynLightsWaterLevels",
     "A map with water bodies (lakes and pools at their own levels): 1 (the default) the light field and the sun under "
     "water use the water level of each cell; 0 they use the level of the sea only, as on a map without bodies. No "
@@ -56,6 +58,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_DynLightsSunShadows(
+    EConOwner::Window,
     "ren_DynLightsSunShadows",
     "The terrain's shadow of the sun (ridges shade valleys, units and water) from the irradiance field "
     "(ren_DynLightsMode 1): 1 (the default) on, 0 off.",
@@ -63,6 +66,7 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_DynLightsTerrainSunShadow(
+    EConOwner::Window,
     "ren_DynLightsTerrainSunShadow",
     "Whether the terrain itself takes the light field's march of the sun over the height field "
     "(ren_DynLightsSunShadows 1): 0 (the default) no, the ground is shaded by the shadow map and its filter only "
@@ -72,14 +76,16 @@ namespace moho::lights
   );
 
   static TConVar<int> gTConVar_ren_DynLightsFieldShadows(
+    EConOwner::Window,
     "ren_DynLightsFieldShadows",
     "Shadows of the units and buildings in the irradiance field (ren_DynLightsMode 1): 1 (the default) on, 0 off.",
     &ren_DynLightsFieldShadows
   );
 
-  int ren_LightFieldLean = kFieldLeanRest;
+  scfa::TSharedSetting<int> ren_LightFieldLean{kFieldLeanRest};
 
   static TConVar<int> gTConVar_ren_LightFieldLean(
+    EConOwner::Window,
     "ren_LightFieldLean",
     "Which parts of the light field a frame works out: 5 (the default) what the view shows and something "
     "changed near; 0 all of it, every frame. In steps: 1 only the tiles that hold light or changed, 2 also "
@@ -684,7 +690,7 @@ namespace moho::lights
     next.casterShadows = ren_DynLightsFieldShadows != 0;
     next.levelsOn = !s.levelWords.empty() && ensureLevelsProgram();
     next.newHeights = newHeights;
-    next.lean = std::min(ren_LightFieldLean, static_cast<int>(kFieldLeanRest));
+    next.lean = std::min<int>(ren_LightFieldLean, static_cast<int>(kFieldLeanRest));
     next.cells = kCells;
     next.cellSize = cellSize;
     next.originX = originX;

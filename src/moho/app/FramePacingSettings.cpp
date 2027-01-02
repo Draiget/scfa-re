@@ -16,6 +16,7 @@ namespace moho
      * Added in our engine implementation: `ren_FramesAhead` (see scfa/gal/DisplayPace.h).
      */
     TConVar<int> gTConVar_ren_FramesAhead(
+      EConOwner::Window,
       "ren_FramesAhead",
       "With vertical sync: how many finished pictures may wait for the display, 1 or 2. Each one more is a refresh "
       "more between the mouse and the screen; with fewer, a slow picture is seen sooner. 0 (default) takes 1 in the "
@@ -28,6 +29,7 @@ namespace moho
      * Added in our engine implementation: `ren_ReleaseThread` (see scfa/gal/FramePacing.h).
      */
     TConVar<bool> gTConVar_ren_ReleaseThread(
+      EConOwner::Window,
       "ren_ReleaseThread",
       "Direct3D 12 and Vulkan: textures and buffers the graphics card is done with are given back to the driver on a "
       "thread of their own (1, the default), or by the frame thread between frames (0).",
@@ -38,6 +40,7 @@ namespace moho
      * Added in our engine implementation: `ren_LongFrameLog` (see scfa/gal/LongFrameLog.h).
      */
     TConVar<int> gTConVar_ren_LongFrameLog(
+      EConOwner::Window,
       "ren_LongFrameLog",
       "A frame of a running game that takes longer than this many milliseconds (default 33), and half as "
       "long again as usual, gets a log line that says "
@@ -52,6 +55,7 @@ namespace moho
      * Added in our engine implementation: `d3d_SlowFrameLog` (see scfa/gal/FramePacing.h).
      */
     TConVar<int> gTConVar_d3d_SlowFrameLog(
+      EConOwner::Window,
       "d3d_SlowFrameLog",
       "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets a log line that "
       "says where its time went: the frame thread's work, Present, the wait for the card, the card standing still. "
@@ -63,6 +67,7 @@ namespace moho
      * Added in our engine implementation: `d3d_SwapImages` (see scfa/gal/FramePacing.h).
      */
     TConVar<int> gTConVar_d3d_SwapImages(
+      EConOwner::Window,
       "d3d_SwapImages",
       "Direct3D 12 without vsync: how many images the window's swap chain has, 2 to 8 (default 5). With 3 the card "
       "often waits until the desktop gives one back at the display's next refresh. 0 is as many as frames in flight, "

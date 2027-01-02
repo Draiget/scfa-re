@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/SnowBlocks.h"
 
 namespace scfa::gal
@@ -26,7 +27,7 @@ namespace scfa::gal
 
 namespace moho
 {
-  extern int ren_ShadingRate;
+  extern scfa::TSharedSetting<int> ren_ShadingRate;
 
   /**
    * What the last frame showed and this frame's camera, as TemporalAA holds them.

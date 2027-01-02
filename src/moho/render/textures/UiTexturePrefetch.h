@@ -22,13 +22,15 @@
 #include <utility>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   /**
    * `ui_TexturePrefetch`: 1 (the default) prefetches the interface's images while a game loads, where the backend
    * decodes off the main thread and the process has kMinCpus; 0 doesn't.
    */
-  extern bool ui_TexturePrefetch;
+  extern scfa::TSharedSetting<bool> ui_TexturePrefetch;
 
   namespace ui_texture_prefetch
   {

@@ -21,8 +21,9 @@ namespace scfa::remote
     /**
      * Plan WP6.9, WP0.10 (docs/reference/SWITCHES.md, server and headless): 0, the default, audits nothing.
      */
-    std::int32_t srv_ViewAudit = 0;
+    scfa::TSharedSetting<std::int32_t> srv_ViewAudit{0};
     moho::TConVar<std::int32_t> gTConVar_srv_ViewAudit(
+      moho::EConOwner::Window,
       "srv_ViewAudit",
       "Server mode: 1 checks every Lua Sync key and id, command record and army record each player's view gets "
       "against the rules for that view, and logs what breaks them; 0 (default) checks nothing.",

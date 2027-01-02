@@ -25,38 +25,44 @@
 #include "moho/core/PartSlab.h"
 #include "moho/render/environment/EnvironmentLua.h"
 #include "moho/render/lights/SimLights.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickAhead.h"
 
 namespace moho
 {
-  bool sim_DirtyWalkPrefetch = true;
+  scfa::TSharedSetting<bool> sim_DirtyWalkPrefetch{true};
   TConVar<bool> gTConVar_sim_DirtyWalkPrefetch(
+    EConOwner::Simulation,
     "sim_DirtyWalkPrefetch",
     "The walks over the dirty entities (coordinates, sync, resource counters, threat map) ask for the next entities' "
     "lines while the current one is handled (same walks, same sim, same packet).",
     &sim_DirtyWalkPrefetch
   );
 
-  bool sim_LogfGate = true;
+  scfa::TSharedSetting<bool> sim_LogfGate{true};
   TConVar<bool> gTConVar_sim_LogfGate(
+    EConOwner::Simulation,
     "sim_LogfGate",
     "Sim::Logf skips its variadic call when neither the /synclog file nor a recording desync recorder wants the "
     "text (same log, same sim).",
     &sim_LogfGate
   );
   TConVar<bool> gTConVar_sim_SseIntRounding(
+    EConOwner::Simulation,
     "sim_SseIntRounding",
     "x86/x64: float-to-int rounding, floor and ceil (map cells, grid positions, tick counts) convert with SSE instead "
     "of an x87 routine and a libm call (the same value for every float).",
     &fa::gSseIntRounding
   );
   TConVar<bool> gTConVar_sim_FmaMath(
+    EConOwner::Simulation,
     "sim_FmaMath",
     "x64 processors with FMA: sine, cosine, arctangent, power, logarithm and remainder come from the software x87's "
     "fast paths instead of the x87 unit's instructions (an Intel x87 unit's bits, in a fraction of the time).",
     &fa::gFmaMath.wanted
   );
   TConVar<bool> gTConVar_sim_KnownMathAnswers(
+    EConOwner::Simulation,
     "sim_KnownMathAnswers",
     "An angle plus an offset, the difference of two angles, the scaled logarithm of a quotient and the remainder "
     "answer a zero angle, equal operands and a dividend below its divisor by the x87 instruction's rule, in front of "
@@ -65,6 +71,7 @@ namespace moho
   );
 #if SCFA_X87_KERNELS // sim_SseBoxRadius
   TConVar<bool> gTConVar_sim_SseBoxRadius(
+    EConOwner::Simulation,
     "sim_SseBoxRadius",
     "x64: the collision of two boxes projects them on four axes at once in SSE arithmetic instead of one axis in "
     "each call of the x87 unit (the same bits for every box).",
@@ -72,8 +79,9 @@ namespace moho
   );
 #endif
 
-  bool sim_ParallelIntel = true;
+  scfa::TSharedSetting<bool> sim_ParallelIntel{true};
   TConVar<bool> gTConVar_sim_ParallelIntel(
+    EConOwner::Simulation,
     "sim_ParallelIntel",
     "With sim_ParallelCoords: each moved entity's intel refresh runs on the sim workers with its own half, its grid "
     "writes are held and then made one grid per worker next to the relinks (same grids: the writes are additions).",

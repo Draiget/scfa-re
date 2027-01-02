@@ -17,12 +17,13 @@ namespace moho
   /**
    * Added in our engine implementation (ren_RayPoints): see RayPoints.h.
    */
-  int ren_RayPoints = 1;
-  int ren_RayPointsMax = static_cast<int>(kRayPointsFullHd);
+  scfa::TSharedSetting<int> ren_RayPoints{1};
+  scfa::TSharedSetting<int> ren_RayPointsMax{static_cast<int>(kRayPointsFullHd)};
 
   namespace
   {
     TConVar<int> gTConVar_ren_RayPoints(
+      EConOwner::Window,
       "ren_RayPoints",
       "ren_RayAo and ren_RayBounce: 1 (the default) a view larger than 1920x1080 traces about as many points as that "
       "one does (every 4th pixel each way at 3840x2160), brought to every pixel by the surface each point lies on; 0 "
@@ -31,6 +32,7 @@ namespace moho
       &ren_RayPoints
     );
     TConVar<int> gTConVar_ren_RayPointsMax(
+      EConOwner::Window,
       "ren_RayPointsMax",
       "ren_RayPoints: about how many points each pass traces at most (518400, the default, is every 2nd pixel of "
       "1920x1080, and the least; 921600 is every 3rd pixel of 3840x2160).",
@@ -61,7 +63,7 @@ namespace moho
     const auto down = static_cast<std::uint32_t>(std::max(height, 1));
     if (ren_RayPoints > 0) {
       grid.step = RayPointStep(
-        across, down, std::max(static_cast<std::uint32_t>(std::max(ren_RayPointsMax, 0)), kRayPointsFullHd)
+        across, down, std::max(static_cast<std::uint32_t>(std::max<int>(ren_RayPointsMax, 0)), kRayPointsFullHd)
       );
     }
     grid.across = RayPointsAlong(across, grid.step);

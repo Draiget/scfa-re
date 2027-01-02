@@ -26,8 +26,9 @@
 namespace moho
 {
 #if SCFA_ARCH_64BIT
-  bool sim_UnitLineAlign = true;
+  scfa::TSharedSetting<bool> sim_UnitLineAlign{true};
   TConVar<bool> gTConVar_sim_UnitLineAlign(
+    EConOwner::Simulation,
     "sim_UnitLineAlign",
     "64-bit: every unit starts on a cache line and its part block on the line after it, so the members each tick "
     "reads take as few lines as their layout allows (same results). Read at the first unit allocation.",
@@ -38,13 +39,14 @@ namespace moho
   {
     static const bool active = [] {
       scfa::Logf("sim_UnitLineAlign: %s (read at the first unit allocation)", sim_UnitLineAlign ? "on" : "off");
-      return sim_UnitLineAlign;
+      return sim_UnitLineAlign.Get();
     }();
     return active;
   }
 
-  bool sim_QueueHint = true;
+  scfa::TSharedSetting<bool> sim_QueueHint{true};
   TConVar<bool> gTConVar_sim_QueueHint(
+    EConOwner::Simulation,
     "sim_QueueHint",
     "64-bit: a unit keeps a hint byte that its command and factory queues update when they change, so the movement "
     "update, the formation lookup, the order dispatcher and the sync skip reading an empty or unchanged queue (same "

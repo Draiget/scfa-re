@@ -38,8 +38,9 @@
  */
 namespace moho::lights
 {
-  static float ren_DynLightsBeamWhite = 0.35f;
+  static scfa::TSharedSetting<float> ren_DynLightsBeamWhite{0.35f};
   static TConVar<float> gTConVar_ren_DynLightsBeamWhite(
+    EConOwner::Window,
     "ren_DynLightsBeamWhite",
     "Dynamic Lights: how much white the light of a beam keeps, 0 (the beam's pure colour) to 1 (white light); 0.35 by "
     "default. Build beams and lasers have a white core.",

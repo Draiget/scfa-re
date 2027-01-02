@@ -29,45 +29,50 @@ namespace moho
   /**
    * The bloom's blur strength; frame.fx multiplies every blur pass by it.
    */
-  extern float ren_BloomBlurKernelScale;
+  extern scfa::TSharedSetting<float> ren_BloomBlurKernelScale;
 
-  int ui_GlassBlur = 1;
+  scfa::TSharedSetting<int> ui_GlassBlur{1};
 
   TConVar<int> gTConVar_ui_GlassBlur(
+    EConOwner::Window,
     "ui_GlassBlur",
     "Remastered UI look: 1 (default) blurs the world behind the glass panels, as in the design; 0 shows it sharp.",
     &ui_GlassBlur
   );
 
-  bool ui_GlassDirect = true;
+  scfa::TSharedSetting<bool> ui_GlassDirect{true};
 
   TConVar<bool> gTConVar_ui_GlassDirect(
+    EConOwner::Window,
     "ui_GlassDirect",
     "Remastered UI look: 1 (default) draws the glass straight from the quarter-size blur, filtered up as it is read; "
     "0 first stretches the blur to a full-size copy every frame.",
     &ui_GlassDirect
   );
 
-  bool ui_GlassOneDraw = true;
+  scfa::TSharedSetting<bool> ui_GlassOneDraw{true};
 
   TConVar<bool> gTConVar_ui_GlassOneDraw(
+    EConOwner::Window,
     "ui_GlassOneDraw",
     "Remastered UI look: 1 (default) draws the blur into every glass rectangle in one call; 0 draws it once per "
     "rectangle, through a viewport of its own.",
     &ui_GlassOneDraw
   );
 
-  bool ui_GlassJoined = true;
+  scfa::TSharedSetting<bool> ui_GlassJoined{true};
 
   TConVar<bool> gTConVar_ui_GlassJoined(
+    EConOwner::Window,
     "ui_GlassJoined",
     "Remastered UI look: 1 (default) makes the glass's blur in three passes (Direct3D 11, 12 and Vulkan); 0 makes the "
     "same blur in frame.fx's six.",
     &ui_GlassJoined
   );
 
-  static bool ui_GlassFromWorld = true;
+  static scfa::TSharedSetting<bool> ui_GlassFromWorld{true};
   static TConVar<bool> gTConVar_ui_GlassFromWorld(
+    EConOwner::Window,
     "ui_GlassFromWorld",
     "Remastered UI look on Android with Fast enlarging: 1 (default) makes the glass's blur from the world's own "
     "picture, "

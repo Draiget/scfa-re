@@ -10,6 +10,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/containers/TDatList.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/IdPool.h"
 
 namespace scfa
@@ -122,8 +123,8 @@ namespace moho
     Unit* mCur;
   };
 
-  extern bool sim_IdleEntitySets;
-  extern bool sim_EntityFlatLists;
+  extern scfa::TSharedSetting<bool> sim_IdleEntitySets;
+  extern scfa::TSharedSetting<bool> sim_EntityFlatLists;
 
   /**
    * Added in our engine implementation (`sim_EntityFlatLists`): the entries of one id family of
@@ -302,7 +303,7 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  extern bool sim_SubsetUnitCap;
+  extern scfa::TSharedSetting<bool> sim_SubsetUnitCap;
 
   /**
    * Added in our engine implementation (sim_SubsetUnitCap, 64-bit): per army, the entries of its unit id range in id

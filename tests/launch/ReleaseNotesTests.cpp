@@ -378,6 +378,13 @@ namespace
         "run `scfa-re-setup-linux-arm64`, or extract `scfa-engine-2026.12.005-linux-arm64.tar.gz` as above."
       )
     );
+    EXPECT_FALSE(notes::ReleasePage(arm).contains("--arm64"));
+    arm.digests += "\n2  scfa-engine-2026.12.005-windows-arm64.zip";
+    EXPECT_TRUE(
+      notes::ReleasePage(arm).contains(
+        "run `scfa-re-setup.exe --arm64`, or extract `scfa-engine-2026.12.005-windows-arm64.zip` into"
+      )
+    );
     EXPECT_FALSE(nightly.contains("fix: newer")); // the links above lead to the commits
 
     release.isRelease = true;

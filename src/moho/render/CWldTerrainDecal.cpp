@@ -17,6 +17,7 @@
 #include "moho/resource/IResources.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/MapFileLimits.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/STIMap.h"
 
 namespace
@@ -246,10 +247,10 @@ namespace
 
 namespace moho
 {
-  extern float ren_DecalAlbedoLodCutoff;
-  extern float ren_DecalNormalLodCutoff;
-  extern float ren_DecalFlatTol;
-  extern float ren_DecalFadeFraction;
+  extern scfa::TSharedSetting<float> ren_DecalAlbedoLodCutoff;
+  extern scfa::TSharedSetting<float> ren_DecalNormalLodCutoff;
+  extern scfa::TSharedSetting<float> ren_DecalFlatTol;
+  extern scfa::TSharedSetting<float> ren_DecalFadeFraction;
 
   fa::string CWldTerrainDecal::sTypeDesc[10] = {
     "Undefined",

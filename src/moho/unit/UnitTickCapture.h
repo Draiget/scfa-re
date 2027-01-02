@@ -4,6 +4,7 @@
 
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/GroundView.h"
 #include "platform/PlatformDefines.h"
 
@@ -24,7 +25,7 @@ namespace moho
   /**
    * Every split tick is computed first, then the ordinary tick runs and is compared with the record.
    */
-  extern bool sim_UnitComputeCheck;
+  extern scfa::TSharedSetting<bool> sim_UnitComputeCheck;
 
   /**
    * Runs `entity`'s tick checked. False: nothing was done and the ordinary tick has to run.

@@ -1324,8 +1324,9 @@ namespace moho
    * Added in our engine implementation: the occupation gather loads the next list node and the
    * next cell's first node while it handles the current one (same results, same order).
    */
-  bool sim_GatherPrefetch = true;
+  scfa::TSharedSetting<bool> sim_GatherPrefetch{true};
   TConVar<bool> gTConVar_sim_GatherPrefetch(
+    EConOwner::Simulation,
     "sim_GatherPrefetch",
     "Occupation-grid gathers load the next cell's nodes ahead of time (same results, same order).",
     &sim_GatherPrefetch
@@ -1338,46 +1339,51 @@ namespace moho
    */
   std::uint64_t gUnitPlacesVersion = 0u;
 
-  bool sim_GatherOccupiedCells = true;
+  scfa::TSharedSetting<bool> sim_GatherOccupiedCells{true};
   TConVar<bool> gTConVar_sim_GatherOccupiedCells(
+    EConOwner::Simulation,
     "sim_GatherOccupiedCells",
     "Occupation-grid gathers skip cells with no entities, found 64 at a time (64-bit builds; same results, same "
     "order).",
     &sim_GatherOccupiedCells
   );
 
-  bool sim_GridUnitCells = true;
+  scfa::TSharedSetting<bool> sim_GridUnitCells{true};
   TConVar<bool> gTConVar_sim_GridUnitCells(
+    EConOwner::Simulation,
     "sim_GridUnitCells",
     "64-bit: the occupation grid keeps the units of each cell side by side, with their army and blueprint, and the "
     "bounds of all units in one table, so that a search reads only the units that it returns (same results, same "
     "order).",
     &sim_GridUnitCells
   );
-  bool sim_GridUnitCellsCheck = false;
+  scfa::TSharedSetting<bool> sim_GridUnitCellsCheck{false};
   TConVar<bool> gTConVar_sim_GridUnitCellsCheck(
+    EConOwner::Simulation,
     "sim_GridUnitCellsCheck",
     "With sim_GridUnitCells: keeps the cells' lists too, compares both in every search and logs a GRIDCELLS mismatch "
     "(slow; for tests).",
     &sim_GridUnitCellsCheck
   );
 
-  bool sim_GatherProjectileCells = true;
+  scfa::TSharedSetting<bool> sim_GatherProjectileCells{true};
   TConVar<bool> gTConVar_sim_GatherProjectileCells(
+    EConOwner::Simulation,
     "sim_GatherProjectileCells",
     "64-bit, with sim_GatherOccupiedCells: a gather for projectiles alone visits only cells that hold one, not every "
     "cell under a shield (same results, same order).",
     &sim_GatherProjectileCells
   );
 
-  bool sim_TargetSkipAllyCells = true;
+  scfa::TSharedSetting<bool> sim_TargetSkipAllyCells{true};
   TConVar<bool> gTConVar_sim_TargetSkipAllyCells(
+    EConOwner::Simulation,
     "sim_TargetSkipAllyCells",
     "64-bit: a unit's target search skips grid cells whose units all belong to its army's allies (the search drops "
     "those units anyway; same targets, same order).",
     &sim_TargetSkipAllyCells
   );
-  bool sim_TargetSkipAllyCellsCheck = false;
+  scfa::TSharedSetting<bool> sim_TargetSkipAllyCellsCheck{false};
 
   std::uint64_t COGRID_AllyArmyBits(
     const BVIntSet& allies
@@ -1395,6 +1401,7 @@ namespace moho
     return bits & ~(1ull << 63u);
   }
   TConVar<bool> gTConVar_sim_TargetSkipAllyCellsCheck(
+    EConOwner::Simulation,
     "sim_TargetSkipAllyCellsCheck",
     "With sim_TargetSkipAllyCells, also gather every cell and log a TARGETSKIP mismatch when the non-ally units differ "
     "(slow; for tests).",
@@ -1783,22 +1790,25 @@ namespace moho
     );
   }
 
-  bool sim_GatherLargeBuffers = true;
+  scfa::TSharedSetting<bool> sim_GatherLargeBuffers{true};
   TConVar<bool> gTConVar_sim_GatherLargeBuffers(
+    EConOwner::Simulation,
     "sim_GatherLargeBuffers",
     "Give grid gathers large stack buffers so dense queries stay off the heap (same results).",
     &sim_GatherLargeBuffers
   );
 
-  bool sim_SweptProbeEarlyOut = true;
+  scfa::TSharedSetting<bool> sim_SweptProbeEarlyOut{true};
   TConVar<bool> gTConVar_sim_SweptProbeEarlyOut(
+    EConOwner::Simulation,
     "sim_SweptProbeEarlyOut",
     "Swept path probes test units before the box overlap and stop at the first blocker (same results).",
     &sim_SweptProbeEarlyOut
   );
 
-  bool sim_GatherReserve = true;
+  scfa::TSharedSetting<bool> sim_GatherReserve{true};
   TConVar<bool> gTConVar_sim_GatherReserve(
+    EConOwner::Simulation,
     "sim_GatherReserve",
     "Size EntitiesAroundPoint's result list once for every gathered entity instead of growing it (same results).",
     &sim_GatherReserve
@@ -1851,8 +1861,9 @@ namespace moho
    * candidate: the bounds four candidates on, the collision primitive two on (same results,
    * same order).
    */
-  bool sim_CollectPrefetch = true;
+  scfa::TSharedSetting<bool> sim_CollectPrefetch{true};
   TConVar<bool> gTConVar_sim_CollectPrefetch(
+    EConOwner::Simulation,
     "sim_CollectPrefetch",
     "Entity collision collects load each candidate's bounds and primitive ahead of time (same results).",
     &sim_CollectPrefetch
@@ -1944,24 +1955,27 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  bool sim_PatrolCandidates = true;
+  scfa::TSharedSetting<bool> sim_PatrolCandidates{true};
   TConVar<bool> gTConVar_sim_PatrolCandidates(
+    EConOwner::Simulation,
     "sim_PatrolCandidates",
     "64-bit: a patrolling unit's reclaim/attack search looks at the props block by block from the nearest on, in a "
     "table that all patrols share, stops when no block can hold a nearer one, gathers only units it could pick, and "
     "tests a candidate's shape against the box only when it is nearer than the best so far (same answer).",
     &sim_PatrolCandidates
   );
-  bool sim_PatrolCandidatesCheck = false;
+  scfa::TSharedSetting<bool> sim_PatrolCandidatesCheck{false};
   TConVar<bool> gTConVar_sim_PatrolCandidatesCheck(
+    EConOwner::Simulation,
     "sim_PatrolCandidatesCheck",
     "With sim_PatrolCandidates: every answer and the props read for it are compared with the full gather's (PATROLCAND "
     "mismatch lines; counts every 4096 searches).",
     &sim_PatrolCandidatesCheck
   );
 
-  bool sim_PatrolUnitBlocks = true;
+  scfa::TSharedSetting<bool> sim_PatrolUnitBlocks{true};
   TConVar<bool> gTConVar_sim_PatrolUnitBlocks(
+    EConOwner::Simulation,
     "sim_PatrolUnitBlocks",
     "64-bit, with sim_PatrolCandidates: when many patrols search in one step, they share a table of the standing units "
     "of each block of the map and look at the nearest blocks first, instead of gathering every unit in their boxes "
@@ -2316,8 +2330,9 @@ namespace moho
     }
   }
 
-  bool sim_GatherAreaStamps = true;
+  scfa::TSharedSetting<bool> sim_GatherAreaStamps{true};
   TConVar<bool> gTConVar_sim_GatherAreaStamps(
+    EConOwner::Simulation,
     "sim_GatherAreaStamps",
     "64-bit, with sim_MotionPrepass: a gather prepared on a sim worker is used while no unit or prop it could read "
     "changed in the blocks of grid cells it walked; off, any change on the map makes every unit gather again (same "

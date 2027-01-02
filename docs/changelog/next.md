@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`e040c5e`](https://github.com/Draiget/scfa-re/commit/e040c5e5c71cd7e329290670cb8e2315d518d796) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`db991f6`](https://github.com/Draiget/scfa-re/commit/db991f657e9d4855bd6ed06bf2368db22cab9298) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 21
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 22
 
 ## Interface
 
@@ -56,6 +56,8 @@ On master, in no release yet. Last change 2027-01-02 · up to [`e040c5e`](https:
 ## Other changes
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> There is a download for Linux on ARM64 computers, with a setup of its own. <a href="https://github.com/Draiget/scfa-re/commit/8a19877d3" title="Commit 8a19877"><img src="badges/commit.svg" alt="commit 8a19877" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> There is a download for Windows on ARM64: run setup with --arm64, or take the -windows-arm64 zip. <a href="https://github.com/Draiget/scfa-re/commit/057f2af31" title="Commit 057f2af"><img src="badges/commit.svg" alt="commit 057f2af" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After an update, graphics settings you never changed now move to the new version's, as in a new install. <a href="https://github.com/Draiget/scfa-re/commit/91885d324" title="Commit 91885d3"><img src="badges/commit.svg" alt="commit 91885d3" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Changing a setting in the console during a game can no longer crash it. <a href="https://github.com/Draiget/scfa-re/commit/4a46eba85" title="Commit 4a46eba"><img src="badges/commit.svg" alt="commit 4a46eba" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

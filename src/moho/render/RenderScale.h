@@ -8,6 +8,7 @@
 
 #include <memory>
 #include "scfa/gal/backends/common/RenderScale.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/view/ResolveScreen.h"
 
 namespace scfa::gal
@@ -45,7 +46,7 @@ namespace moho
    * Video item comes from the render feature registry (key "render_scale").
    * ren_RenderScaleSharpness (0..1, default 0.6) is the strength of the sharpening after the spatial upscale.
    */
-  extern float ren_RenderScaleSharpness;
+  extern scfa::TSharedSetting<float> ren_RenderScaleSharpness;
 
   /**
    * One frame of scaled world drawing: what the engine's own lanes held before, and the views drawn.

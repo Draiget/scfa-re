@@ -7,12 +7,13 @@
 #include <string>
 #include <gtest/gtest.h>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 #include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
-  extern bool lua_FastTableLength;
+  extern scfa::TSharedSetting<bool> lua_FastTableLength;
 } // namespace moho
 
 namespace

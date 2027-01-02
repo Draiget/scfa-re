@@ -13,19 +13,21 @@
 
 namespace moho
 {
-  extern bool ren_MeshStatic;
+  extern scfa::TSharedSetting<bool> ren_MeshStatic;
 
-  bool ren_FarTrees = true;
-  float ren_FarTreesPixels = 1.0f;
+  scfa::TSharedSetting<bool> ren_FarTrees{true};
+  scfa::TSharedSetting<float> ren_FarTreesPixels{1.0f};
   namespace
   {
     TConVar<bool> gTConVar_ren_FarTrees(
+      EConOwner::Window,
       "ren_FarTrees",
       "Draw trees for as long as they can be seen; the last ones go one after another (1, the default), or drop them "
       "all at the distance of their blueprint, where whole forests vanish at one step of the zoom (0).",
       &ren_FarTrees
     );
     TConVar<float> gTConVar_ren_FarTreesPixels(
+      EConOwner::Window,
       "ren_FarTreesPixels",
       "With ren_FarTrees: how many pixels across the narrowest tree is that is still drawn (default 1).",
       &ren_FarTreesPixels

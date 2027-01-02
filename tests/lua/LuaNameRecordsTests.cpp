@@ -7,14 +7,15 @@
 
 #include <string>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 #include "lua/LuaNameRecords.h"
 #include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
-  extern bool lua_NameRecords; // LuaObjectBaseLib.inl
-  extern bool lua_JoinedOps;   // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_NameRecords; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_JoinedOps;   // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace

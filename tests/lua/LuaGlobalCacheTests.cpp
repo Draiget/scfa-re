@@ -17,6 +17,7 @@
 #include "LuaTestSupport.h"
 #include "lua/LuaGcIncremental.h"
 #include "lua/LuaRuntimeTypes.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
@@ -26,9 +27,9 @@
 
 namespace moho
 {
-  extern bool lua_GlobalCache;
-  extern bool lua_GlobalCacheCheck;
-  extern bool lua_TailDispatch;
+  extern scfa::TSharedSetting<bool> lua_GlobalCache;
+  extern scfa::TSharedSetting<bool> lua_GlobalCacheCheck;
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;
 } // namespace moho
 
 namespace

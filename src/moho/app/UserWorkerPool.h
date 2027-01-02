@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
+
 #include <cstddef>
 #include <exception>
 #include <memory>
@@ -15,14 +17,14 @@ namespace moho
    * default) picks min(usable CPUs - 2, 6), 0 runs every job inline on the main thread. Nothing
    * a user-side job computes reaches the simulation, so this never affects a checksum.
    */
-  extern int user_Workers;
+  extern scfa::TSharedSetting<int> user_Workers;
 
   /**
    * Added in our engine implementation: `ren_ParallelCull`, user-side. Run large view queries
    * (visible meshes and decals, fog-of-war circles) on CUserWorkerPool. The results and their
    * order are exactly the serial ones.
    */
-  extern bool ren_ParallelCull;
+  extern scfa::TSharedSetting<bool> ren_ParallelCull;
 
   /**
    * Added in our engine implementation: one piece of work a worker of CUserWorkerPool does while the main thread goes

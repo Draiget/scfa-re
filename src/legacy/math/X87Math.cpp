@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/math/X87Math.h"
 #include "legacy/math/Libm.h"
 #include "legacy/math/X87Block.h"
@@ -42,14 +43,11 @@ namespace fa
 
 #if SCFA_X87_KERNELS // sim_FmaMath
     /**
-     * Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one compare.
+     * Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one branch.
      */
     [[nodiscard]] bool FmaMathOn() noexcept
     {
-      static_assert(sizeof(FmaMath) == sizeof(std::uint16_t));
-      std::uint16_t both;
-      std::memcpy(&both, &gFmaMath, sizeof(both));
-      return both == 0x0101u;
+      return (static_cast<int>(gFmaMath.wanted) & static_cast<int>(gFmaMath.usable)) != 0;
     }
 #endif
 
@@ -107,13 +105,13 @@ namespace fa
     }
   } // namespace
 
-  bool gSseIntRounding = true;
-  bool gKnownMathAnswers = true;
+  scfa::TSharedSetting<bool> gSseIntRounding{true};
+  scfa::TSharedSetting<bool> gKnownMathAnswers{true};
 
 #if SCFA_X87_KERNELS // sim_FmaMath
-  FmaMath gFmaMath = {.wanted = true, .usable = x87::fma::Usable()};
+  FmaMath gFmaMath = {.wanted{true}, .usable = x87::fma::Usable()};
 #else
-  FmaMath gFmaMath = {.wanted = true, .usable = false};
+  FmaMath gFmaMath = {.wanted{true}, .usable = false};
 #endif
 
 #if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 conversions
@@ -377,7 +375,7 @@ namespace fa
 #endif
 
 #if SCFA_X87_KERNELS // sim_SseBoxRadius
-  bool gSseBoxRadius = true;
+  scfa::TSharedSetting<bool> gSseBoxRadius{true};
 
   AxisLanes detail::BoxRadiiOnX87(
     const float* const boxLanes,

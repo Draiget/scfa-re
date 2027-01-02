@@ -13,14 +13,15 @@
 #include <string>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 #include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
-  extern bool lua_QuickTables; // LuaObjectBaseLib.inl
-  extern bool lua_QuickRehash; // LuaObjectBaseLib.inl
-  extern bool lua_NameRecords; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_QuickTables; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_QuickRehash; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_NameRecords; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace

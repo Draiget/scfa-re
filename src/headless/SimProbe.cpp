@@ -465,6 +465,7 @@ namespace
   }
 
   moho::CConFunc gCConFunc_sim_Probe(
+    moho::EConOwner::Window,
     "sim_Probe",
     "Measures this PC's sim speed in the background (issue #779): sim_Probe [curve file]",
     &StartFromConsole

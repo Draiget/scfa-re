@@ -14,12 +14,13 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/dxgi/DxgiSwapChain.h"
 #include "scfa/gal/DisplayPace.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/FramePacing.h"
 
 namespace scfa::gal
 {
-  int gD3D12SlowFrameLog = 0;
-  int gD3D12SwapImages = 5;
+  scfa::TSharedSetting<int> gD3D12SlowFrameLog{0};
+  scfa::TSharedSetting<int> gD3D12SwapImages{5};
 } // namespace scfa::gal
 
 namespace scfa::gal::d3d12

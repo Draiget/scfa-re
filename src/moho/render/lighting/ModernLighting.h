@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace moho
@@ -20,7 +21,7 @@ namespace moho::lighting
    * terrain.fx with the modern lighting patch (ModernLightingPatch.h), 0 (the default) keeps FAF's lighting. Direct3D
    * 11, 12 and Vulkan; switching rebuilds both effects.
    */
-  extern int ren_ModernLighting;
+  extern scfa::TSharedSetting<int> ren_ModernLighting;
 
   /**
    * Whether mesh.fx and terrain.fx should be built with the patch now (the switch, on a backend that takes it).

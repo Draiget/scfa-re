@@ -85,7 +85,7 @@ namespace scfa::diag
           return static_cast<int>(std::chrono::round<std::chrono::seconds>(since).count());
         };
         while (Wait(1s)) {
-          const int limit = *static_cast<volatile const int*>(&dbg_FreezeReportSeconds);
+          const int limit = dbg_FreezeReportSeconds;
           const bool watched = gInMatch.load(std::memory_order_relaxed) && ::IsDebuggerPresent() == FALSE;
           const FreezeJudge::Verdict verdict =
             judge.Look(gFrames.load(std::memory_order_relaxed), watched, limit, &WindowAnswers);

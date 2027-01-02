@@ -20,16 +20,18 @@
 
 namespace moho
 {
-  int ren_GpuFontCook = -1;
-  bool ren_GpuFontCookCompare = false;
+  scfa::TSharedSetting<int> ren_GpuFontCook{-1};
+  scfa::TSharedSetting<bool> ren_GpuFontCookCompare{false};
 
   TConVar<int> gTConVar_ren_GpuFontCook(
+    EConOwner::Window,
     "ren_GpuFontCook",
     "Work out fonts' MSDF atlases with a compute shader. -1 (auto, the default) where the backend has "
     "verified this path, 1 wherever it has compute shaders, 0 never.",
     &ren_GpuFontCook
   );
   TConVar<bool> gTConVar_ren_GpuFontCookCompare(
+    EConOwner::Window,
     "ren_GpuFontCookCompare",
     "With ren_GpuFontCook, also cook each font on the CPU, ignoring the cache, and log how far apart the atlases are.",
     &ren_GpuFontCookCompare

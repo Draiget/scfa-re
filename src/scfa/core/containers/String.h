@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "platform/PlatformDefines.h"
@@ -14,7 +15,7 @@ namespace scfa
    * Same text either way; the `res_LowerInPlace` console variable (registered in
    * moho/misc/FileWaitHandleSet.cpp).
    */
-  extern bool str_LowerInPlace;
+  extern scfa::TSharedSetting<bool> str_LowerInPlace;
 
   using StrArg = const char*;
   using WStrArg = const wchar_t*;

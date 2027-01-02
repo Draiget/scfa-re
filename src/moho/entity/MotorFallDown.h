@@ -9,6 +9,7 @@
 #include "moho/entity/Motor.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/InstanceCounter.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/script/CScriptObject.h"
 
 namespace LuaPlus
@@ -89,7 +90,7 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  extern bool sim_FallenTreeSleep;
+  extern scfa::TSharedSetting<bool> sim_FallenTreeSleep;
 
   /**
    * Added in our engine implementation (sim_FallenTreeSleep): whether the entity is a broken tree that lies on the

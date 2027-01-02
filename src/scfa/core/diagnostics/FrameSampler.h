@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::diag
 {
   /**
@@ -13,7 +15,7 @@ namespace scfa::diag
    * `SCFA_FRAME_SAMPLER=<ms>` in the environment has the same from the start on, whatever this says, with a list for
    * every such frame.
    */
-  inline int dbg_FrameSampler = 0;
+  inline scfa::TSharedSetting<int> dbg_FrameSampler{0};
 
   /**
    * A frame starts. `seen` false: the one that ends was not on the screen (minimized) and is left out.
@@ -27,5 +29,5 @@ namespace scfa::diag
    * `root;...;leaf count` line per stack (the folded format flame graph tools read). The console
    * variable `dbg_FrameSamplerPhase` sets it, so a test script can tag each camera view.
    */
-  inline int dbg_FrameSamplerPhase = 0;
+  inline scfa::TSharedSetting<int> dbg_FrameSamplerPhase{0};
 } // namespace scfa::diag

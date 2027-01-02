@@ -6,6 +6,7 @@
 #include <memory>
 
 #include "moho/math/VMatrix4.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/SunDiscMath.h"
 
 namespace scfa::gal
@@ -20,7 +21,7 @@ namespace moho
   class IWldTerrainRes;
   struct GeomCamera3;
 
-  extern int ren_SunDisc;
+  extern scfa::TSharedSetting<int> ren_SunDisc;
 
   /**
    * Added in our engine implementation (`ren_SunDisc`): a sun with a corona and a halo in the sky, by night the moon,

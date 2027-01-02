@@ -231,7 +231,7 @@ private:
         return mCount + mOfLibrary != before;
       }
       // A 32nd passes over no size: the engine's heap keeps free blocks by size, and two are never closer than this.
-      const std::size_t part = kEngineHeapAlone ? bytes / 32 : bytes - bytes / 2;
+      const std::size_t part = kEngineHeapAlone || kFreeBlocksBySize ? bytes / 32 : bytes - bytes / 2;
       const std::size_t step = part > sizeof(void*) ? part : sizeof(void*);
       bytes = bytes - smallest > step ? bytes - step : smallest;
     }
@@ -242,6 +242,11 @@ private:
    * the system's sockets take from the same one, and a connection fails before the engine asks for its part.
    */
   static constexpr bool kEngineHeapAlone = SCFA_PLATFORM_WINDOWS && sizeof(void*) == 4;
+
+  /**
+   * Whether the engine keeps its larger blocks itself, by size (scfa::LargePageRegion). Linux's sockets need no heap.
+   */
+  static constexpr bool kFreeBlocksBySize = SCFA_PLATFORM_LINUX;
 
   static inline std::array<void*, std::size_t{1} << 19> sBlocks{};
   static inline std::array<void*, std::size_t{1} << 19> sOfLibrary{};

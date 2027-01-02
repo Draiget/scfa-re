@@ -22,12 +22,13 @@
 
 namespace moho
 {
-  bool ui_ListReadAhead = true;
+  scfa::TSharedSetting<bool> ui_ListReadAhead{true};
 } // namespace moho
 
 namespace
 {
   moho::TConVar<bool> gTConVar_ui_ListReadAhead(
+    moho::EConOwner::Window,
     "ui_ListReadAhead",
     "When the menu starts, several threads open the files that its lists of maps and mods read once (1, the default), "
     "so that the first list doesn't stop the menu; or not (0). Same lists. "

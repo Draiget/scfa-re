@@ -396,6 +396,9 @@ namespace scfa::setup
   )
   {
 #if SCFA_PLATFORM_LINUX // _LINUX: releases carry a Linux package, none for macOS yet
+    if (o.arm64) {
+      return std::unexpected(std::string("--arm64 is for Windows; on Linux this setup installs its own processor's"));
+    }
     if (o.x86) {
       return std::unexpected(std::string("--x86 is for Windows; the Linux engine is 64-bit only"));
     }
@@ -428,6 +431,9 @@ namespace scfa::setup
     }
     return s;
 #elif SCFA_PLATFORM_MACOS // _MACOS: no release package; the app is built on the Mac and holds setup
+    if (o.arm64) {
+      return std::unexpected(std::string("--arm64 is for Windows; the macOS engine is for its processor already"));
+    }
     if (o.x86) {
       return std::unexpected(std::string("--x86 is for Windows; the macOS engine is 64-bit only"));
     }

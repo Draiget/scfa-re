@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
+
 #include <memory>
 
 namespace moho
@@ -10,7 +12,7 @@ namespace moho
   struct SParticleBuffer;
   struct SSyncData;
 
-  extern bool wld_BeatAhead;
+  extern scfa::TSharedSetting<bool> wld_BeatAhead;
 } // namespace moho
 
 /**

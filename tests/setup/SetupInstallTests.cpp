@@ -79,6 +79,39 @@ TEST(
   EXPECT_FALSE(ParseArgs({"--wait-pid", "x"}).has_value());
 }
 
+/**
+ * One setup installs each of the packages for Windows, into folders of their own. Other systems refuse the two options.
+ */
+TEST(
+  SetupArgs,
+  EachWindowsPackageIsNamedByAnOption
+)
+{
+  const auto system = [](std::vector<std::string> args) {
+    args.push_back("--faf-data=" + moho::PathToUtf8(std::filesystem::temp_directory_path() / "faf"));
+    return NewSystem(*ParseArgs(args));
+  };
+#if SCFA_PLATFORM_WINDOWS // setup's own option there
+  const auto x64 = system({});
+  const auto x86 = system({"--x86"});
+  const auto arm64 = system({"--arm64"});
+  ASSERT_TRUE(x64 && x86 && arm64);
+  const auto named = [](const System& s) {
+    return s.exeName + " " + s.assetSuffix + " " + moho::PathToUtf8(s.installDir.filename());
+  };
+  EXPECT_EQ(named(*x64), "main_x64.exe -x64.zip bin_x64");
+  EXPECT_EQ(named(*x86), "main.exe -x86.zip bin");
+  EXPECT_EQ(named(*arm64), "main_arm64.exe -windows-arm64.zip bin_arm64");
+  EXPECT_FALSE(system({"--x86", "--arm64"}).has_value());
+#else
+  for (const std::string option : {"--x86", "--arm64"}) {
+    const auto other = system({option});
+    ASSERT_FALSE(other.has_value());
+    EXPECT_TRUE(other.error().starts_with(option + " is for Windows")) << other.error();
+  }
+#endif
+}
+
 TEST(
   SetupReaders,
   SteamLibraries

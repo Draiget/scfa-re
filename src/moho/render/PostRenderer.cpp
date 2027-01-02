@@ -15,12 +15,12 @@
 
 namespace moho
 {
-  float ren_Sharpen = 0.5f;
-  int ren_Grade = 1;
-  float ren_GradeVibrance = 0.25f;
-  float ren_GradeContrast = 0.15f;
-  float ren_GradeColour = 0.85f;
-  int ren_OutputDirect = 1;
+  scfa::TSharedSetting<float> ren_Sharpen{0.5f};
+  scfa::TSharedSetting<int> ren_Grade{1};
+  scfa::TSharedSetting<float> ren_GradeVibrance{0.25f};
+  scfa::TSharedSetting<float> ren_GradeContrast{0.15f};
+  scfa::TSharedSetting<float> ren_GradeColour{0.85f};
+  scfa::TSharedSetting<int> ren_OutputDirect{1};
 
   namespace
   {
@@ -38,7 +38,7 @@ namespace moho
       constants[1] = 1.0f / static_cast<float>(height);
       constants[2] = static_cast<float>(width);
       constants[3] = static_cast<float>(height);
-      constants[4] = ren_Sharpen > 0.0f ? std::min(ren_Sharpen, 1.0f) : -1.0f;
+      constants[4] = ren_Sharpen > 0.0f ? std::min<float>(ren_Sharpen, 1.0f) : -1.0f;
       constants[5] = grade.vibrance;
       constants[6] = grade.contrast;
       constants[7] = grade.film;
@@ -71,6 +71,7 @@ namespace moho
   } // namespace
 
   TConVar<int> gTConVar_ren_OutputDirect(
+    EConOwner::Window,
     "ren_OutputDirect",
     "1 (the default) hands the picture from the anti-aliasing (ren_Taa, or FXAA) to sharpening and grading, and with "
     "ren_Taa from the HDR tone curve to the anti-aliasing, without copying the window's picture; 0 copies it before "
@@ -79,12 +80,14 @@ namespace moho
   );
 
   TConVar<float> gTConVar_ren_Sharpen(
+    EConOwner::Window,
     "ren_Sharpen",
     "Contrast-adaptive sharpening of the world views on Direct3D 11, 12 and Vulkan, 0 to 1 (0.5 by default); 0 off.",
     &ren_Sharpen
   );
 
   TConVar<int> gTConVar_ren_Grade(
+    EConOwner::Window,
     "ren_Grade",
     "Colour grade of the world views on Direct3D 11, 12 and Vulkan (vibrance and a gentle contrast curve): 1 (the "
     "default) on, 2 film (calmer colours, see ren_GradeColour), 0 off.",
@@ -92,12 +95,14 @@ namespace moho
   );
 
   TConVar<float> gTConVar_ren_GradeColour(
+    EConOwner::Window,
     "ren_GradeColour",
     "Colour kept by the film grade (ren_Grade 2), 0.01 to 1.5 (0.85 by default): below 1 calmer, like a photograph.",
     &ren_GradeColour
   );
 
   TConVar<float> gTConVar_ren_GradeVibrance(
+    EConOwner::Window,
     "ren_GradeVibrance",
     "Saturation added to dull colours by ren_Grade (0.25 by default); strong colours such as team colours change "
     "little.",
@@ -105,6 +110,7 @@ namespace moho
   );
 
   TConVar<float> gTConVar_ren_GradeContrast(
+    EConOwner::Window,
     "ren_GradeContrast",
     "Share of an S-curve mixed in by ren_Grade, 0 to 1 (0.15 by default): darker shadows, brighter highlights.",
     &ren_GradeContrast
@@ -146,8 +152,8 @@ namespace moho
       if (mSupported) {
         scfa::Logf(
           "Post: sharpening and grading available on this renderer (ren_Sharpen %.2f, ren_Grade %d)",
-          ren_Sharpen,
-          ren_Grade
+          ren_Sharpen.Get(),
+          ren_Grade.Get()
         );
       }
     }

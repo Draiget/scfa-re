@@ -189,7 +189,19 @@ namespace scfa::release::notes
           tag
         ),
       };
-      // Its job can fail, and the release then goes out without it.
+      // The jobs of these two can fail, and the release then goes out without them.
+      if (const std::string arm = std::format("scfa-engine-{}-windows-arm64.zip", tag); release.digests.contains(arm)) {
+        lines.push_back(
+          std::format(
+            "- **Windows on ARM64:** run `scfa-re-setup.exe --arm64`, or extract `{}` into a folder `bin_arm64` beside "
+            "FAF's `bin`. Recorded games end there as on the other systems, but nobody has played with its window, "
+            "graphics and sound on such a computer yet: please [tell us](https://github.com/Draiget/scfa-re/issues). "
+            "The x64 package runs on "
+            "such a computer too, through Windows' emulation.",
+            arm
+          )
+        );
+      }
       if (
         const std::string arm = std::format("scfa-engine-{}-linux-arm64.tar.gz", tag); release.digests.contains(arm)
       ) {

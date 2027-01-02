@@ -337,6 +337,7 @@ namespace
 namespace moho
 {
   TConVar<bool> gTConVar_sim_PathFastSearch(
+    EConOwner::Simulation,
     "sim_PathFastSearch",
     "Unit pathfinding calls the unit's edge tests directly and moves open-list entries once instead of swapping them, "
     "and on 64-bit builds the search that joins path clusters keeps its records inside itself (same paths). 0 runs "
@@ -344,32 +345,36 @@ namespace moho
     &scfa::gAStarFastSearch
   );
 
-  bool sim_PathTraverseCache = true;
+  scfa::TSharedSetting<bool> sim_PathTraverseCache{true};
   TConVar<bool> gTConVar_sim_PathTraverseCache(
+    EConOwner::Simulation,
     "sim_PathTraverseCache",
     "Remember a cell's traversability for the rest of one pathfinding pass instead of asking the unit again (same "
     "paths).",
     &sim_PathTraverseCache
   );
 
-  bool sim_PathSkipReached = true;
+  scfa::TSharedSetting<bool> sim_PathSkipReached{true};
   TConVar<bool> gTConVar_sim_PathSkipReached(
+    EConOwner::Simulation,
     "sim_PathSkipReached",
     "A path search leaves out the cluster edges that cannot change it: to nodes it has closed, or already reached at "
     "no higher cost (same paths). Does nothing while sim_PathFastSearch is 0.",
     &sim_PathSkipReached
   );
 
-  bool sim_PathSkipReachedCheck = false;
+  scfa::TSharedSetting<bool> sim_PathSkipReachedCheck{false};
   TConVar<bool> gTConVar_sim_PathSkipReachedCheck(
+    EConOwner::Simulation,
     "sim_PathSkipReachedCheck",
     "Check mode for sim_PathSkipReached: every edge left out is looked up in the search and logged as PATHSKIP "
     "mismatch when the search would have used it.",
     &sim_PathSkipReachedCheck
   );
 
-  bool sim_PathCapEarly = true;
+  scfa::TSharedSetting<bool> sim_PathCapEarly{true};
   TConVar<bool> gTConVar_sim_PathCapEarly(
+    EConOwner::Simulation,
     "sim_PathCapEarly",
     "A path search that can only run to its cap ends there at once: nothing closer to the goal can be reached and the "
     "cells it is sure to open outnumber the steps left (same paths, same budget). Does nothing while "
@@ -377,8 +382,9 @@ namespace moho
     &sim_PathCapEarly
   );
 
-  bool sim_PathCapEarlyCheck = false;
+  scfa::TSharedSetting<bool> sim_PathCapEarlyCheck{false};
   TConVar<bool> gTConVar_sim_PathCapEarlyCheck(
+    EConOwner::Simulation,
     "sim_PathCapEarlyCheck",
     "Check mode for sim_PathCapEarly: the search runs on and is logged as PATHCAP mismatch when it ends in another "
     "way; PATHCAP lines give the counts.",
@@ -2328,8 +2334,9 @@ namespace moho
   } // namespace
 
 #if SCFA_ARCH_64BIT
-  bool sim_PathReplay = true;
+  scfa::TSharedSetting<bool> sim_PathReplay{true};
   TConVar<bool> gTConVar_sim_PathReplay(
+    EConOwner::Simulation,
     "sim_PathReplay",
     "64-bit: an army's path search that repeats a recorded one (same finder inputs, every cluster it read unchanged, "
     "every traversability answer the same when asked again now, and the budget left covers it) hands over the "
@@ -2337,16 +2344,18 @@ namespace moho
     &sim_PathReplay
   );
 
-  bool sim_PathReplayCheck = false;
+  scfa::TSharedSetting<bool> sim_PathReplayCheck{false};
   TConVar<bool> gTConVar_sim_PathReplayCheck(
+    EConOwner::Simulation,
     "sim_PathReplayCheck",
     "With sim_PathReplay: a search that would be handed over runs anyway and is compared with the recording "
     "(PATHREPLAY mismatch lines).",
     &sim_PathReplayCheck
   );
 
-  bool sim_PathReplayStats = false;
+  scfa::TSharedSetting<bool> sim_PathReplayStats{false};
   TConVar<bool> gTConVar_sim_PathReplayStats(
+    EConOwner::Simulation,
     "sim_PathReplayStats",
     "With sim_PathReplay: a PATHREPLAY line with the counts every 1024 finished searches.",
     &sim_PathReplayStats
@@ -3129,24 +3138,27 @@ namespace moho
 #endif
 
 #if SCFA_ARCH_64BIT
-  bool sim_ParallelPath = true;
+  scfa::TSharedSetting<bool> sim_ParallelPath{true};
   TConVar<bool> gTConVar_sim_ParallelPath(
+    EConOwner::Simulation,
     "sim_ParallelPath",
     "64-bit, with sim workers: the armies' path searches run ahead of their turn on the sim workers, and a search is "
     "taken on its turn only when everything it read is unchanged (same paths, same tick).",
     &sim_ParallelPath
   );
 
-  bool sim_ParallelPathCheck = false;
+  scfa::TSharedSetting<bool> sim_ParallelPathCheck{false};
   TConVar<bool> gTConVar_sim_ParallelPathCheck(
+    EConOwner::Simulation,
     "sim_ParallelPathCheck",
     "With sim_ParallelPath: every search also runs on its turn, and a search run ahead that would have been taken is "
     "compared with it (PATHAHEAD mismatch lines; counts every 500 armies phases).",
     &sim_ParallelPathCheck
   );
 
-  bool sim_PathAheadAcrossTicks = true;
+  scfa::TSharedSetting<bool> sim_PathAheadAcrossTicks{true};
   TConVar<bool> gTConVar_sim_PathAheadAcrossTicks(
+    EConOwner::Simulation,
     "sim_PathAheadAcrossTicks",
     "With sim_ParallelPath: as the armies start to tick, each path queue's whole next turn (the search in flight and "
     "the queued ones, up to its budget) runs ahead on the workers, and is taken on the turn while everything it read "
@@ -3154,16 +3166,18 @@ namespace moho
     &sim_PathAheadAcrossTicks
   );
 
-  bool sim_PathAheadDirtyClusters = true;
+  scfa::TSharedSetting<bool> sim_PathAheadDirtyClusters{true};
   TConVar<bool> gTConVar_sim_PathAheadDirtyClusters(
+    EConOwner::Simulation,
     "sim_PathAheadDirtyClusters",
     "With sim_PathAheadAcrossTicks: a pass run ahead that meets a cluster to rebuild builds it for itself and goes on; "
     "on the turn the map's own rebuild takes what was computed (same paths, same tick).",
     &sim_PathAheadDirtyClusters
   );
 
-  bool sim_PathAheadExpected = false;
+  scfa::TSharedSetting<bool> sim_PathAheadExpected{false};
   TConVar<bool> gTConVar_sim_PathAheadExpected(
+    EConOwner::Simulation,
     "sim_PathAheadExpected",
     "With sim_PathAheadAcrossTicks: as the armies start to tick, the searches their navigators will ask for on this "
     "tick or the next, when a countdown ends, run ahead on the workers too; each is taken on the turn when it is the "
@@ -3171,40 +3185,45 @@ namespace moho
     &sim_PathAheadExpected
   );
 
-  bool sim_PathAheadQueued = false;
+  scfa::TSharedSetting<bool> sim_PathAheadQueued{false};
   TConVar<bool> gTConVar_sim_PathAheadQueued(
+    EConOwner::Simulation,
     "sim_PathAheadQueued",
     "With sim_PathAheadAcrossTicks: a search queued while the armies tick runs ahead on a copy of its finder, rebuilds "
     "clusters for itself, and is waited for when a worker still runs it on its turn (same paths, same tick).",
     &sim_PathAheadQueued
   );
 
-  bool sim_PathWorkLater = false;
+  scfa::TSharedSetting<bool> sim_PathWorkLater{false};
   TConVar<bool> gTConVar_sim_PathWorkLater(
+    EConOwner::Simulation,
     "sim_PathWorkLater",
     "With sim_PathAheadAcrossTicks: while a worker still runs the search an army's path queue needs next, the armies "
     "after it tick; the queues are served in the same order as their searches end (same paths, same tick).",
     &sim_PathWorkLater
   );
 
-  bool sim_PathWorkLaterCheck = false;
+  scfa::TSharedSetting<bool> sim_PathWorkLaterCheck{false};
   TConVar<bool> gTConVar_sim_PathWorkLaterCheck(
+    EConOwner::Simulation,
     "sim_PathWorkLaterCheck",
     "With sim_PathWorkLater: every queue waits until something needs it served, so a use that forgets to changes every "
     "run; what its searches read around their units is compared before and after (PATHLATER mismatch lines).",
     &sim_PathWorkLaterCheck
   );
 
-  bool sim_PathAheadAcrossTicksCheck = false;
+  scfa::TSharedSetting<bool> sim_PathAheadAcrossTicksCheck{false};
   TConVar<bool> gTConVar_sim_PathAheadAcrossTicksCheck(
+    EConOwner::Simulation,
     "sim_PathAheadAcrossTicksCheck",
     "With sim_PathAheadAcrossTicks: each search that would be taken runs on its turn as well and is compared, path or "
     "whole search state (PATHPASS mismatch lines; counts every 500 armies phases).",
     &sim_PathAheadAcrossTicksCheck
   );
 
-  bool sim_PathAheadReadingCalls = true;
+  scfa::TSharedSetting<bool> sim_PathAheadReadingCalls{true};
   TConVar<bool> gTConVar_sim_PathAheadReadingCalls(
+    EConOwner::Simulation,
     "sim_PathAheadReadingCalls",
     "With sim_PathAheadAcrossTicks: a script that calls an engine function which only reads (a weapon's target, a "
     "platoon's brain, whether an object is gone) does not wait for the path searches that run beside it (same paths, "
@@ -3214,8 +3233,9 @@ namespace moho
 
   std::atomic<bool> gPathAheadActive{false};
 
-  bool sim_ParallelPathNoWait = true;
+  scfa::TSharedSetting<bool> sim_ParallelPathNoWait{true};
   TConVar<bool> gTConVar_sim_ParallelPathNoWait(
+    EConOwner::Simulation,
     "sim_ParallelPathNoWait",
     "With sim_ParallelPath: a search not finished by its queue's turn is served by the queue itself, as with the "
     "switch "
@@ -3223,16 +3243,18 @@ namespace moho
     &sim_ParallelPathNoWait
   );
 
-  bool sim_ParallelPathCancel = true;
+  scfa::TSharedSetting<bool> sim_ParallelPathCancel{true};
   TConVar<bool> gTConVar_sim_ParallelPathCancel(
+    EConOwner::Simulation,
     "sim_ParallelPathCancel",
     "With sim_ParallelPath: a search running ahead whose result will never be taken (its turn passed, its finder was "
     "written, its phase ended) stops at its next expansion instead of running to its end (same paths).",
     &sim_ParallelPathCancel
   );
 
-  bool sim_ParallelPathBarrierCancel = true;
+  scfa::TSharedSetting<bool> sim_ParallelPathBarrierCancel{true};
   TConVar<bool> gTConVar_sim_ParallelPathBarrierCancel(
+    EConOwner::Simulation,
     "sim_ParallelPathBarrierCancel",
     "With sim_ParallelPath and sim_ParallelPathCancel: before the sim thread writes what a search running ahead may "
     "read (a cluster map, the unit grid, an engine call from Lua), the running searches stop at their next expansion "
@@ -3240,8 +3262,9 @@ namespace moho
     &sim_ParallelPathBarrierCancel
   );
 
-  bool sim_ParallelPathSkipRecorded = true;
+  scfa::TSharedSetting<bool> sim_ParallelPathSkipRecorded{true};
   TConVar<bool> gTConVar_sim_ParallelPathSkipRecorded(
+    EConOwner::Simulation,
     "sim_ParallelPathSkipRecorded",
     "With sim_ParallelPath and sim_PathReplay: a queued search whose inputs equal a recorded search's gets no worker "
     "job; its queue hands over the record when everything it read holds, or runs the search, as with "
@@ -3249,16 +3272,18 @@ namespace moho
     &sim_ParallelPathSkipRecorded
   );
 
-  bool sim_ParallelPathJobLinks = true;
+  scfa::TSharedSetting<bool> sim_ParallelPathJobLinks{true};
   TConVar<bool> gTConVar_sim_ParallelPathJobLinks(
+    EConOwner::Simulation,
     "sim_ParallelPathJobLinks",
     "With sim_ParallelPath: a path finder knows its own searches run ahead, instead of looking for them among all of "
     "the phase at every write (same paths; sim_ParallelPathCheck compares both).",
     &sim_ParallelPathJobLinks
   );
 
-  bool sim_ParallelPathWarm = true;
+  scfa::TSharedSetting<bool> sim_ParallelPathWarm{true};
   TConVar<bool> gTConVar_sim_ParallelPathWarm(
+    EConOwner::Simulation,
     "sim_ParallelPathWarm",
     "With sim_ParallelPath: the sim job stream opens when the armies start to tick, so its workers wait for the first "
     "search instead of being woken by it (same paths).",
@@ -5582,8 +5607,8 @@ namespace moho
     PathQueueAhead::FinderGone(finder);
   }
 #else
-  bool sim_ParallelPath = false;
-  bool sim_ParallelPathCheck = false;
+  scfa::TSharedSetting<bool> sim_ParallelPath{false};
+  scfa::TSharedSetting<bool> sim_ParallelPathCheck{false};
   std::atomic<bool> gPathAheadActive{false};
   struct PathQueueAhead
   {};
@@ -5940,14 +5965,16 @@ namespace moho
   {}
 
   TConVar<bool> gTConVar_sim_PathMergeByIndex(
+    EConOwner::Simulation,
     "sim_PathMergeByIndex",
     "A path cluster of 4 by 4 smaller ones is worked out over numbered nodes with their costs laid out once; 0 "
     "searches with a table of nodes (same path tables).",
     &scfa::HaStar::gMergeByIndex
   );
 
-  bool sim_PathOccupancyRows = true;
+  scfa::TSharedSetting<bool> sim_PathOccupancyRows{true};
   TConVar<bool> gTConVar_sim_PathOccupancyRows(
+    EConOwner::Simulation,
     "sim_PathOccupancyRows",
     "Which cells of a path cluster a footprint can't stand on is read a row of cells at a time; 0 asks cell by cell "
     "(same path tables).",
@@ -6103,16 +6130,18 @@ namespace moho
     delete mImpl;
   }
 
-  bool sim_PathBackgroundAhead = true;
+  scfa::TSharedSetting<bool> sim_PathBackgroundAhead{true};
   TConVar<bool> gTConVar_sim_PathBackgroundAhead(
+    EConOwner::Simulation,
     "sim_PathBackgroundAhead",
     "With sim workers: the occupancy of the clusters the beat's background path-table work will rebuild is read on the "
     "sim workers first; the rebuild runs in its own order with those answers (same path tables).",
     &sim_PathBackgroundAhead
   );
 
-  bool sim_PathBackgroundAheadCheck = false;
+  scfa::TSharedSetting<bool> sim_PathBackgroundAheadCheck{false};
   TConVar<bool> gTConVar_sim_PathBackgroundAheadCheck(
+    EConOwner::Simulation,
     "sim_PathBackgroundAheadCheck",
     "With sim_PathBackgroundAhead: every planned answer is read again on its turn and compared (PATHBG mismatch lines; "
     "a count every 500 plans).",

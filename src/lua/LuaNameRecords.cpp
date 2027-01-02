@@ -3,6 +3,7 @@
 #include "lua/LuaNameRecords.h"
 
 #include "lua/LuaObject.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 
 #include <algorithm>
@@ -12,7 +13,7 @@
 #if INTPTR_MAX != INT32_MAX
 namespace moho
 {
-  extern bool lua_NameRecords; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_NameRecords; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace lua::name_records

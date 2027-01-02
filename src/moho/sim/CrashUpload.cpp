@@ -493,7 +493,7 @@ namespace moho
     if (reports.empty()) {
       return;
     }
-    if (telemetry_Endpoint.empty() || telemetry_DumpEndpoint.empty()) {
+    if (telemetry_Endpoint.Get()->empty() || telemetry_DumpEndpoint.Get()->empty()) {
       scfa::Logf("Crash reports: %u to send, but no telemetry endpoint is set", static_cast<unsigned>(reports.size()));
       return;
     }
@@ -522,7 +522,9 @@ namespace moho
       record.Add("faf.crash.map", summary.map);
       record.Add("faf.crash.stamp", DISK_PathText(report.stem()).substr(kReportPrefix.size()));
       record.Add("faf.crash.file", name);
-      record.Add("faf.crash.url", std::string(telemetry_DumpEndpoint.c_str()) + "/" + summary.gameId + "/" + name);
+      record.Add(
+        "faf.crash.url", std::string(telemetry_DumpEndpoint.Get()->c_str()) + "/" + summary.gameId + "/" + name
+      );
       record.Add("faf.crash.bytes", static_cast<std::int64_t>(packed.size()));
       TELEMETRY_SendConsented("faf.crash", 17, "ERROR", record);
 

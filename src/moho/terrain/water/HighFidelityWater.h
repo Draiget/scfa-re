@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/terrain/water/WaterSurface.h"
 
 namespace moho
@@ -14,7 +15,7 @@ namespace moho
    * Added in our engine implementation: draw water_hd.fx's detailed water (Direct3D 12 and Vulkan;
    * CD3DEffectTechnique.cpp).
    */
-  extern bool ren_WaterDetail;
+  extern scfa::TSharedSetting<bool> ren_WaterDetail;
 
   class ID3DRenderTarget;
   class CD3DIndexSheet;

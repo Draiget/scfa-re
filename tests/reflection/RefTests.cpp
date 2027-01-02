@@ -694,8 +694,8 @@ namespace
       return results;
     };
 
-    const bool* const saved = scfa::REF_EnumNameCacheEnabled;
-    bool enabled = false;
+    const scfa::TSharedSetting<bool>* const saved = scfa::REF_EnumNameCacheEnabled;
+    scfa::TSharedSetting<bool> enabled{false};
     scfa::REF_EnumNameCacheEnabled = &enabled;
     const auto scanned = parseAll();
     enabled = true;

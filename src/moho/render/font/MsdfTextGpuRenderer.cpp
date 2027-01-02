@@ -40,26 +40,27 @@
 
 namespace moho
 {
-  int ren_GpuText = -1;
-  bool ren_GpuUiQuads = true;
-  bool ren_UiRasterCache = true;
-  bool ren_UiStreamBuffers = true;
-  bool ren_UiSlimShader = true;
-  bool ren_GpuUiRgbaQuads = true;
-  bool ren_UiSvgPictures = true;
-  bool ren_UiShapeInterior = true;
-  int ren_UiCacheTrace = 0;
-  bool ren_UiRasterCacheRestPlaces = true;
-  bool ren_UiRasterCacheForgetQuiet = true;
-  bool ren_UiRasterCacheMoved = true;
-  bool ren_UiShapeStripCache = true;
-  bool ren_UiRasterCacheGrow = true;
-  bool ren_UiShapeMergeMiddles = true;
-  bool ren_UiShapeRowCache = true;
-  bool ren_UiShapeStacks = true;
+  scfa::TSharedSetting<int> ren_GpuText{-1};
+  scfa::TSharedSetting<bool> ren_GpuUiQuads{true};
+  scfa::TSharedSetting<bool> ren_UiRasterCache{true};
+  scfa::TSharedSetting<bool> ren_UiStreamBuffers{true};
+  scfa::TSharedSetting<bool> ren_UiSlimShader{true};
+  scfa::TSharedSetting<bool> ren_GpuUiRgbaQuads{true};
+  scfa::TSharedSetting<bool> ren_UiSvgPictures{true};
+  scfa::TSharedSetting<bool> ren_UiShapeInterior{true};
+  scfa::TSharedSetting<int> ren_UiCacheTrace{0};
+  scfa::TSharedSetting<bool> ren_UiRasterCacheRestPlaces{true};
+  scfa::TSharedSetting<bool> ren_UiRasterCacheForgetQuiet{true};
+  scfa::TSharedSetting<bool> ren_UiRasterCacheMoved{true};
+  scfa::TSharedSetting<bool> ren_UiShapeStripCache{true};
+  scfa::TSharedSetting<bool> ren_UiRasterCacheGrow{true};
+  scfa::TSharedSetting<bool> ren_UiShapeMergeMiddles{true};
+  scfa::TSharedSetting<bool> ren_UiShapeRowCache{true};
+  scfa::TSharedSetting<bool> ren_UiShapeStacks{true};
   bool gMsdfTextPending = false;
 
   TConVar<bool> gTConVar_ren_UiShapeRowCache(
+    EConOwner::Window,
     "ren_UiShapeRowCache",
     "A filled vector box's middle worked out each frame, which changes only from row to row (a gradient, scan lines), "
     "is kept in the interface's raster cache as one texel per row and stretched across the box (1, the default); 0 "
@@ -68,6 +69,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiShapeMergeMiddles(
+    EConOwner::Window,
     "ren_UiShapeMergeMiddles",
     "Two filled vector boxes of one control too large for the raster cache, such as a lobby window's glass and its "
     "dark tint, with only hollow layers between them, work out and blend their shared middle once (1, the default); "
@@ -76,6 +78,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiRasterCacheGrow(
+    EConOwner::Window,
     "ren_UiRasterCacheGrow",
     "When the shapes and pictures the interface keeps in its raster cache don't fit its 2048x2048 texture, it grows "
     "once to 4096x4096 (1, the default; 64 MB instead of 16); 0 keeps the smaller one and draws what doesn't fit "
@@ -84,6 +87,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiRasterCacheForgetQuiet(
+    EConOwner::Window,
     "ren_UiRasterCacheForgetQuiet",
     "The interface's raster cache forgets a shape or picture nothing has shown for a while. 1 (the default): that "
     "ends only what still pointed at the forgotten piece. 0: every kept block, kept layer and replayed control is "
@@ -92,6 +96,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiShapeStripCache(
+    EConOwner::Window,
     "ren_UiShapeStripCache",
     "A filled vector box too large for the interface's raster cache keeps its border strips there, each drawn once, "
     "and works out only its middle each frame (1, the default); 0 works the strips out every frame too.",
@@ -99,6 +104,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiRasterCacheRestPlaces(
+    EConOwner::Window,
     "ren_UiRasterCacheRestPlaces",
     "After the interface's raster cache filled up twice in a short while it stops starting over for a while; new "
     "shapes and pictures are still placed where it has room (1, the default); 0 places none until that time ends.",
@@ -106,6 +112,7 @@ namespace moho
   );
 
   TConVar<int> gTConVar_ren_UiCacheTrace(
+    EConOwner::Window,
     "ren_UiCacheTrace",
     "Logs this many of the next vector shapes the interface works out directly, with why the raster cache had none "
     "(0, the default, none); -1 adds how full the cache is to the SCFA_GPU_PROFILE reports instead.",
@@ -113,6 +120,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiShapeInterior(
+    EConOwner::Window,
     "ren_UiShapeInterior",
     "A filled vector box worked out each frame draws its middle, where no band, halo or shadow edge reaches, with the "
     "shader's short path for the fill alone (1, the default), the same pixels; 0 works the whole box out everywhere.",
@@ -120,6 +128,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiSvgPictures(
+    EConOwner::Window,
     "ren_UiSvgPictures",
     "A bitmap showing a picture drawn from one of the design's SVG files draws that file from the vector pack on the "
     "GPU (1, the default) instead of the texture the CPU drew; 0 shows the texture.",
@@ -127,6 +136,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_GpuUiRgbaQuads(
+    EConOwner::Window,
     "ren_GpuUiRgbaQuads",
     "With ren_GpuUiQuads, quads of the uncompressed pictures' atlas join the interface's instanced draw too (1, the "
     "default), so they no longer break it into prim batcher draws; 0 draws them through the prim batcher.",
@@ -134,6 +144,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiStreamBuffers(
+    EConOwner::Window,
     "ren_UiStreamBuffers",
     "The interface's quads and shapes are written where the GPU reads them (1, the default; Direct3D 12 and Vulkan), "
     "with no copy and wait before each of its draws; 0 copies each draw's into GPU memory first. Read when the "
@@ -141,6 +152,7 @@ namespace moho
     &ren_UiStreamBuffers
   );
   TConVar<bool> gTConVar_ren_UiShapeStacks(
+    EConOwner::Window,
     "ren_UiShapeStacks",
     "Interface: 1 (default) keeps a bitmap's vector layers that each fit the raster cache whole (a window's shadow, "
     "glass, tint and border) as one piece, its layers drawn over each other once, and reads it in one quad; 0 reads "
@@ -149,6 +161,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiSlimShader(
+    EConOwner::Window,
     "ren_UiSlimShader",
     "Interface draws with no shape or picture worked out directly use a shader without that code (1, the default), "
     "which runs more pixels at once; 0 uses the full one for every draw.",
@@ -156,12 +169,14 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_ren_UiRasterCacheMoved(
+    EConOwner::Window,
     "ren_UiRasterCacheMoved",
     "A part of the interface that the player gave a place and a size of its own reads its shapes and pictures from the "
     "raster cache, drawn once at that size (1, the default); 0 works them out in every frame, as while they move.",
     &ren_UiRasterCacheMoved
   );
   TConVar<bool> gTConVar_ren_UiRasterCache(
+    EConOwner::Window,
     "ren_UiRasterCache",
     "Vector shapes and pictures of the interface that look the same frame to frame are drawn once into a texture by "
     "the GPU and read from it after (1, the default); 0 works each one out again every frame.",
@@ -169,12 +184,14 @@ namespace moho
   );
 
   TConVar<int> gTConVar_ren_GpuText(
+    EConOwner::Window,
     "ren_GpuText",
     "Draw MSDF text with instanced draws from a GPU buffer instead of the prim batcher. -1 (auto, the default) "
     "turns it on where the backend has verified this path, 1 wherever it can, 0 never.",
     &ren_GpuText
   );
   TConVar<bool> gTConVar_ren_GpuUiQuads(
+    EConOwner::Window,
     "ren_GpuUiQuads",
     "With ren_GpuText, the interface's image quads join the text's instanced draw (1, the default), so a pass of the "
     "interface is one draw; 0 sends them through the prim batcher, and each change between text and images is a draw.",
@@ -548,9 +565,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   /**
    * Added in our engine implementation: says what changed in a layered draw, to find what keeps a layer from standing.
    */
-  int ui_LayerWhy = 0;
+  scfa::TSharedSetting<int> ui_LayerWhy{0};
 
   TConVar<int> gTConVar_ui_LayerWhy(
+    EConOwner::Window,
     "ui_LayerWhy",
     "Interface check: logs the next N times a large interface draw differs from the last frame's (ui_DrawLayers): "
     "which part changed and the first quad that differs. It follows the first 8 large draws of a frame by their order, "
@@ -574,9 +592,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     LayerWas sLayerWas[8];
   } // namespace
 
-  bool ui_DrawLayers = true;
+  scfa::TSharedSetting<bool> ui_DrawLayers{true};
 
   TConVar<bool> gTConVar_ui_DrawLayers(
+    EConOwner::Window,
     "ui_DrawLayers",
     "Interface: 1 draws a large interface draw that is the same as the last frame's once into a layer and then lays "
     "that layer over the screen on the tiles it covers (the default); 0 draws every quad each frame.",
@@ -586,18 +605,20 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   /**
    * Added in our engine implementation: a retained string's or picture's quads appended in one copy.
    */
-  bool ui_BulkReplay = true;
+  scfa::TSharedSetting<bool> ui_BulkReplay{true};
 
   TConVar<bool> gTConVar_ui_BulkReplay(
+    EConOwner::Window,
     "ui_BulkReplay",
     "Interface: 1 appends a retained string's or picture's quads to the frame's list in one copy (the default); 0 "
     "one quad at a time. The same quads in the same order.",
     &ui_BulkReplay
   );
 
-  bool ui_RetainedDraw = true;
+  scfa::TSharedSetting<bool> ui_RetainedDraw{true};
 
   TConVar<bool> gTConVar_ui_RetainedDraw(
+    EConOwner::Window,
     "ui_RetainedDraw",
     "Interface: 1 (default) queues a control's vector pieces read from the raster cache again as they were while "
     "nothing they are made from changed; 0 works them out and looks them up every frame.",
@@ -842,17 +863,17 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       hash = (hash ^ value) * 1099511628211ULL;
     };
     for (const bool value : {
-           ren_UiShapeRowCache,
-           ren_UiShapeMergeMiddles,
-           ren_UiShapeStripCache,
-           ren_UiShapeInterior,
-           ren_UiSvgPictures,
-           ren_GpuUiQuads,
-           ren_GpuUiRgbaQuads,
-           ren_UiShapeStacks,
-           ren_UiRasterCache,
-           ren_UiRgbaAtlas,
-           ui_RetainedDraw,
+           ren_UiShapeRowCache.Get(),
+           ren_UiShapeMergeMiddles.Get(),
+           ren_UiShapeStripCache.Get(),
+           ren_UiShapeInterior.Get(),
+           ren_UiSvgPictures.Get(),
+           ren_GpuUiQuads.Get(),
+           ren_GpuUiRgbaQuads.Get(),
+           ren_UiShapeStacks.Get(),
+           ren_UiRasterCache.Get(),
+           ren_UiRgbaAtlas.Get(),
+           ui_RetainedDraw.Get(),
          }) {
       mix(value ? 1u : 0u);
     }
@@ -1593,7 +1614,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       SCFA_PROFILE_COUNT("ui.shapes.linepixels", area);
     }
     if (ren_UiCacheTrace > 0) {
-      --ren_UiCacheTrace;
+      ren_UiCacheTrace = ren_UiCacheTrace - 1;
       const UiShapeGpu& s = shape.mShape;
       scfa::Logf(
         "UIR cachemiss frame=%u queue=%d rest=%d view=%d px=%.0f at=%.2f,%.2f box=%.2f,%.2f size=%.2fx%.2f kind=%u "
@@ -2362,7 +2383,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       const std::size_t shapeSize = mPendingShapes.size() * sizeof(UiShapeGpu);
       const std::uint64_t generations[3] = {mCache.Epoch(), mVecGeneration, mLuaGeneration};
       if (seen == nullptr && !was.quads.empty()) {
-        --ui_LayerWhy;
+        ui_LayerWhy = ui_LayerWhy - 1;
         std::size_t first = 0;
         const std::size_t both = std::min(was.quads.size(), mPending.size());
         while (first < both && std::memcmp(&was.quads[first], &mPending[first], sizeof(MsdfUiQuad)) == 0) {

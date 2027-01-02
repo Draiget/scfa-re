@@ -20,9 +20,9 @@
 
 namespace moho
 {
-  extern bool ren_ClipDecals;
-  extern int ren_ClipDecalLevel;
-  extern float ren_ShoreErrorCoeff;
+  extern scfa::TSharedSetting<bool> ren_ClipDecals;
+  extern scfa::TSharedSetting<int> ren_ClipDecalLevel;
+  extern scfa::TSharedSetting<float> ren_ShoreErrorCoeff;
   extern float ren_maxViewError;
 
   /**
@@ -31,7 +31,7 @@ namespace moho
    * of a shallow, broken shore can bridge over the water (or sink under it) by the error the view allows (about a unit
    * at 1000 units), and the water mask then cuts a square, straight-edged hole in the sea.
    */
-  float ren_ShoreTessCoeff = 0.1f;
+  scfa::TSharedSetting<float> ren_ShoreTessCoeff{0.1f};
   /**
    * The vertex shader of the terrain flattens every submerged vertex to the water level, so a coarse triangle with one
    * dry and two submerged vertices is a ramp that stays above the water over its whole width: the water mask then cuts
@@ -39,8 +39,9 @@ namespace moho
    * flattened one), so a node that crosses the water level is refined until it is only this share of its view depth
    * wide (0.002: two or three pixels).
    */
-  float ren_ShoreTessCell = 0.002f;
+  scfa::TSharedSetting<float> ren_ShoreTessCell{0.002f};
   static TConVar<float> gTConVar_ren_ShoreTessCell(
+    EConOwner::Window,
     "ren_ShoreTessCell",
     "Terrain tessellation at the shore: a node that crosses the water level is split until its width is at most this "
     "share of its view depth (default 0.002, "
@@ -54,9 +55,10 @@ namespace moho
    * two divide it: the first where the view is narrow (the camera close), the second where it is wide (zoomed out),
    * blended between kTerrainDetailNear and kTerrainDetailFar. 2 halves the error (more triangles), 0.5 doubles it.
    */
-  float ren_TerrainNearDetail = 1.0f;
-  float ren_TerrainFarDetail = 1.0f;
+  scfa::TSharedSetting<float> ren_TerrainNearDetail{1.0f};
+  scfa::TSharedSetting<float> ren_TerrainFarDetail{1.0f};
   static TConVar<float> gTConVar_ren_TerrainNearDetail(
+    EConOwner::Window,
     "ren_TerrainNearDetail",
     "How fine the ground's mesh is where the camera is close: the height error a part of the ground may show is "
     "divided by this (default 1; 2 draws more triangles, down to one height sample each; 0.5 fewer). A mesh that "
@@ -64,12 +66,14 @@ namespace moho
     &ren_TerrainNearDetail
   );
   static TConVar<float> gTConVar_ren_TerrainFarDetail(
+    EConOwner::Window,
     "ren_TerrainFarDetail",
     "How fine the ground's mesh is where the view is wide (zoomed out, or far in a tilted view): as "
     "ren_TerrainNearDetail (default 1; 0.5 draws fewer triangles there).",
     &ren_TerrainFarDetail
   );
   static TConVar<float> gTConVar_ren_ShoreTessCoeff(
+    EConOwner::Window,
     "ren_ShoreTessCoeff",
     "Terrain tessellation near the water: the share of the screen error that a terrain node whose height range lies "
     "within its own error of the water "
@@ -81,8 +85,9 @@ namespace moho
   /**
    * Added in our engine implementation: a decal takes the ground's triangles from its bounding box, in whole tiles.
    */
-  bool ren_DecalTrim = true;
+  scfa::TSharedSetting<bool> ren_DecalTrim{true};
   static TConVar<bool> gTConVar_ren_DecalTrim(
+    EConOwner::Window,
     "ren_DecalTrim",
     "Ground decals leave out the triangles of the ground that lie wholly outside their turned square, where they show "
     "nothing. 0 draws every triangle of the tiles their bounding box touches. The picture is the same. Takes effect "
@@ -92,7 +97,7 @@ namespace moho
 } // namespace moho
 namespace moho
 {
-  extern bool ren_ErrorCache;
+  extern scfa::TSharedSetting<bool> ren_ErrorCache;
 
   namespace
   {

@@ -100,8 +100,9 @@ namespace moho::render
      * Issue #553: -1 decides from the device whether the graphics card is a weak one, 0 and 1 force the answer (to
      * test the other defaults, or for a card the rule misjudges).
      */
-    int ren_LowPowerGpu = -1;
+    scfa::TSharedSetting<int> ren_LowPowerGpu{-1};
     TConVar<int> gTConVar_ren_LowPowerGpu(
+      EConOwner::Window,
       "ren_LowPowerGpu",
       "Whether the engine treats the graphics card as a weak one, whose new profiles start on the Balanced visual "
       "preset: -1 (the default) an integrated GPU, one with less than 2.5 GiB of its own memory, a software renderer, "
@@ -115,8 +116,9 @@ namespace moho::render
      * Issue #666: -1 decides the device's class (DeviceClass.h) from the device, 0 to 3 force Lowest, Low, Medium or
      * High.
      */
-    int ren_DeviceClass = -1;
+    scfa::TSharedSetting<int> ren_DeviceClass{-1};
     TConVar<int> gTConVar_ren_DeviceClass(
+      EConOwner::Window,
       "ren_DeviceClass",
       "The class of the device, which decides what a new profile's options start on: -1 (the default) from the device, "
       "0 Lowest (a phone or tablet without ray tracing hardware, or a computer whose processor draws, as no graphics "

@@ -2286,7 +2286,8 @@ namespace
         g->strt.nuse -= side_marks::SweepList(&g->strt.hash[index], state);
       }
       (void)side_marks::SweepList(&g->rootgc1, state);
-      if (moho::lua_GcSweepShadow && moho::lua_GcSweepSkipLive) {
+      const bool shadow = moho::lua_GcSweepShadow; // once: the heap may be that of the interface, on another thread
+      if (shadow && moho::lua_GcSweepSkipLive) {
         sweep_shadow::SweepRootObjectsSkipLive(state);
         if (moho::lua_GcCheck) { // the survivor copy must be the list, object for object
           std::size_t index = 0;
@@ -2304,7 +2305,7 @@ namespace
             );
           }
         }
-      } else if (moho::lua_GcSweepShadow) {
+      } else if (shadow) {
         sweep_shadow::SweepRootObjects<true>(state);
       } else {
         sweep_shadow::Forget(g);

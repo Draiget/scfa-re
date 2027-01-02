@@ -133,8 +133,9 @@ namespace moho
    * holds, so dropping it frees nothing earlier; an unchanged handle then costs no reference-count
    * change at all. It still waits for the actor's queued pose update first, as the getter does.
    */
-  bool sim_UnitSyncHandleAssign = true;
+  scfa::TSharedSetting<bool> sim_UnitSyncHandleAssign{true};
   TConVar<bool> gTConVar_sim_UnitSyncHandleAssign(
+    EConOwner::Simulation,
     "sim_UnitSyncHandleAssign",
     "Unit sync refreshes assign pose handles from the animation actor's fields, without a getter's copy (same sim).",
     &sim_UnitSyncHandleAssign

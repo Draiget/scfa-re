@@ -79,7 +79,6 @@ const Art = (() => {
     if (name.startsWith('w_') && marks[name.slice(2)]) return picture(64, 64, `<g fill="#fff">${marks[name.slice(2)]}</g>`);
     if (grounds[name]) return picture(64, 64, `<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${grounds[name][0]}"/><stop offset="1" stop-color="${grounds[name][1]}"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/>`);
     if (name.startsWith('mp_') || name === 'lobbymap' || name === 'minimap_raw') return map(name === 'lobbymap' ? 'mp_scmp_009' : name);
-    if (name === 'repo_logo') return picture(64, 64, '<path d="M32 4L58 18V46L32 60L6 46V18Z" fill="#14191c" stroke="#eebf3a" stroke-width="3"/><path d="M32 14L46 40H18Z" fill="none" stroke="#8ed3de" stroke-width="4"/>');
     if (name.startsWith('s_')) return strategic(name);
     return unit(name);
   };

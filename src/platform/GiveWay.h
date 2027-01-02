@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 
 namespace platform
@@ -9,7 +10,7 @@ namespace platform
   /**
    * The switch user_GiveWay: off, a GiveWay that is made from then on does nothing.
    */
-  inline bool gGiveWay = true;
+  inline scfa::TSharedSetting<bool> gGiveWay{true};
 
   /**
    * @brief While it lives, the calling thread gives way to the frame and the simulation when the processor is full.

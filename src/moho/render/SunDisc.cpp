@@ -21,38 +21,43 @@
 
 namespace moho
 {
-  int ren_SunDisc = 0;
+  scfa::TSharedSetting<int> ren_SunDisc{0};
 
   namespace
   {
     TConVar<int> gTConVar_ren_SunDisc(
+      EConOwner::Window,
       "ren_SunDisc",
       "A sun with a corona and a halo in the sky, by night the moon (1), hidden by land, units, clouds and weather; "
       "0 off, the default. Direct3D 12 and Vulkan",
       &ren_SunDisc
     );
-    float ren_SunDiscLow = 8.0f;
+    scfa::TSharedSetting<float> ren_SunDiscLow{8.0f};
     TConVar<float> gTConVar_ren_SunDiscLow(
+      EConOwner::Window,
       "ren_SunDiscLow",
       "ren_SunDisc: the sun's disc is drawn no higher than this many degrees over the horizon, in its true compass "
       "direction, because the camera can't look up to where most maps have their sun; 0 to 45, 0 draws it where the "
       "light comes from (8 the default)",
       &ren_SunDiscLow
     );
-    float ren_SunDiscSize = 1.5f;
+    scfa::TSharedSetting<float> ren_SunDiscSize{1.5f};
     TConVar<float> gTConVar_ren_SunDiscSize(
+      EConOwner::Window,
       "ren_SunDiscSize",
       "ren_SunDisc: the sun's disc in degrees across, 0.3 to 6; the moon's is 0.7 of it (1.5 the default)",
       &ren_SunDiscSize
     );
-    float ren_SunDiscGlow = 1.0f;
+    scfa::TSharedSetting<float> ren_SunDiscGlow{1.0f};
     TConVar<float> gTConVar_ren_SunDiscGlow(
+      EConOwner::Window,
       "ren_SunDiscGlow",
       "ren_SunDisc: how strong the corona and the halo round the disc are, 0 (none) to 2 (1 the default)",
       &ren_SunDiscGlow
     );
-    float ren_SunDiscGap = 1.0f;
+    scfa::TSharedSetting<float> ren_SunDiscGap{1.0f};
     TConVar<float> gTConVar_ren_SunDiscGap(
+      EConOwner::Window,
       "ren_SunDiscGap",
       "ren_SunDisc: how much the computed sky's clouds let through towards the disc, 0 (they may hide it) to 1 "
       "(1 the default)",
@@ -73,7 +78,7 @@ namespace moho
 
   float SunDisc::CloudGap() noexcept
   {
-    return std::clamp(ren_SunDiscGap, 0.0f, 1.0f);
+    return std::clamp<float>(ren_SunDiscGap, 0.0f, 1.0f);
   }
 
   bool SunDisc::IsActive()
@@ -166,9 +171,9 @@ namespace moho
     const sundisc::Look look =
       sundisc::LookOf(source, {.overcast = weather.Overcast(), .gloom = weather.Gloom(), .storm = weather.Storm()});
 
-    mPlaced.direction = sundisc::Lowered(light, std::clamp(ren_SunDiscLow, 0.0f, 45.0f));
-    mPlaced.radius =
-      std::clamp(ren_SunDiscSize, 0.3f, 6.0f) * 0.5f * sundisc::kRadians * (source.moon ? sundisc::kMoonSize : 1.0f);
+    mPlaced.direction = sundisc::Lowered(light, std::clamp<float>(ren_SunDiscLow, 0.0f, 45.0f));
+    mPlaced.radius = std::clamp<float>(ren_SunDiscSize, 0.3f, 6.0f) * 0.5f * sundisc::kRadians *
+      (source.moon ? sundisc::kMoonSize : 1.0f);
     mPlaced.slope = light[1] - mPlaced.direction[1];
     mPlaced.shown = look.disc;
     mPlaced.moon = source.moon;
@@ -176,7 +181,7 @@ namespace moho
     mPlaced.colour = source.colour;
     mOn = true;
 
-    const float glow = std::clamp(ren_SunDiscGlow, 0.0f, 2.0f);
+    const float glow = std::clamp<float>(ren_SunDiscGlow, 0.0f, 2.0f);
     const auto linear = [](const float v) {
       return std::pow(std::max(v, 0.0f), 2.2f);
     };

@@ -45,8 +45,9 @@ namespace moho
     }
   } // namespace
 
-  bool sim_SquadUnitSearch = true;
+  scfa::TSharedSetting<bool> sim_SquadUnitSearch{true};
   TConVar<bool> gTConVar_sim_SquadUnitSearch(
+    EConOwner::Simulation,
     "sim_SquadUnitSearch",
     "Find a unit in a platoon squad by binary search on its id-sorted set instead of a linear scan (same results).",
     &sim_SquadUnitSearch

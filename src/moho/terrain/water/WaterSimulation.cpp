@@ -56,36 +56,37 @@
 
 namespace moho::water
 {
-  int ren_WaterSim = 1;
-  static int ren_WaterSimShowFoam = 1;
-  static int ren_WaterSimHullWaves = 1;
-  static int ren_WaterParticleWakes = 0;
-  static int ren_WaterSimStrength = 100;
-  static int ren_WaterGrid = 1;
-  static int ren_WaterDisplace = 100;
-  static int ren_WaterDomains = 1;
-  static int ren_WaterSimTest = 0;
-  static int ren_WaterSimLog = 0;
-  static int ren_WaterSwell = 40;
-  static int ren_WaterSolid = 25;
-  static int ren_WaterShoreWave = 100;
-  static int ren_WaterMaskDebug = 0;
-  static int ren_WaterSeed = 0;
-  static int ren_WaterSimWake = 200;
-  static int ren_WaterSimFoam = 100;
-  static int ren_WaterSimBody = 100;
-  static int ren_WaterSimBodyFoam = 100;
-  static int ren_WaterSimImpact = 100;
-  static int ren_WaterRec = 0;
-  static int ren_WaterRecEvery = 6;
-  static int ren_WaterSimCapillary = 100;
-  static int ren_WaterSimImpactTest = 0;
-  static int ren_WaterSimImpactSize = 6;
-  static int ren_WaterSimImpactBurst = 1;
-  static int ren_WaterSimHullTest = 0;
-  static int ren_WaterSimDamping = 100;
+  scfa::TSharedSetting<int> ren_WaterSim{1};
+  static scfa::TSharedSetting<int> ren_WaterSimShowFoam{1};
+  static scfa::TSharedSetting<int> ren_WaterSimHullWaves{1};
+  static scfa::TSharedSetting<int> ren_WaterParticleWakes{0};
+  static scfa::TSharedSetting<int> ren_WaterSimStrength{100};
+  static scfa::TSharedSetting<int> ren_WaterGrid{1};
+  static scfa::TSharedSetting<int> ren_WaterDisplace{100};
+  static scfa::TSharedSetting<int> ren_WaterDomains{1};
+  static scfa::TSharedSetting<int> ren_WaterSimTest{0};
+  static scfa::TSharedSetting<int> ren_WaterSimLog{0};
+  static scfa::TSharedSetting<int> ren_WaterSwell{40};
+  static scfa::TSharedSetting<int> ren_WaterSolid{25};
+  static scfa::TSharedSetting<int> ren_WaterShoreWave{100};
+  static scfa::TSharedSetting<int> ren_WaterMaskDebug{0};
+  static scfa::TSharedSetting<int> ren_WaterSeed{0};
+  static scfa::TSharedSetting<int> ren_WaterSimWake{200};
+  static scfa::TSharedSetting<int> ren_WaterSimFoam{100};
+  static scfa::TSharedSetting<int> ren_WaterSimBody{100};
+  static scfa::TSharedSetting<int> ren_WaterSimBodyFoam{100};
+  static scfa::TSharedSetting<int> ren_WaterSimImpact{100};
+  static scfa::TSharedSetting<int> ren_WaterRec{0};
+  static scfa::TSharedSetting<int> ren_WaterRecEvery{6};
+  static scfa::TSharedSetting<int> ren_WaterSimCapillary{100};
+  static scfa::TSharedSetting<int> ren_WaterSimImpactTest{0};
+  static scfa::TSharedSetting<int> ren_WaterSimImpactSize{6};
+  static scfa::TSharedSetting<int> ren_WaterSimImpactBurst{1};
+  static scfa::TSharedSetting<int> ren_WaterSimHullTest{0};
+  static scfa::TSharedSetting<int> ren_WaterSimDamping{100};
 
   static TConVar<int> gTConVar_ren_WaterSim(
+    EConOwner::Window,
     "ren_WaterSim",
     "Water that moves when units move in it and things hit it (a GPU wave simulation bends the water normals): 1 (the "
     "default) on, 0 the shipped water. "
@@ -93,68 +94,80 @@ namespace moho::water
     &ren_WaterSim
   );
   static TConVar<int> gTConVar_ren_WaterSimShowFoam(
+    EConOwner::Window,
     "ren_WaterSimShowFoam",
     "Draw simulated foam and whitecaps (default 1). 0 keeps the surface moving without the foam.",
     &ren_WaterSimShowFoam
   );
   static TConVar<int> gTConVar_ren_WaterSimHullWaves(
+    EConOwner::Window,
     "ren_WaterSimHullWaves",
     "Moving units push the water at the bow and leave a wake (default 1). 0 stops new waves from hulls.",
     &ren_WaterSimHullWaves
   );
-  int ren_WaterSimDryTiles = 1;
+  scfa::TSharedSetting<int> ren_WaterSimDryTiles{1};
   static TConVar<int> gTConVar_ren_WaterSimDryTiles(
+    EConOwner::Window,
     "ren_WaterSimDryTiles",
     "The wave simulation leaves out the parts of its window that are land all over, and what did not change since the "
     "last frame: 1 (the default) on, 0 off. The water is the same.",
     &ren_WaterSimDryTiles
   );
-  static int ren_WaterSimRest = 1;
+  static scfa::TSharedSetting<int> ren_WaterSimRest{1};
   static TConVar<int> gTConVar_ren_WaterSimRest(
+    EConOwner::Window,
     "ren_WaterSimRest",
     "1 (the default) the wave simulation comes to rest while no view shows water: it runs on for ten seconds of game "
     "time, the last eight without new waves, then stands still until water is seen again. 0 it always runs.",
     &ren_WaterSimRest
   );
   static TConVar<int> gTConVar_ren_WaterParticleWakes(
+    EConOwner::Window,
     "ren_WaterParticleWakes",
     "Direct3D 9 only: start the propeller wash at the stern. 0 (default) keeps the original wakes.",
     &ren_WaterParticleWakes
   );
   static TConVar<int> gTConVar_ren_WaterSimTest(
+    EConOwner::Window,
     "ren_WaterSimTest",
     "Test source of the water simulation: every N rendered frames a ring starts at the water the middle of the view "
     "looks at; 0 (the default) none.",
     &ren_WaterSimTest
   );
   static TConVar<int> gTConVar_ren_WaterSimLog(
+    EConOwner::Window,
     "ren_WaterSimLog",
     "Diagnostic: every N rendered frames the highest and lowest wave height of the simulation is read back and logged "
     "(stalls the GPU); 0 (the default) off.",
     &ren_WaterSimLog
   );
   static TConVar<int> gTConVar_ren_WaterSimBody(
+    EConOwner::Window,
     "ren_WaterSimBody",
     "How strongly bodies push the water, in percent of the physical displacement (default 100, 0 = the old hand-made "
     "wakes of ships).",
     &ren_WaterSimBody
   );
   static TConVar<int> gTConVar_ren_WaterSimBodyFoam(
+    EConOwner::Window,
     "ren_WaterSimBodyFoam",
     "How much foam bodies throw up where they enter and leave the water, in percent (default 100).",
     &ren_WaterSimBodyFoam
   );
   static TConVar<int> gTConVar_ren_WaterSimFoam(
+    EConOwner::Window,
     "ren_WaterSimFoam",
     "How much foam ships throw up, in percent (default 100).",
     &ren_WaterSimFoam
   );
   static TConVar<int> gTConVar_ren_WaterSimWake(
+    EConOwner::Window,
     "ren_WaterSimWake",
     "How strongly ships push the water, in percent of the base wake (default 200).",
     &ren_WaterSimWake
   );
   static TConVar<int> gTConVar_ren_WaterRec(
+    EConOwner::Window,
     "ren_WaterRec",
     "Recorder: write the next N captures of the wave simulation (height, foam, land, hulls, sources around the action) "
     "to the folder of SCFA_WATERREC_DIR "
@@ -162,6 +175,7 @@ namespace moho::water
     &ren_WaterRec
   );
   static TConVar<int> gTConVar_ren_WaterSimImpactTest(
+    EConOwner::Window,
     "ren_WaterSimImpactTest",
     "Test impact: every N rendered frames an impact (ren_WaterSimImpactSize: the cube root of the energy, a shell of "
     "100 damage is 4.6, a nuke 20) lands at the "
@@ -171,16 +185,19 @@ namespace moho::water
     &ren_WaterSimImpactTest
   );
   static TConVar<int> gTConVar_ren_WaterSimImpactSize(
+    EConOwner::Window,
     "ren_WaterSimImpactSize",
     "Size of the test impacts of ren_WaterSimImpactTest (default 6).",
     &ren_WaterSimImpactSize
   );
   static TConVar<int> gTConVar_ren_WaterSimImpactBurst(
+    EConOwner::Window,
     "ren_WaterSimImpactBurst",
     "Impacts per trigger of ren_WaterSimImpactTest (default 1).",
     &ren_WaterSimImpactBurst
   );
   static TConVar<int> gTConVar_ren_WaterSimHullTest(
+    EConOwner::Window,
     "ren_WaterSimHullTest",
     "Test hull: 1 and up sends a hull of the size of a destroyer in a circle of 11 units around the water the middle "
     "of the view looks at, at that many "
@@ -188,6 +205,7 @@ namespace moho::water
     &ren_WaterSimHullTest
   );
   static TConVar<int> gTConVar_ren_WaterSimCapillary(
+    EConOwner::Window,
     "ren_WaterSimCapillary",
     "Dispersion of the wave simulation in percent of the tuned value (default 100, 0 off): short waves run faster than "
     "long ones, so a splash spreads into a "
@@ -195,16 +213,19 @@ namespace moho::water
     &ren_WaterSimCapillary
   );
   static TConVar<int> gTConVar_ren_WaterSimDamping(
+    EConOwner::Window,
     "ren_WaterSimDamping",
     "How fast waves die, in percent of the tuned damping (default 100; 0 none, 200 twice).",
     &ren_WaterSimDamping
   );
   static TConVar<int> gTConVar_ren_WaterRecEvery(
+    EConOwner::Window,
     "ren_WaterRecEvery",
     "Recorder: one capture every N rendered frames (default 6).",
     &ren_WaterRecEvery
   );
   static TConVar<int> gTConVar_ren_WaterSimImpact(
+    EConOwner::Window,
     "ren_WaterSimImpact",
     "How strongly impacts and explosions push the water, in percent of the tuned splash (default 100).",
     &ren_WaterSimImpact
@@ -218,18 +239,21 @@ namespace moho::water
   }
 
   static TConVar<int> gTConVar_ren_WaterSwell(
+    EConOwner::Window,
     "ren_WaterSwell",
     "The wind sea: height of the constant swell that lifts the water and breaks on the beaches, in percent (default "
     "40, 0 off).",
     &ren_WaterSwell
   );
   static TConVar<int> gTConVar_ren_WaterSeed(
+    EConOwner::Window,
     "ren_WaterSeed",
     "Seed of the ambient sea (the headings, lengths and heights of its waves and where its patches are): 0 (the "
     "default) takes one from the map, so every map has its own sea.",
     &ren_WaterSeed
   );
   static TConVar<int> gTConVar_ren_WaterMaskDebug(
+    EConOwner::Window,
     "ren_WaterMaskDebug",
     "Diagnostic of the water mask (needs ren_WaterGrid): 1 paints the water pixels that the shipped land cut-out mask "
     "discards in magenta, 2 paints every "
@@ -237,24 +261,28 @@ namespace moho::water
     &ren_WaterMaskDebug
   );
   static TConVar<int> gTConVar_ren_WaterShoreWave(
+    EConOwner::Window,
     "ren_WaterShoreWave",
     "Waves that roll in over the shallows and break on the beach, as height in percent (default 100, 0 off). Needs "
     "ren_WaterSim.",
     &ren_WaterShoreWave
   );
   static TConVar<int> gTConVar_ren_WaterSolid(
+    EConOwner::Window,
     "ren_WaterSolid",
     "How much of the colour of the water covers the sea bed, at least, in percent: more is a more solid sea, less "
     "see-through (default 25).",
     &ren_WaterSolid
   );
   static TConVar<int> gTConVar_ren_WaterGrid(
+    EConOwner::Window,
     "ren_WaterGrid",
     "Draw the water as a projected grid whose vertices the wave simulation lifts (needs ren_WaterSim): 1 (the default) "
     "on, 0 the flat quad of the shipped game.",
     &ren_WaterGrid
   );
   static TConVar<int> gTConVar_ren_WaterDomains(
+    EConOwner::Window,
     "ren_WaterDomains",
     "On a map with water bodies, simulate each water (the sea, every lake at its own level) in its own domain and draw "
     "each with its own projected grid: 1 (the default) on, 0 the earlier behaviour (one level of simulation, the "
@@ -262,11 +290,13 @@ namespace moho::water
     &ren_WaterDomains
   );
   static TConVar<int> gTConVar_ren_WaterDisplace(
+    EConOwner::Window,
     "ren_WaterDisplace",
     "How far the wave simulation lifts the water geometry, in percent of the simulated height (default 100).",
     &ren_WaterDisplace
   );
   static TConVar<int> gTConVar_ren_WaterSimStrength(
+    EConOwner::Window,
     "ren_WaterSimStrength",
     "How strongly the waves bend the water surface, in percent (default 100).",
     &ren_WaterSimStrength
@@ -1686,17 +1716,17 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   float SimBodyScale()
   {
-    return 0.01f * static_cast<float>(std::max(ren_WaterSimBody, 0));
+    return 0.01f * static_cast<float>(std::max<int>(ren_WaterSimBody, 0));
   }
 
   float SimBodyFoamScale()
   {
-    return 0.01f * static_cast<float>(std::max(ren_WaterSimBodyFoam, 0));
+    return 0.01f * static_cast<float>(std::max<int>(ren_WaterSimBodyFoam, 0));
   }
 
   float SimFoamScale()
   {
-    return 0.01f * static_cast<float>(std::max(ren_WaterSimFoam, 0));
+    return 0.01f * static_cast<float>(std::max<int>(ren_WaterSimFoam, 0));
   }
 
   bool SimHullWaves()
@@ -1706,12 +1736,12 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   float SimWakeScale()
   {
-    return 0.01f * static_cast<float>(std::max(ren_WaterSimWake, 0));
+    return 0.01f * static_cast<float>(std::max<int>(ren_WaterSimWake, 0));
   }
 
   float SimImpactScale()
   {
-    return 0.01f * static_cast<float>(std::max(ren_WaterSimImpact, 0));
+    return 0.01f * static_cast<float>(std::max<int>(ren_WaterSimImpact, 0));
   }
 
   bool SimWaterLevel(
@@ -2053,11 +2083,11 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       static int sBurstGap = 0;
       if (ren_WaterSimImpactTest > 0) {
         if ((++sImpactCounter % ren_WaterSimImpactTest) == 0) {
-          sBurstLeft = std::max(ren_WaterSimImpactBurst, 1);
+          sBurstLeft = std::max<int>(ren_WaterSimImpactBurst, 1);
           sBurstGap = 0;
         }
         if (sBurstLeft > 0 && sBurstGap-- <= 0) {
-          SimImpact(centreX, centreZ, static_cast<float>(std::max(ren_WaterSimImpactSize, 1)), 1.0f, true);
+          SimImpact(centreX, centreZ, static_cast<float>(std::max<int>(ren_WaterSimImpactSize, 1)), 1.0f, true);
           --sBurstLeft;
           sBurstGap = 12;
         }
@@ -2156,8 +2186,8 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       // The waves of a hull travel at about 2.5 units a second (the term is (speed x step / cell)^2); a wake is a few
       // dozen units long and fades in seven seconds.
       constants.c[0] = kWaveTerm;
-      constants.c[1] = 1.0f - kDamping * 0.01f * static_cast<float>(std::max(ren_WaterSimDamping, 0));
-      constants.d[3] = kCapillary * 0.01f * static_cast<float>(std::max(ren_WaterSimCapillary, 0));
+      constants.c[1] = 1.0f - kDamping * 0.01f * static_cast<float>(std::max<int>(ren_WaterSimDamping, 0));
+      constants.d[3] = kCapillary * 0.01f * static_cast<float>(std::max<int>(ren_WaterSimCapillary, 0));
       constants.f[0] = s.time;
       // (the ocean, when it runs, replaces the simulation's own swell in the lift)
       constants.f[1] = OceanActive() ? 0.0f : WindSwell();
@@ -2186,7 +2216,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       }
       constants.d[2] = WaterSeedValue(s.heightWidth, s.heightHeight, elevation);
       constants.waves = MakeWaveTable(constants.d[2]);
-      constants.d[1] = shoreField ? 0.01f * static_cast<float>(std::max(ren_WaterShoreWave, 0))
+      constants.d[1] = shoreField ? 0.01f * static_cast<float>(std::max<int>(ren_WaterShoreWave, 0))
                                   : 0.0f; // the shore waves need the distance to the shore
       for (int step = 0; step < steps; ++step) {
         const std::uint32_t sourceCount = step == 0 ? static_cast<std::uint32_t>(s.pending.size()) : 0U;
@@ -2252,7 +2282,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
       s.lastSteps = steps;
       s.lastDt = dt;
-      if (ren_WaterRec > 0 && ++s.recFrame >= std::max(ren_WaterRecEvery, 1)) {
+      if (ren_WaterRec > 0 && ++s.recFrame >= std::max<int>(ren_WaterRecEvery, 1)) {
         s.recFrame = 0;
         // a window of 256 x 256 cells (128 units) around the first hull of the frame, else around where the view looks
         constexpr int kCrop = 256;
@@ -2324,7 +2354,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
             std::fclose(f);
           }
         }
-        --ren_WaterRec;
+        ren_WaterRec = ren_WaterRec - 1;
       }
       s.recHulls.clear();
 

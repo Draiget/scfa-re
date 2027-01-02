@@ -22,14 +22,15 @@ namespace moho
    * Added in our engine implementation: a same-radius move within the same raster cell only stores
    * the position. Live.
    */
-  bool sim_IntelSameCellMove = true;
+  scfa::TSharedSetting<bool> sim_IntelSameCellMove{true};
   TConVar<bool> gTConVar_sim_IntelSameCellMove(
+    EConOwner::Simulation,
     "sim_IntelSameCellMove",
     "Skip the cancelling remove/add rasters when an intel source moves within its grid cell (same grids).",
     &sim_IntelSameCellMove
   );
 
-  extern bool sim_IntelMoveDiff; // CIntelGrid.cpp
+  extern scfa::TSharedSetting<bool> sim_IntelMoveDiff; // CIntelGrid.cpp
 } // namespace moho
 
 namespace

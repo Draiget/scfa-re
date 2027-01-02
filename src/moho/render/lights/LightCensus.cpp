@@ -13,9 +13,10 @@
 
 namespace moho::lights
 {
-  int ren_DynLightsCensus = 0;
+  scfa::TSharedSetting<int> ren_DynLightsCensus{0};
 
   static TConVar<int> gTConVar_ren_DynLightsCensus(
+    EConOwner::Window,
     "ren_DynLightsCensus",
     "Census of what the dynamic light feeds see: every N rendered frames the log gets a table of every particle "
     "texture, beam, trail and unit "

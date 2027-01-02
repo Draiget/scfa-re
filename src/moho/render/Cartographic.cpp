@@ -71,7 +71,7 @@
 
 namespace moho
 {
-  extern float cam_DefaultMiniLOD;
+  extern scfa::TSharedSetting<float> cam_DefaultMiniLOD;
 } // namespace moho
 
 namespace
@@ -1646,8 +1646,9 @@ namespace moho
   /**
    * FAF FA-Binary-Patches #158 (Minimap performance improvements): `ren_MinimapRanges`, FAF's own name.
    */
-  bool ren_MinimapRanges = true;
+  scfa::TSharedSetting<bool> ren_MinimapRanges{true};
   TConVar<bool> gTConVar_ren_MinimapRanges(
+    EConOwner::Window,
     "ren_MinimapRanges",
     "Draw weapon and intel range rings on the minimap (1, the default). 0 skips that pass and its cost, "
     "which grows with the units under the active range overlays.",
@@ -1657,8 +1658,9 @@ namespace moho
   /**
    * FAF FA-Binary-Patches #158 switch: 1 brings back the debug overlays drawn into the minimap.
    */
-  bool ren_MinimapDebugOverlays = false;
+  scfa::TSharedSetting<bool> ren_MinimapDebugOverlays{false};
   TConVar<bool> gTConVar_ren_MinimapDebugOverlays(
+    EConOwner::Window,
     "ren_MinimapDebugOverlays",
     "Also draw the debug overlays (ren_ShowFrameTimes, ren_ShowNetworkStats, ren_ShowBandwidthUsage, "
     "UI_ShowControlUnderMouse) into the minimap, as the original engine did. 0, the default, draws them on the "
@@ -1669,8 +1671,9 @@ namespace moho
   /**
    * Added in our engine implementation: how often the minimap is drawn anew.
    */
-  int ren_MinimapFps = 60;
+  scfa::TSharedSetting<int> ren_MinimapFps{60};
   TConVar<int> gTConVar_ren_MinimapFps(
+    EConOwner::Window,
     "ren_MinimapFps",
     "How many times a second the minimap is drawn anew (60 by default); on the frames between, the picture kept "
     "from its last draw is shown again, which saves its share of the frame. A game running slower than this draws "

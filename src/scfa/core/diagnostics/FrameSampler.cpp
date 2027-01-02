@@ -603,7 +603,7 @@ namespace scfa::diag
           Summarize(state);
         }
         if (!state.dumpPath.empty()) {
-          const int phase = *static_cast<volatile const int*>(&dbg_FrameSamplerPhase);
+          const int phase = dbg_FrameSamplerPhase;
           if (phase != state.dumpPhase) {
             FlushFolded(state);
             state.dumpPhase = phase;
@@ -699,7 +699,7 @@ namespace scfa::diag
       return static_cast<int>(std::ceil(std::atof(value)));
     }();
     static bool on = false;
-    const int threshold = environment > 0 ? environment : dbg_FrameSampler;
+    const int threshold = environment > 0 ? environment : static_cast<int>(dbg_FrameSampler);
     if (threshold <= 0 && !on) {
       return;
     }

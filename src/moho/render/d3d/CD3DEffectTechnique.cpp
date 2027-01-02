@@ -82,9 +82,10 @@ namespace moho
 {
   fa::string GetEngineVersion();
 
-  bool ren_TerrainTessellation = false;
+  scfa::TSharedSetting<bool> ren_TerrainTessellation{false};
 
   TConVar<bool> gTConVar_ren_TerrainTessellation(
+    EConOwner::Window,
     "ren_TerrainTessellation",
     "Direct3D 12 and Vulkan: split the terrain into fine triangles near the camera and sink them where the ground "
     "texture is darker than its surroundings, so cracks and gaps between rocks get real depth "
@@ -93,9 +94,10 @@ namespace moho
     &ren_TerrainTessellation
   );
 
-  bool ren_WaterDetail = true;
+  scfa::TSharedSetting<bool> ren_WaterDetail{true};
 
   TConVar<bool> gTConVar_ren_WaterDetail(
+    EConOwner::Window,
     "ren_WaterDetail",
     "Direct3D 9, 12 and Vulkan, high graphics fidelity: draw the water with scfa/effects/water_hd.fx (swell along "
     "the wind, a sun path that widens with distance, sun sparkles, colour by depth, a soft waterline and foam lapping "
@@ -1009,8 +1011,9 @@ technique EditorMeshFill
      * its gal effect is released, so no technique outlives the effect it came from. Only successful
      * resolutions are kept, so an invalid fidelity definition still logs at each call.
      */
-    bool ren_TechniqueMemo = true;
+    scfa::TSharedSetting<bool> ren_TechniqueMemo{true};
     TConVar<bool> gTConVar_ren_TechniqueMemo(
+      EConOwner::Window,
       "ren_TechniqueMemo",
       "An effect finds a technique it selected before in a small table (1, the default), or looks it up by name each "
       "time (0). Read at each selection.",

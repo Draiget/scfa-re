@@ -33,7 +33,7 @@
  */
 namespace moho::water
 {
-  static int ren_WaterBodyHold = 5;
+  static scfa::TSharedSetting<int> ren_WaterBodyHold{5};
 
   bool UseWaterSourceMask()
   {
@@ -41,6 +41,7 @@ namespace moho::water
   }
 
   static TConVar<int> gTConVar_ren_WaterBodyHold(
+    EConOwner::Window,
     "ren_WaterBodyHold",
     "Wave simulation, bodies in the water: 0 works out every body every frame, 1 skips still bodies, 2 also waits "
     "for a new body or LOD to move, 3 sums compact footprints in a grid, 4 feeds moving bodies in turn on water "

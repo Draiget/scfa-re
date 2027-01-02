@@ -47,22 +47,23 @@
 
 namespace moho
 {
-  int ren_Weather = 0;
-  float ren_WeatherRampSeconds = 60.0f;
-  float ren_WeatherAmount = 1.0f;
-  int ren_WeatherSnowDebug = 0;
-  float ren_WeatherWetDark = 0.24f;
-  float ren_WeatherWetColour = 0.2f;
-  float ren_WeatherWetSheen = 1.0f;
-  float ren_WeatherPuddles = 1.0f;
-  float ren_WeatherSnowOnUnits = -1.0f;
-  int ren_WeatherSurfaceTiles = 1;
-  int ren_WeatherSnowQuads = 1;
-  int ren_WeatherSurfaceInDraw = 1;
+  scfa::TSharedSetting<int> ren_Weather{0};
+  scfa::TSharedSetting<float> ren_WeatherRampSeconds{60.0f};
+  scfa::TSharedSetting<float> ren_WeatherAmount{1.0f};
+  scfa::TSharedSetting<int> ren_WeatherSnowDebug{0};
+  scfa::TSharedSetting<float> ren_WeatherWetDark{0.24f};
+  scfa::TSharedSetting<float> ren_WeatherWetColour{0.2f};
+  scfa::TSharedSetting<float> ren_WeatherWetSheen{1.0f};
+  scfa::TSharedSetting<float> ren_WeatherPuddles{1.0f};
+  scfa::TSharedSetting<float> ren_WeatherSnowOnUnits{-1.0f};
+  scfa::TSharedSetting<int> ren_WeatherSurfaceTiles{1};
+  scfa::TSharedSetting<int> ren_WeatherSnowQuads{1};
+  scfa::TSharedSetting<int> ren_WeatherSurfaceInDraw{1};
 
   namespace
   {
     TConVar<int> gTConVar_ren_Weather(
+      EConOwner::Window,
       "ren_Weather",
       "Direct3D 9, 12 and Vulkan: weather drawn by this client on any map: 1 rain, 2 snow, 3 storm (heavy rain with "
       "lightning), 4 the weather the map's environment file or its scripts give (docs/modding/MAP_ENVIRONMENT.md; none "
@@ -73,6 +74,7 @@ namespace moho
       &ren_Weather
     );
     TConVar<float> gTConVar_ren_WeatherRampSeconds(
+      EConOwner::Window,
       "ren_WeatherRampSeconds",
       "ren_Weather: seconds of real time, none of it in a pause, for full rain or snow to make the ground wet or "
       "snowed "
@@ -80,6 +82,7 @@ namespace moho
       &ren_WeatherRampSeconds
     );
     TConVar<int> gTConVar_ren_WeatherSnowDebug(
+      EConOwner::Window,
       "ren_WeatherSnowDebug",
       "ren_Weather snow: 1 shows the ground's normal the snow reads, 2 green where it reads it and red where it uses "
       "the "
@@ -87,34 +90,40 @@ namespace moho
       &ren_WeatherSnowDebug
     );
     TConVar<float> gTConVar_ren_WeatherAmount(
+      EConOwner::Window,
       "ren_WeatherAmount",
       "ren_Weather: how many drops or flakes fall, 0.1 to 3 (1 the default).",
       &ren_WeatherAmount
     );
     TConVar<float> gTConVar_ren_WeatherWetDark(
+      EConOwner::Window,
       "ren_WeatherWetDark",
       "ren_Weather rain: how much darker fully wet ground is, 0 (as dry) to 0.8; 0.24 the default. The wettest "
       "stretches go half as far again, the driest half as far.",
       &ren_WeatherWetDark
     );
     TConVar<float> gTConVar_ren_WeatherWetColour(
+      EConOwner::Window,
       "ren_WeatherWetColour",
       "ren_Weather rain, not on Direct3D 9: how much deeper the colour of wet ground is, 0 (as dry) to 1; 0.2 the "
       "default.",
       &ren_WeatherWetColour
     );
     TConVar<float> gTConVar_ren_WeatherWetSheen(
+      EConOwner::Window,
       "ren_WeatherWetSheen",
       "ren_Weather rain: the soft sheen of wet ground between the puddles, 0 (matte) to 3; 1 the default.",
       &ren_WeatherWetSheen
     );
     TConVar<float> gTConVar_ren_WeatherPuddles(
+      EConOwner::Window,
       "ren_WeatherPuddles",
       "ren_Weather rain: how far puddles spread in hollows and on level ground, 0 (none) to 3; 1 the default. Only "
       "puddles mirror the sky.",
       &ren_WeatherPuddles
     );
     TConVar<float> gTConVar_ren_WeatherSnowOnUnits(
+      EConOwner::Window,
       "ren_WeatherSnowOnUnits",
       "ren_Weather snow, not on Direct3D 9: how much of it lies on units, buildings and rocks, 0 (none) to 1 (as much "
       "as on the ground). -1, the default: 0.2, which leaves their shape and colours readable, or 0.5 where trees and "
@@ -122,6 +131,7 @@ namespace moho
       &ren_WeatherSnowOnUnits
     );
     TConVar<int> gTConVar_ren_WeatherSurfaceTiles(
+      EConOwner::Window,
       "ren_WeatherSurfaceTiles",
       "ren_Weather snow, not on Direct3D 9: 1 works out the slope of units, trees and rocks once a pixel, and "
       "their snow only in the 16x16 tiles that have any (default); 0 works on every pixel of the view, with twelve "
@@ -129,6 +139,7 @@ namespace moho
       &ren_WeatherSurfaceTiles
     );
     TConVar<int> gTConVar_ren_WeatherSnowQuads(
+      EConOwner::Window,
       "ren_WeatherSnowQuads",
       "ren_Weather snow on the ground, Direct3D 12 and Vulkan: 1 each pixel works out two of the snow's eight slow "
       "noises and 2x2 blocks of pixels share them, and what shows nowhere is left out (default); 0 every pixel works "
@@ -136,6 +147,7 @@ namespace moho
       &ren_WeatherSnowQuads
     );
     TConVar<int> gTConVar_ren_WeatherSurfaceInDraw(
+      EConOwner::Window,
       "ren_WeatherSurfaceInDraw",
       "ren_WeatherSurfaceTiles 1, Direct3D 12 with d3d_DepthShared 2: 1 works out the snow on units, trees and rocks "
       "in the draw that puts it over the frame (default); 0 in a compute pass before it, whose numbers the draw reads. "
@@ -176,10 +188,10 @@ namespace moho
       const bool frameKnown
     )
     {
-      look[0] = std::clamp(ren_WeatherWetDark, 0.0f, 0.8f);
-      look[1] = frameKnown ? std::clamp(ren_WeatherWetColour, 0.0f, 1.0f) : -1.0f;
-      look[2] = std::clamp(ren_WeatherWetSheen, 0.0f, 3.0f);
-      look[3] = std::clamp(ren_WeatherPuddles, 0.0f, 3.0f);
+      look[0] = std::clamp<float>(ren_WeatherWetDark, 0.0f, 0.8f);
+      look[1] = frameKnown ? std::clamp<float>(ren_WeatherWetColour, 0.0f, 1.0f) : -1.0f;
+      look[2] = std::clamp<float>(ren_WeatherWetSheen, 0.0f, 3.0f);
+      look[3] = std::clamp<float>(ren_WeatherPuddles, 0.0f, 3.0f);
     }
 
     constexpr float kPickedRamp = 0.8f; // after a pick the ground takes at most this part of ren_WeatherChangeSeconds
@@ -450,12 +462,13 @@ namespace moho
      */
     float PackedHdrCurve()
     {
-      const int curve = std::clamp(ren_HdrCurve, 0, 2);
+      const int curve = std::clamp<int>(ren_HdrCurve, 0, 2);
       if (!HdrRenderer::Get().InView() || curve <= 0) {
         return 0.0f;
       }
-      return static_cast<float>(curve) * 1000.0f + std::round(std::clamp(ren_HdrExposure, 0.05f, 8.0f) * 100.0f) +
-        std::clamp(ren_HdrKnee, 0.1f, 0.95f);
+      return static_cast<float>(curve) * 1000.0f +
+        std::round(std::clamp<float>(ren_HdrExposure, 0.05f, 8.0f) * 100.0f) +
+        std::clamp<float>(ren_HdrKnee, 0.1f, 0.95f);
     }
 
     MapLight ReadMapLight()
@@ -556,7 +569,7 @@ namespace moho
         mSupported = vars.ground.Exists() && vars.box.Exists() && vars.water.Exists();
         if (mSupported) {
           scfa::Logf(
-            "Weather: Direct3D 9 terrain, precipitation and rain on water available (ren_Weather %d)", ren_Weather
+            "Weather: Direct3D 9 terrain, precipitation and rain on water available (ren_Weather %d)", ren_Weather.Get()
           );
         }
         return mSupported;
@@ -656,7 +669,7 @@ namespace moho
       mSupported = mSurface != nullptr && mWaterRain != nullptr && mFieldInfoProgram != nullptr &&
         mComposite != nullptr && mSpecular != nullptr && mPrecipitation != nullptr && mHeights != nullptr;
       if (mSupported) {
-        scfa::Logf("Weather: rain, snow and storms available on this renderer (ren_Weather %d)", ren_Weather);
+        scfa::Logf("Weather: rain, snow and storms available on this renderer (ren_Weather %d)", ren_Weather.Get());
       }
     }
     return mSupported;
@@ -694,7 +707,7 @@ namespace moho
     const Environment& environment = Environment::Get();
     const float slow = std::max(environment.WeatherRamp(ren_Weather, ren_WeatherRampSeconds), 0.0f);
     // A game that starts, or goes on at another moment, is in the middle of its weather.
-    const float change = environment.AtOnce() ? 0.0f : std::max(ren_WeatherChangeSeconds, 0.0f);
+    const float change = environment.AtOnce() ? 0.0f : std::max<float>(ren_WeatherChangeSeconds, 0.0f);
     mClock.Advance(
       now,
       session != nullptr && session->IsStanding(),
@@ -873,7 +886,7 @@ namespace moho
       // The wind from the north-north-east, the way the flakes drift; the HDR pass's curve the snow's colour allows
       // for.
       const float params[] = {
-        static_cast<float>(std::clamp(ren_WeatherSnowDebug, 0, 2)), 0.866f, 0.5f, PackedHdrCurve()
+        static_cast<float>(std::clamp<int>(ren_WeatherSnowDebug, 0, 2)), 0.866f, 0.5f, PackedHdrCurve()
       };
       vars.snowParams.mEffectVariable->SetFloatArray(4U, params);
     }
@@ -994,7 +1007,7 @@ namespace moho
     const bool propsCarrySnow = lighting::PropsCarrySnow();
     constants.box[3] = propsCarrySnow ? 1.0f : 0.0f;
     constants.dayTint[3] =
-      ren_WeatherSnowOnUnits < 0.0f ? (propsCarrySnow ? 0.2f : 0.5f) : std::min(ren_WeatherSnowOnUnits, 1.0f);
+      ren_WeatherSnowOnUnits < 0.0f ? (propsCarrySnow ? 0.2f : 0.5f) : std::min<float>(ren_WeatherSnowOnUnits, 1.0f);
     // how hard rain falls now: the streams down units' sides and the drops bursting on the ground go by it
     constants.mapAmbience[3] = mClock.RainForce();
     std::copy(light.shadowFill, light.shadowFill + 3, constants.shadowParams + 1);

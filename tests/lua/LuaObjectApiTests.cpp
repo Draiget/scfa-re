@@ -16,12 +16,13 @@
 
 #include "LuaTestSupport.h"
 #include "lua/LuaTableIterator.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/unit/core/Unit.h"
 
 namespace moho
 {
-  extern bool lua_FastFactoryLookup;
+  extern scfa::TSharedSetting<bool> lua_FastFactoryLookup;
 } // namespace moho
 
 namespace

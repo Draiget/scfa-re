@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "MD5.h"
 #include <algorithm>
 #include <array>
@@ -288,7 +289,7 @@ namespace scfa
    * Added in our engine implementation: the unrolled `ProcessBlock` (default) or the
    * table-driven loop. Live.
    */
-  bool md5_UnrolledBlocks = true;
+  scfa::TSharedSetting<bool> md5_UnrolledBlocks{true};
 
   /**
    * Runs the 64 RFC 1321 MD5 steps over one 64-byte block and adds the result into `out`. Written out step by step (RFC

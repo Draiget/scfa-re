@@ -8,6 +8,8 @@
 
 #include <memory>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   struct GeomCamera3;
@@ -49,7 +51,7 @@ namespace moho::water
   /**
    * 1 (the default): the simulation runs and the water shader reads it; 0: the shipped water.
    */
-  extern int ren_WaterSim;
+  extern scfa::TSharedSetting<int> ren_WaterSim;
 
   std::size_t SimSourceRoom();
 

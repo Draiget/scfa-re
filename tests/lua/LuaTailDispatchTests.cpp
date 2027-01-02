@@ -4,6 +4,7 @@
 // instruction (errors, C++ exceptions, yields, hooks, a stack that moves) gives the same text, a call from Lua to Lua
 // takes no native stack, and a crash report's walk gets from inside an instruction to the C++ code that ran the script.
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 #include "lua/LuaRuntimeTypes.h"
@@ -40,8 +41,8 @@
 
 namespace moho
 {
-  extern bool lua_LeanInterpreter;
-  extern bool lua_TailDispatch;
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreter;
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;
 } // namespace moho
 
 namespace

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 
@@ -231,8 +232,8 @@ namespace lua
    *   transparent huge pages (LargePageAdvice.h): table and string reads miss the TLB less. Addresses are unchanged.
    *   The environment variable SCFA_LUA_HUGEPAGES=0 turns it off before the first commit.
    */
-  extern bool gArenaPrefetch;
-  extern bool gArenaHugePages;
+  extern scfa::TSharedSetting<bool> gArenaPrefetch;
+  extern scfa::TSharedSetting<bool> gArenaHugePages;
 
   /**
    * Zeroed host memory for the collector's large side tables (mark and leaf bitmaps, list buffers), which it reads at

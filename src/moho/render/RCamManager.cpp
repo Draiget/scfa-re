@@ -29,26 +29,27 @@ namespace moho
    * distance it should survive to; "Low" became 0.0, which disables LOD
    * rejection altogether.
    */
-  float cam_HighLOD = 0.9f;
-  float cam_MediumLOD = 1.0f;
-  float cam_LowLOD = 1.2f;
+  scfa::TSharedSetting<float> cam_HighLOD{0.9f};
+  scfa::TSharedSetting<float> cam_MediumLOD{1.0f};
+  scfa::TSharedSetting<float> cam_LowLOD{1.2f};
   /**
    * cam_DefaultLOD: moho/render/camera/GeomCamera3.cpp (GeomCamera3 reads it).
    */
-  extern float cam_DefaultLOD;
+  extern scfa::TSharedSetting<float> cam_DefaultLOD;
 } // namespace moho
 
 namespace
 {
   using CameraPointer = moho::CameraImpl*;
 
-  moho::TConVar<float> gTConVar_cam_HighLOD("cam_HighLOD", "", &moho::cam_HighLOD);
+  moho::TConVar<float> gTConVar_cam_HighLOD(moho::EConOwner::Window, "cam_HighLOD", "", &moho::cam_HighLOD);
 
-  moho::TConVar<float> gTConVar_cam_MediumLOD("cam_MediumLOD", "", &moho::cam_MediumLOD);
+  moho::TConVar<float> gTConVar_cam_MediumLOD(moho::EConOwner::Window, "cam_MediumLOD", "", &moho::cam_MediumLOD);
 
-  moho::TConVar<float> gTConVar_cam_LowLOD("cam_LowLOD", "", &moho::cam_LowLOD);
+  moho::TConVar<float> gTConVar_cam_LowLOD(moho::EConOwner::Window, "cam_LowLOD", "", &moho::cam_LowLOD);
 
   moho::TConVar<float> gTConVar_cam_DefaultLOD(
+    moho::EConOwner::Window,
     "cam_DefaultLOD",
     "default value for camera level-of-detail scaling factor",
     &moho::cam_DefaultLOD
@@ -60,6 +61,7 @@ namespace
   constexpr const char* kConsoleStartupSCCameraScaleLODDescription = "";
 
   moho::CConFunc gCConFunc_SC_CameraScaleLOD(
+    moho::EConOwner::Window,
     "SC_CameraScaleLOD",
     kConsoleStartupSCCameraScaleLODDescription,
     &moho::SC_CameraScaleLOD

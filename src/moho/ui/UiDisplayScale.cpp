@@ -21,12 +21,13 @@
 
 namespace moho
 {
-  bool ui_EngineUnits = true;
+  scfa::TSharedSetting<bool> ui_EngineUnits{true};
 }
 
 namespace
 {
   moho::TConVar<bool> gTConVar_ui_EngineUnits(
+    moho::EConOwner::Window,
     "ui_EngineUnits",
     "Interface size is done by the engine: Lua lays the interface out in units, and the engine draws each as so many "
     "pixels; off, Lua multiplies the sizes that go through its layout helpers",

@@ -44,14 +44,15 @@
 
 namespace moho
 {
-  int ren_Ao = -1;
-  float ren_AoRadius = 2.0f;
-  float ren_AoIntensity = 1.0f;
-  float ren_AoBias = 0.25f;
-  float ren_AoFadeStart = 120.0f;
-  float ren_AoFadeEnd = 260.0f;
+  scfa::TSharedSetting<int> ren_Ao{-1};
+  scfa::TSharedSetting<float> ren_AoRadius{2.0f};
+  scfa::TSharedSetting<float> ren_AoIntensity{1.0f};
+  scfa::TSharedSetting<float> ren_AoBias{0.25f};
+  scfa::TSharedSetting<float> ren_AoFadeStart{120.0f};
+  scfa::TSharedSetting<float> ren_AoFadeEnd{260.0f};
 
   TConVar<int> gTConVar_ren_Ao(
+    EConOwner::Window,
     "ren_Ao",
     "The compute kernel of ambient occlusion with contact shadows and terrain shadows, Direct3D 12 and Vulkan: 1 on, 0 "
     "off, -1 (the "
@@ -60,28 +61,37 @@ namespace moho
     "the contact and terrain shadows when the option is a GTAO level; 0 turns all of that off.",
     &ren_Ao
   );
-  TConVar<float> gTConVar_ren_AoRadius("ren_AoRadius", "Ambient occlusion reach in world units.", &ren_AoRadius);
-  TConVar<float> gTConVar_ren_AoIntensity("ren_AoIntensity", "Ambient occlusion strength.", &ren_AoIntensity);
+  TConVar<float>
+    gTConVar_ren_AoRadius(EConOwner::Window, "ren_AoRadius", "Ambient occlusion reach in world units.", &ren_AoRadius);
+  TConVar<float>
+    gTConVar_ren_AoIntensity(EConOwner::Window, "ren_AoIntensity", "Ambient occlusion strength.", &ren_AoIntensity);
   TConVar<float> gTConVar_ren_AoBias(
+    EConOwner::Window,
     "ren_AoBias",
     "How steeply (as a cosine, 0..1) a neighbour must rise above a surface before it occludes it; "
     "keeps the creases between terrain triangles clean.",
     &ren_AoBias
   );
   TConVar<float> gTConVar_ren_AoFadeStart(
+    EConOwner::Window,
     "ren_AoFadeStart",
     "Camera distance where ambient occlusion starts to fade out.",
     &ren_AoFadeStart
   );
-  TConVar<float>
-    gTConVar_ren_AoFadeEnd("ren_AoFadeEnd", "Camera distance where ambient occlusion is gone.", &ren_AoFadeEnd);
+  TConVar<float> gTConVar_ren_AoFadeEnd(
+    EConOwner::Window,
+    "ren_AoFadeEnd",
+    "Camera distance where ambient occlusion is gone.",
+    &ren_AoFadeEnd
+  );
 
   /**
    * Added in our engine implementation: occlusion blocks the sky's light, not the sun's, so it is applied to what is
    * left of the light once the sun's share is taken out where the sun reaches (forests went black under GTAO and rays).
    */
-  float ren_AoSunShare = 0.75f;
+  scfa::TSharedSetting<float> ren_AoSunShare{0.75f};
   TConVar<float> gTConVar_ren_AoSunShare(
+    EConOwner::Window,
     "ren_AoSunShare",
     "Ambient occlusion (ren_Ao, also GTAO on Direct3D 12 and Vulkan): the share of a sunlit surface's light that is "
     "the "
@@ -92,23 +102,26 @@ namespace moho
   /**
    * Added in our engine implementation: depth that jumps between needles reads as deep creases (forests went black).
    */
-  float ren_AoFoliage = 0.75f;
+  scfa::TSharedSetting<float> ren_AoFoliage{0.75f};
   TConVar<float> gTConVar_ren_AoFoliage(
+    EConOwner::Window,
     "ren_AoFoliage",
     "Ambient occlusion (ren_Ao, also GTAO and ray-traced on Direct3D 12 and Vulkan): how much less occlusion rough "
     "depth takes, as cut-out foliage gives (0.75 the default, 0 as before, 1 none there).",
     &ren_AoFoliage
   );
 
-  float ren_AoContact = 0.35f;
-  float ren_AoContactLength = 1.5f;
+  scfa::TSharedSetting<float> ren_AoContact{0.35f};
+  scfa::TSharedSetting<float> ren_AoContactLength{1.5f};
   TConVar<float> gTConVar_ren_AoContact(
+    EConOwner::Window,
     "ren_AoContact",
     "Contact shadow strength, 0 to 1: how much a short ray towards the sun that hits nearby depth darkens "
     "(part of ren_Ao; 0 turns contact shadows off).",
     &ren_AoContact
   );
   TConVar<float> gTConVar_ren_AoContactLength(
+    EConOwner::Window,
     "ren_AoContactLength",
     "Contact shadow ray length in world units.",
     &ren_AoContactLength
@@ -119,8 +132,9 @@ namespace moho
    * counted as blocked and drew a dark half-disc or lump beside the unit. It stays above one ray step (length / 8)
    * so a solid wall can't be stepped over.
    */
-  float ren_AoContactThickness = 0.25f;
+  scfa::TSharedSetting<float> ren_AoContactThickness{0.25f};
   TConVar<float> gTConVar_ren_AoContactThickness(
+    EConOwner::Window,
     "ren_AoContactThickness",
     "Contact shadow blocker thickness in world units: how far behind the visible surface a ray step may lie and "
     "still count as blocked.",
@@ -131,9 +145,10 @@ namespace moho
    * Added in our engine implementation (ren_RayAo): ambient occlusion by rays against the ray-traced scene
    * (RayScene.h).
    */
-  int ren_RayAo = 0;
-  int ren_RayAoRays = 6;
+  scfa::TSharedSetting<int> ren_RayAo{0};
+  scfa::TSharedSetting<int> ren_RayAoRays{6};
   TConVar<int> gTConVar_ren_RayAo(
+    EConOwner::Window,
     "ren_RayAo",
     "Direct3D 12 and Vulkan with ray tracing: ambient occlusion by short rays over "
     "the half-sphere above each point (ren_RayAoRays of them, ren_AoRadius long) instead of from the screen's depth, "
@@ -142,49 +157,56 @@ namespace moho
     "that traces rays is off until the player turns it on).",
     &ren_RayAo
   );
-  TConVar<int> gTConVar_ren_RayAoRays("ren_RayAoRays", "Rays per point for ren_RayAo (1-16).", &ren_RayAoRays);
+  TConVar<int>
+    gTConVar_ren_RayAoRays(EConOwner::Window, "ren_RayAoRays", "Rays per point for ren_RayAo (1-16).", &ren_RayAoRays);
   /**
    * The point a ray leaves from is rebuilt from the depth buffer, whose error grows with camera distance.
    */
-  float ren_RayAoLift = 0.006f;
+  scfa::TSharedSetting<float> ren_RayAoLift{0.006f};
   TConVar<float> gTConVar_ren_RayAoLift(
+    EConOwner::Window,
     "ren_RayAoLift",
     "ren_RayAo: how far above the surface the rays start, per world unit of camera distance (plus 0.05), so they "
     "don't start under the ground the depth buffer rebuilds.",
     &ren_RayAoLift
   );
 
-  int ren_AoQuads = 1;
+  scfa::TSharedSetting<int> ren_AoQuads{1};
   TConVar<int> gTConVar_ren_AoQuads(
+    EConOwner::Window,
     "ren_AoQuads",
     "Standard ambient occlusion on Direct3D 11, 12 and Vulkan: 1 (the default) the four pixels of a block share the "
     "reads of its blur, 0 each reads all of them. The picture is the same.",
     &ren_AoQuads
   );
-  int ren_AoEveryOther = 1;
+  scfa::TSharedSetting<int> ren_AoEveryOther{1};
   TConVar<int> gTConVar_ren_AoEveryOther(
+    EConOwner::Window,
     "ren_AoEveryOther",
     "Standard ambient occlusion on Direct3D 12 and Vulkan: 1 (the default) works out every other point each frame and "
     "takes those between from the frame before where the same surface was, 0 works out all of them. With camera "
     "and scene at rest the picture is the same.",
     &ren_AoEveryOther
   );
-  int ren_AoOpenTiles = 1;
+  scfa::TSharedSetting<int> ren_AoOpenTiles{1};
   TConVar<int> gTConVar_ren_AoOpenTiles(
+    EConOwner::Window,
     "ren_AoOpenTiles",
     "Standard ambient occlusion on Direct3D 12 and Vulkan: 1 (the default) draws its blur only over the parts of the "
     "picture that it darkens, 0 over the whole view. The picture is the same.",
     &ren_AoOpenTiles
   );
-  int ren_AoReadOnce = 1;
+  scfa::TSharedSetting<int> ren_AoReadOnce{1};
   TConVar<int> gTConVar_ren_AoReadOnce(
+    EConOwner::Window,
     "ren_AoReadOnce",
     "ren_RayAo: 1 (the default) the depths around a point are read once for its normal and its roughness, 0 once for "
     "each, as before. The picture is the same.",
     &ren_AoReadOnce
   );
-  int ren_AoProbe = 0;
+  scfa::TSharedSetting<int> ren_AoProbe{0};
   TConVar<int> gTConVar_ren_AoProbe(
+    EConOwner::Window,
     "ren_AoProbe",
     "For measuring only, as the picture is wrong with it: what the standard ambient occlusion's kernel (AoKernel in "
     "the render profile) waits for. 1 its samples lie next to their point, as many as ever; 2 it reads one depth and "
@@ -192,8 +214,9 @@ namespace moho
     &ren_AoProbe
   );
 
-  float ren_TerrainShadows = 0.0f;
+  scfa::TSharedSetting<float> ren_TerrainShadows{0.0f};
   TConVar<float> gTConVar_ren_TerrainShadows(
+    EConOwner::Window,
     "ren_TerrainShadows",
     "Terrain shadows from the heightfield beyond the shadow map's reach (part of ren_Ao): how much of the sun's "
     "direct light they take, 0 to 1 (0 off, the default; 0.45 was the old default). Off on maps that bake their own "
@@ -202,8 +225,9 @@ namespace moho
     &ren_TerrainShadows
   );
 
-  int ren_TerrainShadowBakeMs = 500;
+  scfa::TSharedSetting<int> ren_TerrainShadowBakeMs{500};
   TConVar<int> gTConVar_ren_TerrainShadowBakeMs(
+    EConOwner::Window,
     "ren_TerrainShadowBakeMs",
     "Terrain shadows: the shortest time between two bakes for changed heights, in milliseconds (0 bakes at every "
     "change).",
@@ -798,9 +822,9 @@ namespace moho
     constants.projScale = camera.projection.r[1].y * static_cast<float>(height) * 0.25f;
     constants.bias = ren_AoBias;
     constants.fadeStart = ren_AoFadeStart;
-    constants.fadeEnd = std::max(ren_AoFadeEnd, ren_AoFadeStart + 1.0f);
-    constants.sunShare = std::clamp(ren_AoSunShare, 0.0f, 1.0f);
-    constants.contact[2] = std::clamp(ren_AoFoliage, 0.0f, 1.0f);
+    constants.fadeEnd = std::max<float>(ren_AoFadeEnd, ren_AoFadeStart + 1.0f);
+    constants.sunShare = std::clamp<float>(ren_AoSunShare, 0.0f, 1.0f);
+    constants.contact[2] = std::clamp<float>(ren_AoFoliage, 0.0f, 1.0f);
     constants.viewProjection = camera.viewProjection;
     if (IWldTerrainRes* const terrain = REN_GetTerrainRes(); terrain != nullptr) {
       moho::math::Vector3f sun = terrain->GetSunDirection();
@@ -809,9 +833,9 @@ namespace moho
       constants.sun[1] = sun.Y();
       constants.sun[2] = sun.Z();
       if (ren_AoContact > 0.0f) {
-        constants.sun[3] = std::min(ren_AoContact, 1.0f);
-        constants.contact[0] = std::max(ren_AoContactLength, 0.1f);
-        constants.contact[1] = std::max(ren_AoContactThickness, constants.contact[0] / 8.0f);
+        constants.sun[3] = std::min<float>(ren_AoContact, 1.0f);
+        constants.contact[0] = std::max<float>(ren_AoContactLength, 0.1f);
+        constants.contact[1] = std::max<float>(ren_AoContactThickness, constants.contact[0] / 8.0f);
       }
       // The light field's march (Dynamic Lights) shades the hills in the lit passes when the terrain takes it
       // (ren_DynLightsTerrainSunShadow, off by default); the bake would darken the same hills again. With Hill Shadows
@@ -823,7 +847,7 @@ namespace moho
         constants.terrainGrid[0] = static_cast<float>(mFieldWidth);
         constants.terrainGrid[1] = static_cast<float>(mFieldHeight);
         constants.terrainGrid[2] = static_cast<float>(mShadowCellSize);
-        constants.terrainGrid[3] = std::min(ren_TerrainShadows, 1.0f);
+        constants.terrainGrid[3] = std::min<float>(ren_TerrainShadows, 1.0f);
         constants.terrainShadowSize[0] = static_cast<float>(mShadowAcross);
         constants.terrainShadowSize[1] = static_cast<float>(mShadowDown);
         constants.terrainShadowSize[2] = shadowReach;
@@ -849,8 +873,8 @@ namespace moho
     // Added in our engine implementation (ren_RayAo): with the frame's ray-traced scene, occlusion is traced.
     if (rayAo) {
       constants.rayParams[0] = 1.0f;
-      constants.rayParams[1] = static_cast<float>(std::clamp(ren_RayAoRays, 1, 16));
-      constants.rayParams[2] = std::max(ren_RayAoLift, 0.0f);
+      constants.rayParams[1] = static_cast<float>(std::clamp<int>(ren_RayAoRays, 1, 16));
+      constants.rayParams[2] = std::max<float>(ren_RayAoLift, 0.0f);
       constants.rayParams[3] = scfa::gal::effects::gRayShadows.vectors[7][1];
       if (coarse || layered != nullptr) {
         std::copy(std::begin(grid.shader), std::end(grid.shader), constants.rayGrid);

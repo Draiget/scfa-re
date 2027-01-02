@@ -325,7 +325,7 @@ CNetUDPConnection::CNetUDPConnection(
   : mConnector(&connector)
   , mAddr(address)
   , mPort(port)
-  , mOurCompressionMethod(static_cast<ENetCompressionMethod>(net_CompressionMethod))
+  , mOurCompressionMethod(static_cast<ENetCompressionMethod>(static_cast<std::int32_t>(net_CompressionMethod)))
   , mState(state)
   , mUnAckedPayloads()
   , mEarlyPackets()

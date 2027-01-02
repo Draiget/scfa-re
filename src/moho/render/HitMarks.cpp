@@ -39,39 +39,44 @@
 
 namespace moho
 {
-  int ren_HitMarks = 0;
+  scfa::TSharedSetting<int> ren_HitMarks{0};
 
   namespace
   {
-    int ren_HitMarksSeconds = 300;
+    scfa::TSharedSetting<int> ren_HitMarksSeconds{300};
 
     TConVar<int> gTConVar_ren_HitMarks(
+      EConOwner::Window,
       "ren_HitMarks",
       "Craters and burnt ground stay where weapons hit (1); 0 off, the default. Direct3D 12 and Vulkan",
       &ren_HitMarks
     );
-    int ren_HitMarksGrass = 1;
-    int ren_HitMarksReplace = 1;
+    scfa::TSharedSetting<int> ren_HitMarksGrass{1};
+    scfa::TSharedSetting<int> ren_HitMarksReplace{1};
     TConVar<int> gTConVar_ren_HitMarksReplace(
+      EConOwner::Window,
       "ren_HitMarksReplace",
       "ren_HitMarks: 1 (default) a mark stands in for the game's own scorch at the hit, 0 both are drawn",
       &ren_HitMarksReplace
     );
-    float ren_HitMarksDepth = 0.5f;
+    scfa::TSharedSetting<float> ren_HitMarksDepth{0.5f};
     TConVar<float> gTConVar_ren_HitMarksDepth(
+      EConOwner::Window,
       "ren_HitMarksDepth",
       "ren_HitMarks: how deep a crater's bowl looks as the view moves over it, 0 (flat) to 1; 0.5 the default",
       &ren_HitMarksDepth
     );
-    int ren_HitMarksLean = 1;
+    scfa::TSharedSetting<int> ren_HitMarksLean{1};
     TConVar<int> gTConVar_ren_HitMarksLean(
+      EConOwner::Window,
       "ren_HitMarksLean",
       "ren_HitMarks with less work: 1 (default) the frame and the depth are read in place, not from copies, and a "
       "pixel of a deeper crater is given up first, with the same picture; 0 as before",
       &ren_HitMarksLean
     );
-    int ren_HitMarksRate = 1;
+    scfa::TSharedSetting<int> ren_HitMarksRate{1};
     TConVar<int> gTConVar_ren_HitMarksRate(
+      EConOwner::Window,
       "ren_HitMarksRate",
       "ren_HitMarks with ren_WeatherSnowRate at work (Direct3D 12): 1 (default) marks on lying snow are worked out for "
       "one pixel of each block of 2x2, the one whose snow is, and marks under the snow as coarsely as the ground "
@@ -80,11 +85,13 @@ namespace moho
       &ren_HitMarksRate
     );
     TConVar<int> gTConVar_ren_HitMarksGrass(
+      EConOwner::Window,
       "ren_HitMarksGrass",
       "ren_HitMarks: 1 (default) no grass or plants grow on a mark on the ground until it fades, 0 they stand on it",
       &ren_HitMarksGrass
     );
     TConVar<int> gTConVar_ren_HitMarksSeconds(
+      EConOwner::Window,
       "ren_HitMarksSeconds",
       "ren_HitMarks: how long a mark stays after the last hit there, in seconds of game time (300 the default)",
       &ren_HitMarksSeconds
@@ -376,7 +383,7 @@ namespace moho
         return standsIn;
       }
     }
-    const std::int32_t stays = std::clamp(ren_HitMarksSeconds, 10, 7200) * 10;
+    const std::int32_t stays = std::clamp<int>(ren_HitMarksSeconds, 10, 7200) * 10;
     Record made{};
     made.at[0] = middle[0];
     made.at[1] = middle[1];
@@ -746,7 +753,7 @@ namespace moho
 
     constants.late[0] = mLayer == Layer::Snow ? 1.0f : 0.0f;
     constants.late[1] = Weather::Get().SnowHeight();
-    constants.late[2] = std::clamp(ren_HitMarksDepth, 0.0f, 1.0f);
+    constants.late[2] = std::clamp<float>(ren_HitMarksDepth, 0.0f, 1.0f);
     constants.late[3] = 1.0f;
 
     // The view's depth as a buffer, a value per pixel, unless the draw can read the bound depth target; after those the

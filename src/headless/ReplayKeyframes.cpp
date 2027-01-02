@@ -35,8 +35,9 @@ namespace scfa::headless
      * Added in our engine implementation: see `scfa::CreateFastBinaryWriteArchive`. The file's
      * format is the same.
      */
-    bool save_FastKeyframeArchive = true;
+    scfa::TSharedSetting<bool> save_FastKeyframeArchive{true};
     moho::TConVar<bool> gTConVar_save_FastKeyframeArchive(
+      moho::EConOwner::Window,
       "save_FastKeyframeArchive",
       "A replay keyframe's save looks up pointers in a hash index and writes through a memory buffer (1, the default), "
       "or as a saved game does (0). Same file format.",

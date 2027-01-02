@@ -5,7 +5,26 @@ The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit 
 > [!IMPORTANT]
 > Run the engine with FAF's game files, which setup installs, to get the speeds on this page. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
 
-*Snapshots: 17/12/2026, master 0f954b867 (first section, against retail); 17/12/2026, master 81aafa4f1 (headless section, GitHub runners); 12/12/2026, master 9c26db394 (8,000 units section); 11/12/2026, master ba0281496 (chart and first table); 10/12/2026, master bc37e42dd (second table); 09/12/2026, master 4de373f22 (third table); 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (fourth table); 05/12/2026, master 7dd1131fc (fourth table); 10/11/2026, master f0e20932b (the rest).*
+*Snapshots: 02/01/2027, release 2027.01.001, c7b4e9104 (first section, headless); 17/12/2026, master 0f954b867 (against retail); 17/12/2026, master 81aafa4f1 (headless section, GitHub runners); 12/12/2026, master 9c26db394 (8,000 units section); 11/12/2026, master ba0281496 (chart and first table); 10/12/2026, master bc37e42dd (second table); 09/12/2026, master 4de373f22 (third table); 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (fourth table); 05/12/2026, master 7dd1131fc (fourth table); 10/11/2026, master f0e20932b (the rest).*
+
+## Headless, 69 vault replays against the build of 10/12, 02/01/2027
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/speed-vs-december-2027-01-02-dark.svg">
+  <img alt="Headless, 69 vault replays on one Linux server, one sim thread, 02/01/2027: the release's speed as a multiple of the 10/12 build's per replay, median 1.64x; and the 10/12 build's p99 beat time divided by the release's, median 5.01x." src="../images/speed-vs-december-2027-01-02-light.svg">
+</picture>
+
+The simulation alone: the headless exe, one sim thread (`/simworkers 0`), on one Linux server (Xeon Gold 6144). Both builds, release 2027.01.001 (c7b4e9104) and c23275a36 of 10/12, played each replay at the same moment on neighbouring processor cores, which changed places from replay to replay. Other jobs ran on the server too, partly on the second logical CPUs of the same cores, and a replay counts when that hit both builds about equally (at most 12 % of a CPU apart). 69 of the set's 75 replays count, and every one matched every recorded checksum on both builds.
+
+| Median of the 69 replays | 10/12 build | Release 2027.01.001 |
+|---|---|---|
+| Median beat | 7.40 ms | 4.66 ms |
+| Slowest 1 % of beats (p99) | 64.16 ms | 13.07 ms |
+| Peak memory | 310 MB | 445 MB |
+
+Per replay, the release's speed is a median 1.64 times the 10/12 build's (1.43 to 2.15), faster on 69 of 69, and all of them together took 10,144 s of sim time instead of 16,169 s. The p99 beat is a median 5.01 times shorter, shorter on 69 of 69. Peak memory is 44 % higher.
+
+These replays are longer and larger than the 68 of the 17/12 section, and the computer is another one, so the two medians can't be set against each other.
 
 ## Against retail, 17/12/2026
 

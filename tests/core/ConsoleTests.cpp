@@ -159,7 +159,7 @@ namespace
       mBool = moho::con_TestVarBool;
       mByte = moho::con_TestVarUByte;
       mFloat = moho::con_TestVarFloat;
-      mStr = moho::con_TestVarStr.c_str();
+      mStr = moho::con_TestVarStr.Get()->c_str();
     }
 
     void TearDown() override
@@ -168,7 +168,7 @@ namespace
       moho::con_TestVarBool = mBool;
       moho::con_TestVarUByte = mByte;
       moho::con_TestVarFloat = mFloat;
-      moho::con_TestVarStr = fa::string(mStr.c_str());
+      moho::con_TestVarStr.Set(mStr.c_str());
     }
 
   private:
@@ -186,7 +186,7 @@ namespace
   {
   public:
     FailingCommand()
-      : moho::CConCommand("test_ConsoleFails", "always throws")
+      : moho::CConCommand(moho::EConOwner::Window, "test_ConsoleFails", "always throws")
     {}
 
     void Handle(
@@ -207,7 +207,11 @@ namespace
   {
   public:
     EmptyDispatchOnAnotherThreadCommand()
-      : moho::CConCommand("test_ConsoleCrossThreadEmpty", "runs an empty dispatch on another thread")
+      : moho::CConCommand(
+          moho::EConOwner::Window,
+          "test_ConsoleCrossThreadEmpty",
+          "runs an empty dispatch on another thread"
+        )
     {}
 
     void Handle(
@@ -234,7 +238,7 @@ namespace
   {
   public:
     StdThrowingCommand()
-      : moho::CConCommand("test_ConsoleStdThrows", "always throws a std exception")
+      : moho::CConCommand(moho::EConOwner::Window, "test_ConsoleStdThrows", "always throws a std exception")
     {}
 
     void Handle(
@@ -258,7 +262,7 @@ namespace
       const char* name,
       LuaPlus::LuaState* state
     )
-      : moho::CConCommand(name, "runs a Lua chunk from one console argument")
+      : moho::CConCommand(moho::EConOwner::Window, name, "runs a Lua chunk from one console argument")
       , mState(state)
     {}
 
@@ -301,7 +305,7 @@ namespace
   {
   public:
     TokensCommand()
-      : moho::CConCommand("test_ConsoleTokens", "keeps its tokens")
+      : moho::CConCommand(moho::EConOwner::Window, "test_ConsoleTokens", "keeps its tokens")
     {}
 
     void Handle(
@@ -317,8 +321,9 @@ namespace
     std::vector<std::string> mTokens;
   };
 
-  std::uint32_t gTestU32 = 0;
-  moho::TConVar<std::uint32_t> gTestU32Var("test_ConsoleU32", "uint32 console test variable", &gTestU32);
+  scfa::TSharedSetting<std::uint32_t> gTestU32{0};
+  moho::TConVar<std::uint32_t>
+    gTestU32Var(moho::EConOwner::Window, "test_ConsoleU32", "uint32 console test variable", &gTestU32);
 } // namespace
 
 TEST(
@@ -503,9 +508,9 @@ TEST_F(
   ConsoleLines console;
   LogLines log;
   moho::CON_Execute("con_TestVarStr hello");
-  EXPECT_STREQ(moho::con_TestVarStr.c_str(), "hello");
+  EXPECT_STREQ(moho::con_TestVarStr.Get()->c_str(), "hello");
   moho::CON_Execute("con_TestVarStr = \"two words\"");
-  EXPECT_STREQ(moho::con_TestVarStr.c_str(), "two words");
+  EXPECT_STREQ(moho::con_TestVarStr.Get()->c_str(), "two words");
   moho::CON_Execute("con_TestVarStr");
   EXPECT_TRUE(console.Has("string con_TestVarStr == two words"));
   EXPECT_FALSE(log.Has("string con_TestVarStr ==")) << "the binary prints this to the console only";
@@ -607,7 +612,7 @@ TEST_F(
   ConsoleLines console;
   moho::con_TestVar = 0;
   const ScopedUnknownConsoleHandler fallback([](const fa::vector<fa::string>& tokens) -> bool {
-    ++moho::con_TestVar;
+    moho::con_TestVar = moho::con_TestVar + 1;
     if (tokens[0] == "test_ConsoleFallbackThrows") {
       throw fa::runtime_error(fa::string("fallback threw on purpose"));
     }
@@ -821,14 +826,14 @@ TEST(
 )
 {
   LogLines log;
-  int value = 0;
+  scfa::TSharedSetting<int> value{0};
   {
-    moho::TConVar<int> scoped("test_ConsoleScoped", "lives for one block", &value);
+    moho::TConVar<int> scoped(moho::EConOwner::Window, "test_ConsoleScoped", "lives for one block", &value);
     moho::CON_Execute("test_ConsoleScoped 4");
     EXPECT_EQ(value, 4);
 
     {
-      moho::TConVar<int> duplicate("test_ConsoleScoped", "second definition", &value);
+      moho::TConVar<int> duplicate(moho::EConOwner::Window, "test_ConsoleScoped", "second definition", &value);
       EXPECT_TRUE(log.Has("Redundant definition of console command \"test_ConsoleScoped\""));
       EXPECT_EQ(moho::CON_FindCommand("test_ConsoleScoped"), &scoped) << "the first definition stays";
     }
@@ -836,7 +841,7 @@ TEST(
     moho::CON_Execute("test_ConsoleScoped 7");
     EXPECT_EQ(value, 7);
 
-    moho::TConVar<int> otherCase("TEST_consolescoped", "the name in other letters", &value);
+    moho::TConVar<int> otherCase(moho::EConOwner::Window, "TEST_consolescoped", "the name in other letters", &value);
     moho::UnregisterConCommand(otherCase);
     EXPECT_EQ(moho::CON_FindCommand("test_ConsoleScoped"), &scoped) << "names are the same in any case";
   }
@@ -854,9 +859,9 @@ TEST(
 )
 {
   LogLines log;
-  int value = 0;
-  auto first = std::make_unique<moho::TConVar<int>>("test_ConsoleFirst", "registered", &value);
-  auto refused = std::make_unique<moho::TConVar<int>>("test_ConsoleFirst", "refused", &value);
+  scfa::TSharedSetting<int> value{0};
+  auto first = std::make_unique<moho::TConVar<int>>(moho::EConOwner::Window, "test_ConsoleFirst", "registered", &value);
+  auto refused = std::make_unique<moho::TConVar<int>>(moho::EConOwner::Window, "test_ConsoleFirst", "refused", &value);
   first.reset();
   EXPECT_EQ(moho::CON_FindCommand("test_ConsoleFirst"), nullptr);
   EXPECT_FALSE(log.Has("Removing an unrecognised console command"));

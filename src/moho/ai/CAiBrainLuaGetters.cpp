@@ -1597,14 +1597,16 @@ CScrLuaInitForm* moho::func_CAiBrainGetMapWaterRatio_LuaFuncDef()
  */
 namespace moho
 {
-  bool sim_WaterRatioMemo = true;
+  scfa::TSharedSetting<bool> sim_WaterRatioMemo{true};
   TConVar<bool> gTConVar_sim_WaterRatioMemo(
+    EConOwner::Simulation,
     "sim_WaterRatioMemo",
     "CAiBrain:GetMapWaterRatio keeps its answer while the map's heights and water level are unchanged (same answer).",
     &sim_WaterRatioMemo
   );
-  bool sim_WaterRatioMemoCheck = false;
+  scfa::TSharedSetting<bool> sim_WaterRatioMemoCheck{false};
   TConVar<bool> gTConVar_sim_WaterRatioMemoCheck(
+    EConOwner::Simulation,
     "sim_WaterRatioMemoCheck",
     "With sim_WaterRatioMemo: every kept answer is worked out again and compared (WATERRATIO mismatch lines).",
     &sim_WaterRatioMemoCheck

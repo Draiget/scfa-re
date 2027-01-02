@@ -4,6 +4,7 @@
 
 #include <memory>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/backends/common/ColourGrade.h"
 
 namespace scfa::gal
@@ -16,12 +17,12 @@ namespace scfa::gal
 
 namespace moho
 {
-  extern float ren_Sharpen;
-  extern int ren_Grade;
-  extern float ren_GradeVibrance;
-  extern float ren_GradeContrast;
-  extern float ren_GradeColour;
-  extern int ren_OutputDirect;
+  extern scfa::TSharedSetting<float> ren_Sharpen;
+  extern scfa::TSharedSetting<int> ren_Grade;
+  extern scfa::TSharedSetting<float> ren_GradeVibrance;
+  extern scfa::TSharedSetting<float> ren_GradeContrast;
+  extern scfa::TSharedSetting<float> ren_GradeColour;
+  extern scfa::TSharedSetting<int> ren_OutputDirect;
 
   /**
    * The grade the console asks for (`ren_Grade` and its values), as the shaders take it.

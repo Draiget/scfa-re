@@ -9,8 +9,9 @@
 
 namespace moho
 {
-  bool sim_UnitParts = true;
+  scfa::TSharedSetting<bool> sim_UnitParts{true};
   TConVar<bool> gTConVar_sim_UnitParts(
+    EConOwner::Simulation,
     "sim_UnitParts",
     "A new unit places its intel manager, motion and command queue in a block right behind it (64-bit builds; same "
     "results).",

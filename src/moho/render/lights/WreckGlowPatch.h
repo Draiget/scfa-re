@@ -4,6 +4,8 @@
 
 #include <string>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho::lights
 {
   /**
@@ -11,7 +13,7 @@ namespace moho::lights
    * to dark in about nine seconds of game time. The patch adds it to WreckagePS (mesh.fx), which gets the wreck's age.
    * The wrecks a map places and those older than that when first seen stay dark (UserEntity::CreateMeshInstance).
    */
-  extern int ren_WreckGlow;
+  extern scfa::TSharedSetting<int> ren_WreckGlow;
 
   /**
    * Patches the wreck shaders in `source` (mesh.fx); unchanged, with the reason in `error`, when a line is missing.

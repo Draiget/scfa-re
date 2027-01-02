@@ -18,8 +18,9 @@
 
 namespace moho
 {
-  bool sim_ParallelTargetGather = true;
+  scfa::TSharedSetting<bool> sim_ParallelTargetGather{true};
   TConVar<bool> gTConVar_sim_ParallelTargetGather(
+    EConOwner::Simulation,
     "sim_ParallelTargetGather",
     "The units around a unit that is about to search for targets are gathered on sim workers (when sim_Workers > 0); "
     "the result is the serial one.",
@@ -27,8 +28,9 @@ namespace moho
   );
 
 #if SCFA_ARCH_64BIT // sim_TargetGatherSlots
-  bool sim_TargetGatherSlots = true;
+  scfa::TSharedSetting<bool> sim_TargetGatherSlots{true};
   TConVar<bool> gTConVar_sim_TargetGatherSlots(
+    EConOwner::Simulation,
     "sim_TargetGatherSlots",
     "With sim_ParallelTargetGather: a unit keeps the place of its noted search, so the sim workers look the units up "
     "too and the search finds its gather without a table (64-bit; same gathers).",

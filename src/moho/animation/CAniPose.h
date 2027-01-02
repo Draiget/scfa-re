@@ -10,6 +10,7 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/SimBlockLane.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickStamps.h"
 
 namespace scfa
@@ -257,7 +258,7 @@ namespace moho
    * Added in our engine implementation (64-bit): see `sim_PoseDeltaRest` in
    * docs/reference/SWITCHES.md.
    */
-  extern bool sim_PoseDeltaRest;
+  extern scfa::TSharedSetting<bool> sim_PoseDeltaRest;
 #endif
 
   class CAniPose

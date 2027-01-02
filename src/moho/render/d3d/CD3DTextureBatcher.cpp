@@ -18,7 +18,7 @@
 
 namespace moho
 {
-  bool ren_TextureAtlasCache = true;
+  scfa::TSharedSetting<bool> ren_TextureAtlasCache{true};
 
   namespace
   {
@@ -39,6 +39,7 @@ namespace moho
     AtlasCacheSlot sAtlasCache[kAtlasCacheSlots]{};
 
     TConVar<bool> gTConVar_ren_TextureAtlasCache(
+      EConOwner::Window,
       "ren_TextureAtlasCache",
       "The texture atlas finds a texture it holds through a table of recent lookups (1, the default), or always "
       "searches its tree (0). Read at each lookup.",

@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 namespace scfa::gal
@@ -12,7 +14,7 @@ namespace scfa::gal
    * frame (40% of a 917 ms frame). Console variable `d3d_PlacedResources` (moho), read at
    * each creation; `/con d3d_PlacedResources=0` turns it off from the start.
    */
-  extern bool gPlacedResources;
+  extern scfa::TSharedSetting<bool> gPlacedResources;
 
   /**
    * Added in our engine implementation: megabytes of idle Direct3D 12 and Vulkan upload pages kept for reuse;
@@ -20,7 +22,7 @@ namespace scfa::gal
    * screen, a terrain normal-map rebuild) would otherwise leave them mapped. Console variable
    * `d3d_UploadIdleMB` (moho), read at each retire.
    */
-  extern int gUploadIdleMB;
+  extern scfa::TSharedSetting<int> gUploadIdleMB;
 
   /**
    * Added in our engine implementation: Direct3D 12 keeps small static buffers at offsets inside
@@ -28,14 +30,14 @@ namespace scfa::gal
    * far smaller: 61 MB of them took 296 MB. Console variable `d3d_SharedBuffers` (moho), read at
    * each creation; it needs `d3d_PlacedResources`.
    */
-  extern bool gSharedBuffers;
+  extern scfa::TSharedSetting<bool> gSharedBuffers;
 
   /**
    * Added in our engine implementation: Direct3D 12 and Vulkan free the CPU copy of a static buffer
    * its owner says it won't lock again (Device::ReleaseBufferCopy). Console variable
    * `ren_ReleaseBufferCopies` (moho).
    */
-  extern bool gReleaseBufferCopies;
+  extern scfa::TSharedSetting<bool> gReleaseBufferCopies;
 
   /**
    * Added in our engine implementation: Direct3D 12 and Vulkan rename a dynamic buffer into upload
@@ -44,7 +46,7 @@ namespace scfa::gal
    * vertices for each flush were 11 % of an uncapped frame. Console variable `ren_LockedRangeOnly`
    * (moho).
    */
-  extern bool gLockedRangeOnly;
+  extern scfa::TSharedSetting<bool> gLockedRangeOnly;
 
   /**
    * Changed in our engine implementation: a dynamic buffer marked by Device::CopyWrittenOnly is drawn
@@ -53,7 +55,7 @@ namespace scfa::gal
    * buffer holds each particle from its birth and is drawn every frame, mostly without new writes, so
    * each frame copied its full capacity. Console variable `ren_CopyWrittenOnly` (moho).
    */
-  extern bool gCopyWrittenOnly;
+  extern scfa::TSharedSetting<bool> gCopyWrittenOnly;
 
   /**
    * Added in our engine implementation: each Vulkan head draws into an image of its own and Present
@@ -63,7 +65,7 @@ namespace scfa::gal
    * presents into the resized window). Costs one copy of the head per frame. Console variable
    * `ren_VulkanScaledPresent` (moho), read when the device makes its head targets.
    */
-  extern bool gVulkanScaledPresent;
+  extern scfa::TSharedSetting<bool> gVulkanScaledPresent;
 
   /**
    * Added in our engine implementation: how the Vulkan device learns which of its submissions the GPU is done with
@@ -71,7 +73,7 @@ namespace scfa::gal
    * only with a driver that waits for the GPU whenever the semaphore is looked at. Console variable
    * `ren_VulkanFences` (moho), read when the device is made.
    */
-  extern int gVulkanFences;
+  extern scfa::TSharedSetting<int> gVulkanFences;
 
   /**
    * Added in our engine implementation: a Vulkan image layout change between drawing into a target,
@@ -82,7 +84,7 @@ namespace scfa::gal
    * chain with the acquire semaphore). Console variable `ren_VulkanPreciseBarriers` (moho), read at
    * each change.
    */
-  extern bool gVulkanPreciseBarriers;
+  extern scfa::TSharedSetting<bool> gVulkanPreciseBarriers;
 
   /**
    * Added in our engine implementation: the Direct3D 12 device writes its commands into a stream that a draw
@@ -91,7 +93,7 @@ namespace scfa::gal
    * 0: every command goes to the list on the frame thread.
    * Console variable `d3d_DrawThread` (moho), taken up between frames.
    */
-  extern int gD3D12DrawThread;
+  extern scfa::TSharedSetting<int> gD3D12DrawThread;
 
   /**
    * Added in our engine implementation: with a draw thread, a Direct3D 12 frame is finished and shown by it right after
@@ -99,7 +101,7 @@ namespace scfa::gal
    * it, a match's when the next frame starts and a menu's at once (DisplayPace.h). When it applies:
    * backends/d3d12/ShowAhead.h. Console variable `d3d_ShowAhead` (moho), taken up at each frame's end.
    */
-  extern int gD3D12ShowAhead;
+  extern scfa::TSharedSetting<int> gD3D12ShowAhead;
 
   /**
    * Added in our engine implementation: the Direct3D 12 device leaves out a state call that repeats what the command
@@ -107,7 +109,7 @@ namespace scfa::gal
    * reference, viewport and scissor as the call before). The device sets all of them for every draw. 0: every call
    * goes to the list. Console variable `d3d_StateFilter` (moho), taken up between frames.
    */
-  extern int gD3D12StateFilter;
+  extern scfa::TSharedSetting<int> gD3D12StateFilter;
 
   /**
    * Added in our engine implementation: a Direct3D 12 draw that leaves the depth target as it is draws with a read-only
@@ -115,5 +117,5 @@ namespace scfa::gal
    * each other without the card changing its layout in between. 2: such a draw may also sample the depth it tests
    * against (Device::SamplesBoundDepth). Console variable `d3d_DepthShared` (moho), read at each use.
    */
-  extern int gD3D12DepthShared;
+  extern scfa::TSharedSetting<int> gD3D12DepthShared;
 } // namespace scfa::gal

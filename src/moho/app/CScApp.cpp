@@ -392,7 +392,7 @@ namespace
       return;
     }
     const std::lock_guard<std::recursive_mutex> lock(moho::USER_PreferencesLock()); // #247
-    const auto apply = [prefs](const char* const option, int& setting) {
+    const auto apply = [prefs](const char* const option, scfa::TSharedSetting<int>& setting) {
       const LuaPlus::LuaObject value = prefs->LookupCurrentOption(option);
       if (value.IsNumber()) {
         setting = value.GetNumber() != 0.0 ? 1 : 0;
@@ -472,7 +472,7 @@ namespace
     });
   }
 
-  bool wld_EarlyCommandLineSession = true;
+  scfa::TSharedSetting<bool> wld_EarlyCommandLineSession{true};
 
   /**
    * A game on one of our servers was started in this process; never in a build without server mode.
@@ -486,6 +486,7 @@ namespace
 #endif
   }
   moho::TConVar<bool> gTConVar_wld_EarlyCommandLineSession(
+    moho::EConOwner::Window,
     "wld_EarlyCommandLineSession",
     "Begin a /map (or /scenario) or /replay session, and its load, right after userInit.lua while the window, the "
     "graphics "
@@ -1490,9 +1491,10 @@ namespace
    * - 1: the mean of the same frames, which adds up to real time.
    * - 2: the frame's own wall time.
    */
-  int wld_FrameClock = 1;
+  scfa::TSharedSetting<int> wld_FrameClock{1};
 
   moho::TConVar<int> gTConVar_wld_FrameClock(
+    moho::EConOwner::Window,
     "wld_FrameClock",
     "Replays and single player: 0 advances the game clock by the median frame time (original), 1 by "
     "the mean, 2 by each frame's own time.",
@@ -1505,9 +1507,10 @@ namespace
    * retail client in the session the mean gave no reliable gain and more frames with no beat ready
    * (docs/reference/SWITCHES.md).
    */
-  int wld_FrameClockNetwork = 0;
+  scfa::TSharedSetting<int> wld_FrameClockNetwork{0};
 
   moho::TConVar<int> gTConVar_wld_FrameClockNetwork(
+    moho::EConOwner::Window,
     "wld_FrameClockNetwork",
     "Network sessions: 1 applies wld_FrameClock, 0 keeps the original median frame time.",
     &wld_FrameClockNetwork
@@ -1518,9 +1521,10 @@ namespace
    * afresh once the session's first tick is on screen. Otherwise the long first frame of play stays
    * in the mean and the clock repays it by rushing the next ticks out a few milliseconds apart.
    */
-  int wld_FrameClockOpening = 1;
+  scfa::TSharedSetting<int> wld_FrameClockOpening{1};
 
   moho::TConVar<int> gTConVar_wld_FrameClockOpening(
+    moho::EConOwner::Window,
     "wld_FrameClockOpening",
     "1 drops the long first frame of play from the mean frame clock once the first tick is shown; 0 keeps it, and the "
     "clock rushes the next ticks to repay it.",
@@ -1531,6 +1535,7 @@ namespace
    * Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
    */
   moho::TConVar<int> gTConVar_dbg_FrameSampler(
+    moho::EConOwner::Window,
     "dbg_FrameSampler",
     "A frame of this many milliseconds and more is looked into: the log says which functions the main thread was in, "
     "for the longest one and every 30 seconds for all of them (0, the default: off). Windows only.",
@@ -1564,6 +1569,7 @@ namespace
    * dump (FrameSampler.h).
    */
   moho::TConVar<int> gTConVar_dbg_FrameSamplerPhase(
+    moho::EConOwner::Window,
     "dbg_FrameSamplerPhase",
     "With SCFA_FRAME_SAMPLER and SCFA_FRAME_SAMPLER_DUMP set: samples taken while this is not 0 are counted by whole "
     "call "
@@ -1575,6 +1581,7 @@ namespace
    * Added in our engine implementation (FreezeWatch.h).
    */
   moho::TConVar<int> gTConVar_dbg_FreezeReportSeconds(
+    moho::EConOwner::Window,
     "dbg_FreezeReportSeconds",
     "Windows: when the window doesn't respond for so many seconds in a match, what every thread does is written to "
     "scfa_freeze_<time>.txt beside the exe; 0 turns it off.",
@@ -1750,19 +1757,21 @@ bool CScApp::Init()
  */
 namespace
 {
-  bool sc_FrameTimeCarry = true;
+  scfa::TSharedSetting<bool> sc_FrameTimeCarry{true};
   float sFrameCapCarryMs = 0.0f;
 
   moho::TConVar<bool> gTConVar_sc_FrameTimeCarry(
+    moho::EConOwner::Window,
     "sc_FrameTimeCarry",
     "A frame that sc_FrameTimeClamp released late gives that time back to the next frame (1, the default), so the "
     "cap is held on average, or doesn't (0). Read each frame.",
     &sc_FrameTimeCarry
   );
 
-  bool sc_AskForSpeed = true;
+  scfa::TSharedSetting<bool> sc_AskForSpeed{true};
 
   moho::TConVar<bool> gTConVar_sc_AskForSpeed(
+    moho::EConOwner::Window,
     "sc_AskForSpeed",
     "While a match or a replay runs, ask the system for the speed that it gives a game (1, the default), or not (0). "
     "Read each frame. Also /askforspeed 0 on the command line.",
@@ -2322,8 +2331,9 @@ namespace
     return option.empty() || option == "auto" ? moho::AutomaticRenderers() : notBuilt(option.view());
   }
 
-  bool ren_PrepareDeviceEarly = true;
+  scfa::TSharedSetting<bool> ren_PrepareDeviceEarly{true};
   moho::TConVar<bool> gTConVar_ren_PrepareDeviceEarly(
+    moho::EConOwner::Window,
     "ren_PrepareDeviceEarly",
     "Create the Direct3D 12 device on a helper thread once userInit.lua has run, while the fonts, the user "
     "interface and the window are set up (1, the default), or when the window is created (0). Read at startup: "

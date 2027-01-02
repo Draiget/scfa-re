@@ -103,7 +103,7 @@ namespace moho
     State& s = S();
     std::scoped_lock lock(s.mutex);
     if (s.pings.size() < kMinSamples) {
-      return s.started ? s.currentMs : net_Lag;
+      return s.started ? s.currentMs : static_cast<float>(net_Lag);
     }
     if (!s.started) {
       s.started = true;
@@ -115,7 +115,7 @@ namespace moho
     }
     s.lastRecompute = now;
     const float roundTrip = Percentile99(s.pings);
-    const float lo = static_cast<float>(std::max(net_LagMin, 0));
+    const float lo = static_cast<float>(std::max<std::int32_t>(net_LagMin, 0));
     const float hi = std::max(lo, static_cast<float>(net_LagMax));
     const float target = std::clamp(roundTrip * 0.5f + kMarginMs, lo, hi);
     if (target > s.currentMs) {

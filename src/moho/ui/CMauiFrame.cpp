@@ -21,6 +21,7 @@
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "scfa/core/utils/Utf8.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/RenderProfiler.h"
 
 namespace
@@ -478,18 +479,20 @@ int moho::cfunc_InternalCreateFrameL(
 
 namespace moho
 {
-  bool ui_CoverCull = true;
+  scfa::TSharedSetting<bool> ui_CoverCull{true};
 
   TConVar<bool> gTConVar_ui_CoverCull(
+    EConOwner::Window,
     "ui_CoverCull",
     "Interface: 1 (default) draws nothing under the last control of a pass that paints the whole screen one opaque "
     "colour, as none of it can show; 0 draws every shown control.",
     &ui_CoverCull
   );
 
-  bool ui_CoverMemo = true;
+  scfa::TSharedSetting<bool> ui_CoverMemo{true};
 
   TConVar<bool> gTConVar_ui_CoverMemo(
+    EConOwner::Window,
     "ui_CoverMemo",
     "Interface: 1 (default) has ui_CoverCull look for a covering bitmap through every shown control only when the "
     "shown list or the frame changed, or every 30 frames, and else check again the one it found; 0 looks every frame. "
@@ -497,18 +500,20 @@ namespace moho
     &ui_CoverMemo
   );
 
-  bool ui_KeptBlocks = true;
+  scfa::TSharedSetting<bool> ui_KeptBlocks{true};
 
   TConVar<bool> gTConVar_ui_KeptBlocks(
+    EConOwner::Window,
     "ui_KeptBlocks",
     "Interface: 1 (default) keeps the drawing of neighbouring controls that have not changed for a while as one block "
     "and draws it again without visiting them; 0 visits every shown control each frame. The same pixels.",
     &ui_KeptBlocks
   );
 
-  bool ui_QuietFrames = true;
+  scfa::TSharedSetting<bool> ui_QuietFrames{true};
 
   TConVar<bool> gTConVar_ui_QuietFrames(
+    EConOwner::Window,
     "ui_QuietFrames",
     "Interface: 1 (default) calls the per-frame Lua of the panel frames and their glass only when a panel moved, "
     "faded, "
@@ -516,9 +521,10 @@ namespace moho
     &ui_QuietFrames
   );
 
-  bool ui_QuietFramesVerify = false;
+  scfa::TSharedSetting<bool> ui_QuietFramesVerify{false};
 
   TConVar<bool> gTConVar_ui_QuietFramesVerify(
+    EConOwner::Window,
     "ui_QuietFramesVerify",
     "Interface check, slower: 1 makes the calls ui_QuietFrames leaves out as well and logs each that finds a panel "
     "changed; 0 (default) off.",
@@ -599,9 +605,10 @@ namespace moho
    * Added in our engine implementation: names the controls that still draw through the batcher, each of which
    * splits the interface's instanced draw in two.
    */
-  int ui_BatcherWho = 0;
+  scfa::TSharedSetting<int> ui_BatcherWho{0};
 
   TConVar<int> gTConVar_ui_BatcherWho(
+    EConOwner::Window,
     "ui_BatcherWho",
     "Interface check: logs the next N controls that draw through the batcher instead of the instanced interface "
     "renderer (each such control splits that renderer's draw). 0 (default) off.",
@@ -611,9 +618,10 @@ namespace moho
   /**
    * Added in our engine implementation: says which controls a draw pass still visits one by one, and why.
    */
-  int ui_KeptWho = 0;
+  scfa::TSharedSetting<int> ui_KeptWho{0};
 
   TConVar<int> gTConVar_ui_KeptWho(
+    EConOwner::Window,
     "ui_KeptWho",
     "Interface check: logs the next N controls a draw pass looks at one by one, outside its kept blocks or while it "
     "makes them (ui_KeptBlocks): the block of each, whether the visit was recorded for a block, whether it draws "
@@ -621,9 +629,10 @@ namespace moho
     &ui_KeptWho
   );
 
-  bool ui_DrawApart = true;
+  scfa::TSharedSetting<bool> ui_DrawApart{true};
 
   TConVar<bool> gTConVar_ui_DrawApart(
+    EConOwner::Window,
     "ui_DrawApart",
     "Interface: 1 (default) begins a new draw at a control that asks for it (Control:SetDrawApart), so what is "
     "drawn before it is still the last frame's and comes from its layer (ui_DrawLayers); 0 draws "
@@ -631,27 +640,30 @@ namespace moho
     &ui_DrawApart
   );
 
-  bool ui_RenderSites = false;
+  scfa::TSharedSetting<bool> ui_RenderSites{false};
 
   TConVar<bool> gTConVar_ui_RenderSites(
+    EConOwner::Window,
     "ui_RenderSites",
     "Interface check: 1 times the draw walk by control class, and its kept blocks, and logs them with each profile "
     "block (SCFA_GPU_PROFILE). 0 (default) off.",
     &ui_RenderSites
   );
 
-  bool ui_FrameList = true;
+  scfa::TSharedSetting<bool> ui_FrameList{true};
 
   TConVar<bool> gTConVar_ui_FrameList(
+    EConOwner::Window,
     "ui_FrameList",
     "Interface: 1 (default) keeps the controls that asked for a per-frame call in a list and goes through those; 0 "
     "looks at every control each frame. The same calls in the same order.",
     &ui_FrameList
   );
 
-  bool ui_FrameListVerify = false;
+  scfa::TSharedSetting<bool> ui_FrameListVerify{false};
 
   TConVar<bool> gTConVar_ui_FrameListVerify(
+    EConOwner::Window,
     "ui_FrameListVerify",
     "Interface check, slower: 1 looks at every control each frame as well and logs a kept list (ui_FrameList) that "
     "differs from what it finds; 0 (default) off.",
@@ -673,36 +685,40 @@ namespace moho
     return sFrameListChanges;
   }
 
-  bool ui_TransitionFast = true;
+  scfa::TSharedSetting<bool> ui_TransitionFast{true};
 
   TConVar<bool> gTConVar_ui_TransitionFast(
+    EConOwner::Window,
     "ui_TransitionFast",
     "Interface: 1 (default) keeps the list of shown controls and the kept blocks while a transition runs, and asks "
     "only the controls under one for its effect; 0 walks every control and asks each. The same pixels.",
     &ui_TransitionFast
   );
 
-  bool ui_TransitionFastHide = true;
+  scfa::TSharedSetting<bool> ui_TransitionFastHide{true};
 
   TConVar<bool> gTConVar_ui_TransitionFastHide(
+    EConOwner::Window,
     "ui_TransitionFastHide",
     "Interface: 1 (default, with ui_TransitionFast) keeps the fast path also while a control fades out before it is "
     "hidden; 0 walks every control for as long as one does. The same pixels.",
     &ui_TransitionFastHide
   );
 
-  bool ui_TransitionFastVerify = false;
+  scfa::TSharedSetting<bool> ui_TransitionFastVerify{false};
 
   TConVar<bool> gTConVar_ui_TransitionFastVerify(
+    EConOwner::Window,
     "ui_TransitionFastVerify",
     "Interface check, slower: 1 asks every drawn control for its transition effect and logs one that has an effect "
     "though ui_TransitionFast took it for a control without; 0 (default) off.",
     &ui_TransitionFastVerify
   );
 
-  bool ui_KeptBlocksVerify = false;
+  scfa::TSharedSetting<bool> ui_KeptBlocksVerify{false};
 
   TConVar<bool> gTConVar_ui_KeptBlocksVerify(
+    EConOwner::Window,
     "ui_KeptBlocksVerify",
     "Interface check, slower: 1 visits the controls of every kept block and compares what they draw with the block, "
     "and logs each block that differs; 0 (default) off.",
@@ -1176,7 +1192,7 @@ void moho::CMauiFrame::RenderChildControls(
       if (batched == batchedBefore && gPrimBatcherFlushes == flushesBefore) {
         return;
       }
-      --ui_BatcherWho;
+      ui_BatcherWho = ui_BatcherWho - 1;
       const fa::string name = childControl->GetDebugName();
       const scfa::Rect2f at = childControl->GetBoundsRect();
       scfa::Logf(
@@ -1238,7 +1254,7 @@ void moho::CMauiFrame::RenderChildControls(
       keptMismatches = kept->Mismatches();
     }
     if (ui_KeptWho > 0 && !(records ? empty : DrawsNothing(*childControl))) {
-      --ui_KeptWho;
+      ui_KeptWho = ui_KeptWho - 1;
       const fa::string name = childControl->GetDebugName();
       scfa::Logf(
         "ui_KeptWho: frame %u pass %d index %u %s block %u recorded %d state %d piece %d unchanged for %u frames",

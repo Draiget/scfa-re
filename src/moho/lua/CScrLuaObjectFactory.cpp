@@ -49,8 +49,9 @@ void luaV_settable(lua_State* L, const LuaPlus::TObject* t, LuaPlus::TObject* ke
 namespace
 {
   constexpr const char* kFactoryObjectsGlobalName = "__factory_objects";
-  bool lua_SessionSharedBlueprints = true;
+  scfa::TSharedSetting<bool> lua_SessionSharedBlueprints{true};
   moho::TConVar<bool> gTConVar_lua_SessionSharedBlueprints(
+    moho::EConOwner::Window,
     "lua_SessionSharedBlueprints",
     "The session's Lua copy of the blueprints keeps one table for each blueprint, reached by its number and by its id "
     "as in the rules' own state (1, the default), or two separate copies (0). The sim's copy always has two.",
@@ -124,8 +125,9 @@ namespace
     return convertible;
   }
 
-  bool sim_BlueprintFieldShortcuts = true;
+  scfa::TSharedSetting<bool> sim_BlueprintFieldShortcuts{true};
   moho::TConVar<bool> gTConVar_sim_BlueprintFieldShortcuts(
+    moho::EConOwner::Simulation,
     "sim_BlueprintFieldShortcuts",
     "Blueprint fields: a number goes straight into a float field, and a plain value is set without the field's "
     "log context (1, the default), or every value goes through its text with the context built first (0). Same "
@@ -133,8 +135,9 @@ namespace
     &sim_BlueprintFieldShortcuts
   );
 
-  bool sim_BlueprintCopyDirect = true;
+  scfa::TSharedSetting<bool> sim_BlueprintCopyDirect{true};
   moho::TConVar<bool> gTConVar_sim_BlueprintCopyDirect(
+    moho::EConOwner::Simulation,
     "sim_BlueprintCopyDirect",
     "Copy the rules' blueprint tables into a session or sim Lua state by walking them directly (1, the default), or "
     "through a LuaObject per key and value (0). Same tables, laid out alike, either way.",
@@ -183,8 +186,9 @@ namespace
     return false;
   }
 
-  bool sim_BlueprintTableShortcuts = true;
+  scfa::TSharedSetting<bool> sim_BlueprintTableShortcuts{true};
   moho::TConVar<bool> gTConVar_sim_BlueprintTableShortcuts(
+    moho::EConOwner::Simulation,
     "sim_BlueprintTableShortcuts",
     "Blueprint fields: a table is first built without the field's log context and set again inside it only if "
     "something in it cannot be set (1, the default), or always built inside the context (0). Same values and "
@@ -375,8 +379,9 @@ namespace
    * listing lasts until the file lookups are invalidated, and it isn't used with /EnableDiskWatch,
    * where files come and go, or with /nohookcache.
    */
-  bool lua_HookProbeCache = true;
+  scfa::TSharedSetting<bool> lua_HookProbeCache{true};
   moho::TConVar<bool> gTConVar_lua_HookProbeCache(
+    moho::EConOwner::Simulation,
     "lua_HookProbeCache",
     "Answer doscript's hook file lookups from one listing per hook directory (1, the default), or look each one up "
     "through every mount (0). Same files either way. /nohookcache turns it off at startup.",
@@ -1619,8 +1624,9 @@ namespace moho
   /**
    * Added in our engine implementation: see CScrLuaObjectFactory::Get.
    */
-  bool lua_FastFactoryLookup = true;
+  scfa::TSharedSetting<bool> lua_FastFactoryLookup{true};
   TConVar<bool> gTConVar_lua_FastFactoryLookup(
+    moho::EConOwner::Simulation,
     "lua_FastFactoryLookup",
     "An engine object's shared Lua table (a category's or vector's metatable) is read from __factory_objects with "
     "two raw table reads when it is there, instead of building the lookup through Lua references (same table).",

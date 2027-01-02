@@ -20,9 +20,10 @@
 
 namespace moho
 {
-  int ren_GpuSelectBrackets = -1;
+  scfa::TSharedSetting<int> ren_GpuSelectBrackets{-1};
 
   TConVar<int> gTConVar_ren_GpuSelectBrackets(
+    EConOwner::Window,
     "ren_GpuSelectBrackets",
     "Draw selection brackets with one instanced draw per view from a persistent GPU buffer instead of the "
     "prim batcher. -1 (auto, the default) turns it on where the backend has verified this path, 1 wherever it can, 0 "

@@ -8,6 +8,7 @@
 #include "moho/render/tess/CTesselator.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/terrain/TerrainIndexBudget.h"
 
 #include <gtest/gtest.h>
@@ -22,8 +23,8 @@
 
 namespace moho
 {
-  extern float ren_ShoreTessCell;
-  extern float ren_ShoreTessCoeff;
+  extern scfa::TSharedSetting<float> ren_ShoreTessCell;
+  extern scfa::TSharedSetting<float> ren_ShoreTessCoeff;
 } // namespace moho
 
 namespace

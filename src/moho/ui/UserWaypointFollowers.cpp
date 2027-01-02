@@ -12,11 +12,12 @@
 
 namespace moho
 {
-  bool ui_EngineersFollowWaypoint = true;
+  scfa::TSharedSetting<bool> ui_EngineersFollowWaypoint{true};
 
   namespace
   {
     TConVar<bool> gTConVar_ui_EngineersFollowWaypoint(
+      EConOwner::Window,
       "ui_EngineersFollowWaypoint",
       "Engineers that have finished at their factory's attack-move waypoint go along when it is dragged",
       &ui_EngineersFollowWaypoint

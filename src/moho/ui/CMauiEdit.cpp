@@ -8,6 +8,7 @@
 
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiPlacement.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UiShape.h"
 #include "platform/Window.h"
 
@@ -1989,9 +1990,10 @@ namespace moho
   /**
    * Added in our engine implementation.
    */
-  bool ui_CaretApart = true;
+  scfa::TSharedSetting<bool> ui_CaretApart{true};
 
   TConVar<bool> gTConVar_ui_CaretApart(
+    EConOwner::Window,
     "ui_CaretApart",
     "Interface: 1 (default) draws the blinking caret of a text box in a draw of its own, so the interface around it is "
     "still the last frame's and is drawn from its layer (ui_DrawLayers); 0 draws it together with its neighbours, "

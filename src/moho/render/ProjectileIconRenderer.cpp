@@ -20,9 +20,10 @@
 
 namespace moho
 {
-  int ren_GpuProjectileIcons = -1;
+  scfa::TSharedSetting<int> ren_GpuProjectileIcons{-1};
 
   TConVar<int> gTConVar_ren_GpuProjectileIcons(
+    EConOwner::Window,
     "ren_GpuProjectileIcons",
     "Draw projectile icons with one instanced draw per view instead of the prim batcher. Same icons, same "
     "order, same atlas. -1 (auto, the default) turns it on where the backend has verified this path, 1 wherever it "

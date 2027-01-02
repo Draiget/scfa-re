@@ -43,16 +43,18 @@ namespace moho
 
   namespace
   {
-    bool wld_LoadMapEarly = true;
+    scfa::TSharedSetting<bool> wld_LoadMapEarly{true};
     TConVar<bool> gTConVar_wld_LoadMapEarly(
+      EConOwner::Window,
       "wld_LoadMapEarly",
       "Load the map on a helper thread while the rules are built (1, the default), or after SessionInit.lua as the "
       "binary does (0). The same map either way.",
       &wld_LoadMapEarly
     );
 
-    bool wld_StartSimEarly = true;
+    scfa::TSharedSetting<bool> wld_StartSimEarly{true};
     TConVar<bool> gTConVar_wld_StartSimEarly(
+      EConOwner::Window,
       "wld_StartSimEarly",
       "With wld_LoadMapEarly, build the sim's Lua state as soon as the rules are built and start a single-player "
       "game's or a replay's sim then (1, the default), or build it after the session's copy of the rules and start "

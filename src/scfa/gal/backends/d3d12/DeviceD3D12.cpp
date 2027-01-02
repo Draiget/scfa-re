@@ -899,7 +899,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // With vsync every image is shown in turn, so more of them would only add frames between the input and the screen,
     // and in exclusive full screen no desktop keeps one.
     if (gD3D12SwapImages > 0 && !mDeviceContext.mVSync && !desc.fullscreen) {
-      desc.bufferCount = static_cast<std::uint32_t>(std::clamp(gD3D12SwapImages, 2, 8));
+      desc.bufferCount = static_cast<std::uint32_t>(std::clamp<int>(gD3D12SwapImages, 2, 8));
     }
     desc.followsDisplay = mDeviceContext.mVSync && FollowsDisplay(gFramesAhead) && !desc.fullscreen;
     return desc;
@@ -4809,7 +4809,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   void DeviceD3D12::BuildListedPipelines()
   {
     if (
-      const std::int32_t fidelity = (gPipelineListFidelity != nullptr) ? *gPipelineListFidelity : -1;
+      const std::int32_t fidelity =
+        gPipelineListFidelity != nullptr ? static_cast<std::int32_t>(*gPipelineListFidelity) : -1;
       fidelity != mListFidelity
     ) {
       mListFidelity = fidelity;

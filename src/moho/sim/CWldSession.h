@@ -31,6 +31,8 @@
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/math/Vector2.h"
+#include "moho/console/ConSharedText.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Vector3.h"
 
 namespace scfa
@@ -1142,20 +1144,20 @@ namespace moho
    * Process-global selection cheat toggle. When set (with cheats enabled) unit
    * selection ignores focus-army ownership.
    */
-  extern bool UI_SelectAnything;
+  extern scfa::TSharedSetting<bool> UI_SelectAnything;
 
-  extern float UI_StrategicProjectileLOD;
+  extern scfa::TSharedSetting<float> UI_StrategicProjectileLOD;
   /**
    * Gates the mass/hydro resource splats CUIWorldView::Render draws through
    * CWldSession::RenderResources. Ships enabled.
    */
-  extern bool UI_RenResources;
-  extern bool UI_RenProjectileIcons;
-  extern bool UI_RenProjectileGlow;
-  extern bool UI_forceWeaponsToYellow;
-  extern float UI_RenProjectileGlowMin;
-  extern float UI_RenProjectileGlowMax;
-  extern float UI_RenProjectileGlowPeriod;
+  extern scfa::TSharedSetting<bool> UI_RenResources;
+  extern scfa::TSharedSetting<bool> UI_RenProjectileIcons;
+  extern scfa::TSharedSetting<bool> UI_RenProjectileGlow;
+  extern scfa::TSharedSetting<bool> UI_forceWeaponsToYellow;
+  extern scfa::TSharedSetting<float> UI_RenProjectileGlowMin;
+  extern scfa::TSharedSetting<float> UI_RenProjectileGlowMax;
+  extern scfa::TSharedSetting<float> UI_RenProjectileGlowPeriod;
   extern float UI_CurGlowTime;
 
   /**
@@ -1171,7 +1173,7 @@ namespace moho
    * centre by `CWldSession::RenderResources`. Bound to the console by
    * `func_UI_ResourceLODCutoff_ConVarDef`; ships at 75.
    */
-  extern float UI_ResourceLODCutoff;
+  extern scfa::TSharedSetting<float> UI_ResourceLODCutoff;
 
   /**
    * Strategic-icon and unit-bar console variables, read by the strategic-icon
@@ -1181,34 +1183,34 @@ namespace moho
    * variable; the reading instruction's address is in the matching definition
    * comment in CWldSession.cpp.
    */
-  extern bool ui_RenderUnitBars;
-  extern bool ui_RenderIcons;
-  extern float ui_lifebarHeight;
-  extern float ui_LifebarWidth;
-  extern float ui_LifebarLOD;
-  extern float ui_LifebarOffset;
-  extern bool ui_NisRenderIcons;
-  extern bool ui_RenderCustomNames;
-  extern bool ui_RenderSelectionSetNames;
-  extern std::uint32_t ui_CustomNameColor;
-  extern std::int32_t ui_CustomNameFontSize;
-  extern std::uint32_t ui_SelectionSetNamesColor;
-  extern float ui_StrategicIconBlinkRate;
-  extern float ui_FuelEmptyBlinkRate;
-  extern float ui_StrategicIconBlinkDuration;
-  extern std::uint32_t ui_LifeBarGoodColor;
-  extern std::uint32_t ui_LifeBarMedColor;
-  extern std::uint32_t ui_LifeBarBadColor;
-  extern float ui_LifeBarGoodCutoff;
-  extern float ui_LifeBarBadCutoff;
-  extern std::uint32_t ui_FuelBarColor;
-  extern std::uint32_t ui_FuelWarningColor;
-  extern std::uint32_t ui_ShieldBarColor;
-  extern std::uint32_t ui_ProgressBarColor;
-  extern fa::string ui_CustomNameFont;
-  extern bool ui_ForceLifbarsOnEnemy;
-  extern bool ui_LifebarOnlyDamaged;
-  extern bool ui_AlwaysRenderStrategicIcons;
+  extern scfa::TSharedSetting<bool> ui_RenderUnitBars;
+  extern scfa::TSharedSetting<bool> ui_RenderIcons;
+  extern scfa::TSharedSetting<float> ui_lifebarHeight;
+  extern scfa::TSharedSetting<float> ui_LifebarWidth;
+  extern scfa::TSharedSetting<float> ui_LifebarLOD;
+  extern scfa::TSharedSetting<float> ui_LifebarOffset;
+  extern scfa::TSharedSetting<bool> ui_NisRenderIcons;
+  extern scfa::TSharedSetting<bool> ui_RenderCustomNames;
+  extern scfa::TSharedSetting<bool> ui_RenderSelectionSetNames;
+  extern scfa::TSharedSetting<std::uint32_t> ui_CustomNameColor;
+  extern scfa::TSharedSetting<std::int32_t> ui_CustomNameFontSize;
+  extern scfa::TSharedSetting<std::uint32_t> ui_SelectionSetNamesColor;
+  extern scfa::TSharedSetting<float> ui_StrategicIconBlinkRate;
+  extern scfa::TSharedSetting<float> ui_FuelEmptyBlinkRate;
+  extern scfa::TSharedSetting<float> ui_StrategicIconBlinkDuration;
+  extern scfa::TSharedSetting<std::uint32_t> ui_LifeBarGoodColor;
+  extern scfa::TSharedSetting<std::uint32_t> ui_LifeBarMedColor;
+  extern scfa::TSharedSetting<std::uint32_t> ui_LifeBarBadColor;
+  extern scfa::TSharedSetting<float> ui_LifeBarGoodCutoff;
+  extern scfa::TSharedSetting<float> ui_LifeBarBadCutoff;
+  extern scfa::TSharedSetting<std::uint32_t> ui_FuelBarColor;
+  extern scfa::TSharedSetting<std::uint32_t> ui_FuelWarningColor;
+  extern scfa::TSharedSetting<std::uint32_t> ui_ShieldBarColor;
+  extern scfa::TSharedSetting<std::uint32_t> ui_ProgressBarColor;
+  extern CConSharedText ui_CustomNameFont;
+  extern scfa::TSharedSetting<bool> ui_ForceLifbarsOnEnemy;
+  extern scfa::TSharedSetting<bool> ui_LifebarOnlyDamaged;
+  extern scfa::TSharedSetting<bool> ui_AlwaysRenderStrategicIcons;
 
   /**
    * Added in our engine implementation (`ui_StrategicIconsOnBody`): how far above its unit's feet a strategic icon
@@ -1229,9 +1231,9 @@ namespace moho
    * `UI_SelectAnything`/`UI_CurGlowTime` with no file-backed initializer, so it
    * ships off.
    */
-  extern bool ui_DrawPathPreview;
+  extern scfa::TSharedSetting<bool> ui_DrawPathPreview;
 
-  extern bool ui_AssistConstructionOrders;
+  extern scfa::TSharedSetting<bool> ui_AssistConstructionOrders;
 
   /**
    * Switches `DrawPathPreview` between its two source paths: the RDP-simplified
@@ -1240,24 +1242,24 @@ namespace moho
    * selected unit (off). A distinct global from `ui_DrawPathPreview` above -
    * same zero-filled `.data` tail, same ships-off default.
    */
-  extern bool ui_PathPreview;
+  extern scfa::TSharedSetting<bool> ui_PathPreview;
 
-  extern bool ui_ShareFactoryAssist;
-  extern bool ui_ShareFactoryAssistDisableQueueCopy;
+  extern scfa::TSharedSetting<bool> ui_ShareFactoryAssist;
+  extern scfa::TSharedSetting<bool> ui_ShareFactoryAssistDisableQueueCopy;
 
   /**
    * Command-waypoint drawing parameters, imported from
    * `/lua/ui/game/commandwaypoint.lua` by `UICommandGraph::LoadWaypointParams`
    * and read by the command-graph draw pass.
    */
-  extern std::int32_t ui_CurveSegments;
-  extern float ui_CurveSmoothness;
-  extern float ui_PathSmoothness;
-  extern float ui_MaxTextLOD;
-  extern std::int32_t ui_CommandGraphMaxNodeUnits;
-  extern float ui_MinWaypointSize;
-  extern float ui_MaxWaypointSize;
-  extern float ui_WaypointLineScale;
+  extern scfa::TSharedSetting<std::int32_t> ui_CurveSegments;
+  extern scfa::TSharedSetting<float> ui_CurveSmoothness;
+  extern scfa::TSharedSetting<float> ui_PathSmoothness;
+  extern scfa::TSharedSetting<float> ui_MaxTextLOD;
+  extern scfa::TSharedSetting<std::int32_t> ui_CommandGraphMaxNodeUnits;
+  extern scfa::TSharedSetting<float> ui_MinWaypointSize;
+  extern scfa::TSharedSetting<float> ui_MaxWaypointSize;
+  extern scfa::TSharedSetting<float> ui_WaypointLineScale;
 
   /**
    * Not a distinct binary function - promotes the file-private `ResolveCommandIssueTargetPosition` for cross-TU callers

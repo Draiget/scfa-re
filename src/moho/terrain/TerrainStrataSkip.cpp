@@ -14,9 +14,10 @@ namespace moho::terrain
 {
   namespace
   {
-    int ren_TerrainStrataSkip = -1;
+    scfa::TSharedSetting<int> ren_TerrainStrataSkip{-1};
 
     TConVar<int> gTConVar_ren_TerrainStrataSkip(
+      EConOwner::Window,
       "ren_TerrainStrataSkip",
       "Direct3D 12 and Vulkan: 1 the ground reads only the texture layers that show at a pixel (by the map's masks); "
       "the picture is the same. 0 it reads every layer everywhere, as shipped. -1 (auto, the default): 1, but 0 on "
@@ -36,7 +37,7 @@ namespace moho::terrain
 #else
     constexpr int kAutomatic = 1;
 #endif
-    return ren_TerrainStrataSkip < 0 ? kAutomatic : std::min(ren_TerrainStrataSkip, 2);
+    return ren_TerrainStrataSkip < 0 ? kAutomatic : std::min<int>(ren_TerrainStrataSkip, 2);
   }
 
   void SetStrataSkipBuilt(

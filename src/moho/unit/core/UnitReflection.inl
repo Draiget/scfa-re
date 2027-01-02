@@ -205,19 +205,21 @@ scfa::RRef Unit::GetDerivedObjectRef()
 }
 namespace moho
 {
-  bool sim_DeferBlipUnlinks = true;
+  scfa::TSharedSetting<bool> sim_DeferBlipUnlinks{true};
 
-  bool sim_ParallelBlipFlush = true;
+  scfa::TSharedSetting<bool> sim_ParallelBlipFlush{true};
 
-  int sim_DeferBlipUnlinksTicks = 4;
+  scfa::TSharedSetting<int> sim_DeferBlipUnlinksTicks{4};
 
   TConVar<bool> gTConVar_sim_DeferBlipUnlinks(
+    EConOwner::Simulation,
     "sim_DeferBlipUnlinks",
     "Take dropped blips-in-range lists off their weak chains in bulk every few ticks (same results, less work).",
     &sim_DeferBlipUnlinks
   );
 
   TConVar<bool> gTConVar_sim_ParallelBlipFlush(
+    EConOwner::Simulation,
     "sim_ParallelBlipFlush",
     "Run sim_DeferBlipUnlinks' bulk unlink on sim workers, one weak chain per job (same chains; needs sim_Workers > "
     "0).",
@@ -225,6 +227,7 @@ namespace moho
   );
 
   TConVar<int> gTConVar_sim_DeferBlipUnlinksTicks(
+    EConOwner::Simulation,
     "sim_DeferBlipUnlinksTicks",
     "Ticks between the bulk unlinks of sim_DeferBlipUnlinks (at least 1).",
     &sim_DeferBlipUnlinksTicks
@@ -262,7 +265,7 @@ namespace
       const std::uint32_t tick
     )
     {
-      const std::uint32_t interval = static_cast<std::uint32_t>(std::max(moho::sim_DeferBlipUnlinksTicks, 1));
+      const std::uint32_t interval = static_cast<std::uint32_t>(std::max<int>(moho::sim_DeferBlipUnlinksTicks, 1));
       if (tick - mTick >= interval) {
         Flush();
         mTick = tick;

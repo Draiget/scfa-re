@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 /**
  * Added in our engine implementation: how big the dynamic sheet of a stratum mask is
  * (docs/graphics/RENDERER_BACKENDS.md, "Stratum mask resolution"), one axis.
@@ -29,7 +31,7 @@ namespace moho
    * ren_StratumMaskMax: the largest stratum mask side in texels (default kStratumMaskCeiling); 0 = half the map's
    * size, as shipped. Read as a map's terrain finishes loading.
    */
-  extern int ren_StratumMaskMax;
+  extern scfa::TSharedSetting<int> ren_StratumMaskMax;
 
   constexpr int StratumMaskExtent(
     const int saved,

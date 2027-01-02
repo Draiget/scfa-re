@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "scfa/core/utils/SharedSetting.h"
 #include "Global.h"
 #include "platform/EnvNames.h"
 #include "scfa/core/memory/LargePageAdvice.h"
@@ -76,7 +77,7 @@
 /**
  * Same class either way; `mem_SmallBlockIndexTable` (registered in Sim.cpp).
  */
-bool scfa::mem_SmallBlockIndexTable = true;
+scfa::TSharedSetting<bool> scfa::mem_SmallBlockIndexTable{true};
 
 namespace
 {

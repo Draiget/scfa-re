@@ -17,6 +17,8 @@
 
 #include <memory>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   class Device;
@@ -28,11 +30,11 @@ namespace moho
 {
   struct GeomCamera3;
 
-  extern int ren_Atmosphere;
-  extern int ren_AtmosphereVolume;
-  extern int ren_AtmosphereQuads;
-  extern int ren_AtmosphereSunTiles;
-  extern int ren_AtmosphereSkipEmpty;
+  extern scfa::TSharedSetting<int> ren_Atmosphere;
+  extern scfa::TSharedSetting<int> ren_AtmosphereVolume;
+  extern scfa::TSharedSetting<int> ren_AtmosphereQuads;
+  extern scfa::TSharedSetting<int> ren_AtmosphereSunTiles;
+  extern scfa::TSharedSetting<int> ren_AtmosphereSkipEmpty;
 
   class Atmosphere
   {

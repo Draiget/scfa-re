@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 
 /**
@@ -25,13 +26,13 @@ namespace moho
   class Sim;
 
 #if SCFA_ARCH_64BIT
-  extern bool sim_UnitTicksAhead;
-  extern bool sim_UnitTicksAheadAir;
-  extern bool sim_UnitTicksAheadHover;
-  extern bool sim_UnitTicksAheadWobble;
-  extern bool sim_UnitTicksAheadNaval;
-  extern bool sim_UnitTicksAheadCheck;
-  extern int sim_UnitTicksAheadMin;
+  extern scfa::TSharedSetting<bool> sim_UnitTicksAhead;
+  extern scfa::TSharedSetting<bool> sim_UnitTicksAheadAir;
+  extern scfa::TSharedSetting<bool> sim_UnitTicksAheadHover;
+  extern scfa::TSharedSetting<bool> sim_UnitTicksAheadWobble;
+  extern scfa::TSharedSetting<bool> sim_UnitTicksAheadNaval;
+  extern scfa::TSharedSetting<bool> sim_UnitTicksAheadCheck;
+  extern scfa::TSharedSetting<int> sim_UnitTicksAheadMin;
 
   /**
    * Computes the units' ticks ahead; its end drops what is left. Lives around the units' turns.

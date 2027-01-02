@@ -44,11 +44,12 @@ namespace moho
    * Added in our engine implementation: small uncompressed pictures (the interface's SVG art) share one 32-bit atlas
    * instead of each binding a sheet of its own, which ended the batch at every picture.
    */
-  bool ren_UiRgbaAtlas = true;
+  scfa::TSharedSetting<bool> ren_UiRgbaAtlas{true};
 
   namespace
   {
     TConVar<bool> gTConVar_ren_UiRgbaAtlas(
+      EConOwner::Window,
       "ren_UiRgbaAtlas",
       "Small uncompressed interface pictures share one 32-bit atlas, so they draw in one batch (1, the default), or "
       "each binds its own sheet (0). Read at each picture.",

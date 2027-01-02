@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/ShieldRippleMath.h"
 
 namespace scfa::gal
@@ -20,7 +21,7 @@ namespace moho
   struct GeomCamera3;
   class UserEntity;
 
-  extern int ren_ShieldRipples;
+  extern scfa::TSharedSetting<int> ren_ShieldRipples;
 
   /**
    * Added in our engine implementation (`ren_ShieldRipples`): a hit on a shield dome sends one ring over the whole

@@ -12,9 +12,10 @@
 
 namespace moho::lights
 {
-  int ren_PropsGgx = 0;
+  scfa::TSharedSetting<int> ren_PropsGgx{0};
 
   static TConVar<int> gTConVar_ren_PropsGgx(
+    EConOwner::Window,
     "ren_PropsGgx",
     "Props and trees (mesh.fx NormalMappedPS: NormalMappedAlpha, UndulatingNormalMappedAlpha) take the sun's GGX "
     "highlight and a roughness-filtered environment reflection as units do (1); 0 FAF's Phong lobe. mesh.fx is built "

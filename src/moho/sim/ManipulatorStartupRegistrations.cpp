@@ -91,7 +91,12 @@ namespace
     return result;
   }
 
-  moho::TConVar<bool> gTConVar_dbg_Ballistics("dbg_Ballistics", "Draw ballistic debug stuff.", &moho::dbg_Ballistics);
+  moho::TConVar<bool> gTConVar_dbg_Ballistics(
+    moho::EConOwner::Simulation,
+    "dbg_Ballistics",
+    "Draw ballistic debug stuff.",
+    &moho::dbg_Ballistics
+  );
 
   class RVectorTypeBool final : public scfa::RType, public scfa::RIndexed
   {

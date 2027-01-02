@@ -29,17 +29,18 @@ namespace moho
   /**
    * Added in our engine implementation (ren_LightLayer): see LightLayer.h.
    */
-  int ren_LightLayer = 1;
-  int ren_LightCopySkip = 2;
-  int ren_LightLayerQuads = 1;
-  int ren_LightFuse = 2;
-  int ren_LightOpenShared = 1;
+  scfa::TSharedSetting<int> ren_LightLayer{1};
+  scfa::TSharedSetting<int> ren_LightCopySkip{2};
+  scfa::TSharedSetting<int> ren_LightLayerQuads{1};
+  scfa::TSharedSetting<int> ren_LightFuse{2};
+  scfa::TSharedSetting<int> ren_LightOpenShared{1};
 
-  extern bool ren_Terrain;
+  extern scfa::TSharedSetting<bool> ren_Terrain;
 
   namespace
   {
     TConVar<int> gTConVar_ren_LightLayer(
+      EConOwner::Window,
       "ren_LightLayer",
       "ren_RayAo, ren_DynamicLights and ren_RayBounce: 1 (the default) the light of those that are on is gathered in "
       "one layer of points (ren_RayPoints) and put on the frame by one pass; 0 each has its own full-size pass, as "
@@ -48,6 +49,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_LightCopySkip(
+      EConOwner::Window,
       "ren_LightCopySkip",
       "Copies of the frame made for ren_DynamicLights and ren_RayBounce: 2 (the default) only when a lamp lights "
       "something in view and its light is put over the frame; 1 also for lamps out of view; 0 in every frame, for "
@@ -56,6 +58,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_LightLayerQuads(
+      EConOwner::Window,
       "ren_LightLayerQuads",
       "ren_LightLayer: 1 (the default) the four pixels of a 2x2 block share the points around them, each reading a "
       "quarter; 0 every pixel reads all sixteen, as before. The picture is the same. Only for a view and points at "
@@ -64,6 +67,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_LightFuse(
+      EConOwner::Window,
       "ren_LightFuse",
       "Less work for full-size passes at the same picture: 1 the pass of ren_LightLayer puts the clouds' shadows on "
       "the frame too, and the fog of ren_Atmosphere is blurred with fewer steps; 2 (the default) also leaves out "
@@ -72,6 +76,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_LightOpenShared(
+      EConOwner::Window,
       "ren_LightOpenShared",
       "The small pass of ren_LightFuse 2 that finds ground no light reaches: 1 (the default) neighbouring cells share "
       "the points they read, 0 each reads all of its own, as before. The cells found are the same.",

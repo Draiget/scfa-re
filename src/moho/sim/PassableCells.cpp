@@ -17,12 +17,14 @@ namespace moho
 {
   SPassableCellsUse gMoveSearchCells{"MOVESEARCH"};
   TConVar<bool> gTConVar_sim_MoveSearchTable(
+    EConOwner::Simulation,
     "sim_MoveSearchTable",
     "A unit that searches a free place to move to or to land on reads from a table where its footprint fits, instead "
     "of testing the ground under it at each cell (same answers).",
     &gMoveSearchCells.mOn
   );
   TConVar<bool> gTConVar_sim_MoveSearchTableCheck(
+    EConOwner::Simulation,
     "sim_MoveSearchTableCheck",
     "With sim_MoveSearchTable: every cell the table answers for is tested as well (MOVESEARCH mismatch lines; counts "
     "every 65,536 cells).",

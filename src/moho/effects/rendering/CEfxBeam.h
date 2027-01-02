@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/core/TypePool.h"
 #include <cstddef>
 #include <cstdint>
@@ -23,7 +24,7 @@ namespace moho
    * The sim runs beats ahead of the screen (sim_ReplayLead), so a test there left out beams for about a second after
    * the camera zoomed in. 0 tests against the sim's cameras only.
    */
-  extern bool efx_BeamCullAtDraw;
+  extern scfa::TSharedSetting<bool> efx_BeamCullAtDraw;
 
   class CEfxBeam : public CEffectImpl
   {

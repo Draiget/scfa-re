@@ -31,6 +31,7 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Vector3.h"
 #include "moho/sim/SimBlockLane.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/unit/UnitTickStamps.h"
 
 namespace moho
@@ -538,17 +539,17 @@ namespace moho
    * since its last whole record sends `SUnitHotUpdateEntry` instead. Tools that read packets turn it off
    * with BlockSyncUnitDelta.
    */
-  extern bool sim_SyncUnitDelta;
+  extern scfa::TSharedSetting<bool> sim_SyncUnitDelta;
   /**
    * Added in our engine implementation: logs every hot record whose unsent members differ from the
    * unit's last whole record.
    */
-  extern bool sim_SyncUnitDeltaCheck;
+  extern scfa::TSharedSetting<bool> sim_SyncUnitDeltaCheck;
   /**
    * Added in our engine implementation (sim_QueueHint): the unit's queue hint byte decides whether its queues
    * are read (Unit.cpp).
    */
-  extern bool sim_QueueHint;
+  extern scfa::TSharedSetting<bool> sim_QueueHint;
   /**
    * For packet readers other than the game's own session (headless tools, the dedicated server).
    */

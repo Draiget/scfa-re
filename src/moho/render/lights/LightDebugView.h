@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 namespace moho
@@ -15,7 +17,7 @@ namespace moho::lights
    * lists a light, tinted from green with one light to red with the eight the cell can hold, on the ground), plus a
    * marker on each light.
    */
-  extern int ren_DynLightsView;
+  extern scfa::TSharedSetting<int> ren_DynLightsView;
 
   /**
    * Draws the grid image of the last BeginFrame through the viewport's prim batcher. Debug only; a no-op when the

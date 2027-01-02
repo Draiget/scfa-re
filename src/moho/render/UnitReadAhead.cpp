@@ -27,11 +27,12 @@
 
 namespace moho
 {
-  bool ren_UnitReadAhead = true;
+  scfa::TSharedSetting<bool> ren_UnitReadAhead{true};
 
   namespace
   {
     TConVar<bool> gTConVar_ren_UnitReadAhead(
+      EConOwner::Window,
       "ren_UnitReadAhead",
       "The models and textures of a unit kind are read by a worker from the order that builds it on, and its textures "
       "go to the graphics card one a frame (1, the default), instead of all in the frame that first draws it (0).",

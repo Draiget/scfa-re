@@ -11,6 +11,8 @@
 #include <cmath>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   class ID3DRenderTarget;
@@ -18,7 +20,7 @@ namespace moho
   /**
    * ui_GlassBlur: 1 (default) blurs the world behind the Remastered UI look' glass panels; 0 draws it sharp.
    */
-  extern int ui_GlassBlur;
+  extern scfa::TSharedSetting<int> ui_GlassBlur;
 
   /**
    * One glass panel in head pixels: its rectangle and the cut of each corner (top left, then clockwise).

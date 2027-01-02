@@ -3,6 +3,7 @@
 #include "moho/sim/CWldSessionPrivate.h"
 #include "moho/render/UnitReadAhead.h"
 #include "moho/sim/PlannedFactoryProxy.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/ScriptOrderRoute.h"
 #include "platform/NanSign.h"
 
@@ -40,8 +41,8 @@ namespace moho
    * Address lanes:
    * as process-global convar-backed toggles used by selection paths.
    */
-  bool ui_DebugAltClick = false;
-  bool ui_AssistConstructionOrders = false;
+  scfa::TSharedSetting<bool> ui_DebugAltClick{false};
+  scfa::TSharedSetting<bool> ui_AssistConstructionOrders{false};
   namespace
   {
 

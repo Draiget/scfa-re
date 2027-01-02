@@ -25,12 +25,14 @@
 #include <unordered_set>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   /**
    * `ren_PipelineList`: 1 (the default) builds the listed pipelines ahead of their use, 0 when a draw needs them.
    */
-  inline bool gPipelineList = true;
+  inline scfa::TSharedSetting<bool> gPipelineList{true};
 
   /**
    * The game's list, as its file has it. The engine reads it before it creates the effects.
@@ -45,7 +47,7 @@ namespace scfa::gal
   /**
    * The engine's graphics_Fidelity, 0 to 2: what the techniques of another fidelity draw with waits. Null: none does.
    */
-  inline const std::int32_t* gPipelineListFidelity = nullptr;
+  inline const TSharedSetting<std::int32_t>* gPipelineListFidelity = nullptr;
 
   /**
    * A pipeline by names and numbers.

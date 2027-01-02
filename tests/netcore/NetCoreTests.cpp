@@ -357,7 +357,7 @@ namespace
     RejoinOn& operator=(const RejoinOn&) = delete;
 
   private:
-    std::int32_t before_ = std::exchange(moho::net_RejoinAccept, 1);
+    std::int32_t before_ = moho::net_RejoinAccept.Exchange(1);
   };
 } // namespace
 
@@ -516,7 +516,7 @@ TEST(
     manager->mPeerFeatures->OfferRejoinToLauncher(*manager);
     EXPECT_EQ(ui.offers.size(), 2u);
   }
-  const std::int32_t keyframes = std::exchange(moho::net_RejoinKeyframes, 0);
+  const std::int32_t keyframes = moho::net_RejoinKeyframes.Exchange(0);
   EXPECT_TRUE(
     manager->mPeerFeatures->CanComeBack(*manager, 0)
   ); // without saves the game is played again from the start
@@ -764,8 +764,8 @@ TEST(
     GTEST_SKIP() << "run with /rejoinkeyfile <file>, as ctest does";
   }
   const std::filesystem::path file(args[0].c_str());
-  const std::int32_t features = std::exchange(moho::net_PeerFeatures, 1);
-  const std::int32_t rejoin = std::exchange(moho::net_RejoinAccept, 1);
+  const std::int32_t features = moho::net_PeerFeatures.Exchange(1);
+  const std::int32_t rejoin = moho::net_RejoinAccept.Exchange(1);
   ASSERT_TRUE(moho::REJOIN_CreateKey());
   const moho::SRejoinPublicKey key = moho::REJOIN_PublicKey();
 

@@ -492,10 +492,11 @@ namespace moho
     return true;
   }
 
-  bool ren_MeshPoseStill = true;
+  scfa::TSharedSetting<bool> ren_MeshPoseStill{true};
   namespace
   {
     TConVar<bool> gTConVar_ren_MeshPoseStill(
+      EConOwner::Window,
       "ren_MeshPoseStill",
       "A unit's pose is blended once while its start and end poses match (1, the default), or each frame (0). Read "
       "when a "

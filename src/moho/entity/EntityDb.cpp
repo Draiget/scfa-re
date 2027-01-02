@@ -737,8 +737,9 @@ namespace moho
     return entityId;
   }
 
-  bool sim_EntityFlatLists = true;
+  scfa::TSharedSetting<bool> sim_EntityFlatLists{true};
   TConVar<bool> gTConVar_sim_EntityFlatLists(
+    EConOwner::Simulation,
     "sim_EntityFlatLists",
     "Walks over all units and recon blips, and the search for one of them by its id, read flat lists instead of the "
     "entity-id tree (same order, same answers).",
@@ -1157,8 +1158,9 @@ namespace moho
     set.ListLinkBefore(&mRegisteredEntitySets);
   }
 
-  bool sim_IdleEntitySets = true;
+  scfa::TSharedSetting<bool> sim_IdleEntitySets{true};
   TConVar<bool> gTConVar_sim_IdleEntitySets(
+    EConOwner::Simulation,
     "sim_IdleEntitySets",
     "64-bit: the entity set of a patrolling unit joins the sets that every tick clears of destroyed entities only when "
     "an entity goes into it (same sim; sim_EntitySubsetsCheck compares).",

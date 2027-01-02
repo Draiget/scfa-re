@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   class CAiPathFinder;
@@ -35,23 +37,23 @@ namespace moho
    * Before the sim thread writes a finder (PATH_AheadFinderWrite), a cluster map, or the unit occupation grid, or Lua
    * calls an engine function, the searches that may read it finish.
    */
-  extern bool sim_ParallelPath;
+  extern scfa::TSharedSetting<bool> sim_ParallelPath;
 
   /**
    * `sim_ParallelPathCheck`: the searches still run ahead, but every search runs on its turn as well and a kept one
    * that would have been taken is compared with it (`PATHAHEAD mismatch` lines, counts every 500 armies phases).
    */
-  extern bool sim_ParallelPathCheck;
+  extern scfa::TSharedSetting<bool> sim_ParallelPathCheck;
 
   /**
    * `sim_ParallelPathJobLinks`, `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel`
    * (docs/reference/SWITCHES.md).
    */
-  extern bool sim_ParallelPathJobLinks;
-  extern bool sim_ParallelPathNoWait;
-  extern bool sim_ParallelPathWarm;
-  extern bool sim_ParallelPathCancel;
-  extern bool sim_ParallelPathBarrierCancel;
+  extern scfa::TSharedSetting<bool> sim_ParallelPathJobLinks;
+  extern scfa::TSharedSetting<bool> sim_ParallelPathNoWait;
+  extern scfa::TSharedSetting<bool> sim_ParallelPathWarm;
+  extern scfa::TSharedSetting<bool> sim_ParallelPathCancel;
+  extern scfa::TSharedSetting<bool> sim_ParallelPathBarrierCancel;
 
   /**
    * `sim_PathAheadAcrossTicks` (with `sim_ParallelPath`): before the first army ticks, one job per path queue with work
@@ -69,9 +71,9 @@ namespace moho
    * `sim_PathAheadAcrossTicksCheck`: every search that would be taken also runs on its turn and is compared, its path
    * or the whole search state (`PATHPASS mismatch` lines, counts every 500 armies phases).
    */
-  extern bool sim_PathAheadAcrossTicks;
-  extern bool sim_PathAheadDirtyClusters;
-  extern bool sim_PathAheadAcrossTicksCheck;
+  extern scfa::TSharedSetting<bool> sim_PathAheadAcrossTicks;
+  extern scfa::TSharedSetting<bool> sim_PathAheadDirtyClusters;
+  extern scfa::TSharedSetting<bool> sim_PathAheadAcrossTicksCheck;
 
   /**
    * `sim_PathAheadExpected` (with `sim_PathAheadAcrossTicks`): a navigator that waits out a countdown, before its first
@@ -80,13 +82,13 @@ namespace moho
    * finder. On the turn that search is taken as one of a pass is: when the navigator did ask, for the same, and
    * everything the search read is the same.
    */
-  extern bool sim_PathAheadExpected;
+  extern scfa::TSharedSetting<bool> sim_PathAheadExpected;
 
   /**
    * `sim_PathAheadReadingCalls` (with `sim_PathAheadAcrossTicks`): a script's call of an engine function that only
    * reads leaves the passes running. The checks of the passes cover it: a search they spoiled would differ.
    */
-  extern bool sim_PathAheadReadingCalls;
+  extern scfa::TSharedSetting<bool> sim_PathAheadReadingCalls;
 
   /**
    * `navigator` will most likely ask for a path in `steps` steps.
@@ -108,7 +110,7 @@ namespace moho
    * as one of a pass does, on a copy of its finder: writes to the finder wait for nothing, it rebuilds clusters for
    * itself, and one that a worker still runs on its turn is waited for, as it is nearer to its end than a new one.
    */
-  extern bool sim_PathAheadQueued;
+  extern scfa::TSharedSetting<bool> sim_PathAheadQueued;
 
   /**
    * `sim_PathWorkLater` (with `sim_PathAheadAcrossTicks`): on an army's turn whose next search a worker still runs, the
@@ -122,8 +124,8 @@ namespace moho
    * traversability around the waiting finders is asked when a queue is left waiting and again when it goes on
    * (`PATHLATER mismatch` lines).
    */
-  extern bool sim_PathWorkLater;
-  extern bool sim_PathWorkLaterCheck;
+  extern scfa::TSharedSetting<bool> sim_PathWorkLater;
+  extern scfa::TSharedSetting<bool> sim_PathWorkLaterCheck;
 
   /**
    * Serves `queue` on its army's turn, now or later in this armies phase.

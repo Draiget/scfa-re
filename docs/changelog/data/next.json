@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "e040c5e5c71cd7e329290670cb8e2315d518d796",
+  "commit": "db991f657e9d4855bd6ed06bf2368db22cab9298",
   "areas": [
     {
       "name": "Interface",
@@ -270,6 +270,20 @@
           "commits": [
             "91885d324"
           ]
+        },
+        {
+          "type": "new",
+          "text": "There is a download for Windows on ARM64: run setup with --arm64, or take the -windows-arm64 zip.",
+          "commits": [
+            "057f2af31"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Changing a setting in the console during a game can no longer crash it.",
+          "commits": [
+            "4a46eba85"
+          ]
         }
       ]
     }
@@ -283,6 +297,11 @@
     "01481aaeb",
     "548457f1a",
     "cb712a351",
-    "079fa2902"
+    "079fa2902",
+    "e956fcd05",
+    "cf75ab75f",
+    "4364957f0",
+    "00d06770b",
+    "db991f657"
   ]
 }

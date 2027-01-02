@@ -15,10 +15,11 @@
 
 namespace moho::water
 {
-  static int ren_WaterBanks = 2;
-  static int ren_WaterBankReach = kBankReachDefault;
+  static scfa::TSharedSetting<int> ren_WaterBanks{2};
+  static scfa::TSharedSetting<int> ren_WaterBankReach{kBankReachDefault};
 
   static TConVar<int> gTConVar_ren_WaterBanks(
+    EConOwner::Window,
     "ren_WaterBanks",
     "The edge of a river or a lake where it meets the ground (docs/graphics/WATER_SIMULATION.md, \"Banks\"): 0 the "
     "water "
@@ -33,6 +34,7 @@ namespace moho::water
     &ren_WaterBanks
   );
   static TConVar<int> gTConVar_ren_WaterBankReach(
+    EConOwner::Window,
     "ren_WaterBankReach",
     "How far in world units past its half width a river's mesh reaches over the ground below its level beside the "
     "water "
@@ -87,7 +89,7 @@ namespace moho::water
 
   int BankReach()
   {
-    return std::clamp(ren_WaterBankReach, 0, kBankReachMax);
+    return std::clamp<int>(ren_WaterBankReach, 0, kBankReachMax);
   }
 
   void BindBankMask(

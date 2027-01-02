@@ -13,7 +13,7 @@
 
 namespace
 {
-  int gValue = 0;
+  scfa::TSharedSetting<int> gValue{0};
   /**
    * Each call of the function: its arguments, and the variable's value at that moment.
    */
@@ -30,8 +30,8 @@ namespace
     gCalls.push_back(call + "@" + std::to_string(gValue));
   }
 
-  moho::TConVar<int> gVariable("test_StartupVariable", "", &gValue);
-  moho::CConFunc gFunction("test_StartupFunction", "", &Record);
+  moho::TConVar<int> gVariable(moho::EConOwner::Window, "test_StartupVariable", "", &gValue);
+  moho::CConFunc gFunction(moho::EConOwner::Window, "test_StartupFunction", "", &Record);
   moho::CConAlias gAlias("test_StartupAlias", "", "test_StartupFunction");
 
   void Reset()

@@ -20,6 +20,7 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/misc/WeakSet.h"
 #include "platform/Platform.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/AxisAlignedBox3.h"
 
 #include <cstddef>
@@ -38,9 +39,9 @@ namespace LuaPlus
 
 namespace moho
 {
-  extern bool ui_TransportPreOrders;
-  extern bool ui_QueueOverReclaim;
-  extern bool ui_QueueOverDying;
+  extern scfa::TSharedSetting<bool> ui_TransportPreOrders;
+  extern scfa::TSharedSetting<bool> ui_QueueOverReclaim;
+  extern scfa::TSharedSetting<bool> ui_QueueOverDying;
   struct SSTIEntityVariableData;
   enum class EUnitCommandType : std::int32_t;
   class UserEntity;

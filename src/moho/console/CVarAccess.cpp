@@ -4,11 +4,12 @@
 
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/app/WinApp.h"
 
 namespace moho
 {
-  extern bool ren_FogOfWar;
+  extern scfa::TSharedSetting<bool> ren_FogOfWar;
 
   namespace console
   {

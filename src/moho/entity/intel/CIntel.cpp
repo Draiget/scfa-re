@@ -162,8 +162,9 @@ namespace moho
   /**
    * Forces position refresh pass across all active intel handles.
    */
-  bool sim_IntelSettledSkip = true;
+  scfa::TSharedSetting<bool> sim_IntelSettledSkip{true};
   TConVar<bool> gTConVar_sim_IntelSettledSkip(
+    EConOwner::Simulation,
     "sim_IntelSettledSkip",
     "64-bit: an entity whose position is bit-equal to the last intel update's skips its intel handles until one of its "
     "enabled handles is due for the periodic refresh (same sim).",

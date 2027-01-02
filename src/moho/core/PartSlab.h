@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <new>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "platform/PlatformDefines.h"
 
 namespace moho
@@ -13,7 +14,7 @@ namespace moho
    * Added in our engine implementation: whether a new unit places its parts in the block behind
    * it (64-bit builds).
    */
-  extern bool sim_UnitParts;
+  extern scfa::TSharedSetting<bool> sim_UnitParts;
 
   /**
    * Added in our engine implementation (`sim_UnitParts`, 64-bit): the parts a unit always uses (intel manager, intel

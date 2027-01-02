@@ -4,6 +4,7 @@
 
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/TConVarbool.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/ui/UiLazyVar.h"
 #include "platform/NanSign.h"
 #include <utility>
@@ -17,8 +18,9 @@ namespace moho
    * Added in our engine implementation: the engine gives a text its width again on every SetText and a picture its
    * texture's size on every SetTexture, and scripts call both each frame or beat with what is already shown.
    */
-  bool ui_LazySetSame = true;
+  scfa::TSharedSetting<bool> ui_LazySetSame{true};
   TConVar<bool> gTConVar_ui_LazySetSame(
+    EConOwner::Window,
     "ui_LazySetSame",
     "Interface: 1 (default) leaves out an engine-side set of a layout value (a text's width, a picture's size) that "
     "already holds that number as a plain value and has no script's OnDirty handler waiting, on it or on a held "
@@ -27,8 +29,9 @@ namespace moho
     &ui_LazySetSame
   );
 
-  bool ui_LazySetSameVerify = false;
+  scfa::TSharedSetting<bool> ui_LazySetSameVerify{false};
   TConVar<bool> gTConVar_ui_LazySetSameVerify(
+    EConOwner::Window,
     "ui_LazySetSameVerify",
     "Interface check, slower: 1 makes the sets ui_LazySetSame leaves out as well and logs a value computed from one "
     "that comes out different. 0 (default) off.",

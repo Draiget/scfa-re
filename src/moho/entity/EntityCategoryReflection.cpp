@@ -277,8 +277,9 @@ namespace moho
     return out;
   }
 
-  bool lua_QuickCategories = true;
+  scfa::TSharedSetting<bool> lua_QuickCategories{true};
   TConVar<bool> gTConVar_lua_QuickCategories(
+    EConOwner::Simulation,
     "lua_QuickCategories",
     "The sum, difference or intersection of two categories in a script goes straight into the new category, without "
     "copies in between (the same categories).",

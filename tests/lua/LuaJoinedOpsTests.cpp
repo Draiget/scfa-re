@@ -3,6 +3,7 @@
 // lua_JoinedOps, instructions that run as one: random programs do the same with it and without it, down to the text and
 // the line of each error, what lies on every stack, what a hook sees and how much memory is in use after each step.
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 #include "lua/LuaJoinedOps.h"
@@ -19,13 +20,13 @@
 
 namespace moho
 {
-  extern bool lua_LeanInterpreter;
-  extern bool lua_TailDispatch;
-  extern bool lua_JoinedOps;
-  extern bool lua_QuickReturns;
-  extern bool lua_TypeTests;
-  extern bool lua_DeepIndex;
-  extern bool lua_LoopAhead;
+  extern scfa::TSharedSetting<bool> lua_LeanInterpreter;
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;
+  extern scfa::TSharedSetting<bool> lua_JoinedOps;
+  extern scfa::TSharedSetting<bool> lua_QuickReturns;
+  extern scfa::TSharedSetting<bool> lua_TypeTests;
+  extern scfa::TSharedSetting<bool> lua_DeepIndex;
+  extern scfa::TSharedSetting<bool> lua_LoopAhead;
 } // namespace moho
 
 namespace

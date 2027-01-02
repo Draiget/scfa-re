@@ -1111,7 +1111,7 @@ namespace scfa::gal
     const bool withFences = vulkan::TracksWithFences(gVulkanFences, mDriverId);
     CheckVk("DeviceVulkan.cpp", __LINE__, mSubmissions.Create(mDevice, withFences));
     if (withFences) {
-      scfa::Logf("Vulkan: a fence tells of each submission's end (ren_VulkanFences %d)", gVulkanFences);
+      scfa::Logf("Vulkan: a fence tells of each submission's end (ren_VulkanFences %d)", gVulkanFences.Get());
     }
 
     mMemory.Initialize(mPhysical, mDevice);
@@ -5771,7 +5771,8 @@ namespace scfa::gal
   {
     const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
     if (
-      const std::int32_t fidelity = (gPipelineListFidelity != nullptr) ? *gPipelineListFidelity : -1;
+      const std::int32_t fidelity =
+        gPipelineListFidelity != nullptr ? static_cast<std::int32_t>(*gPipelineListFidelity) : -1;
       fidelity != mListFidelity
     ) {
       mListFidelity = fidelity;

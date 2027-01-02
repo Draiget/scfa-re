@@ -27,42 +27,48 @@
 
 namespace moho
 {
-  int ren_UnitWet = 0;
+  scfa::TSharedSetting<int> ren_UnitWet{0};
 
   namespace
   {
     TConVar<int> gTConVar_ren_UnitWet(
+      EConOwner::Window,
       "ren_UnitWet",
       "Units that come out of the water are wet and glossy for a while, and water runs and falls from them (1); 0 off, "
       "the default. Direct3D 12 and Vulkan",
       &ren_UnitWet
     );
-    float ren_UnitWetSeconds = 20.0f;
+    scfa::TSharedSetting<float> ren_UnitWetSeconds{20.0f};
     TConVar<float> gTConVar_ren_UnitWetSeconds(
+      EConOwner::Window,
       "ren_UnitWetSeconds",
       "ren_UnitWet: how long a unit takes to dry, in seconds of game time, 1 to 300 (20 the default)",
       &ren_UnitWetSeconds
     );
-    float ren_UnitWetDark = 0.42f;
+    scfa::TSharedSetting<float> ren_UnitWetDark{0.42f};
     TConVar<float> gTConVar_ren_UnitWetDark(
+      EConOwner::Window,
       "ren_UnitWetDark",
       "ren_UnitWet: how much darker wet paint is, 0 to 0.8 (0.42 the default)",
       &ren_UnitWetDark
     );
-    float ren_UnitWetColour = 0.8f;
+    scfa::TSharedSetting<float> ren_UnitWetColour{0.8f};
     TConVar<float> gTConVar_ren_UnitWetColour(
+      EConOwner::Window,
       "ren_UnitWetColour",
       "ren_UnitWet: how much deeper the colour of wet paint is, 0 to 2 (0.8 the default)",
       &ren_UnitWetColour
     );
-    float ren_UnitWetGloss = 2.6f;
+    scfa::TSharedSetting<float> ren_UnitWetGloss{2.6f};
     TConVar<float> gTConVar_ren_UnitWetGloss(
+      EConOwner::Window,
       "ren_UnitWetGloss",
       "ren_UnitWet: how strongly wet paint mirrors the sky and the sun, 0 to 4; 1 as in rain (2.6 the default)",
       &ren_UnitWetGloss
     );
-    float ren_UnitWetDrops = 2.0f;
+    scfa::TSharedSetting<float> ren_UnitWetDrops{2.0f};
     TConVar<float> gTConVar_ren_UnitWetDrops(
+      EConOwner::Window,
       "ren_UnitWetDrops",
       "ren_UnitWet: how many drops fall from a unit, 0 (none) to 4 (2 the default)",
       &ren_UnitWetDrops
@@ -196,7 +202,7 @@ namespace moho
 
     [[nodiscard]] float DrySeconds() noexcept
     {
-      return std::clamp(ren_UnitWetSeconds, 1.0f, 300.0f);
+      return std::clamp<float>(ren_UnitWetSeconds, 1.0f, 300.0f);
     }
 
     /**
@@ -430,7 +436,7 @@ namespace moho
         };
         if (drips) {
           view.unit.drops = static_cast<float>(unitwet::DropsOf(
-            box.Extent[0], box.Extent[2], kDropWide * seen.pixelsPerUnit / away, std::min(ren_UnitWetDrops, 4.0f)
+            box.Extent[0], box.Extent[2], kDropWide * seen.pixelsPerUnit / away, std::min<float>(ren_UnitWetDrops, 4.0f)
           ));
         }
       }
@@ -655,10 +661,10 @@ namespace moho
     const float* const day = Environment::Get().DisplayTint();
     constants.sun = {light.sun[0], light.sun[1], light.sun[2], static_cast<float>(std::fmod(now, 3600.0))};
     constants.sunColor = {
-      light.sunColor[0], light.sunColor[1], light.sunColor[2], std::clamp(ren_UnitWetGloss, 0.0f, 4.0f)
+      light.sunColor[0], light.sunColor[1], light.sunColor[2], std::clamp<float>(ren_UnitWetGloss, 0.0f, 4.0f)
     };
-    constants.skyTint = {light.sky[0], light.sky[1], light.sky[2], std::clamp(ren_UnitWetDark, 0.0f, 0.8f)};
-    constants.dayTint = {day[0], day[1], day[2], std::clamp(ren_UnitWetColour, 0.0f, 2.0f)};
+    constants.skyTint = {light.sky[0], light.sky[1], light.sky[2], std::clamp<float>(ren_UnitWetDark, 0.0f, 0.8f)};
+    constants.dayTint = {day[0], day[1], day[2], std::clamp<float>(ren_UnitWetColour, 0.0f, 2.0f)};
     constants.drying = {DrySeconds(), unitwet::kLongestHold, Weather::Get().SnowHeight(), 0.0f};
     constants.drops = {0.0f, unitwet::kDripFade, unitwet::kDripLast, kFalls};
     if (!gSpots.empty()) {

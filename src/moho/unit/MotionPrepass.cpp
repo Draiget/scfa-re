@@ -17,15 +17,17 @@
 
 namespace moho
 {
-  bool sim_MotionPrepass = true;
+  scfa::TSharedSetting<bool> sim_MotionPrepass{true};
   TConVar<bool> gTConVar_sim_MotionPrepass(
+    EConOwner::Simulation,
     "sim_MotionPrepass",
     "64-bit: the grid gathers of the units' surface-collision checks run on sim workers before the motion stage (when "
     "sim_Workers > 0); a unit takes its gather only when nothing it read has changed (same results).",
     &sim_MotionPrepass
   );
-  bool sim_MotionPrepassCheck = false;
+  scfa::TSharedSetting<bool> sim_MotionPrepassCheck{false};
   TConVar<bool> gTConVar_sim_MotionPrepassCheck(
+    EConOwner::Simulation,
     "sim_MotionPrepassCheck",
     "With sim_MotionPrepass: every taken gather is compared with the gather run in the unit's turn, which is then the "
     "one used (MOTIONPREP mismatch lines).",

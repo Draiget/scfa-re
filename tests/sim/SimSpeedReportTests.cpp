@@ -180,22 +180,22 @@ TEST(
 {
   const bool enabled = moho::telemetry_Enabled;
   const bool simSpeed = moho::telemetry_SimSpeed;
-  const std::string endpoint = moho::telemetry_Endpoint.c_str();
+  const std::string endpoint = moho::telemetry_Endpoint.Get()->c_str();
   EXPECT_FALSE(simSpeed);
 
-  moho::telemetry_Endpoint = fa::string("http://127.0.0.1:9");
+  moho::telemetry_Endpoint.Set("http://127.0.0.1:9");
   moho::telemetry_Enabled = true;
   EXPECT_FALSE(moho::TELEMETRY_SimSpeedOn());
   moho::telemetry_Enabled = false;
   moho::telemetry_SimSpeed = true;
   EXPECT_TRUE(moho::TELEMETRY_SimSpeedOn());
   EXPECT_FALSE(moho::TELEMETRY_IsOn());
-  moho::telemetry_Endpoint = fa::string("");
+  moho::telemetry_Endpoint.Set("");
   EXPECT_FALSE(moho::TELEMETRY_SimSpeedOn());
 
   moho::telemetry_Enabled = enabled;
   moho::telemetry_SimSpeed = simSpeed;
-  moho::telemetry_Endpoint = fa::string(endpoint.c_str());
+  moho::telemetry_Endpoint.Set(endpoint.c_str());
 }
 
 /**

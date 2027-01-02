@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "moho/render/GpuArrayStream.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/RangeField.h"
 
 namespace scfa::gal
@@ -24,7 +25,7 @@ namespace moho
 {
   struct GeomCamera3;
 
-  extern int ren_RangeOnePass;
+  extern scfa::TSharedSetting<int> ren_RangeOnePass;
 
   /**
    * A world view as it lies in the target its depth was drawn into.

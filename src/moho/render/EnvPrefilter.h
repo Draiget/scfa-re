@@ -16,9 +16,11 @@
 #include <cstdint>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
-  extern int ren_EnvPrefilter;
+  extern scfa::TSharedSetting<int> ren_EnvPrefilter;
 
   /**
    * The cube at the virtual path `path`, pre-filtered, as the bytes of an RGBA8 cube DDS with a full mip chain.

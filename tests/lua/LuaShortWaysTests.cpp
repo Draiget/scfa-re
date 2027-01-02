@@ -7,14 +7,15 @@
 
 #include <gtest/gtest.h>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 namespace moho
 {
-  extern bool lua_DeepIndex;
-  extern bool lua_QuickReturns;
-  extern bool lua_TailDispatch;
-  extern bool lua_TypeTests;
+  extern scfa::TSharedSetting<bool> lua_DeepIndex;
+  extern scfa::TSharedSetting<bool> lua_QuickReturns;
+  extern scfa::TSharedSetting<bool> lua_TailDispatch;
+  extern scfa::TSharedSetting<bool> lua_TypeTests;
 } // namespace moho
 
 namespace

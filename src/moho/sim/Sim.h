@@ -23,6 +23,7 @@
 #include "moho/sim/DirtyEntityOrder.h"
 #include "moho/sim/SSTICommandSource.h"
 #include "moho/misc/WeakSet.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/task/CTaskThread.h"
 #include "SDesyncInfo.h"
 #include "SSyncFilter.h"
@@ -156,7 +157,7 @@ namespace moho
    * wants text before the variadic call, so a beat with no log open passes no arguments (same
    * log, same sim).
    */
-  extern bool sim_LogfGate;
+  extern scfa::TSharedSetting<bool> sim_LogfGate;
 
   /**
    * Keep local id aliases visible even when transitive Entity typedef visibility
@@ -4473,18 +4474,18 @@ namespace moho
   /**
    * Enables steering debug overlay rendering during `CAiSteeringImpl::Execute`.
    */
-  extern bool ren_Steering;
+  extern scfa::TSharedSetting<bool> ren_Steering;
 
   /**
    * When enabled, the Sim damage applier draws a debug arrow from impact
    * origin to target and an amount-scaled wire sphere around the target.
    */
-  extern bool sim_ShowDamage;
+  extern scfa::TSharedSetting<bool> sim_ShowDamage;
 
   /**
    * Keeps all per-beat sim checksum log files when enabled.
    */
-  extern bool sim_KeepAllLogFiles;
+  extern scfa::TSharedSetting<bool> sim_KeepAllLogFiles;
 
   /**
    * Added in our engine implementation (dedicated-server plan WPL.18): when not null,

@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/terrain/water/WaterSimulation.h"
 
 namespace scfa::gal
@@ -33,7 +34,7 @@ namespace moho::water
    * level so hulls are not hidden. Render only. Direct3D 12 and Vulkan; off by default.
    * docs/graphics/WATER_SIMULATION.md, "The ocean".
    */
-  extern int ren_WaterOcean;
+  extern scfa::TSharedSetting<int> ren_WaterOcean;
 
   /**
    * Whether the water effect should carry the ocean patch when it is built (the switch, on an API that has it).

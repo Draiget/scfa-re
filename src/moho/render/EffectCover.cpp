@@ -12,8 +12,9 @@
 
 namespace moho::effectcover
 {
-  static float ren_HdrEffectCover = 0.6f;
+  static scfa::TSharedSetting<float> ren_HdrEffectCover{0.6f};
   static TConVar<float> gTConVar_ren_HdrEffectCover(
+    EConOwner::Window,
     "ren_HdrEffectCover",
     "With ren_Hdr, how much of the ground under a bright additive effect (beam, explosion, weapon glow, trail) its own "
     "light covers, 0 to 1 (0.6 by default): a fight on bright sand keeps its colours and ends at a limit instead of "
@@ -22,8 +23,9 @@ namespace moho::effectcover
     &ren_HdrEffectCover
   );
 
-  static float ren_HdrShieldSoft = 0.4f;
+  static scfa::TSharedSetting<float> ren_HdrShieldSoft{0.4f};
   static TConVar<float> gTConVar_ren_HdrShieldSoft(
+    EConOwner::Window,
     "ren_HdrShieldSoft",
     "With ren_Hdr, shields keep their own colour: they stay at or below white and lose this share of the white in "
     "their bright parts, 0.01 to 1 (0.4 by default). 0 draws them as before, with rims far above white on bright "
@@ -31,8 +33,9 @@ namespace moho::effectcover
     &ren_HdrShieldSoft
   );
 
-  static float ren_HdrBloomRoom = 0.6f;
+  static scfa::TSharedSetting<float> ren_HdrBloomRoom{0.6f};
   static TConVar<float> gTConVar_ren_HdrBloomRoom(
+    EConOwner::Window,
     "ren_HdrBloomRoom",
     "With ren_Hdr, how much of the room between a pixel and white the bloom (ren_Bloom, ren_BloomWide, ren_HdrBloom) "
     "may fill, 0 to 1 (0.6 by default): dark ground glows as it should, bright ground never turns white. 0 adds the "
@@ -87,8 +90,8 @@ namespace moho::effectcover
   )
   {
     Vars& vars = GetVars();
-    const float cover = hdrView ? std::clamp(ren_HdrEffectCover, 0.0f, 1.0f) : 0.0f;
-    const float soft = hdrView ? std::clamp(ren_HdrShieldSoft, 0.0f, 1.0f) : 0.0f;
+    const float cover = hdrView ? std::clamp<float>(ren_HdrEffectCover, 0.0f, 1.0f) : 0.0f;
+    const float soft = hdrView ? std::clamp<float>(ren_HdrShieldSoft, 0.0f, 1.0f) : 0.0f;
     sCover = cover;
     if (vars.cover.Exists()) {
       const float values[4] = {cover, 0.0f, 0.0f, 0.0f};
@@ -115,7 +118,7 @@ namespace moho::effectcover
 
   float BloomRoom() noexcept
   {
-    return Wanted() ? std::clamp(ren_HdrBloomRoom, 0.0f, 1.0f) : 0.0f;
+    return Wanted() ? std::clamp<float>(ren_HdrBloomRoom, 0.0f, 1.0f) : 0.0f;
   }
 
   void SetBloomRoomBuilt(

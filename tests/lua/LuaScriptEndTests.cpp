@@ -3,6 +3,7 @@
 // A script of a simulation that was left is ended wherever it is, in each form of the interpreter, while the scripts of
 // other threads and those that run afterwards go on as if nothing had been asked.
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "LuaTestSupport.h"
 
 #include "lua/LuaScriptEnd.h"
@@ -16,7 +17,7 @@
 
 namespace moho
 {
-  extern bool lua_TailDispatch; // LuaObjectBaseLib.inl
+  extern scfa::TSharedSetting<bool> lua_TailDispatch; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace

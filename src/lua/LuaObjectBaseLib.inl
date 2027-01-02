@@ -1330,10 +1330,11 @@ namespace moho
    * chunks can move to source; each compiled chunk loaded is named in the log
    * (`f_parser`).
    */
-  bool lua_AllowPrecompiledChunks = true;
+  scfa::TSharedSetting<bool> lua_AllowPrecompiledChunks{true};
   thread_local bool lua_LoadingCachedChunk = false;
 
   TConVar<bool> gTConVar_lua_AllowPrecompiledChunks(
+    EConOwner::Simulation,
     "lua_AllowPrecompiledChunks",
     "Load compiled Lua chunks as well as source (off: a map or mod could run native code through one).",
     &lua_AllowPrecompiledChunks
@@ -1344,9 +1345,10 @@ namespace moho
    * instruction's handler through a table of label addresses and takes its fast paths (LuaExecute);
    * off.
    */
-  bool lua_ThreadedDispatch = true;
+  scfa::TSharedSetting<bool> lua_ThreadedDispatch{true};
 
   TConVar<bool> gTConVar_lua_ThreadedDispatch(
+    EConOwner::Simulation,
     "lua_ThreadedDispatch",
     "Reach each Lua instruction's handler through a table of label addresses, with fast paths for table "
     "slots, comparisons and next() loops (1, the default), or through the binary's switch (0). The same "
@@ -1362,9 +1364,10 @@ namespace moho
    * an allocation, a collection check, an error, a hook) instead of after every instruction. What
    * any reader sees is the same: the address of the instruction being run.
    */
-  bool lua_LeanInterpreter = true;
+  scfa::TSharedSetting<bool> lua_LeanInterpreter{true};
 
   TConVar<bool> gTConVar_lua_LeanInterpreter(
+    EConOwner::Simulation,
     "lua_LeanInterpreter",
     "Run Lua through the lean interpreter: registers for the program counter and stack base, a dispatch "
     "at the end of each handler, and the saved program counter written only where something can read it. "
@@ -1378,9 +1381,10 @@ namespace moho
    * when the metatable's `__index` is a table: the same flag, the same lookups and the same value,
    * without the calls to luaV_index, luaT_gettm and luaV_gettable for that step.
    */
-  bool lua_LeanIndex = true;
+  scfa::TSharedSetting<bool> lua_LeanIndex{true};
 
   TConVar<bool> gTConVar_lua_LeanIndex(
+    EConOwner::Simulation,
     "lua_LeanIndex",
     "With lua_LeanInterpreter, a string-key read that misses its table looks in the metatable's __index table "
     "itself (the same lookups and value, fewer calls).",
@@ -1391,9 +1395,10 @@ namespace moho
    * Added in our engine implementation: `lua_GlobalCache`, with `lua_TailDispatch`. A script function remembers the
    * node each global it reads was found in, and the next read takes the value from there (LuaGlobalCache.inl).
    */
-  bool lua_GlobalCache = true;
+  scfa::TSharedSetting<bool> lua_GlobalCache{true};
 
   TConVar<bool> gTConVar_lua_GlobalCache(
+    EConOwner::Simulation,
     "lua_GlobalCache",
     "With lua_TailDispatch, a script function remembers where it found each global it reads (the same values, fewer "
     "lookups).",
@@ -1403,9 +1408,10 @@ namespace moho
   /**
    * Added in our engine implementation: a test mode of lua_GlobalCache.
    */
-  bool lua_GlobalCacheCheck = false;
+  scfa::TSharedSetting<bool> lua_GlobalCacheCheck{false};
 
   TConVar<bool> gTConVar_lua_GlobalCacheCheck(
+    EConOwner::Simulation,
     "lua_GlobalCacheCheck",
     "Compares each value lua_GlobalCache remembers with the full lookup: LUAGLOBALS lines in the log.",
     &lua_GlobalCacheCheck
@@ -1417,16 +1423,17 @@ namespace moho
    * (luaD_precall's steps: the frame, the call hook, the invocation count, the call gate and the
    * C-function hook) and calls it.
    */
-  bool lua_LeanCCall = true;
+  scfa::TSharedSetting<bool> lua_LeanCCall{true};
 
   /**
    * Added in our engine implementation: `lua_FastTableLength`. table.insert on a table whose length the side table
    * holds reads and writes that length with one lookup each instead of luaL_getn and luaL_setn (same value, slot,
    * flags, barriers and collection check).
    */
-  bool lua_FastTableLength = true;
+  scfa::TSharedSetting<bool> lua_FastTableLength{true};
 
   TConVar<bool> gTConVar_lua_FastTableLength(
+    EConOwner::Simulation,
     "lua_FastTableLength",
     "table.insert reads and writes a table's recorded length with one lookup each (same length, same side-table "
     "write, same collection check).",
@@ -1437,9 +1444,10 @@ namespace moho
    * Added in our engine implementation: `lua_FastSort`. table.sort reads the array and the stack itself and opens the
    * frame of an order function written in Lua, instead of up to eight API calls per comparison (LuaTableSort.inl).
    */
-  bool lua_FastSort = true;
+  scfa::TSharedSetting<bool> lua_FastSort{true};
 
   TConVar<bool> gTConVar_lua_FastSort(
+    EConOwner::Simulation,
     "lua_FastSort",
     "table.sort compares and moves the values without a Lua API call for each step (the same comparisons in the same "
     "order, and the same result).",
@@ -1450,10 +1458,11 @@ namespace moho
    * Added in our engine implementation: `lua_SortByKeys`. With lua_FastSort: an order function that only compares the
    * same number of its two arguments is read, not run, and each number once (LuaTableSortKeys.inl).
    */
-  bool lua_SortByKeys = true;
+  scfa::TSharedSetting<bool> lua_SortByKeys{true};
   std::atomic<std::uint32_t> gLuaSortsByKeys{0u}; // sorts done that way, for the tests
 
   TConVar<bool> gTConVar_lua_SortByKeys(
+    EConOwner::Simulation,
     "lua_SortByKeys",
     "With lua_FastSort: table.sort reads each element's number once when its order function only compares that number "
     "(the same table and the same comparisons, without running the function for each).",
@@ -1461,6 +1470,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_lua_LeanCCall(
+    EConOwner::Simulation,
     "lua_LeanCCall",
     "With lua_LeanInterpreter, open a C function's call frame in the interpreter instead of luaD_precall "
     "(the same frame and steps).",
@@ -1472,9 +1482,10 @@ namespace moho
    * that sends every opcode to the line and count hooks while one is set, instead of testing the hook mask per
    * instruction.
    */
-  bool lua_LeanHookTable = true;
+  scfa::TSharedSetting<bool> lua_LeanHookTable{true};
 
   TConVar<bool> gTConVar_lua_LeanHookTable(
+    EConOwner::Simulation,
     "lua_LeanHookTable",
     "With lua_LeanInterpreter, find out whether a line or count hook is set when the interpreter enters a "
     "function or returns from a call, not before every instruction (the same hooks at the same instructions).",
@@ -1485,9 +1496,10 @@ namespace moho
    * Added in our engine implementation: `lua_InlineNext`: a generic `for` over a table takes `next`'s step itself
    * (LuaInlineNextCall).
    */
-  bool lua_InlineNext = true;
+  scfa::TSharedSetting<bool> lua_InlineNext{true};
 
   TConVar<bool> gTConVar_lua_InlineNext(
+    EConOwner::Simulation,
     "lua_InlineNext",
     "A generic for over a table reads the next key and value itself instead of calling the function next (the same "
     "order and results).",
@@ -1498,9 +1510,10 @@ namespace moho
    * Added in our engine implementation: `lua_FastBuiltins`: type, next, math.floor and math.abs run in place, without a
    * call frame (LuaInlineBuiltinCall).
    */
-  bool lua_FastBuiltins = true;
+  scfa::TSharedSetting<bool> lua_FastBuiltins{true};
 
   TConVar<bool> gTConVar_lua_FastBuiltins(
+    EConOwner::Simulation,
     "lua_FastBuiltins",
     "With lua_LeanInterpreter, run calls of the built-ins type, next, math.floor and math.abs inside the interpreter "
     "(the same results).",
@@ -1511,9 +1524,10 @@ namespace moho
    * Added in our engine implementation: `lua_QuickCalls`, with `lua_TailDispatch`: calls of engine functions have an
    * instruction of their own, and more built-ins run in place (LuaExecuteCalls.inl).
    */
-  bool lua_QuickCalls = true;
+  scfa::TSharedSetting<bool> lua_QuickCalls{true};
 
   TConVar<bool> gTConVar_lua_QuickCalls(
+    EConOwner::Simulation,
     "lua_QuickCalls",
     "With lua_TailDispatch, call engine functions the short way, and run pairs, math.sin, cos, atan, sqrt, min and max "
     "and the loops over a table inside the interpreter (the same results).",
@@ -1525,9 +1539,10 @@ namespace moho
    * its elements by size, the engine changes a number that a table's array part holds in place, a new list takes its
    * elements at once, and a read of a number that a table lacks fetches the next number's place ahead.
    */
-  bool lua_QuickTables = true;
+  scfa::TSharedSetting<bool> lua_QuickTables{true};
 
   TConVar<bool> gTConVar_lua_QuickTables(
+    EConOwner::Simulation,
     "lua_QuickTables",
     "Grow a full list by its next element without counting it by size first, have the engine change numbers in lists "
     "in place, fill new lists at once, and fetch ahead where a script looks through numbers that a table lacks (the "
@@ -1539,18 +1554,20 @@ namespace moho
    * Added in our engine implementation: `lua_QuickRehash`: a table that gets another size puts its entries into the new
    * nodes without looking for each there first (LuaObjectCode.inl, resize).
    */
-  bool lua_QuickRehash = true;
+  scfa::TSharedSetting<bool> lua_QuickRehash{true};
 
   TConVar<bool> gTConVar_lua_QuickRehash(
+    EConOwner::Simulation,
     "lua_QuickRehash",
     "When a table's hash part gets another size, put its entries into the new one without looking for each there first "
     "(the same tables, node for node).",
     &lua_QuickRehash
   );
 
-  bool lua_QuickRehashCheck = false;
+  scfa::TSharedSetting<bool> lua_QuickRehashCheck{false};
 
   TConVar<bool> gTConVar_lua_QuickRehashCheck(
+    EConOwner::Simulation,
     "lua_QuickRehashCheck",
     "With lua_QuickRehash, also look for each entry in the new hash part and log a REHASH mismatch when it is there "
     "already (for tests).",
@@ -1561,9 +1578,10 @@ namespace moho
    * Added in our engine implementation: `lua_QuickReturns`: a script function also returns by the short way while a
    * function further out has a local that a closure uses, as most of a long-running coroutine does.
    */
-  bool lua_QuickReturns = true;
+  scfa::TSharedSetting<bool> lua_QuickReturns{true};
 
   TConVar<bool> gTConVar_lua_QuickReturns(
+    EConOwner::Simulation,
     "lua_QuickReturns",
     "With lua_TailDispatch, return the short way also while a closure uses a local of a function further out (the same "
     "results).",
@@ -1574,9 +1592,10 @@ namespace moho
    * Added in our engine implementation: `lua_LoopAhead`: a loop over a list of tables asks for the memory of the next
    * ones while its body still works on this one.
    */
-  bool lua_LoopAhead = true;
+  scfa::TSharedSetting<bool> lua_LoopAhead{true};
 
   TConVar<bool> gTConVar_lua_LoopAhead(
+    EConOwner::Simulation,
     "lua_LoopAhead",
     "With lua_JoinedOps and lua_QuickCalls: a script's loop over a list of tables (units, mostly) loads the next "
     "entries ahead, and where the names that its body reads first lie in them (the same results).",
@@ -1586,9 +1605,10 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_TypeTests`: `type(x) == 'text'` is done by one function.
    */
-  bool lua_TypeTests = true;
+  scfa::TSharedSetting<bool> lua_TypeTests{true};
 
   TConVar<bool> gTConVar_lua_TypeTests(
+    EConOwner::Simulation,
     "lua_TypeTests",
     "With lua_JoinedOps and lua_FastBuiltins, make a script's type(x) and its comparison with a text in one go (the "
     "same results and stack slots).",
@@ -1599,9 +1619,10 @@ namespace moho
    * Added in our engine implementation: `lua_DeepIndex`: a name that an object and its class both lack is looked for in
    * the tables behind them without the calls of the general way.
    */
-  bool lua_DeepIndex = true;
+  scfa::TSharedSetting<bool> lua_DeepIndex{true};
 
   TConVar<bool> gTConVar_lua_DeepIndex(
+    EConOwner::Simulation,
     "lua_DeepIndex",
     "With lua_LeanIndex and lua_TailDispatch, follow a chain of __index tables to its end in place (the same values).",
     &lua_DeepIndex
@@ -1610,9 +1631,10 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_Profile`, what `debug.profiledata` does (LuaProfile.h).
    */
-  bool lua_Profile = false;
+  scfa::TSharedSetting<bool> lua_Profile{false};
 
   TConVar<bool> gTConVar_lua_Profile(
+    EConOwner::Simulation,
     "lua_Profile",
     "The next debug.profiledata() of a script begins to count and time all calls of functions, and later ones report "
     "them, for the reports of /lua/system/profile.lua. Off, it returns an empty table and nothing is measured.",
@@ -1623,9 +1645,10 @@ namespace moho
    * Added in our engine implementation: `lua_NameRecords`, with `lua_TailDispatch`: a constant name's hash lies beside
    * it (LuaNameRecords.h). It is read when a function is loaded.
    */
-  bool lua_NameRecords = true;
+  scfa::TSharedSetting<bool> lua_NameRecords{true};
 
   TConVar<bool> gTConVar_lua_NameRecords(
+    EConOwner::Simulation,
     "lua_NameRecords",
     "With lua_TailDispatch, a script function keeps what a lookup needs of each name it uses beside the name (the same "
     "results). Holds for the scripts loaded from then on.",
@@ -1636,9 +1659,10 @@ namespace moho
    * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
    * instead of one loop (LuaExecuteTail.inl). 32-bit x86 has only the loop.
    */
-  bool lua_TailDispatch = SCFA_ARCH_X86 == 0;
+  scfa::TSharedSetting<bool> lua_TailDispatch{SCFA_ARCH_X86 == 0};
 
   TConVar<bool> gTConVar_lua_TailDispatch(
+    EConOwner::Simulation,
     "lua_TailDispatch",
     "With lua_LeanInterpreter, run each instruction in a function of its own that jumps to the next one's, so that the "
     "interpreter's state stays in processor registers (the same results).",
@@ -1649,9 +1673,10 @@ namespace moho
    * Added in our engine implementation: `lua_JoinedOps`, with `lua_TailDispatch`: common sequences of instructions
    * run as one (LuaJoinedOps.h). It is read when a function is loaded.
    */
-  bool lua_JoinedOps = SCFA_ARCH_X86 == 0;
+  scfa::TSharedSetting<bool> lua_JoinedOps{SCFA_ARCH_X86 == 0};
 
   TConVar<bool> gTConVar_lua_JoinedOps(
+    EConOwner::Simulation,
     "lua_JoinedOps",
     "With lua_TailDispatch, run common sequences of script instructions as one (the same results). Holds for the "
     "scripts loaded from then on.",
@@ -1663,9 +1688,10 @@ namespace moho
    * its frame, and every call, hook and debug read of a running Lua frame's `savedpc` checks it
    * against the note, logging `LEANPC mismatch` when they differ (set it before the first Lua call).
    */
-  bool lua_LeanInterpreterCheck = false;
+  scfa::TSharedSetting<bool> lua_LeanInterpreterCheck{false};
 
   TConVar<bool> gTConVar_lua_LeanInterpreterCheck(
+    EConOwner::Simulation,
     "lua_LeanInterpreterCheck",
     "With lua_LeanInterpreter, check every read of a running Lua frame's saved program counter against "
     "the instruction being run and log LEANPC mismatch lines (slow; for tests).",
@@ -1679,9 +1705,10 @@ namespace moho
    * weak-table clearing (`parallel_weak`) and the userdata separation
    * (`parallel_sweep::SeparateUserdata`). On by default; it only acts while `sim_Workers` > 0.
    */
-  bool lua_ParallelMark = true;
+  scfa::TSharedSetting<bool> lua_ParallelMark{true};
 
   TConVar<bool> gTConVar_lua_ParallelMark(
+    EConOwner::Simulation,
     "lua_ParallelMark",
     "Mark the sim Lua heap on the sim worker threads during a collection (same results).",
     &lua_ParallelMark
@@ -1693,15 +1720,16 @@ namespace moho
    * `SweepForCollection`); the frees stay on the sim thread, in list order. On by default; it
    * only acts while `sim_Workers` > 0.
    */
-  bool lua_ParallelSweep = true;
+  scfa::TSharedSetting<bool> lua_ParallelSweep{true};
 
   /**
    * Added in our engine implementation: `lua_GcPrefetch`, see
    * LuaGcSwitches.h. Live.
    */
-  bool lua_GcPrefetch = true;
+  scfa::TSharedSetting<bool> lua_GcPrefetch{true};
 
   TConVar<bool> gTConVar_lua_GcPrefetch(
+    EConOwner::Simulation,
     "lua_GcPrefetch",
     "Ask for the next Lua objects ahead while a collection walks a table or sweeps a list (same results).",
     &lua_GcPrefetch
@@ -1711,9 +1739,10 @@ namespace moho
    * Added in our engine implementation: `lua_GcSweepShadow`, see LuaGcSwitches.h. Live
    * (next serial sweep).
    */
-  bool lua_GcSweepShadow = true;
+  scfa::TSharedSetting<bool> lua_GcSweepShadow{true};
 
   TConVar<bool> gTConVar_lua_GcSweepShadow(
+    EConOwner::Simulation,
     "lua_GcSweepShadow",
     "A serial Lua sweep asks for objects 16 places ahead from the list of the last sweep's survivors "
     "(same frees, same order).",
@@ -1724,44 +1753,49 @@ namespace moho
    * Additions made in our engine implementation: the collector's memory-level switches, see
    * LuaGcSwitches.h. Live (next collection).
    */
-  int lua_GcSweepLanes = 8;
+  scfa::TSharedSetting<int> lua_GcSweepLanes{8};
 
   TConVar<int> gTConVar_lua_GcSweepLanes(
+    EConOwner::Simulation,
     "lua_GcSweepLanes",
     "The parallel Lua sweep walks this many list chunks per job in turn so their cache misses overlap "
     "(0 one at a time, at most 32, -1 shared evenly over the threads; same frees, same order).",
     &lua_GcSweepLanes
   );
 
-  bool lua_GcSweepLanesPrefetch = true;
+  scfa::TSharedSetting<bool> lua_GcSweepLanesPrefetch{true};
 
   TConVar<bool> gTConVar_lua_GcSweepLanesPrefetch(
+    EConOwner::Simulation,
     "lua_GcSweepLanesPrefetch",
     "With lua_GcSweepLanes, a lane asks for its next object as it steps to it (same frees, same order).",
     &lua_GcSweepLanesPrefetch
   );
 
-  bool lua_GcRootPrefetch = true;
+  scfa::TSharedSetting<bool> lua_GcRootPrefetch{true};
 
   TConVar<bool> gTConVar_lua_GcRootPrefetch(
+    EConOwner::Simulation,
     "lua_GcRootPrefetch",
     "The walk over the LuaObjects held by the engine asks for the object held a few nodes ahead "
     "(same marks, same order).",
     &lua_GcRootPrefetch
   );
 
-  int lua_GcMarkBatch = 8;
+  scfa::TSharedSetting<int> lua_GcMarkBatch{8};
 
   TConVar<int> gTConVar_lua_GcMarkBatch(
+    EConOwner::Simulation,
     "lua_GcMarkBatch",
     "The parallel Lua mark takes up to this many gray objects at once and asks for their slots together "
     "(0/1 one at a time, at most 32; same marks).",
     &lua_GcMarkBatch
   );
 
-  bool lua_GcReplayKernel = true;
+  scfa::TSharedSetting<bool> lua_GcReplayKernel{true};
 
   TConVar<bool> gTConVar_lua_GcReplayKernel(
+    EConOwner::Simulation,
     "lua_GcReplayKernel",
     "The serial Lua mark replays a table's recorded edges with the marks tested and set inline "
     "(same marks, same order).",
@@ -1769,12 +1803,14 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_lua_ArenaPrefetch(
+    EConOwner::Simulation,
     "lua_ArenaPrefetch",
     "Ask for the next free Lua block of a size whenever one is taken (x64; same blocks, same order).",
     &lua::gArenaPrefetch
   );
 
   TConVar<bool> gTConVar_lua_ArenaHugePages(
+    EConOwner::Simulation,
     "lua_ArenaHugePages",
     "Linux x64: commit the Lua heap in 2 MB steps advised for transparent huge pages (next commits; "
     "SCFA_LUA_HUGEPAGES=0 at start).",
@@ -1782,6 +1818,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_lua_ParallelSweep(
+    EConOwner::Simulation,
     "lua_ParallelSweep",
     "Sort live from dead objects of the sim Lua heap on the sim worker threads during a sweep (same results).",
     &lua_ParallelSweep
@@ -1792,15 +1829,16 @@ namespace moho
    * off. Checks every parallel sim collection against a serial one (see `gc_verify`). Slow; for
    * soak and debug runs.
    */
-  bool lua_GcVerify = false;
+  scfa::TSharedSetting<bool> lua_GcVerify{false};
 
   /**
    * Added in our engine implementation, debugging aid: `lua_GcCheck`, see LuaGcSwitches.h and
    * LuaGcReference.inl. Live (next collection).
    */
-  bool lua_GcCheck = false;
+  scfa::TSharedSetting<bool> lua_GcCheck{false};
 
   TConVar<bool> gTConVar_lua_GcCheck(
+    EConOwner::Simulation,
     "lua_GcCheck",
     "Debug: compare what each sim Lua collection keeps with a separate reference walk, logging [GCCHECK] lines.",
     &lua_GcCheck
@@ -1810,7 +1848,7 @@ namespace moho
    * Added in our engine implementation: `lua_GcUpdate`, see LuaGcSwitches.h and LuaGcUpdate.inl. Live (next
    * collection).
    */
-  bool lua_GcUpdate = true;
+  scfa::TSharedSetting<bool> lua_GcUpdate{true};
   unsigned int gLuaGcUpdateListSegments = 1280u;
   std::atomic<std::size_t> gLuaGcUpdateBytes{0};
   std::atomic<int> gLuaGcUpdateHoldUs{0};
@@ -1818,6 +1856,7 @@ namespace moho
   std::atomic<int> gLuaGcUpdateTidyFails{0};
 
   TConVar<bool> gTConVar_lua_GcUpdate(
+    EConOwner::Simulation,
     "lua_GcUpdate",
     "64-bit, with sim workers (or lua_GcUpdateAlone): a sim Lua collection updates the last collection's marks instead "
     "of marking the heap again (same objects kept, same frees and order).",
@@ -1827,10 +1866,11 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
    */
-  bool lua_GcSetFinalizers = true;
+  scfa::TSharedSetting<bool> lua_GcSetFinalizers{true};
   std::atomic<std::size_t> gLuaGcSetsFinalized{0};
 
   TConVar<bool> gTConVar_lua_GcSetFinalizers(
+    EConOwner::Simulation,
     "lua_GcSetFinalizers",
     "With lua_GcUpdate: a sim Lua collection's threads give the memory of the dead unit category sets back together "
     "(same blocks, same order where it counts).",
@@ -1840,9 +1880,10 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_GcUpdateAlone`, see LuaGcSwitches.h. Live (next collection).
    */
-  bool lua_GcUpdateAlone = true;
+  scfa::TSharedSetting<bool> lua_GcUpdateAlone{true};
 
   TConVar<bool> gTConVar_lua_GcUpdateAlone(
+    EConOwner::Simulation,
     "lua_GcUpdateAlone",
     "lua_GcUpdate also without sim workers, on the sim's thread alone (same objects kept, same frees and order).",
     &lua_GcUpdateAlone
@@ -1851,11 +1892,12 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
    */
-  int lua_GcSweepAfter = 2;
+  scfa::TSharedSetting<int> lua_GcSweepAfter{2};
   std::atomic<std::size_t> gLuaGcSweepsAfter{0};
   std::atomic<int> gLuaGcSweepAfterFails{0};
 
   TConVar<int> gTConVar_lua_GcSweepAfter(
+    EConOwner::Simulation,
     "lua_GcSweepAfter",
     "With lua_GcUpdate: a thread frees what a sim Lua collection found dead after the step that collects, and the "
     "memory goes back at the end of the so many-th step after it. 0: in the step that collects.",
@@ -1865,9 +1907,10 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_GcMarkAtLoad`, see LuaGcSwitches.h. Live (next load).
    */
-  bool lua_GcMarkAtLoad = true;
+  scfa::TSharedSetting<bool> lua_GcMarkAtLoad{true};
 
   TConVar<bool> gTConVar_lua_GcMarkAtLoad(
+    EConOwner::Simulation,
     "lua_GcMarkAtLoad",
     "With lua_GcUpdate: the load of a keyframe or a saved match ends with the marks the first two sim Lua collections "
     "would else make in full, each in its step (same objects kept, same frees and order).",
@@ -1877,9 +1920,10 @@ namespace moho
   /**
    * Added in our engine implementation: `lua_GcBetweenYields`, see LuaGcSwitches.h. Live (its next work).
    */
-  bool lua_GcBetweenYields = true;
+  scfa::TSharedSetting<bool> lua_GcBetweenYields{true};
 
   TConVar<bool> gTConVar_lua_GcBetweenYields(
+    EConOwner::Simulation,
     "lua_GcBetweenYields",
     "With lua_GcUpdate, on Linux: the thread that works between two sim Lua collections doesn't push the sim's thread "
     "aside when that one wakes it (same work, same results).",
@@ -1890,9 +1934,10 @@ namespace moho
    * Added in our engine implementation: `lua_GcSideMarks`, see LuaGcSwitches.h and
    * LuaGcSideMarks.inl. Live (next collection).
    */
-  bool lua_GcSideMarks = true;
+  scfa::TSharedSetting<bool> lua_GcSideMarks{true};
 
   TConVar<bool> gTConVar_lua_GcSideMarks(
+    EConOwner::Simulation,
     "lua_GcSideMarks",
     "x64: a serial sim Lua collection keeps its mark bits in a bitmap beside the heap instead of in each object "
     "(same marks, frees and order).",
@@ -1903,27 +1948,30 @@ namespace moho
    * Added in our engine implementation: `lua_GcCleanLists` and its check, see LuaGcSwitches.h. Live
    * (next collection).
    */
-  bool lua_GcCleanLists = true;
-  bool lua_GcCleanListsCheck = false;
+  scfa::TSharedSetting<bool> lua_GcCleanLists{true};
+  scfa::TSharedSetting<bool> lua_GcCleanListsCheck{false};
 
   TConVar<bool> gTConVar_lua_GcCleanLists(
+    EConOwner::Simulation,
     "lua_GcCleanLists",
     "x64, with lua_GcSideMarks: a sim Lua table not written since the last collection is traversed from a list of "
     "what that traversal did, not from its slots (same marks, same order).",
     &lua_GcCleanLists
   );
 
-  bool lua_GcCleanListsPrefetch = true;
+  scfa::TSharedSetting<bool> lua_GcCleanListsPrefetch{true};
 
   TConVar<bool> gTConVar_lua_GcCleanListsPrefetch(
+    EConOwner::Simulation,
     "lua_GcCleanListsPrefetch",
     "With lua_GcCleanLists: a list replay asks eight entries ahead for the header of each child it will gray.",
     &lua_GcCleanListsPrefetch
   );
 
-  bool lua_GcReplayLookAhead = false;
+  scfa::TSharedSetting<bool> lua_GcReplayLookAhead{false};
 
   TConVar<bool> gTConVar_lua_GcReplayLookAhead(
+    EConOwner::Simulation,
     "lua_GcReplayLookAhead",
     "With lua_GcCleanLists: a list replay asks eight entries ahead for each child's mark bit (and, with "
     "lua_GcCleanListsPrefetch, for the header of a child it will gray). Prefetches only: same marks, same order. "
@@ -1932,6 +1980,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_lua_GcCleanListsCheck(
+    EConOwner::Simulation,
     "lua_GcCleanListsCheck",
     "Debug: compare every list lua_GcCleanLists replays with the table's slots, logging [GCLISTS] lines.",
     &lua_GcCleanListsCheck
@@ -1941,9 +1990,10 @@ namespace moho
    * Added in our engine implementation: `lua_GcSweepSkipLive`, see LuaGcSwitches.h. Live
    * (next collection).
    */
-  bool lua_GcSweepSkipLive = true;
+  scfa::TSharedSetting<bool> lua_GcSweepSkipLive{true};
 
   TConVar<bool> gTConVar_lua_GcSweepSkipLive(
+    EConOwner::Simulation,
     "lua_GcSweepSkipLive",
     "x64, with lua_GcSideMarks and lua_GcSweepShadow: the sweep walks the last sweep's survivor list and never "
     "reads a survivor the mark bitmap keeps (same frees, same order).",
@@ -1954,9 +2004,10 @@ namespace moho
    * Added in our engine implementation: `lua_GcLeafSkip`, see LuaGcSwitches.h. Live
    * (next collection).
    */
-  bool lua_GcLeafSkip = true;
+  scfa::TSharedSetting<bool> lua_GcLeafSkip{true};
 
   TConVar<bool> gTConVar_lua_GcLeafSkip(
+    EConOwner::Simulation,
     "lua_GcLeafSkip",
     "With lua_GcCleanLists: a replay marks a clean child table whose traversal has nothing to do (no list, the "
     "common leaf metatable already marked) without graying or reading it (same marks, same order).",
@@ -1967,9 +2018,10 @@ namespace moho
    * Added in our engine implementation: `lua_GcGrayPrefetch`, see LuaGcSwitches.h. Live
    * (next collection).
    */
-  bool lua_GcGrayPrefetch = true;
+  scfa::TSharedSetting<bool> lua_GcGrayPrefetch{true};
 
   TConVar<bool> gTConVar_lua_GcGrayPrefetch(
+    EConOwner::Simulation,
     "lua_GcGrayPrefetch",
     "With lua_GcSideMarks: popping a table from the collector's gray stack asks for the header of the object below "
     "it (same marks, same order).",
@@ -1977,6 +2029,7 @@ namespace moho
   );
 
   TConVar<bool> gTConVar_lua_GcVerify(
+    EConOwner::Simulation,
     "lua_GcVerify",
     "Debug: check each parallel sim Lua collection against a serial mark and sweep, logging [GCVERIFY] lines.",
     &lua_GcVerify

@@ -30,8 +30,9 @@ namespace moho
    * Added in our engine implementation: CIntelGrid::Raster's row-major pass
    * (same grid). Live.
    */
-  bool sim_IntelRasterRows = true;
+  scfa::TSharedSetting<bool> sim_IntelRasterRows{true};
   TConVar<bool> gTConVar_sim_IntelRasterRows(
+    EConOwner::Simulation,
     "sim_IntelRasterRows",
     "Raster intel circles row by row instead of column by column (same grid).",
     &sim_IntelRasterRows
@@ -42,8 +43,9 @@ namespace moho
    * and new circles do not share (CIntelGrid::MoveCircle), instead of the whole old circle and the whole new
    * one. Same grid. Live.
    */
-  bool sim_IntelMoveDiff = true;
+  scfa::TSharedSetting<bool> sim_IntelMoveDiff{true};
   TConVar<bool> gTConVar_sim_IntelMoveDiff(
+    EConOwner::Simulation,
     "sim_IntelMoveDiff",
     "An intel source moving to another cell changes only the cells its old and new circles do not share (same grid).",
     &sim_IntelMoveDiff
@@ -52,15 +54,17 @@ namespace moho
    * Test mode for sim_IntelMoveDiff: every move also runs the two rasters on the same starting grid and logs
    * `INTELMOVE mismatch` when the cells, bits or changed chunks differ (copies the whole grid per move; slow).
    */
-  bool sim_IntelMoveDiffCheck = false;
+  scfa::TSharedSetting<bool> sim_IntelMoveDiffCheck{false};
   TConVar<bool> gTConVar_sim_IntelMoveDiffCheck(
+    EConOwner::Simulation,
     "sim_IntelMoveDiffCheck",
     "With sim_IntelMoveDiff, also run the two rasters per move and log an INTELMOVE mismatch when the grids differ "
     "(slow; for tests).",
     &sim_IntelMoveDiffCheck
   );
-  bool sim_IntelGridBits = true;
+  scfa::TSharedSetting<bool> sim_IntelGridBits{true};
   TConVar<bool> gTConVar_sim_IntelGridBits(
+    EConOwner::Simulation,
     "sim_IntelGridBits",
     "Intel point and rectangle tests read a bit per grid cell, kept next to the cell counts (same result, 64-bit).",
     &sim_IntelGridBits

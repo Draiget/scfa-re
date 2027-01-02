@@ -5,12 +5,14 @@
 #include <cstddef>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   /**
    * Added in our engine implementation: whether the walks below load ahead.
    */
-  extern bool sim_WalkMemo;
+  extern scfa::TSharedSetting<bool> sim_WalkMemo;
 
   /**
    * Added in our engine implementation (`sim_WalkMemo`): the order a list was walked in last time, so a walk can tell

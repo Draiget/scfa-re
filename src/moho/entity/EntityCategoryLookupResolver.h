@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/entity/EntityCategoryReflection.h"
 
 namespace moho
@@ -15,7 +16,7 @@ namespace moho
    */
   void NoteEntityCategoryTableBuilt() noexcept;
 
-  extern bool sim_CategoryLookupCache;
+  extern scfa::TSharedSetting<bool> sim_CategoryLookupCache;
 
   struct SFootprint;
   struct SNamedFootprint;

@@ -45,8 +45,9 @@ namespace moho::movementdust
     static_assert(kSlots == CWorldParticles::kParticleBufferCapacity);
     using Point = moho::math::Vector3f;
     constexpr const char* kRamp = "/scfa/textures/particles/movement_dust.dds";
-    int strength = 0;
+    scfa::TSharedSetting<int> strength{0};
     TConVar<int> option(
+      EConOwner::Window,
       "ren_MovementDust",
       "Ground dust density in percent. 0 keeps the ordinary movement effects. Default 0.",
       &strength
@@ -517,7 +518,7 @@ namespace moho::movementdust
         return;
       // Keep the particle size, duration and draw count. Change only transmittance.
       unsigned char alpha[256]{};
-      const int quarters = std::clamp((std::min(strength, 200) + 12) / 25, 1, 8);
+      const int quarters = std::clamp((std::min<int>(strength, 200) + 12) / 25, 1, 8);
       for (int i = 1; i < 256; ++i) {
         const double root = std::sqrt(std::sqrt(1. - i / 255.));
         double transmission = 1.;

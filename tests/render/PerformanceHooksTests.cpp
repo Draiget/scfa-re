@@ -3,6 +3,7 @@
 
 // Counters stand in for measurement and drawing. The engine's files are read for a way round the hooks.
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/PerformanceHooks.h"
 
 #include <filesystem>
@@ -21,7 +22,7 @@ namespace
 
 namespace moho::perfpanel
 {
-  bool ren_PerformancePanel = false;
+  scfa::TSharedSetting<bool> ren_PerformancePanel{false};
 
   void measured::Sample()
   {

@@ -39,7 +39,7 @@ set_tests_properties(command_line_quote PROPERTIES LABELS "Platform")
 add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL platform/NanSignTests.cpp platform/NumberTextTests.cpp
   platform/OpenFileTests.cpp)
 target_include_directories(scfa_nan_sign_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
+target_link_libraries(scfa_nan_sign_tests PRIVATE scfa_codegen gtest_main) # the engine's settings: how a root is taken, too
 target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 set_target_properties(scfa_nan_sign_tests PROPERTIES FOLDER "Tests/Platform")
 add_test(NAME nan_sign COMMAND scfa_nan_sign_tests)

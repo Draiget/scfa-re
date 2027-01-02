@@ -16,12 +16,14 @@
 #include <optional>
 #include <string>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   class CD3DPrimBatcher;
   struct SNetlinkPeerInfo;
 
-  extern bool net_ShowPanel;
+  extern scfa::TSharedSetting<bool> net_ShowPanel;
 
   /**
    * "relayed (relay/host)", "direct (host/srflx)", or "-" while not connected: the

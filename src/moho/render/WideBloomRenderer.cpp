@@ -19,18 +19,20 @@
 
 namespace moho
 {
-  float ren_BloomWide = 0.0f;
+  scfa::TSharedSetting<float> ren_BloomWide{0.0f};
 
   TConVar<float> gTConVar_ren_BloomWide(
+    EConOwner::Window,
     "ren_BloomWide",
     "Wide, soft glow added after the bloom on Direct3D 12 and Vulkan, around lights, explosions and shields: its "
     "strength, 0 (off) by default, 1 normal, up to 2. Needs ren_Bloom.",
     &ren_BloomWide
   );
 
-  float ren_BloomWideThreshold = 0.2f;
+  scfa::TSharedSetting<float> ren_BloomWideThreshold{0.2f};
 
   TConVar<float> gTConVar_ren_BloomWideThreshold(
+    EConOwner::Window,
     "ren_BloomWideThreshold",
     "Glow level, on the weakest colour channel, below which ren_BloomWide spreads nothing (0.2 by default), ramped "
     "in up to twice that: the bloom's glow holds a faint copy of the whole scene, which would otherwise haze "
@@ -96,7 +98,7 @@ namespace moho
       }
       mSupported = mDown != nullptr && mUp != nullptr && mRoom != nullptr;
       if (mSupported) {
-        scfa::Logf("Bloom: wide glow available on this renderer (ren_BloomWide %.2f)", ren_BloomWide);
+        scfa::Logf("Bloom: wide glow available on this renderer (ren_BloomWide %.2f)", ren_BloomWide.Get());
       }
     }
     return mSupported;
@@ -249,7 +251,7 @@ namespace moho
     const std::shared_ptr<ID3DRenderTarget>* source = &glow;
     int sourceWidth = glowWidth;
     int sourceHeight = glowHeight;
-    float threshold = std::clamp(ren_BloomWideThreshold, 0.0f, 0.5f);
+    float threshold = std::clamp<float>(ren_BloomWideThreshold, 0.0f, 0.5f);
     for (Level& level : mLevels) {
       device->SetRenderTarget1(level.target.get(), depthStencil, false, 0, 1.0f, 0);
       pass(mDown.get(), *source, sourceWidth, sourceHeight, level.width, level.height, 1.0f, threshold);
@@ -280,7 +282,7 @@ namespace moho
       mLevels[0].height,
       headWidth,
       headHeight,
-      std::min(ren_BloomWide, 2.0f) / static_cast<float>(kLevels),
+      std::min<float>(ren_BloomWide, 2.0f) / static_cast<float>(kLevels),
       0.0f,
       joined
     );

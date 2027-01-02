@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "lua/LuaCallGate.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/sim/SOCellPos.h"
 #include "platform/PlatformDefines.h"
 
@@ -50,9 +51,9 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT // sim_NavigatorsAhead
-  extern bool sim_NavigatorsAhead;
-  extern bool sim_NavigatorsAheadCheck;
-  extern int sim_NavigatorsAheadMin;
+  extern scfa::TSharedSetting<bool> sim_NavigatorsAhead;
+  extern scfa::TSharedSetting<bool> sim_NavigatorsAheadCheck;
+  extern scfa::TSharedSetting<int> sim_NavigatorsAheadMin;
 
   /**
    * Counts since the start (sim thread).

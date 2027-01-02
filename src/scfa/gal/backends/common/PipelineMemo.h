@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <cstring>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   /**
@@ -14,7 +16,7 @@ namespace scfa::gal
    * key field by field, which allocates, and hashing it. A draw repeats a pipeline used moments ago, so a small table
    * answers first.
    */
-  inline bool gPipelineMemo = true;
+  inline scfa::TSharedSetting<bool> gPipelineMemo{true};
 
   /**
    * Added in our engine implementation: `ren_UsedTextureTable` (moho). Direct3D 12 / Vulkan rebuilt an effect pass's
@@ -23,7 +25,7 @@ namespace scfa::gal
    * change only in slots the pass's compiled shaders don't read (`effects::CompiledEntry::textureSlots`) keeps the
    * table.
    */
-  inline bool gUsedTextureTable = true;
+  inline scfa::TSharedSetting<bool> gUsedTextureTable{true};
 
   /**
    * Added in our engine implementation: `ren_VulkanDynamicConstants` (moho). Vulkan allocated and wrote a
@@ -31,13 +33,13 @@ namespace scfa::gal
    * this, set 1 is a dynamic uniform buffer: one set per upload buffer and frame, and a draw binds it with its
    * snapshot's offset. Changes between frames.
    */
-  inline bool gVulkanDynamicConstants = true;
+  inline scfa::TSharedSetting<bool> gVulkanDynamicConstants{true};
 
   /**
    * Vulkan: copies into buffers and compute work on them go into a command buffer that runs before the frame's own, as
    * long as nothing in that has touched the buffers (`ren_VulkanWorkAhead`): either ends the render pass it comes in.
    */
-  inline bool gVulkanWorkAhead = true;
+  inline scfa::TSharedSetting<bool> gVulkanWorkAhead{true};
 
   /**
    * A table of recent pipelines by the raw bytes of everything a pipeline depends on. `Inputs` is cleared with memset

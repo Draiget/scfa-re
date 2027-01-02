@@ -5,6 +5,7 @@
 #include "moho/sim/ReplayTimeline.h"
 #include "lua/LuaGcEventLog.h"
 #include "moho/sim/SimBeatTimes.h"
+#include "moho/sim/SimConsole.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "platform/Interlocked.h"
@@ -75,8 +76,8 @@ namespace moho
   /**
    * Display-clock skew correction tuning (moho/misc/RuntimeTuningGlobals.cpp), read for the skew log.
    */
-  extern float wld_SkewRateAdjustBase;
-  extern float wld_SkewRateAdjustMax;
+  extern scfa::TSharedSetting<float> wld_SkewRateAdjustBase;
+  extern scfa::TSharedSetting<float> wld_SkewRateAdjustMax;
 } // namespace moho
 
 namespace
@@ -136,9 +137,9 @@ namespace
   {
     switch (gDriverSessionPacing.load(std::memory_order_relaxed)) {
     case ESimSessionPacing::Replay:
-      return std::max(0, sim_ReplayLead);
+      return std::max<int>(0, sim_ReplayLead);
     case ESimSessionPacing::Local:
-      return std::max(0, sim_LocalLead);
+      return std::max<int>(0, sim_LocalLead);
     case ESimSessionPacing::Network:
       break;
     }
@@ -206,7 +207,7 @@ namespace
     const float lagMs
   )
   {
-    const float maxLagMs = std::max(0.0f, wld_SkewMaxLag) * 1000.0f;
+    const float maxLagMs = std::max<float>(0.0f, wld_SkewMaxLag) * 1000.0f;
     return std::clamp(lagMs, platform::Minus(maxLagMs), maxLagMs);
   }
 
@@ -221,7 +222,7 @@ namespace
       return 1.0f;
     }
     const float sample = std::pow(wld_SkewRateAdjustBase, lagMs / 100.0f);
-    return std::max(1.0f / wld_SkewRateAdjustMax, std::min(wld_SkewRateAdjustMax, sample));
+    return std::max(1.0f / wld_SkewRateAdjustMax, std::min<float>(wld_SkewRateAdjustMax, sample));
   }
 
   /**
@@ -632,15 +633,17 @@ namespace
   /**
    * Added in our engine implementation: a test of what the program does when a game breaks.
    */
-  int sim_BreakAtBeat = 0;
+  scfa::TSharedSetting<int> sim_BreakAtBeat{0};
   moho::TConVar<int> gTConVar_sim_BreakAtBeat(
+    EConOwner::Simulation,
     "sim_BreakAtBeat",
     "Debug: the simulation ends with an error at this beat, or, with a number below 0, stands still for ever at that "
     "beat (0 = none).",
     &sim_BreakAtBeat
   );
-  int sim_BreakIn = 0;
+  scfa::TSharedSetting<int> sim_BreakIn{0};
   moho::TConVar<int> gTConVar_sim_BreakIn(
+    EConOwner::Simulation,
     "sim_BreakIn",
     "Debug: where in its beat sim_BreakAtBeat strikes: 0 the units' moves, 1 the radar on the simulation's thread, 2 a "
     "piece of the radar's work on a worker, or on the simulation's thread when the system gave it none. "
@@ -1236,6 +1239,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
 )
 {
   SCFA_PROFILE_ZONE_NAMED("SimTick");
+  const CSimConsoleBeat console;        // Added in our engine implementation (issue #1503)
   const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): Dispatch may call this too
   const int32_t beatToDispatch = mDispatchBeat;
   ++mDispatchBeat;
@@ -1583,6 +1587,7 @@ void CSimDriver::ThreadCreateSim()
   PlaceCurrentThread(EThreadRole::Sim);
   tIsSimThread = true; // Added in our engine implementation, see SimThreadRole.h
   const ::lua::script_end::ThreadScope endable(mEndScripts); // Added in our engine implementation, see StopStep
+  const CSimConsoleOpen console; // Added in our engine implementation (issue #1503): its commands run here from now on
 
   // The sim runs at reduced x87 precision so its arithmetic is bit-identical
   // on every machine in the game.
@@ -1645,6 +1650,14 @@ void CSimDriver::ThreadCreateSim()
       continue;
     }
 
+    // Added in our engine implementation (issue #1503): no beat runs now. Without the lock, as a command may ask for
+    // the driver; the loop looks at everything again after it.
+    if (SIMCON_HasWaiting()) {
+      lock.unlock();
+      SIMCON_RunWaiting();
+      lock.lock();
+      continue;
+    }
     PromoteBeatSaveLocked();    // Added in our engine implementation (issue #575)
     PromoteWaitingSaveLocked(); // Added in our engine implementation (issue #1336)
     if (
@@ -1916,6 +1929,19 @@ void CSimDriver::Dispatch()
   if (mInterlockedMode != desiredInterlocked) {
     mInterlockedMode = desiredInterlocked;
     mStateChanged.notify_all();
+  }
+
+  // Added in our engine implementation (issue #1503): a game that is paused wakes for a command of the simulation.
+  // Where this thread runs the beats it runs the commands too, without the lock for the same reason as in
+  // ThreadCreateSim.
+  if (SIMCON_HasWaiting()) {
+    if (!mInterlockedMode) {
+      mStateChanged.notify_all();
+    } else if (mState == EDriverState::Dispatching || mState == EDriverState::Ready) {
+      lock.unlock();
+      SIMCON_RunWaiting();
+      lock.lock();
+    }
   }
 
   if (!mInterlockedMode) {
@@ -2603,20 +2629,21 @@ ISTIDriver* moho::SIM_CreateDriver(
   return new CSimDriver(streamOwner, clientOwner, launchInfo, commandSourceId);
 }
 
-int moho::sim_ReplayLead = 10;
-int moho::sim_LocalLead = 2;
+scfa::TSharedSetting<int> moho::sim_ReplayLead{10};
+scfa::TSharedSetting<int> moho::sim_LocalLead{2};
 std::atomic<void (*)(const moho::SSyncData&)> moho::gOnBeatSynced{nullptr};
-int moho::sim_LeadOnSchedule = 1;
-int moho::wld_SkewCorrection = 0;
-float moho::wld_SkewMaxLag = 2.0f;
-int moho::wld_SkewLog = 0;
-int moho::wld_PreciseSharedStart = 1;
-int moho::wld_ReadyAfterFirstFrame = 1;
-float moho::wld_GraphicsWait = 60.0f;
+scfa::TSharedSetting<int> moho::sim_LeadOnSchedule{1};
+scfa::TSharedSetting<int> moho::wld_SkewCorrection{0};
+scfa::TSharedSetting<float> moho::wld_SkewMaxLag{2.0f};
+scfa::TSharedSetting<int> moho::wld_SkewLog{0};
+scfa::TSharedSetting<int> moho::wld_PreciseSharedStart{1};
+scfa::TSharedSetting<int> moho::wld_ReadyAfterFirstFrame{1};
+scfa::TSharedSetting<float> moho::wld_GraphicsWait{60.0f};
 
 namespace
 {
   TConVar<int> gTConVar_wld_SkewCorrection(
+    EConOwner::Window,
     "wld_SkewCorrection",
     "1 feeds the beat on screen's skew from real time to the display clock's skew correction "
     "(wld_SkewRateAdjustBase per beat, capped at wld_SkewRateAdjustMax), so a session that fell "
@@ -2625,18 +2652,21 @@ namespace
   );
 
   TConVar<float> gTConVar_wld_SkewMaxLag(
+    EConOwner::Window,
     "wld_SkewMaxLag",
     "Most real time, in seconds, the skew correction will try to make up (or give back when ahead).",
     &moho::wld_SkewMaxLag
   );
 
   TConVar<int> gTConVar_wld_SkewLog(
+    EConOwner::Window,
     "wld_SkewLog",
     "Log the session's drift from real time every this many seconds (0 = off).",
     &moho::wld_SkewLog
   );
 
   TConVar<int> gTConVar_wld_PreciseSharedStart(
+    EConOwner::Window,
     "wld_PreciseSharedStart",
     "Network sessions: the skew is counted from the moment the last player's ready message left its sender, the "
     "same on every screen (1, the default), or from this client's own first tick on screen (0). Read when the first "
@@ -2645,6 +2675,7 @@ namespace
   );
 
   TConVar<int> gTConVar_wld_ReadyAfterFirstFrame(
+    EConOwner::Window,
     "wld_ReadyAfterFirstFrame",
     "1 sends this client's ready message once the first frame of the game interface is drawn; 0 sends it before that "
     "frame, as the original does.",
@@ -2652,6 +2683,7 @@ namespace
   );
 
   TConVar<float> gTConVar_wld_GraphicsWait(
+    EConOwner::Window,
     "wld_GraphicsWait",
     "Most time, in seconds, a load waits for the driver to build the graphics the match is drawn with, so that units "
     "don't come in one after the other once it has begun (0 = never waits).",
@@ -2659,6 +2691,7 @@ namespace
   );
 
   TConVar<int> gTConVar_sim_ReplayLead(
+    EConOwner::Window,
     "sim_ReplayLead",
     "Replays only: beats the sim may compute ahead of the beat on screen (0 = original pacing, "
     "which waits for the main thread before issuing each beat).",
@@ -2666,6 +2699,7 @@ namespace
   );
 
   TConVar<int> gTConVar_sim_LocalLead(
+    EConOwner::Window,
     "sim_LocalLead",
     "Single player only (one human, no network peers): beats the sim may compute ahead of the beat "
     "on screen. Orders land up to this many beats later; 0 = original pacing.",
@@ -2673,6 +2707,7 @@ namespace
   );
 
   TConVar<int> gTConVar_sim_LeadOnSchedule(
+    EConOwner::Window,
     "sim_LeadOnSchedule",
     "Replays and single player with a lead: 1 issues beats on the original rate schedule with the lead "
     "on top; 0 keeps only the fixed lead past the beat on screen (at most that many beats per frame).",

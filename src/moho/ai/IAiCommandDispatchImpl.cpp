@@ -881,8 +881,9 @@ void IAiCommandDispatchImpl::IssueCarrierLandTask(
 #if SCFA_ARCH_64BIT // sim_DispatchSleep
 namespace
 {
-  bool sim_DispatchSleep = true;
+  scfa::TSharedSetting<bool> sim_DispatchSleep{true};
   TConVar<bool> gTConVar_sim_DispatchSleep(
+    EConOwner::Simulation,
     "sim_DispatchSleep",
     "With sim_TaskSleep: the task that hands a unit its orders leaves its stage's walk while the unit's queue is "
     "empty, until an order is queued (same order, same results).",

@@ -16,6 +16,7 @@ namespace moho::perfpanel
   {
     // A script of the simulation can call this too, so it only asks: the reset waits for a lock and writes a file.
     CConFunc gCConFunc_ren_PerformancePanelReset(
+      EConOwner::Window,
       "ren_PerformancePanelReset",
       "Puts the performance panel back to its own place, after it was moved by the dots beside its arrow. So does a "
       "double click on the dots.",

@@ -39,6 +39,7 @@
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/terrain/water/WaterFactory.h"
 #include "moho/render/d3d/CD3DRenderTarget.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/Shadow.h"
 
 namespace
@@ -89,17 +90,17 @@ namespace
 
 namespace moho
 {
-  extern bool ren_Terrain;
-  extern bool ren_Skirt;
-  extern bool ren_Decals;
-  extern bool ren_DecalOverDraw;
-  extern bool ren_glowingDecals;
-  extern bool ren_GenerateMesh;
-  extern bool ren_IgnoreDecalLOD;
-  extern int ren_DecalFidelity;
-  extern bool ren_NormalDecals;
-  extern bool ren_Splats;
-  extern float ren_DecalFadeFraction;
+  extern scfa::TSharedSetting<bool> ren_Terrain;
+  extern scfa::TSharedSetting<bool> ren_Skirt;
+  extern scfa::TSharedSetting<bool> ren_Decals;
+  extern scfa::TSharedSetting<bool> ren_DecalOverDraw;
+  extern scfa::TSharedSetting<bool> ren_glowingDecals;
+  extern scfa::TSharedSetting<bool> ren_GenerateMesh;
+  extern scfa::TSharedSetting<bool> ren_IgnoreDecalLOD;
+  extern scfa::TSharedSetting<int> ren_DecalFidelity;
+  extern scfa::TSharedSetting<bool> ren_NormalDecals;
+  extern scfa::TSharedSetting<bool> ren_Splats;
+  extern scfa::TSharedSetting<float> ren_DecalFadeFraction;
 
   std::shared_ptr<RD3DTextureResource> sTerrainGridTexture;
   WaterSurface* sTerrainWaterSurface = nullptr;

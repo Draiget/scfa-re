@@ -42,9 +42,10 @@
 
 namespace moho
 {
-  int sim_DesyncRecorder = 0;
+  scfa::TSharedSetting<int> sim_DesyncRecorder{0};
 
   TConVar<int> gTConVar_sim_DesyncRecorder(
+    EConOwner::Simulation,
     "sim_DesyncRecorder",
     "Keep recent beats of sync-log text in memory and write a zip next to the game log when a "
     "checksum mismatches (next game). 0: never; 1: always; -1: live multiplayer games only. "
@@ -52,9 +53,10 @@ namespace moho
     &sim_DesyncRecorder
   );
 
-  int sim_DesyncDump = -1;
+  scfa::TSharedSetting<int> sim_DesyncDump{-1};
 
   TConVar<int> gTConVar_sim_DesyncDump(
+    EConOwner::Simulation,
     "sim_DesyncDump",
     "Without sim_DesyncRecorder, keep the state each beat hashes for the recent beats in memory "
     "(copied, nothing formatted) and write a zip next to the game log on a desync (next game). "
@@ -62,26 +64,29 @@ namespace moho
     &sim_DesyncDump
   );
 
-  int sim_DesyncRecorderMB = 32;
+  scfa::TSharedSetting<int> sim_DesyncRecorderMB{32};
 
   TConVar<int> gTConVar_sim_DesyncRecorderMB(
+    EConOwner::Simulation,
     "sim_DesyncRecorderMB",
     "Memory cap in MB for the desync recorder's compressed beats; the oldest beats go first.",
     &sim_DesyncRecorderMB
   );
 
-  int sim_DesyncTestNudgeBeat = -1;
+  scfa::TSharedSetting<int> sim_DesyncTestNudgeBeat{-1};
 
   TConVar<int> gTConVar_sim_DesyncTestNudgeBeat(
+    EConOwner::Simulation,
     "sim_DesyncTestNudgeBeat",
     "Test only: at this beat this client alone raises its lowest-id unit's health by one float "
     "step, which desyncs the game. -1 does nothing.",
     &sim_DesyncTestNudgeBeat
   );
 
-  int sim_DesyncDumpBeat = -1;
+  scfa::TSharedSetting<int> sim_DesyncDumpBeat{-1};
 
   TConVar<int> gTConVar_sim_DesyncDumpBeat(
+    EConOwner::Simulation,
     "sim_DesyncDumpBeat",
     "Write the desync recorder's dump at this beat, mismatch or not (next game), to rebuild the "
     "missing side of a desync from a replay. -1 waits for a mismatch.",
@@ -294,20 +299,20 @@ namespace moho
         CConCommand* const command = CON_FindCommand(name.c_str());
         std::string value;
         if (const auto* const asBool = dynamic_cast<TConVar<bool>*>(command)) {
-          value = *asBool->mValue ? "1" : "0";
+          value = asBool->Read() ? "1" : "0";
         } else if (const auto* const asInt = dynamic_cast<TConVar<int>*>(command)) {
-          value = std::to_string(*asInt->mValue);
+          value = std::to_string(asInt->Read());
         } else if (const auto* const asUint = dynamic_cast<TConVar<std::uint32_t>*>(command)) {
-          value = std::to_string(*asUint->mValue);
+          value = std::to_string(asUint->Read());
         } else if (const auto* const asByte = dynamic_cast<TConVar<std::uint8_t>*>(command)) {
-          value = std::to_string(static_cast<unsigned>(*asByte->mValue));
+          value = std::to_string(static_cast<unsigned>(asByte->Read()));
         } else if (const auto* const asFloat = dynamic_cast<TConVar<float>*>(command)) {
-          value = Printf("%.6g", static_cast<double>(*asFloat->mValue));
+          value = Printf("%.6g", static_cast<double>(asFloat->Read()));
         } else if (const auto* const asString = dynamic_cast<TConVar<fa::string>*>(command)) {
           if (!withText) {
             continue;
           }
-          value = asString->mValue->c_str();
+          value = asString->mValue->Get()->c_str();
         } else {
           continue; // a sim-side variable (DoSimCommand alias) or a command
         }
@@ -919,7 +924,7 @@ namespace moho
         "Desync recorder: hashed state of recent beats in memory (sim_DesyncDump, %s), cap %d MB; a desync writes its "
         "dump to %s",
         sim_DesyncDump < 0 ? "live multiplayer game" : "1",
-        sim_DesyncRecorderMB,
+        sim_DesyncRecorderMB.Get(),
         folder.c_str()
       );
     } else if (!recording) {
@@ -928,13 +933,16 @@ namespace moho
       scfa::Logf(
         "Desync recorder: on (%s), cap %d MB, dump at beat %d to %s",
         why,
-        sim_DesyncRecorderMB,
-        sim_DesyncDumpBeat,
+        sim_DesyncRecorderMB.Get(),
+        sim_DesyncDumpBeat.Get(),
         folder.c_str()
       );
     } else {
       scfa::Logf(
-        "Desync recorder: on (%s), cap %d MB; a desync writes its dump to %s", why, sim_DesyncRecorderMB, folder.c_str()
+        "Desync recorder: on (%s), cap %d MB; a desync writes its dump to %s",
+        why,
+        sim_DesyncRecorderMB.Get(),
+        folder.c_str()
       );
     }
   }
@@ -1102,7 +1110,7 @@ namespace moho
         // A forced dump keeps the newest beats whatever the checksums say: the dump it is compared
         // with starts at its own last agreed beat.
         const int trimBefore = impl.mDesyncSeen || impl.mForcedDumpBeat >= 0 ? INT_MIN : impl.mLastAgreedBeat;
-        const std::size_t capBytes = static_cast<std::size_t>(std::max(1, sim_DesyncRecorderMB)) * 1024u * 1024u;
+        const std::size_t capBytes = static_cast<std::size_t>(std::max<int>(1, sim_DesyncRecorderMB)) * 1024u * 1024u;
         impl.Post([&impl, record = std::move(record), text, trimBefore, capBytes]() mutable {
           impl.StoreBeat(std::move(record), *text, trimBefore, capBytes);
           std::lock_guard<std::mutex> lock(impl.mQueueMutex);
@@ -1119,7 +1127,7 @@ namespace moho
       impl.mStateBytes += impl.mState.size();
       impl.mStates.push_back(SStateBeat{beat, impl.mBeatFpu, impl.mBeatWorkers, std::move(impl.mState)});
       const int trimBefore = impl.mDesyncSeen || impl.mForcedDumpBeat >= 0 ? INT_MIN : impl.mLastAgreedBeat;
-      const std::size_t capBytes = static_cast<std::size_t>(std::max(1, sim_DesyncRecorderMB)) * 1024u * 1024u;
+      const std::size_t capBytes = static_cast<std::size_t>(std::max<int>(1, sim_DesyncRecorderMB)) * 1024u * 1024u;
       std::string reuse;
       while (
         !impl.mStates.empty() &&
@@ -1531,7 +1539,7 @@ namespace moho
 
     // Sent from the recorder's thread after the dump is written, so its size is known.
     const bool upload = (impl.mKeepText || impl.mStateRing) && TELEMETRY_DumpUploadOn();
-    std::string endpoint = telemetry_DumpEndpoint.c_str();
+    std::string endpoint = telemetry_DumpEndpoint.Get()->c_str();
     while (!endpoint.empty() && endpoint.back() == '/') {
       endpoint.pop_back();
     }

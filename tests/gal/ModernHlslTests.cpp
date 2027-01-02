@@ -639,7 +639,7 @@ TEST(
   EXPECT_EQ(TextureDetailOf(1.0f / 3.0f), 3) << "two whole levels finer is further from the full picture";
   EXPECT_EQ(TextureDetailOf(0.0f), kTextureDetails - 1);
 
-  const int anisotropy = std::exchange(gTextureAnisotropy, 8);
+  const int anisotropy = gTextureAnisotropy.Exchange(8);
   SamplerDesc tiled{};
   tiled.filter = 0x15U;
   tiled.addressU = 1U;

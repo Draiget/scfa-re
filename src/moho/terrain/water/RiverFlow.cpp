@@ -27,24 +27,27 @@
 
 namespace moho::water
 {
-  static int ren_River = 1;
-  static int ren_RiverFlow = 100;
-  static int ren_RiverFoam = 100;
-  static int ren_RiverDebug = 0;
+  static scfa::TSharedSetting<int> ren_River{1};
+  static scfa::TSharedSetting<int> ren_RiverFlow{100};
+  static scfa::TSharedSetting<int> ren_RiverFoam{100};
+  static scfa::TSharedSetting<int> ren_RiverDebug{0};
 
   static TConVar<int> gTConVar_ren_River(
+    EConOwner::Window,
     "ren_River",
     "Rivers (docs/modding/RIVERS.md): 1 (the default) the water of a river flows (the normals scroll along the "
     "current, faster where the river falls steeply) and steep reaches are white; 0 it is still. Live; render only.",
     &ren_River
   );
   static TConVar<int> gTConVar_ren_RiverFlow(
+    EConOwner::Window,
     "ren_RiverFlow",
     "How fast the water of a river flows, in percent of the speed its slope and depth give (default 100, 0 still "
     "water). Live; render only.",
     &ren_RiverFlow
   );
   static TConVar<int> gTConVar_ren_RiverFoam(
+    EConOwner::Window,
     "ren_RiverFoam",
     "How white the rapids and shallow fast reaches of a river are, in percent (default 100, 0 none). Live; render "
     "only.",
@@ -52,6 +55,7 @@ namespace moho::water
   );
 
   static TConVar<int> gTConVar_ren_RiverDebug(
+    EConOwner::Window,
     "ren_RiverDebug",
     "A view of the flow of the rivers instead of their colour: 1 the turbulence (white water), 2 the speed, 3 the "
     "weight of "
@@ -289,8 +293,8 @@ namespace moho::water
       return; // no rivers here, and the effect holds nothing of a map that had some
     }
     s.params[0] = 0.0f;
-    s.params[1] = 0.01f * static_cast<float>(std::max(ren_RiverFlow, 0));
-    s.params[2] = 0.01f * static_cast<float>(std::max(ren_RiverFoam, 0));
+    s.params[1] = 0.01f * static_cast<float>(std::max<int>(ren_RiverFlow, 0));
+    s.params[2] = 0.01f * static_cast<float>(std::max<int>(ren_RiverFoam, 0));
     s.params[3] = texture != nullptr ? kRiverPhaseTicks : 0.0f;
     if (texture != nullptr && s.vars.flow.Exists()) {
       s.vars.flow.GetTexture(std::static_pointer_cast<ID3DTextureSheet>(texture));

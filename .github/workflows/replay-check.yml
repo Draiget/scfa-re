@@ -20,7 +20,7 @@ on:
         default: master
       platforms:
         description: Builds to play on (JSON list of linux-x64, linux-arm64, windows-x64, windows-x64-noserver, windows-x86, windows-arm64)
-        default: '["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
+        default: '["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86", "windows-arm64"]'
       flags:
         description: Engine flag sets, each played on every replay and build (JSON list of {name, simworkers, args})
         default: '[{"name": "w1", "simworkers": 1, "args": ""}, {"name": "w8", "simworkers": 8, "args": ""}, {"name": "w8-ahead", "simworkers": 8, "args": "/con sim_UnitTicksAheadMin=1;sim_ReconTickAheadMin=1"}]'
@@ -40,8 +40,7 @@ env:
   # windows-x64-noserver is windows-x64 built without server mode (SCFA_SERVER_MODE off, the -noserver preset): the two
   # play the same replays on one platform, so the server's code compiled in is shown to change no game (plan WP16.2,
   # I1).
-  # windows-arm64 is played only when somebody asks for it: there is no package of it yet (issue #1159).
-  DEFAULT_PLATFORMS: '["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
+  DEFAULT_PLATFORMS: '["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86", "windows-arm64"]'
   # w8-ahead works out the ticks of units ahead from the first one that moves (sim_UnitTicksAheadMin) and compares units
   # for the vision update from the first one on (sim_ReconTickAheadMin): by default these start at 384 and 256 units,
   # more than most games of the core set reach, so nothing else here would notice a change that breaks them. The 32-bit
@@ -142,7 +141,7 @@ jobs:
           PLATFORMS: ${{ inputs.platforms || env.DEFAULT_PLATFORMS }}
           FLAGS: ${{ inputs.flags || env.DEFAULT_FLAGS }}
         run: |
-          # The release preset for ARM64 is there since this file has its row: a pull request from before it has no build.
+          # A release preset for ARM64 is there since this file has its row: a pull request from before it has no build.
           for try in 1 2 3; do
             released=$(gh api "repos/$GITHUB_REPOSITORY/contents/cmake/settings/released.cmake?ref=$SHA" -H "Accept: application/vnd.github.raw") && break
             # Without an answer nobody knows, and the run must not pass without a system. Only a commit that lacks the file is old.
@@ -153,10 +152,12 @@ jobs:
             fi
             sleep 20
           done
-          if [[ $released != *"LINUX+ARM64 "* ]]; then
-            echo "::notice::$SHA is from before the release for Linux on ARM64: it is not played there"
-            PLATFORMS=$(jq -c '. - ["linux-arm64"]' <<< "$PLATFORMS")
-          fi
+          for system in linux windows; do
+            if [[ $released != *"${system^^}+ARM64 "* ]]; then
+              echo "::notice::$SHA is from before the release for $system on ARM64: it is not played there"
+              PLATFORMS=$(jq --arg platform "$system-arm64" -c '. - [$platform]' <<< "$PLATFORMS")
+            fi
+          done
           jq -rn --argjson platforms "$PLATFORMS" --argjson flags "$FLAGS" --slurpfile plan plan.json '
             ["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86", "windows-arm64"] as $known
             | if ($platforms | length) == 0 or ($platforms - $known) != [] then error("platforms: \($platforms)") else . end
@@ -411,10 +412,7 @@ jobs:
           PRESET: ${{ matrix.preset }}
           TESTS: ${{ matrix.tests }} # empty for a build without the server
         run: |
-          # The preset for ARM64 stops until replays were played with its options, which is what this job is for. So it is
-          # built without the mark that people download it.
-          $mark = @(if ($env:ARCH -eq "arm64") { "-DSCFA_RELEASED=OFF" })
-          cmake --preset $env:PRESET @mark
+          cmake --preset $env:PRESET
           $tests = @(-split $env:TESTS | Where-Object { $_ })
           # The math test runs as it is built: another release of the runner's Windows SDK must not change a result.
           cmake --build --preset $env:PRESET --target headless @tests

@@ -904,8 +904,8 @@ namespace scfa::remote
         }
         if (moho::net_DebugServerLinkDelayMs > 0 || moho::net_DebugServerLinkJitterMs > 0) {
           link.SetTestDelay(
-            static_cast<std::uint64_t>(std::max(0, moho::net_DebugServerLinkDelayMs)) * 1000u,
-            static_cast<std::uint64_t>(std::max(0, moho::net_DebugServerLinkJitterMs)) * 1000u
+            static_cast<std::uint64_t>(std::max<int32_t>(0, moho::net_DebugServerLinkDelayMs)) * 1000u,
+            static_cast<std::uint64_t>(std::max<int32_t>(0, moho::net_DebugServerLinkJitterMs)) * 1000u
           );
         }
       }

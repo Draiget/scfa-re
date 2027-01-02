@@ -147,7 +147,7 @@ namespace
     TheZipHoldsTheWordsAndMasksNamesAndTheToken
   )
   {
-    const std::string token = moho::telemetry_Token.c_str();
+    const std::string token = moho::telemetry_Token.Get()->c_str();
     ASSERT_FALSE(token.empty());
     Write("scfa_crash_20261221_101908.txt", "exe C:\\Users\\Jane\\faf\\main.exe token " + token);
     Write(

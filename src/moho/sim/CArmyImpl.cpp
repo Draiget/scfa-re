@@ -1861,8 +1861,9 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  bool sim_SubsetUnitCap = true;
+  scfa::TSharedSetting<bool> sim_SubsetUnitCap{true};
   TConVar<bool> gTConVar_sim_SubsetUnitCap(
+    EConOwner::Simulation,
     "sim_SubsetUnitCap",
     "With sim_EntitySubsets: an army's unit-cap total (every army, every tick, and every unit made) sums a kept list "
     "of its units' cap costs in id order instead of reading every unit (same sum, same order).",

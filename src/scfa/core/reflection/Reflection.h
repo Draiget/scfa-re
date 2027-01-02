@@ -20,6 +20,7 @@
 #include "scfa/core/utils/Global.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/containers/TDatList.h"
 
 struct lua_State;
@@ -876,13 +877,13 @@ namespace scfa
    * thread, per source and target type, the base offset a successful walk found (moho's
    * `lua_FastBindings` sets it).
    */
-  extern const bool* REF_UpcastCacheEnabled;
+  extern const scfa::TSharedSetting<bool>* REF_UpcastCacheEnabled;
 
   /**
    * Added in our engine implementation: when this points at true, `REnumType::SetLexical` remembers on each thread the
    * value a name parsed to, per enum type and exact text (moho's `lua_FastEnumNames` sets it).
    */
-  extern const bool* REF_EnumNameCacheEnabled;
+  extern const scfa::TSharedSetting<bool>* REF_EnumNameCacheEnabled;
 
   /**
    * Builds one temporary `RRef_int` and copies its `(mObj,mType)` pair into

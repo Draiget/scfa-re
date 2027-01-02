@@ -514,8 +514,8 @@ namespace
     state.savedSendRate = moho::net_MaxSendRate;
     state.savedBacklog = moho::net_MaxBacklog;
     state.rateRaised = true;
-    moho::net_MaxSendRate = std::max(moho::net_MaxSendRate, kTunnelSendRate);
-    moho::net_MaxBacklog = std::max(moho::net_MaxBacklog, kTunnelSendRate);
+    moho::net_MaxSendRate = std::max<std::int32_t>(moho::net_MaxSendRate, kTunnelSendRate);
+    moho::net_MaxBacklog = std::max<std::int32_t>(moho::net_MaxBacklog, kTunnelSendRate);
     scfa::Logf(
       "SIMULATE: this game travels over the lobby's links%s%s.",
       programAt.empty() ? "" : "; this PC's simulating program writes to ",

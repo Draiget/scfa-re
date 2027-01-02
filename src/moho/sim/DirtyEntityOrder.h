@@ -7,6 +7,8 @@
 #include <span>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace moho
 {
   class Entity;
@@ -15,7 +17,7 @@ namespace moho
    * Added in our engine implementation: the coordinate pass and the sync walk take the changed entities from
    * `CDirtyEntityOrder` instead of following `Sim::mCoordEntities` link by link (64-bit).
    */
-  extern bool sim_DirtyEntityOrder;
+  extern scfa::TSharedSetting<bool> sim_DirtyEntityOrder;
 
   /**
    * Added in our engine implementation (`sim_DirtyEntityOrder`, 64-bit): the entities of `Sim::mCoordEntities` in list

@@ -152,11 +152,11 @@ namespace
     AJobDoesNotWaitForAWorkerWithoutWork
   )
   {
-    Start(3'000'000);
+    Start(60'000'000);
     const auto start = std::chrono::steady_clock::now();
     for (int job = 0; job < 3; ++job) {
       std::array<std::atomic<int>, 20> runs{};
-      // Long enough for the workers to wake up; they are three seconds away from their first piece then.
+      // Long enough for the workers to wake up; they are a minute away from their first piece then.
       moho::CSimWorkerPool::GetCollector().ParallelFor(runs.size(), 1u, [&runs](const std::size_t begin, std::size_t) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
         runs[begin].fetch_add(1);
@@ -165,7 +165,24 @@ namespace
         return run.load() == 1;
       }));
     }
-    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(2));
+    // With a job that waits for a worker this is a minute, without one 0.3 s: a slow computer has room for both.
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(30));
+  }
+
+  TEST_F(
+    LateWorkers,
+    AWorkerInItsDelayEndsWithItsPool
+  )
+  {
+    Start(60'000'000);
+    moho::CSimWorkerPool::GetCollector().ParallelFor(20u, 1u, [](std::size_t, std::size_t) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(5)); // the workers wake up and begin their delay
+    });
+    const auto start = std::chrono::steady_clock::now();
+    moho::lua_GcWorkers = 0;
+    (void)RunOnCollectors(64u);
+    EXPECT_EQ(moho::CSimWorkerPool::GetCollector().WorkerCount(), 0u);
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(30));
   }
 
   TEST_F(

@@ -2985,7 +2985,7 @@ void luaC_collectgarbage(
 
   lua::GcTimer timer(state->l_G, state->l_G->nblocks); // Added in our engine implementation: SCFA_LUAGC_TIMING
   // Set here for the whole collection: a test of the thread where the flag is read costs this function its profile.
-  gc_verify::tEnabled = moho::lua_GcVerify & moho::IsSimThread();
+  gc_verify::tEnabled = (static_cast<int>(moho::lua_GcVerify) & static_cast<int>(moho::IsSimThread())) != 0;
   gc_reference::Begin(state); // Added in our engine implementation: lua_GcCheck
   size_t deadmem = 0;
   if (!gc_update::Mark(state, deadmem)) {   // Added in our engine implementation: lua_GcUpdate

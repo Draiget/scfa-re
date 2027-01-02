@@ -196,8 +196,9 @@ namespace
 namespace moho
 {
 #if SCFA_ARCH_64BIT
-  bool sim_FallenTreeSleep = true;
+  scfa::TSharedSetting<bool> sim_FallenTreeSleep{true};
   TConVar<bool> gTConVar_sim_FallenTreeSleep(
+    EConOwner::Simulation,
     "sim_FallenTreeSleep",
     "With sim_TaskSleep: a broken tree that lies on the ground leaves the walk of the entities' ticks until something "
     "moves, hits, attaches to or targets it (same order, same results).",

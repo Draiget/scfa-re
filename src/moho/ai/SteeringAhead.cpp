@@ -37,8 +37,9 @@
 
 namespace moho
 {
-  bool sim_SteeringAhead = true;
+  scfa::TSharedSetting<bool> sim_SteeringAhead{true};
   TConVar<bool> gTConVar_sim_SteeringAhead(
+    EConOwner::Simulation,
     "sim_SteeringAhead",
     "64-bit: while an army's navigators run, sim workers compute the new paths of its units that need one, and the "
     "looks "
@@ -47,16 +48,18 @@ namespace moho
     &sim_SteeringAhead
   );
 
-  bool sim_SteeringAheadCheck = false;
+  scfa::TSharedSetting<bool> sim_SteeringAheadCheck{false};
   TConVar<bool> gTConVar_sim_SteeringAheadCheck(
+    EConOwner::Simulation,
     "sim_SteeringAheadCheck",
     "Checks sim_SteeringAhead: every path and every look taken from a worker is computed again in the unit's turn and "
     "compared bit by bit (STEERAHEAD lines for differences, and the counts when the game ends).",
     &sim_SteeringAheadCheck
   );
 
-  int sim_SteeringAheadMin = 8;
+  scfa::TSharedSetting<int> sim_SteeringAheadMin{8};
   TConVar<int> gTConVar_sim_SteeringAheadMin(
+    EConOwner::Simulation,
     "sim_SteeringAheadMin",
     "sim_SteeringAhead starts its workers for an army when its units looked for collisions at least this many times in "
     "the step before.",
@@ -1012,7 +1015,7 @@ namespace moho
     if (
       !sim_SteeringAhead || steerings == nullptr || sim == nullptr || !CSimWorkerPool::ParallelEnabled() ||
       CSimWorkerPool::Get().WantedWorkerCount() < 2u || sim->mOGrid == nullptr || sim->IsSyncLogOn() ||
-      LastLooks(steerings) < static_cast<std::uint64_t>(std::max(sim_SteeringAheadMin, 1))
+      LastLooks(steerings) < static_cast<std::uint64_t>(std::max<int>(sim_SteeringAheadMin, 1))
     ) {
       return;
     }

@@ -111,22 +111,25 @@ namespace
 
 namespace moho
 {
-  bool sim_ReconTickAhead = true;
+  scfa::TSharedSetting<bool> sim_ReconTickAhead{true};
   TConVar<bool> gTConVar_sim_ReconTickAhead(
+    EConOwner::Simulation,
     "sim_ReconTickAhead",
     "64-bit, with sim_ReconOverlap: while an army's recon tick runs, sim workers compare each unit with what the "
     "army's blip holds, and the sim thread only handles the units where something changed (same recon).",
     &sim_ReconTickAhead
   );
-  bool sim_ReconTickAheadCheck = false;
+  scfa::TSharedSetting<bool> sim_ReconTickAheadCheck{false};
   TConVar<bool> gTConVar_sim_ReconTickAheadCheck(
+    EConOwner::Simulation,
     "sim_ReconTickAheadCheck",
     "With sim_ReconTickAhead, every unit also gets its ordinary turn, and what was prepared is compared with it "
     "(RECONAHEAD wrong lines; slow, for tests).",
     &sim_ReconTickAheadCheck
   );
-  int sim_ReconTickAheadMin = 256;
+  scfa::TSharedSetting<int> sim_ReconTickAheadMin{256};
   TConVar<int> gTConVar_sim_ReconTickAheadMin(
+    EConOwner::Simulation,
     "sim_ReconTickAheadMin",
     "64-bit: sim_ReconTickAhead is only used from this many units on.",
     &sim_ReconTickAheadMin
@@ -148,7 +151,7 @@ namespace moho
     mUnits = sim_ReconUnitFlatWalk ? db.mSim->mEntityDB->FlatUnits() : nullptr;
     if (
       mUnits == nullptr || mUnits->Size() == 0u ||
-      mUnits->Size() < static_cast<std::size_t>(std::max(sim_ReconTickAheadMin, 0)) || db.mSim->IsSyncLogOn()
+      mUnits->Size() < static_cast<std::size_t>(std::max<int>(sim_ReconTickAheadMin, 0)) || db.mSim->IsSyncLogOn()
     ) {
       return 0u;
     }

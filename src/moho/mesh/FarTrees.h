@@ -10,6 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/mesh/FarTreeChoice.h"
 
 namespace moho
@@ -22,8 +23,8 @@ namespace moho
   struct GeomCamera3;
   struct Vector4f;
 
-  extern bool ren_FarTrees;
-  extern float ren_FarTreesPixels;
+  extern scfa::TSharedSetting<bool> ren_FarTrees;
+  extern scfa::TSharedSetting<float> ren_FarTreesPixels;
 
   /**
    * Added in our engine implementation (ren_FarTrees): the trees past the last distance of their blueprint, where

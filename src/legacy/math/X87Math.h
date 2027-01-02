@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "legacy/math/X87Soft.h"
 #include "platform/PlatformDefines.h"
 
@@ -22,7 +23,7 @@ namespace fa
    * (toward zero, then the step down or up). Both store the integer indefinite 0x80000000 for a NaN and outside
    * the range, as `fistp` does, so no x87 routine, libm call or range compare is left. Same value for every float.
    */
-  extern bool gSseIntRounding;
+  extern scfa::TSharedSetting<bool> gSseIntRounding;
 
   /**
    * Added in our engine implementation (sim_FmaMath, x86-64 processors with a fused multiply-add): sinf, atan2f, pow
@@ -31,7 +32,7 @@ namespace fa
    */
   struct FmaMath
   {
-    bool wanted; ///< sim_FmaMath
+    scfa::TSharedSetting<bool> wanted; ///< sim_FmaMath
     bool usable; ///< Set once at the start: the build has the fast paths, and the processor their instructions.
   };
   extern FmaMath gFmaMath;
@@ -41,7 +42,7 @@ namespace fa
    * answer the operands that a rule of their instructions decides (x87::known, a dividend below its divisor) in front
    * of the x87 unit or the software's routine. The fast paths of sim_FmaMath have the same rules themselves.
    */
-  extern bool gKnownMathAnswers;
+  extern scfa::TSharedSetting<bool> gKnownMathAnswers;
 
   /**
    * GUARDED(sim-parity): a float outside the range of int becomes the number that x87 stores.
@@ -235,7 +236,7 @@ namespace fa
    * unit's bits for each or leaves it to the exact routine. Off: every axis in its own call of the x87 unit.
    */
   using AxisLanes = x87::FloatLanes;
-  extern bool gSseBoxRadius;
+  extern scfa::TSharedSetting<bool> gSseBoxRadius;
   namespace detail
   {
     [[nodiscard]] AxisLanes

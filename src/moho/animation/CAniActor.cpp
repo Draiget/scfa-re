@@ -29,8 +29,9 @@
 
 namespace
 {
-  bool sim_RecyclePose = true;
+  scfa::TSharedSetting<bool> sim_RecyclePose{true};
   moho::TConVar<bool> gTConVar_sim_RecyclePose(
+    moho::EConOwner::Simulation,
     "sim_RecyclePose",
     "Recycle CAniPose buffers in-place when unique to eliminate heap churn.",
     &sim_RecyclePose
@@ -41,8 +42,9 @@ namespace
 
 namespace moho
 {
-  bool sim_PoseSleep = true;
+  scfa::TSharedSetting<bool> sim_PoseSleep{true};
   moho::TConVar<bool> gTConVar_sim_PoseSleep(
+    moho::EConOwner::Simulation,
     "sim_PoseSleep",
     "A unit whose pose update was skipped as steady stays asleep: later updates are skipped without the steady test "
     "until its world transform, a pose write, its dead/stunned/being-built state, a manipulator or the weapon's "
@@ -50,8 +52,9 @@ namespace moho
     &sim_PoseSleep
   );
 
-  bool sim_PoseSleepCheck = false;
+  scfa::TSharedSetting<bool> sim_PoseSleepCheck{false};
   moho::TConVar<bool> gTConVar_sim_PoseSleepCheck(
+    moho::EConOwner::Simulation,
     "sim_PoseSleepCheck",
     "Check mode for sim_PoseSleep: an asleep unit's update also runs the steady test and logs POSESLEEP-CHECK when the "
     "test would not have skipped it.",
@@ -62,24 +65,27 @@ namespace moho
 namespace
 {
 
-  bool sim_PoseSpareCheck = false;
+  scfa::TSharedSetting<bool> sim_PoseSpareCheck{false};
   moho::TConVar<bool> gTConVar_sim_PoseSpareCheck(
+    moho::EConOwner::Simulation,
     "sim_PoseSpareCheck",
     "Check mode for sim_PoseSpare and sim_RecyclePose: every pose started in a reused object is compared with a newly "
     "made one, and the first difference is logged as POSESPARE-CHECK.",
     &sim_PoseSpareCheck
   );
 
-  bool sim_PoseSpare = true;
+  scfa::TSharedSetting<bool> sim_PoseSpare{true};
   moho::TConVar<bool> gTConVar_sim_PoseSpare(
+    moho::EConOwner::Simulation,
     "sim_PoseSpare",
     "With a client holding a unit's poses, a pose update writes the new pose into the one retired an update earlier "
     "once the client let go of it, instead of allocating and copying a new one each time (64-bit; same results).",
     &sim_PoseSpare
   );
 
-  bool sim_PoseSteadySkip = true;
+  scfa::TSharedSetting<bool> sim_PoseSteadySkip{true};
   moho::TConVar<bool> gTConVar_sim_PoseSteadySkip(
+    moho::EConOwner::Simulation,
     "sim_PoseSteadySkip",
     "A unit's pose update is skipped when it would give the same pose as the last one: same world transform and "
     "every enabled manipulator (aim, animation, storage, rotate, builder arm, slide, slave, foot plant, collision, "
@@ -559,8 +565,9 @@ namespace moho
 #endif
 
 #if SCFA_ARCH_64BIT
-  bool sim_PoseEditWatch = true;
+  scfa::TSharedSetting<bool> sim_PoseEditWatch{true};
   TConVar<bool> gTConVar_sim_PoseEditWatch(
+    moho::EConOwner::Simulation,
     "sim_PoseEditWatch",
     "64-bit, with sim_PoseSteadySkip: an actor watches its two poses through one byte of its own that every counted "
     "write of either sets, so its steady test reads neither pose (same sim).",

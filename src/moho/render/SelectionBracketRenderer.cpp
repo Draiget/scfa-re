@@ -30,6 +30,7 @@
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
 
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/math/Box3.h"
 
 namespace moho
@@ -40,7 +41,7 @@ namespace moho
    * Console toggle for the whole world-view selection pass; `func_RenUI` tests
    * it once and returns immediately when it is clear. On by default.
    */
-  bool ren_SelectBoxes = true;
+  scfa::TSharedSetting<bool> ren_SelectBoxes{true};
 } // namespace moho
 
 namespace

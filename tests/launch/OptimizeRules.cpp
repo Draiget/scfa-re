@@ -790,6 +790,7 @@ namespace
     "the interpreter is one large function there",
     "the next row, a Debug build links with /INCREMENTAL, which excludes it",
     "the profile is its own",
+    "its header asks for no instruction",
     "its libc++ has the functions in std::__1, where Apple's has them",
     "the row before does it",
   };

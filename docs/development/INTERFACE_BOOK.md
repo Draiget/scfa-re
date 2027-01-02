@@ -1,6 +1,6 @@
 # The interface book
 
-[Open the book](../../tools/interface-book/index.html): the design of the game's interface, drawn and working in a browser, also at <https://draiget.github.io/scfa-re/interface-book/>. It has the screens from the launcher to the end of a game, a library of the parts they are made of, the colours, signs and movements under them, and a map of which screens the game has and which of its pages are still to be drawn.
+[Open the book](../../tools/interface-book/index.html): the design of the game's interface, drawn and working in a browser, also at <https://scfa.draiget.dev/storybook/>. It has the screens from the launcher to the end of a game, a library of the parts they are made of, the colours, signs and movements under them, and a map of which screens the game has and which of its pages are still to be drawn.
 
 It is where a screen is tried and talked about before it is built in the engine. A link to a part or screen keeps the faction, display and switches or state that were chosen, so it can go into an issue as it is.
 

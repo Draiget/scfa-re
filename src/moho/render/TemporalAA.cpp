@@ -34,29 +34,30 @@ namespace moho
   /**
    * Added in our engine implementation (ren_Taa): see TemporalAA.h.
    */
-  int ren_Taa = 0;
-  float ren_TaaHistory = 0.9f;
-  float ren_RenderScale = 1.0f;
-  int ren_TaaReject = 1;
+  scfa::TSharedSetting<int> ren_Taa{0};
+  scfa::TSharedSetting<float> ren_TaaHistory{0.9f};
+  scfa::TSharedSetting<float> ren_RenderScale{1.0f};
+  scfa::TSharedSetting<int> ren_TaaReject{1};
   /**
    * Added in our engine implementation: the size of the history. See TemporalUpscalerShader.h.
    */
-  int ren_TaaPack = 1;
-  int ren_TaaTiles = 1;
-  int ren_TaaSharp = 1;
-  int ren_TaaMotion = 1;
+  scfa::TSharedSetting<int> ren_TaaPack{1};
+  scfa::TSharedSetting<int> ren_TaaTiles{1};
+  scfa::TSharedSetting<int> ren_TaaSharp{1};
+  scfa::TSharedSetting<int> ren_TaaMotion{1};
   /**
    * Added in our engine implementation: the resolve writes the frame itself. See TemporalUpscalerShader.h.
    */
-  int ren_TaaTextures = 1;
+  scfa::TSharedSetting<int> ren_TaaTextures{1};
   /**
    * Added in our engine implementation: who makes the picture. See scfa/gal/upscale/Upscaler.h.
    */
-  int ren_Upscaler = 0;
+  scfa::TSharedSetting<int> ren_Upscaler{0};
 
   namespace
   {
     TConVar<int> gTConVar_ren_Upscaler(
+      EConOwner::Window,
       "ren_Upscaler",
       "ren_Taa: which program makes the picture from a world drawn smaller than the view and from the last frames. 0 "
       "(the default) our own; 1 AMD's FSR 3.1, on graphics cards that can (the log says so), for a 3D resolution up to "
@@ -65,6 +66,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_TaaPack(
+      EConOwner::Window,
       "ren_TaaPack",
       "ren_Taa: 1 (the default) the last frames are kept at 16 bits a channel, half the graphics memory and half of "
       "what the resolve reads and writes a pixel; 0 four floats a pixel, as before.",
@@ -72,6 +74,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_TaaTiles(
+      EConOwner::Window,
       "ren_TaaTiles",
       "ren_Taa: 1 (the default) the resolve reads the pixels round a group of 8x8 once for the group; 0 every pixel "
       "reads its own neighbours. The same picture; not while the world is drawn smaller than the view.",
@@ -79,6 +82,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_TaaTextures(
+      EConOwner::Window,
       "ren_TaaTextures",
       "ren_Taa: 1 (the default) the resolve writes the picture that sharpening and grading read itself; 0 a draw over "
       "the view copies it there, as before. The same picture. Only on graphics cards that can (the log says so).",
@@ -86,6 +90,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_TaaMotion(
+      EConOwner::Window,
       "ren_TaaMotion",
       "ren_Taa: 1 (the default) a unit that moves reads the last frames where it was, so it stays as sharp as the "
       "ground; 0 everything reads them where the ground was, as before.",
@@ -93,6 +98,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_TaaSharp(
+      EConOwner::Window,
       "ren_TaaSharp",
       "ren_Taa: 1 (the default) the last frames are read with a sharp filter, and a world drawn smaller than the view "
       "reads its textures finer, takes more sub-pixel offsets in turn and is enlarged by the samples round each pixel; "
@@ -101,6 +107,7 @@ namespace moho
     );
 
     TConVar<int> gTConVar_ren_Taa(
+      EConOwner::Window,
       "ren_Taa",
       "Direct3D 12 and Vulkan: temporal anti-aliasing - each frame the world is drawn a fraction of a pixel apart and "
       "blended with the last frames, so edges, thin lines and far detail stop crawling. Replaces FXAA while on. 1 on, "
@@ -109,12 +116,14 @@ namespace moho
       &ren_Taa
     );
     TConVar<float> gTConVar_ren_TaaHistory(
+      EConOwner::Window,
       "ren_TaaHistory",
       "ren_Taa: how much of the last frames a pixel keeps, 0 to 0.97 (0.9 the default); more is smoother and softer.",
       &ren_TaaHistory
     );
 
     TConVar<int> gTConVar_ren_TaaReject(
+      EConOwner::Window,
       "ren_TaaReject",
       "ren_Taa: where the point a pixel shows was at another distance from the camera in the last frame (a unit moved "
       "away from it or onto it), the last frames are not blended in there, so moving units leave no trail. 1 on (the "
@@ -123,6 +132,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_RenderScale(
+      EConOwner::Window,
       "ren_RenderScale",
       "The world is drawn at this share of the view's width and height (0.33 to 2; 1 is full size; -1, Default, is "
       "75% but at least 1920x1080 or the full size, where a new profile on most computers starts; 0, Adaptive, goes "
@@ -157,7 +167,7 @@ namespace moho
      */
     [[nodiscard]] float HistoryShare()
     {
-      return std::clamp(ren_TaaHistory, 0.0f, 0.97f);
+      return std::clamp<float>(ren_TaaHistory, 0.0f, 0.97f);
     }
   } // namespace
 

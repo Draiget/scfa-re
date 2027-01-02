@@ -5,11 +5,12 @@
 #include "scfa/gal/LongFrameLog.h"
 
 #include "scfa/core/memory/MemoryRefusal.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace scfa::gal
 {
-  int gLongFrameLog = 33;
+  scfa::TSharedSetting<int> gLongFrameLog{33};
 
   namespace
   {

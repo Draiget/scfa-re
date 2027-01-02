@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "scfa/core/utils/SharedSetting.h"
+
 namespace scfa::gal
 {
   class Device;
@@ -26,7 +28,7 @@ namespace moho
   class StratumMaterial;
   struct GeomCamera3;
 
-  extern int ren_Grass;
+  extern scfa::TSharedSetting<int> ren_Grass;
 
   class GrassCover
   {

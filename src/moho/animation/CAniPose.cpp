@@ -27,15 +27,17 @@
 
 namespace
 {
-  bool sim_FastBoneUpdates = true;
+  scfa::TSharedSetting<bool> sim_FastBoneUpdates{true};
   moho::TConVar<bool> gTConVar_sim_FastBoneUpdates(
+    moho::EConOwner::Simulation,
     "sim_FastBoneUpdates",
     "Bypasses redundant GetBone lookups and pose hierarchy rebuilds when skeleton matches.",
     &sim_FastBoneUpdates
   );
 
-  bool sim_PoseRestStart = true;
+  scfa::TSharedSetting<bool> sim_PoseRestStart{true};
   moho::TConVar<bool> gTConVar_sim_PoseRestStart(
+    moho::EConOwner::Simulation,
     "sim_PoseRestStart",
     "A unit's new pose starts from the rest pose without copying the bones that overwrites (same results)",
     &sim_PoseRestStart
@@ -149,16 +151,18 @@ namespace
 #if SCFA_ARCH_64BIT
 namespace moho
 {
-  bool sim_PoseVisibilityToken = true;
+  scfa::TSharedSetting<bool> sim_PoseVisibilityToken{true};
   TConVar<bool> gTConVar_sim_PoseVisibilityToken(
+    moho::EConOwner::Simulation,
     "sim_PoseVisibilityToken",
     "A pose skips copying the previous pose's bone visible flags when both already hold the same ones (64-bit; same "
     "results).",
     &sim_PoseVisibilityToken
   );
 
-  bool sim_PoseDeltaRest = true;
+  scfa::TSharedSetting<bool> sim_PoseDeltaRest{true};
   TConVar<bool> gTConVar_sim_PoseDeltaRest(
+    moho::EConOwner::Simulation,
     "sim_PoseDeltaRest",
     "A unit's new pose puts back to rest only the bones written since it was last at rest, and marks only those and "
     "the bones below them for a rebuild (64-bit; same results).",

@@ -18,6 +18,7 @@
 
 #include "moho/render/environment/EnvironmentModel.h"
 #include "moho/render/environment/Glide.h"
+#include "scfa/core/utils/SharedSetting.h"
 #include "moho/render/environment/LobbyEnvironment.h"
 
 namespace moho
@@ -25,14 +26,14 @@ namespace moho
   class IWldTerrainRes;
   class CWldSession;
 
-  extern int ren_DayNight;
-  extern float ren_DayNightHour;
-  extern int ren_WeatherHold;
-  extern float ren_WeatherChangeSeconds;
-  extern float ren_DayNightMinutes;
-  extern float ren_DayNightStep;
-  extern int ren_MapEnvironment;
-  extern int ren_LobbyEnvironment;
+  extern scfa::TSharedSetting<int> ren_DayNight;
+  extern scfa::TSharedSetting<float> ren_DayNightHour;
+  extern scfa::TSharedSetting<int> ren_WeatherHold;
+  extern scfa::TSharedSetting<float> ren_WeatherChangeSeconds;
+  extern scfa::TSharedSetting<float> ren_DayNightMinutes;
+  extern scfa::TSharedSetting<float> ren_DayNightStep;
+  extern scfa::TSharedSetting<int> ren_MapEnvironment;
+  extern scfa::TSharedSetting<int> ren_LobbyEnvironment;
 
   /**
    * `ren_Weather` values past the three kinds: the map's or a script's weather, and weather that changes by itself.

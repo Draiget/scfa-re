@@ -394,6 +394,7 @@ namespace
     const std::map<std::string, std::string> everybody{
       {"scfa-engine-1-x64.zip", "windows-x64"},
       {"scfa-engine-1-x86.zip", "windows-x86"},
+      {"scfa-engine-1-windows-arm64.zip", "windows-arm64"},
       {"scfa-engine-1-linux-x64.tar.gz", "linux-x64"},
       {"scfa-engine-1-linux-arm64.tar.gz", "linux-arm64"},
       {"scfa-engine-1-android-arm64.apk", "android-arm64"},

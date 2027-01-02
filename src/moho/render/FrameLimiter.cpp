@@ -21,8 +21,8 @@
 
 namespace moho
 {
-  int ren_FpsLimit = 0;
-  float ren_MaxFps = 0.0f;
+  scfa::TSharedSetting<int> ren_FpsLimit{0};
+  scfa::TSharedSetting<float> ren_MaxFps{0.0f};
 
   namespace
   {
@@ -32,6 +32,7 @@ namespace moho
     constexpr float kBatterySaverFps = 30.0f;
 
     TConVar<int> gTConVar_ren_FpsLimit(
+      EConOwner::Window,
       "ren_FpsLimit",
       "Frame rate limit, as Options > Video sets it. 9 = the rate of the display the window is on, 10 = half of it, 11 "
       "= "
@@ -42,6 +43,7 @@ namespace moho
     );
 
     TConVar<float> gTConVar_ren_MaxFps(
+      EConOwner::Window,
       "ren_MaxFps",
       "Frame rate limit in frames per second, any value (above 0 it wins over ren_FpsLimit); 0 = use ren_FpsLimit. "
       "Also /maxfps N on the command "
@@ -139,7 +141,7 @@ namespace moho
       return 0.0f;
     }
     float limit = 0.0f;
-    if (ren_MaxFps > 0.0f && std::isfinite(ren_MaxFps)) {
+    if (ren_MaxFps > 0.0f && std::isfinite(ren_MaxFps.Get())) {
       limit = framelimit::FixedLimitOf(ren_FpsLimit, ren_MaxFps);
     } else {
       limit = framelimit::LimitOf(ren_FpsLimit, displayHz);

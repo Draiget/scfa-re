@@ -1,5 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+
+#include "scfa/core/utils/SharedSetting.h"
 #pragma once
 
 namespace scfa::gal
@@ -12,5 +14,5 @@ namespace scfa::gal
    * variable `d3d_PipelineCache` (moho); the `/nopipelinecache` startup flag turns it off before the device is
    * created.
    */
-  extern bool gPipelineDiskCache;
+  extern scfa::TSharedSetting<bool> gPipelineDiskCache;
 } // namespace scfa::gal

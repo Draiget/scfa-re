@@ -396,7 +396,7 @@ namespace
   // half resolution map, untouched; the sim never reads either. RebuildWaterMapRect marks the cells it rebuilt and
   // GetWaterMap refreshes those before handing the finer map out. Ported from the FAF Studio editor's CWldMap patch,
   // with each texel's own water level (water bodies) from WaterOfBlock.
-  float gWaterHiResTexels = 0.0f;
+  scfa::TSharedSetting<float> gWaterHiResTexels{0.0f};
 
   struct WaterHiRes
   {
@@ -1010,16 +1010,18 @@ namespace moho
   /**
    * Test aid: the sun's elevation (degrees above the horizon, 0 = the map's own sun) and compass heading.
    */
-  float ren_SunTestElevation = 0.0f;
-  float ren_SunTestAzimuth = 0.0f;
+  scfa::TSharedSetting<float> ren_SunTestElevation{0.0f};
+  scfa::TSharedSetting<float> ren_SunTestAzimuth{0.0f};
   namespace
   {
     TConVar<float> gTConVar_ren_SunTestElevation(
+      EConOwner::Window,
       "ren_SunTestElevation",
       "Test: the sun's elevation in degrees (0 = the map's own sun).",
       &ren_SunTestElevation
     );
     TConVar<float> gTConVar_ren_SunTestAzimuth(
+      EConOwner::Window,
       "ren_SunTestAzimuth",
       "Test: the sun's compass heading in degrees, with ren_SunTestElevation.",
       &ren_SunTestAzimuth
@@ -1045,20 +1047,21 @@ namespace moho
    * on the render thread only copies it. Encoding there held the loading screen still for 6.7 s on
    * an 81 km map.
    */
-  bool ren_NormalMapOnLoader = true;
+  scfa::TSharedSetting<bool> ren_NormalMapOnLoader{true};
 
   /**
    * Added in our engine implementation: a whole-map normal map rebuild after the map is finished (a replay seek puts
    * the keyframe's heights back) encodes only the parts whose heights differ from the ones last encoded. Off encodes
    * the whole map, which held a seek's frame for about 0.3 s.
    */
-  bool ren_NormalMapDiff = true;
+  scfa::TSharedSetting<bool> ren_NormalMapDiff{true};
 
-  int ren_StratumMaskMax = kStratumMaskCeiling;
+  scfa::TSharedSetting<int> ren_StratumMaskMax{kStratumMaskCeiling};
 
   namespace
   {
     TConVar<int> gTConVar_ren_StratumMaskMax(
+      EConOwner::Window,
       "ren_StratumMaskMax",
       "The largest stratum mask size in texels per side (default 8192; 2048 on any map, 4096 only from a 40 km map, "
       "8192 only on an 81 km "
@@ -1069,18 +1072,21 @@ namespace moho
     );
 
     TConVar<bool> gTConVar_ren_NormalMapDiff(
+      EConOwner::Window,
       "ren_NormalMapDiff",
       "A whole-map terrain normal map rebuild after the map is finished (a replay seek) encodes only where the heights "
       "changed since they were last encoded (1, the default), or the whole map (0). Rendering only.",
       &ren_NormalMapDiff
     );
     TConVar<bool> gTConVar_ren_NormalMapOnLoader(
+      EConOwner::Window,
       "ren_NormalMapOnLoader",
       "The map loader encodes the terrain normal map (1, the default), or the first frame after a map "
       "load does as in the original (0). Read when a map loads.",
       &ren_NormalMapOnLoader
     );
     TConVar<float> gTConVar_ren_WaterHiRes(
+      EConOwner::Window,
       "ren_WaterHiRes",
       "Texels a cell of the water map the renderers use (1 to 4; at most 4096 a side): lake shores follow the ground "
       "instead of 2-unit steps. 0 (the default) keeps the map's own half resolution water map. Rendering only.",
@@ -1341,7 +1347,7 @@ namespace
 
 namespace moho
 {
-  extern float ren_SyncTerrainLOD;
+  extern scfa::TSharedSetting<float> ren_SyncTerrainLOD;
 
   /**
    * Appends one `{key,name}` environment-lookup pair into the destination

@@ -471,30 +471,34 @@ scfa::RType* CTaskThread::GetPointerType()
 #if SCFA_ARCH_64BIT
 namespace moho
 {
-  bool task_WalkAhead = true;
+  scfa::TSharedSetting<bool> task_WalkAhead{true};
   TConVar<bool> gTConVar_task_WalkAhead(
+    EConOwner::Simulation,
     "task_WalkAhead",
     "A task stage's walk loads the threads and tasks a few places ahead (same order).",
     &task_WalkAhead
   );
 
-  bool task_WalkAheadWide = true;
+  scfa::TSharedSetting<bool> task_WalkAheadWide{true};
   TConVar<bool> gTConVar_task_WalkAheadWide(
+    EConOwner::Simulation,
     "task_WalkAheadWide",
     "With task_WalkAhead: the walk also asks for the three lines after each task's first one (an entity's task is "
     "inside the entity, so these are its first fields) (same order).",
     &task_WalkAheadWide
   );
 
-  bool task_WalkAheadWider = true;
+  scfa::TSharedSetting<bool> task_WalkAheadWider{true};
   TConVar<bool> gTConVar_task_WalkAheadWider(
+    EConOwner::Simulation,
     "task_WalkAheadWider",
     "With task_WalkAheadWide: the three lines after those as well (same order).",
     &task_WalkAheadWider
   );
 
-  bool task_WalkAheadNested = true;
+  scfa::TSharedSetting<bool> task_WalkAheadNested{true};
   TConVar<bool> gTConVar_task_WalkAheadNested(
+    EConOwner::Simulation,
     "task_WalkAheadNested",
     "With task_WalkAhead: the walks of the small stages inside other walks (each unit's attacker has one) share their "
     "places ahead, so the threads, tasks, stages, weapons and targets of the next units are asked for too (same "
@@ -502,24 +506,27 @@ namespace moho
     &task_WalkAheadNested
   );
 
-  bool task_WalkAheadUnits = true;
+  scfa::TSharedSetting<bool> task_WalkAheadUnits{true};
   TConVar<bool> gTConVar_task_WalkAheadUnits(
+    EConOwner::Simulation,
     "task_WalkAheadUnits",
     "With task_WalkAhead: a unit's tick notes its motion, animation and resource lines, so the walk also asks for "
     "those of the units a few places ahead (same order).",
     &task_WalkAheadUnits
   );
 
-  bool task_QuietStages = true;
+  scfa::TSharedSetting<bool> task_QuietStages{true};
   TConVar<bool> gTConVar_task_QuietStages(
+    EConOwner::Simulation,
     "task_QuietStages",
     "The walk of a task stage in which every thread is asleep ends at once (each unit's attacker has a stage that is "
     "walked every step), and the threads whose wait ends in a walk are asked for together (same order).",
     &task_QuietStages
   );
 
-  bool sim_TaskSleep = true;
+  scfa::TSharedSetting<bool> sim_TaskSleep{true};
   TConVar<bool> gTConVar_sim_TaskSleep(
+    EConOwner::Simulation,
     "sim_TaskSleep",
     "A task whose next runs would do nothing (a navigator without a goal) leaves its stage's walk until something "
     "wakes "
@@ -527,16 +534,18 @@ namespace moho
     &sim_TaskSleep
   );
 
-  bool sim_TaskSleepCheck = false;
+  scfa::TSharedSetting<bool> sim_TaskSleepCheck{false};
   TConVar<bool> gTConVar_sim_TaskSleepCheck(
+    EConOwner::Simulation,
     "sim_TaskSleepCheck",
     "Check mode for sim_TaskSleep: no task leaves the walk; a task that would be asleep and runs as if woken without a "
     "wake is logged (TASKSLEEP-CHECK).",
     &sim_TaskSleepCheck
   );
 
-  bool sim_EntitySubsets = true;
+  scfa::TSharedSetting<bool> sim_EntitySubsets{true};
   TConVar<bool> gTConVar_sim_EntitySubsets(
+    EConOwner::Simulation,
     "sim_EntitySubsets",
     "Per-tick walks visit only the members of persistent ordered subsets that have work this tick "
     "(sim_SubsetTimedWaits, "
@@ -544,16 +553,18 @@ namespace moho
     &sim_EntitySubsets
   );
 
-  bool sim_EntitySubsetsCheck = false;
+  scfa::TSharedSetting<bool> sim_EntitySubsetsCheck{false};
   TConVar<bool> gTConVar_sim_EntitySubsetsCheck(
+    EConOwner::Simulation,
     "sim_EntitySubsetsCheck",
     "Check mode for sim_EntitySubsets: the full walks run and every difference from what the subsets would do is "
     "logged (SUBSETS-CHECK).",
     &sim_EntitySubsetsCheck
   );
 
-  bool sim_SubsetTimedWaits = true;
+  scfa::TSharedSetting<bool> sim_SubsetTimedWaits{true};
   TConVar<bool> gTConVar_sim_SubsetTimedWaits(
+    EConOwner::Simulation,
     "sim_SubsetTimedWaits",
     "With sim_EntitySubsets: a task thread waiting more than one frame leaves its stage's walk and rejoins it at its "
     "own "
@@ -561,8 +572,9 @@ namespace moho
     &sim_SubsetTimedWaits
   );
 
-  bool sim_TaskThreadPool = true;
+  scfa::TSharedSetting<bool> sim_TaskThreadPool{true};
   TConVar<bool> gTConVar_sim_TaskThreadPool(
+    EConOwner::Simulation,
     "sim_TaskThreadPool",
     "Task threads come from one dense pool of cache-line blocks (read once, at the first thread).",
     &sim_TaskThreadPool

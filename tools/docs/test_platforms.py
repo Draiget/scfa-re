@@ -229,11 +229,12 @@ class Branches(unittest.TestCase):
 
     def test_a_faster_path_that_names_its_switch_needs_no_mark(self):
         defined = """TConVar<bool> gVariable(
+  EConOwner::Simulation,
   "sim_Fast",
   "Skips what " "is known.",
   &sim_Fast
 );
-TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
+TConVar<bool> gOther(moho::EConOwner::Window, "ui_Fast", "Draws.", &ui_Fast);
 """
         self.assertEqual(platforms.switches({"src/a.cpp": defined}), {"sim_Fast": "Skips what is known."})
 
@@ -254,7 +255,8 @@ TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
         texts = tree(
             more="#if SCFA_ARCH_64BIT // sim_Fast\nint a;\n#endif\n#if SCFA_ARCH_64BIT // sim_Quick\nint b;\n#endif\n",
             **{
-                "src/a.cpp": 'TConVar<bool> a("sim_Fast", "", &a);\nTConVar<int> b("sim_Quick", "", &b);\n',
+                "src/a.cpp": "TConVar<bool> a(EConOwner::Window, \"sim_Fast\", \"\", &a);\n"
+                "TConVar<int> b(EConOwner::Window, \"sim_Quick\", \"\", &b);\n",
                 "tests/fast/FastTests.cpp": "moho::sim_Fast = false;",
             },
         )

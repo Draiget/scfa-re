@@ -225,9 +225,10 @@ namespace
 
 namespace moho
 {
-  int ren_GpuFog = -1;
+  scfa::TSharedSetting<int> ren_GpuFog{-1};
 
   TConVar<int> gTConVar_ren_GpuFog(
+    EConOwner::Window,
     "ren_GpuFog",
     "Stencil the fog-of-war vision circles with one instanced draw from a persistent GPU buffer instead "
     "of the vision effect. -1 (auto, the default) turns it on where the backend has verified this path, 1 wherever it "
@@ -235,18 +236,20 @@ namespace moho
     &ren_GpuFog
   );
 
-  bool ren_FogCover = true;
+  scfa::TSharedSetting<bool> ren_FogCover{true};
 
   TConVar<bool> gTConVar_ren_FogCover(
+    EConOwner::Window,
     "ren_FogCover",
     "With ren_GpuFog: 1 (the default) leaves out the vision circles that others cover wholly, as in an army that "
     "stands together. The picture is the same. 0 draws every circle.",
     &ren_FogCover
   );
 
-  float ren_FogClusterEps = 0.0f;
+  scfa::TSharedSetting<float> ren_FogClusterEps{0.0f};
 
   TConVar<float> gTConVar_ren_FogClusterEps(
+    EConOwner::Window,
     "ren_FogClusterEps",
     "With ren_FogCover: maximum radius expansion (in map units, capped at 5% of the cluster's base radius) allowed "
     "when merging nearby vision emitters into one cluster. 0 (the default) keeps the exact sight outline; 1.0 draws "
@@ -364,7 +367,7 @@ namespace
   {
     const std::uint64_t version = moho::VisionDB::EmitterStateVersion();
     const float clusterEps =
-      std::isfinite(moho::ren_FogClusterEps) ? std::clamp(moho::ren_FogClusterEps, 0.0f, 16.0f) : 0.0f;
+      std::isfinite(moho::ren_FogClusterEps.Get()) ? std::clamp<float>(moho::ren_FogClusterEps, 0.0f, 16.0f) : 0.0f;
     if (
       &db == mEmitterSource && version == mEmitterVersion && mReduced == moho::ren_FogCover && mClusterEps == clusterEps
     ) {
@@ -674,9 +677,10 @@ namespace moho
    * through the `"CastVision"` technique in ring-buffer sized batches, and
    * composites the stencil with the renderer's `"Vision"` frame pass.
    */
-  bool ren_CacheFogFootprint = true;
+  scfa::TSharedSetting<bool> ren_CacheFogFootprint{true};
 
   TConVar<bool> gTConVar_ren_CacheFogFootprint(
+    EConOwner::Window,
     "ren_CacheFogFootprint",
     "Keep the fog pass's terrain footprint of each camera (a walk of the height field) until the camera "
     "or the terrain changes, instead of recomputing it every frame (the default). 0 recomputes it.",

@@ -34,6 +34,7 @@
 #include "scfa/gal/Matrix.h"
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/RenderTarget.hpp"
+#include "scfa/core/utils/SharedSetting.h"
 #include "scfa/gal/Texture.hpp"
 
 namespace scfa::gal::effects
@@ -174,8 +175,8 @@ namespace scfa::gal::effects
     }
   } // namespace
 
-  bool gBackgroundShaders = true;
-  int gSettledShaders = 1;
+  scfa::TSharedSetting<bool> gBackgroundShaders{true};
+  scfa::TSharedSetting<int> gSettledShaders{1};
 
   void RunOnShaderWorker(
     ShaderJobQueue::Job job

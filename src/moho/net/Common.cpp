@@ -850,8 +850,8 @@ INetConnector* moho::NET_MakeUDPConnector(
   // (0) by default. A large order burst is sent in one frame and can overflow
   // the system's default buffers on either side.
   for (const auto& [option, bytes, label] :
-       {std::tuple{SO_RCVBUF, net_SocketRecvBuffer, "SO_RCVBUF"},
-        std::tuple{SO_SNDBUF, net_SocketSendBuffer, "SO_SNDBUF"}}) {
+       {std::tuple{SO_RCVBUF, static_cast<int>(net_SocketRecvBuffer), "SO_RCVBUF"},
+        std::tuple{SO_SNDBUF, static_cast<int>(net_SocketSendBuffer), "SO_SNDBUF"}}) {
     if (bytes > 0) {
       const int value = bytes;
       if (platform::net::SetOption(sock, SOL_SOCKET, option, &value, sizeof(value)) == platform::net::kSocketError) {
