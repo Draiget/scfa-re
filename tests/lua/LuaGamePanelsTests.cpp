@@ -184,3 +184,34 @@ TEST_F(
     ScfaWithoutInterfaceMods = true
     assert(table.getn(GetUiMods()) == 0, 'the battle'))");
 }
+
+TEST_F(
+  LuaGamePanels,
+  ABattleWhoseInterfaceFailsEndsAndIsNotTriedAgain
+)
+{
+  Run(R"(
+    LOG, WARN, ConExecute = function() end, function() end, function() end
+    HasCommandLineArg = function() return false end
+    SetVolume, GetVolume = function() end, function() return 1 end
+    frontEnd, left = {}, 0
+    SetFrontEndData = function(key, value) frontEnd[key] = value end
+    GetFrontEndData = function(key) return frontEnd[key] end
+    ExitGame = function() left = left + 1 end
+    LaunchSinglePlayerSession = function(launch) launched = launch end
+    modules['/lua/maui/layouthelpers.lua'] = {}
+    modules['/lua/UserMusic.lua'] = {}
+    modules['/lua/user/prefs.lua'] = {GetOption = function() end, GetFromCurrentProfile = function() return 'Me' end}
+    modules['/lua/ui/maputil.lua'] = {LoadScenario = function() return {} end}
+    modules['/lua/ui/lobby/lobbycomm.lua'] = {GetDefaultPlayerOptions = function(name) return {PlayerName = name} end}
+    modules['/lua/ui/lobby/ainames.lua'] = {ainames = {}}
+    modules['/lua/factions.lua'] = {Factions = {}})");
+  Module("launcher/battle.lua");
+  Run(R"(
+    assert(MayStart() and Start(), 'the launcher starts its battle')
+    assert(launched.scfaWithoutInterfaceMods == true and table.getn(launched.scenarioMods) == 0, 'without mods')
+    OnGameUIFailed('a fault')
+    assert(left == 1, 'the battle ends')
+    FrontEnd()
+    assert(Phase() == 'idle' and not Expected() and not MayStart(), 'the menus stay without one'))");
+}
