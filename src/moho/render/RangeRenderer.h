@@ -155,7 +155,8 @@ namespace moho
     CRenFrame mFrame;
     RangeFieldBounds mGatheredBounds; // the ground GatherInView gathered over
     bool mGathered = false;           // for the next RenderInView
-    int mShowsFor = 0;                // views GatherInView takes the rings to show for without looking
+    bool mSeaMinimum = false;         // what was gathered has a minimum range at sea in view
+    RangeLook mLook;
   };
 
   /**

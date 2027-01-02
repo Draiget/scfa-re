@@ -83,7 +83,8 @@ namespace moho
 
     [[nodiscard]] bool IsWholeView() const noexcept
     {
-      return mWhole;
+      // Several clipped boxes together can also saturate the rectangle. No later box can extend it.
+      return mWhole || (mLow[0] <= -1.0 && mLow[1] <= -1.0 && mHigh[0] >= 1.0 && mHigh[1] >= 1.0);
     }
 
     /**

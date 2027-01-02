@@ -8788,10 +8788,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "−1 (auto: Direct3D 12 with 8 rings or more in view)",
+   "default": "−1 (auto for 8 or more rings on Direct3D 12, also for minimum ranges at sea on Direct3D 12 and Vulkan)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "The range rings of a world view found in one compute pass over the ground's depth, instead of a stencil volume per ring and full-screen passes per batch. The rings are sorted into a grid (at most 128 cells a side) over the ground in view, where only cells along a merged outline list any, so a pixel looks at the few rings near it; the tiles with a hit are then drawn. Each ring stays the 45-sided shape of the volumes, in the same order and colours. The pass has a fixed cost: on a GTX 1060 at 1080p 0.17 ms against 0.58 for 27 rings in ten colours, but 0.17 against 0.10 for one unit's, and on Vulkan it is slower either way, so auto leaves those to the volumes. 1 uses it wherever the renderer can (Direct3D 12, Vulkan). The minimap, `range_Fill` and other renderers always keep the volumes (`ren_GpuRanges`). 0 uses the volumes everywhere",
+   "text": "The range rings of a world view found in one compute pass over the ground's depth, instead of a stencil volume per ring and full-screen passes per batch. The rings are sorted into a grid (at most 128 cells a side) over the ground in view, where only cells along a merged outline list any, so a pixel looks at the few rings near it; the tiles with a hit are then drawn. Each ring stays the 45-sided shape of the volumes, in the same order and colours. The pass has a fixed cost: on a GTX 1060 at 1080p 0.17 ms against 0.58 for 27 rings in ten colours, but 0.17 against 0.10 for one unit's, and on Vulkan it is slower either way, so auto normally leaves those to the volumes. When a minimum range centred over water can reach the view on a map with one sea level, auto uses the depth pass on both backends. In that view, rings over submerged terrain meet the sea plane. This keeps the seabed from pulling a nearby ring inside the hull. 1 uses it wherever the renderer can (Direct3D 12, Vulkan). The minimap, `range_Fill` and other renderers always keep the volumes (`ren_GpuRanges`). 0 uses the volumes everywhere",
    "group": "Renderer and graphics card"
   },
   {

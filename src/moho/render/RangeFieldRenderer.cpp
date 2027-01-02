@@ -23,7 +23,7 @@ namespace moho
     "ren_RangeOnePass",
     "Range rings of a world view found in one pass over the ground's depth instead of a stencil volume per ring: -1 "
     "(auto, the default) on Direct3D 12 with eight rings or more in view, where it is faster, 1 always where the "
-    "renderer can (Direct3D 12, Vulkan), 0 never. The same rings and colours.",
+    "renderer can (Direct3D 12, Vulkan), 0 never. Auto also uses this pass on both for a minimum range over the sea.",
     &ren_RangeOnePass
   );
 
@@ -53,7 +53,9 @@ namespace moho
     return sRenderer;
   }
 
-  bool RangeFieldRenderer::IsActive()
+  bool RangeFieldRenderer::IsActive(
+    const bool surface
+  )
   {
     if (ren_RangeOnePass == 0) {
       return false;
@@ -106,7 +108,7 @@ namespace moho
         mSupported = mClear && mFind && mTiles && mArgs;
       }
     }
-    return mSupported && (ren_RangeOnePass > 0 || mFasterHere);
+    return mSupported && (ren_RangeOnePass > 0 || mFasterHere || surface);
   }
 
   bool RangeFieldRenderer::Worthwhile(
@@ -150,7 +152,7 @@ namespace moho
     }
     {
       const scfa::gal::CpuProfileScope profile("RangeFieldBuild");
-      if (!mField.Build(bounds)) {
+      if (!mField.Build(bounds, view.surface > lowest)) {
         return;
       }
     }
@@ -192,6 +194,7 @@ namespace moho
     constants.eye[2] = camera.inverseView.r[3].z;
     constants.heights[0] = lowest;
     constants.heights[1] = highest;
+    constants.heights[2] = view.surface;
     constants.grid[0] = mField.Bounds().minX;
     constants.grid[1] = mField.Bounds().minZ;
     constants.grid[2] = 1.0f / mField.CellSize();

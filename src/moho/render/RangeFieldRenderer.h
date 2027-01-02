@@ -37,6 +37,7 @@ namespace moho
     int y = 0;
     int width = 0;
     int height = 0;
+    float surface = 0.f; ///< sea level for this view, or the ground lower bound
   };
 
   class RangeFieldRenderer
@@ -46,9 +47,9 @@ namespace moho
 
     /**
      * `ren_RangeOnePass` allows it here and the backend reads the bound depth (built on first use). Automatic (-1) is
-     * Direct3D 12 alone: on Vulkan the pass costs more than the volumes.
+     * normally Direct3D 12 alone. The volume pass cannot put a ring on the sea surface.
      */
-    [[nodiscard]] bool IsActive();
+    [[nodiscard]] bool IsActive(bool surface = false);
 
     /**
      * Until Draw, RenderRingBatch adds its rings to Field().

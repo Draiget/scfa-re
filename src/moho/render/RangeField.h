@@ -10,6 +10,7 @@
 // group, a cell no edge band touches needs nothing either, and only cells along the merged outline list rings. A
 // ring is the original's 45-sided polygon, corners on the circle.
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -25,6 +26,8 @@ namespace moho
    */
   struct RangeFieldRing
   {
+    bool operator==(const RangeFieldRing&) const = default;
+
     float centerX = 0.0f;
     float centerZ = 0.0f;
     float fill[2] = {};  ///< inside this the group's edges don't show
@@ -37,10 +40,52 @@ namespace moho
    */
   struct RangeFieldBounds
   {
+    bool operator==(const RangeFieldBounds&) const = default;
+
     float minX = 0.0f;
     float minZ = 0.0f;
     float maxX = 0.0f;
     float maxZ = 0.0f;
+  };
+
+  /**
+   * In which views the rings are gathered ahead where the volumes draw them: while some are in view, one view in 17,
+   * and every view for a while after one had a minimum range at sea. All world views of a window share it. 17 has no
+   * divisor up to four views, so each of them gets its turn.
+   */
+  class RangeLook
+  {
+  public:
+    static constexpr int kSkipped = 16;
+    static constexpr int kSeaViews = 32;
+
+    /**
+     * Counts this view when it is skipped.
+     */
+    [[nodiscard]] bool Skips() noexcept
+    {
+      if (mSeaViews > 0 || mSkips == 0) {
+        return false;
+      }
+      --mSkips;
+      return true;
+    }
+    [[nodiscard]] bool SeaSeen() const noexcept
+    {
+      return mSeaViews > 0;
+    }
+    void Note(
+      const bool shows,
+      const bool seaMinimum
+    ) noexcept
+    {
+      mSkips = shows ? kSkipped : 0;
+      mSeaViews = seaMinimum ? kSeaViews : std::max(mSeaViews - 1, 0);
+    }
+
+  private:
+    int mSkips = 0;
+    int mSeaViews = 0;
   };
 
   class RangeField
@@ -96,7 +141,7 @@ namespace moho
     /**
      * Sorts what was added into cells over `bounds`. False when there is nothing to draw there or too much to index.
      */
-    [[nodiscard]] bool Build(const RangeFieldBounds& bounds);
+    [[nodiscard]] bool Build(const RangeFieldBounds& bounds, bool surface = false);
 
     /**
      * The color of the ring at a ground point, as the shader finds it; -1 for none, else the group's index.
@@ -146,6 +191,26 @@ namespace moho
       return mGroups[group].color;
     }
 
+    /**
+     * A non-zero minimum range over the sea may cross the view.
+     */
+    [[nodiscard]] bool HasSeaMinimum(
+      const RangeFieldBounds& bounds,
+      const auto& afloat
+    ) const
+    {
+      for (const auto& ring : mRings) {
+        const float r = ring.edges[1];
+        if (
+          ring.edges[0] > 0.f && r > ring.edges[0] && ring.centerX + r >= bounds.minX &&
+          ring.centerX - r <= bounds.maxX && ring.centerZ + r >= bounds.minZ && ring.centerZ - r <= bounds.maxZ &&
+          afloat(ring.centerX, ring.centerZ)
+        )
+          return true;
+      }
+      return false;
+    }
+
   private:
     struct Group
     {
@@ -163,11 +228,13 @@ namespace moho
 
     std::vector<RangeFieldRing> mRings;
     std::vector<Group> mGroups;
+    // Inputs of the last dense sea grid. The group counts partition the rings in order.
+    std::vector<RangeFieldRing> mBinnedRings;
+    std::vector<Group> mBinnedGroups;
     std::vector<RangeFieldRing> mKept; // the last group's shapes, as fills
     std::vector<std::uint32_t> mCells;
     std::vector<Entry> mEntries;
-    std::vector<Entry> mCandidates;   // one group's
-    std::vector<std::int32_t> mCover; // one group's fills, as run starts and ends along each row; zero between groups
+    std::vector<Entry> mCandidates;        // one group's
     std::vector<std::uint32_t> mEdgeStamp; // the last group (+ 1) with an edge band in the cell
     RangeFieldBounds mBounds;
     std::uint32_t mAcross = 0u;

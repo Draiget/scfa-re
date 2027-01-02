@@ -181,14 +181,35 @@ N = normalize(N.xzy);
 returnPixels.a = 1 - mask;
 )HLSL";
   ASSERT_TRUE(moho::water::PatchWaterSimulation(base).patched);
-  EXPECT_EQ(Count(base, "lists.w >= 2097152u"), 1U);
-  EXPECT_EQ(Count(base, "lists[lane] & 2097151u"), 1U);
+  // The fourth lane can carry both a split marker and three full bytes.
+  EXPECT_EQ(Count(base, "packedLists.w < 0.0"), 1U);
+  EXPECT_EQ(Count(base, "split ? -1.0-packedLists.w : packedLists.w"), 1U);
+  EXPECT_EQ(Count(base, "split ? lists[lane] : lists.x"), 1U);
+  EXPECT_EQ(Count(base, "keys & 255u"), 1U);
+  EXPECT_EQ(Count(base, "keys >>= 8u"), 1U);
+  EXPECT_EQ(Count(base, "float4 waterBowRows[765]"), 1U);
+  // Both shaders use this declaration in WaterVS. Decode the signed
+  // tag before the ordinary sections and leave the open water alone.
+  const auto rim = base.find("if (flow.z < 0.0)");
+  const auto section = base.find("gaps=uint(flow.z)");
+  ASSERT_NE(section, std::string::npos);
+  ASSERT_LT(rim, section);
+  const auto floats = base.substr(rim, section - rim);
+  EXPECT_EQ(floats.find("outWave.shade"), std::string::npos);
+  EXPECT_EQ(floats.find("outWave.touch"), std::string::npos);
+  EXPECT_NE(floats.find("outWave.slope"), std::string::npos);
+  EXPECT_EQ(Count(text, "ScfaAtHull(hullUv,"), 1U);
   const auto mask = base.find("outWave.nearby=");
   ASSERT_NE(mask, std::string::npos);
   EXPECT_LT(base.find("float nearby;"), mask);
-  const auto skip = base.find("if (!bow &&");
+  // The mesh supplies contact only. The shadow still covers the hull
+  // when fine contact is culled and when the pixel is outside the band.
+  const auto skip = base.find("if(fineHull<=0.0) continue;");
   ASSERT_NE(skip, std::string::npos);
   EXPECT_LT(mask, skip);
+  const auto band = base.find("if (dd < -5.0 || dd > 6.0) continue;");
+  ASSERT_NE(band, std::string::npos);
+  EXPECT_LT(mask, band);
   EXPECT_EQ(Count(text, "ScfaHullLight(worldPos,scfaLip.nearby,scfaLip.touch,scfaLip.slope)"), 1U);
   const auto hull = text.find("ScfaLift scfaLip = ScfaAtHull(");
   const auto bend = text.find("scfaBend *= (1.0 - 0.35*scfaLip.touch)");
@@ -198,5 +219,14 @@ returnPixels.a = 1 - mask;
   EXPECT_LT(bend, relief);
   EXPECT_LT(relief, text.find("water = ScfaWaveLight("));
   EXPECT_EQ(Count(text, "water = ScfaWaveLight("), 1U);
-  EXPECT_EQ(Count(text, "scfaLip.braid>0.002 && filterWidth<0.032 && waterSimParams2.z>0.0"), 1U);
+  // The optional surface foam still belongs behind its switch. Bow
+  // particles and the waterline no longer add a second foam mask.
+  const auto gate = text.find("if (waterSimParams2.z > 0.0)", relief);
+  const auto foam = text.find("float scfaFoam = ScfaWaterFoam(", relief);
+  ASSERT_NE(gate, std::string::npos);
+  ASSERT_NE(foam, std::string::npos);
+  EXPECT_LT(gate, foam);
+  EXPECT_EQ(Count(text, "ScfaFoamAmount(scfaFoam,"), 1U);
+  EXPECT_EQ(Count(text, "scfaLip.braid"), 0U);
+  EXPECT_EQ(Count(text, "wetLace"), 0U);
 }

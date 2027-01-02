@@ -14,6 +14,8 @@
 #include "moho/terrain/water/HullDisplacement.h"
 #include "moho/terrain/water/HullFoot.h"
 #include "moho/terrain/water/WaterlineGrid.h"
+#include "moho/terrain/water/PropellerWash.h"
+#include "moho/terrain/water/ShipWaterline.h"
 
 TEST(
   WaterBodyTracker,
@@ -563,11 +565,11 @@ TEST(
 {
   using namespace moho::water;
   std::vector<WetBow> ships;
-  for (int z = 0; z < 8; ++z) {
-    for (int x = 0; x < 12; ++x) {
+  for (int z = 0; z < 15; ++z) {
+    for (int x = 0; x < 17; ++x) {
       ships.push_back(
-        {(x - 5.5f) * 4.f,
-         (z - 3.5f) * 5.f,
+        {(x - 8.f) * 3.f,
+         (z - 7.f) * 3.4f,
          0.f,
          1.f,
          2.f,
@@ -587,18 +589,131 @@ TEST(
   }
   WaterlineGrid grid;
   grid.Build(ships, 0.f, 0.f);
-  ASSERT_EQ(grid.used, 96U);
+  ASSERT_EQ(grid.used, 255U);
   std::array<bool, WaterlineGrid::kCapacity> seen{};
   for (const float cell : grid.cells) {
-    unsigned keys = static_cast<unsigned>(cell) & 0x1fffffU;
-    for (int i = 0; keys; ++i, keys >>= 7U) {
+    unsigned keys = static_cast<unsigned>(cell < 0.f ? -1.f - cell : cell);
+    for (int i = 0; keys; ++i, keys >>= 8U) {
       ASSERT_LT(i, 3);
-      const unsigned index = (keys & 127U) - 1U;
+      const unsigned index = (keys & 255U) - 1U;
       ASSERT_LT(index, grid.used);
       seen[index] = true;
     }
   }
-  EXPECT_EQ(std::count(seen.begin(), seen.end(), true), 96);
+  EXPECT_EQ(std::count(seen.begin(), seen.end(), true), 255);
+}
+
+TEST(
+  WaterlineGrid,
+  FourthQuarterPreservesAllThreeBytesAndTheEmptyCase
+)
+{
+  using namespace moho::water;
+  EXPECT_EQ(WaterlineGrid::QuarterTag(0.f), -1.f);
+  float word = 0.f;
+  for (unsigned id : {252u, 253u, 254u})
+    ASSERT_TRUE(WaterlineGrid::Append(word, id));
+  EXPECT_FALSE(WaterlineGrid::Append(word, 0u));
+  const float packed = WaterlineGrid::QuarterTag(word);
+  EXPECT_EQ(static_cast<unsigned>(-1.f - packed), 0xfdfeffu);
+  EXPECT_EQ(-1.f - WaterlineGrid::QuarterTag(16777215.f), 16777215.f);
+}
+
+TEST(
+  WaterlineGrid,
+  NarrowBladesDoNotPushTheBirthOutIntoEmptyWater
+)
+{
+  using namespace moho::water;
+  BowCuts hits{};
+  hits[0] = {-6.03f, -5.93f, -3.76f, -3.36f, -0.86f, -0.34f, 2.8f, 3.59f};
+  hits[1] = {-6.70f, -6.43f, -1.75f, -1.30f, 1.30f, 1.75f};
+  hits[2] = {-7.1f, -6.69f, -3.83f, -2.3f, -1.21f, -0.27f, 0.26f, 1.18f, 2.3f, 3.83f};
+  hits[3] = {-9.46f, -9.28f, -5.16f, -4.16f, -1.92f, -.54f, .51f, 1.89f, 4.16f, 5.16f};
+  const auto bow = BowContact(hits, 0.89f);
+  ASSERT_EQ(bow.station, 3u);
+  for (const auto& strip : bow.side) {
+    EXPECT_GT(strip.Root(false, 1.5f), 2.3f);
+    EXPECT_LT(strip.Root(false, 1.5f), 3.83f);
+    EXPECT_NEAR(strip.flare, 1.49f, 0.02f);
+  }
+}
+
+TEST(
+  WaterlineGrid,
+  BothRootsOnEachForkStartUnderThatStem
+)
+{
+  using namespace moho::water;
+  BowCuts hits{};
+  hits[0] = {-4.30f, -2.79f, 2.82f, 4.41f};
+  hits[1] = {-4.66f, -2.43f, 2.45f, 4.70f};
+  const auto bow = BowContact(hits, 1.13f);
+  ASSERT_EQ(bow.station, 1u);
+  EXPECT_FLOAT_EQ(bow.side[1].outer, 4.41f);
+  for (const auto& strip : bow.side) {
+    EXPECT_GT(strip.Root(true, 12.f), strip.inner);
+    EXPECT_LT(strip.Root(false, 12.f), strip.outer);
+    EXPECT_LT(strip.Root(true, 12.f), strip.Root(false, 12.f));
+    EXPECT_GT(strip.closing, 0.f);
+    EXPECT_GT(strip.flare, 0.f);
+  }
+  hits[0].pop_back();
+  hits[1].clear();
+  EXPECT_EQ(BowContact(hits, 1.f).station, 0u);
+}
+
+TEST(
+  WaterlineGrid,
+  ReleasedRippleRunsAftRelativeToTheShipAndSeparates
+)
+{
+  using namespace moho::water;
+  float previous = 0.f;
+  for (float slope : {0.3f, 1.5f, 2.5f}) {
+    const auto v = ShedBow(.30f, slope, 1.f, .08f);
+    EXPECT_LE(v.forward, 0.18f * .30f);
+    EXPECT_GT(v.across, previous);
+    previous = v.across;
+    // Both velocity components decay after launch. The ship continues
+    // at full speed, so the most sideways motion is at birth.
+    for (float age : {0.f, 0.25f, 0.75f, 1.f}) {
+      const float aft = .30f - (1.f - age) * v.forward;
+      EXPECT_LE((1.f - age) * v.across, 0.32f * aft);
+    }
+  }
+  EXPECT_LE(ShedBow(.02f, 16.f, 1.f, .08f).across, 0.32f * .02f);
+  EXPECT_EQ(ShedBow(0.f, 1.f, 1.f, .08f).across, 0.f);
+  const auto off = ShedBow(.30f, 1.f, 0.f, 0.f);
+  EXPECT_EQ(off.forward, 0.f);
+  EXPECT_EQ(off.across, 0.f);
+}
+
+TEST(
+  WaterlineGrid,
+  FrontRipplesRetainTheirMaterialAndCoastToRest
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(MovingFront("/textures/particles/water_splash_alpha_05.dds", "ramp_water_04.dds"));
+  EXPECT_TRUE(MovingFront("water_splash_alpha_06.dds", "ramp_water_04.dds"));
+  EXPECT_FALSE(MovingFront("water_splash_alpha_07.dds", "ramp_water_04.dds"));
+  EXPECT_FALSE(MovingFront("water_splash_alpha_05.dds", "ramp_water_01.dds"));
+  EXPECT_EQ(BowShoulder(0.f, 1.f), 0.f);
+  EXPECT_EQ(BowShoulder(1.f, 5.f), 0.f);
+  EXPECT_EQ(BowShoulder(1.f, -1.f), 0.f);
+  EXPECT_FLOAT_EQ(BowShoulder(3.9f, 5.77f), 1.f);
+  EXPECT_FLOAT_EQ(BowShoulder(-0.5f, 1.f), BowShoulder(5.f, 10.f));
+  const auto off = SpreadFront(0.f, 4.f, 50.f);
+  EXPECT_EQ(off.begin, 1.f);
+  EXPECT_EQ(off.end, 1.f);
+  EXPECT_EQ(off.drift, 0.f);
+  EXPECT_EQ(SpreadFront(1.f, 4.f, 0.f).drift, 0.f);
+  const auto ship = SpreadFront(1.f, 4.f, 50.f);
+  EXPECT_GT(ship.begin, ship.end);
+  EXPECT_GT(ship.end, 1.f);
+  EXPECT_NEAR(ship.drift - ship.drift * ship.decay * 50.f, 0.f, 1e-6f);
+  EXPECT_NEAR(ship.drift * 50.f, SpreadFront(1.f, 4.f, 25.f).drift * 25.f, 1e-6f);
 }
 
 TEST(
@@ -623,11 +738,11 @@ TEST(
   for (unsigned z = mid; z <= mid + 1; ++z) {
     for (unsigned x = mid; x <= mid + 1; ++x) {
       const unsigned slot = WaterlineGrid::kLists * (z * WaterlineGrid::kAcross + x);
-      EXPECT_LT(grid.cells[slot + 3], WaterlineGrid::kSplit);
+      EXPECT_GE(grid.cells[slot + 3], 0.f);
       for (unsigned list = 0; list < WaterlineGrid::kLists; ++list) {
         unsigned keys = static_cast<unsigned>(grid.cells[slot + list]);
-        for (unsigned i = 3; i > 0; --i, keys >>= 7U)
-          EXPECT_EQ(keys & 127U, 3U * list + i);
+        for (unsigned i = 3; i > 0; --i, keys >>= 8U)
+          EXPECT_EQ(keys & 255U, 3U * list + i);
       }
     }
   }
@@ -655,9 +770,9 @@ TEST(
     const auto ix = static_cast<unsigned>((x - grid.left) * 2.f / WaterlineGrid::kSpan);
     const auto iz = static_cast<unsigned>((z - grid.top) * 2.f / WaterlineGrid::kSpan);
     const unsigned slot = WaterlineGrid::kLists * ((iz / 2) * WaterlineGrid::kAcross + ix / 2);
-    EXPECT_GE(grid.cells[slot + 3], WaterlineGrid::kSplit);
+    EXPECT_LT(grid.cells[slot + 3], 0.f);
     const unsigned q = 2 * (iz % 2) + ix % 2;
-    return grid.cells[slot + q] - (q == 3 ? WaterlineGrid::kSplit : 0.f);
+    return q == 3 ? -1.f - grid.cells[slot + q] : grid.cells[slot + q];
   };
   EXPECT_FLOAT_EQ(firstList(-0.1f, 0.1f), 1.f);
   EXPECT_FLOAT_EQ(firstList(0.1f, -0.1f), 1.f);
@@ -682,5 +797,210 @@ TEST(
   EXPECT_FLOAT_EQ(grid.cells[slot], 1.f);
   EXPECT_FLOAT_EQ(grid.cells[slot + 1], 2.f);
   EXPECT_FLOAT_EQ(grid.cells[slot + 2], 1.f);
-  EXPECT_FLOAT_EQ(grid.cells[slot + 3], WaterlineGrid::kSplit + 2.f);
+  EXPECT_FLOAT_EQ(grid.cells[slot + 3], -3.f);
+}
+
+TEST(
+  WaterlineGrid,
+  KeepsTheWaterBetweenSeparateStems
+)
+{
+  using namespace moho::water;
+  WaterlineCut cut;
+  cut.Cross(-3.12f);
+  cut.Cross(3.12f);
+  cut.Cross(-3.12f);
+  EXPECT_FLOAT_EQ(cut.Opening(), 0.f);
+  cut.Cross(2.54f);
+  EXPECT_FLOAT_EQ(cut.Opening(), 0.f);
+  cut.Cross(-2.54f);
+  EXPECT_FLOAT_EQ(cut.Opening(), 2.54f);
+
+  WetBow b{0.f, 0.f, 0.f, 1.f, 29.f, 4.f, 7.f, 10.f, 0.5f, -0.66f, 1.32f, 17.5f, 9.f, 6.f, 5.f, 1.f};
+  b.nose = 3.12f;
+  b.gap = cut.Opening();
+  b.gapFore = 1.6f;
+  b.gapShoulder = 0.38f;
+  WaterlineGrid grid;
+  std::vector<WetBow> ships{b};
+  grid.Build(ships, 0.f, 0.f);
+  ASSERT_EQ(grid.used, 1U);
+  const auto packed = static_cast<unsigned>(grid.rows[10]);
+  EXPECT_NEAR((packed & 255U) * b.beam / 255.f, b.gap, 0.02f);
+  EXPECT_NEAR(((packed >> 8U) & 255U) * b.beam / 255.f, b.gapFore, 0.02f);
+  EXPECT_NEAR((packed >> 16U) * b.beam / 255.f, b.gapShoulder, 0.02f);
+  const auto turn = static_cast<unsigned>(grid.rows[9]);
+  EXPECT_NEAR((turn & 4095U) / 1024.f - 2.f, b.slip, 0.0005f);
+  EXPECT_NEAR((turn >> 12U) / 1024.f - 2.f, b.yaw, 0.0005f);
+}
+
+TEST(
+  WaterlineGrid,
+  BowRespondsToSweepButNotToASpinningDisc
+)
+{
+  using namespace moho::water;
+  EXPECT_FLOAT_EQ(BowDrive(0.f, 0.f, 0.f, 18.f, 10.f, 36.f), 0.f);
+  EXPECT_FLOAT_EQ(BowDrive(0.f, 0.f, 0.38f, 14.f, 14.f, 28.f), 0.f);
+  const float sweep = BowDrive(0.f, 0.f, 0.38f, 18.f, 10.f, 36.f);
+  EXPECT_GT(sweep, 0.f);
+  EXPECT_FLOAT_EQ(sweep, BowDrive(0.f, 0.f, -0.38f, 18.f, 10.f, 36.f));
+  const float run = BowDrive(3.f, 9.f, 0.f, 18.f, 10.f, 36.f);
+  EXPECT_FLOAT_EQ(run, 9.f / (9.f + 0.76f * 9.f));
+  EXPECT_LT(sweep, run);
+  EXPECT_LT(BowDrive(3.f, 9.f, 0.38f, 18.f, 10.f, 36.f), 1.f);
+}
+
+TEST(
+  WaterlineGrid,
+  AvoidsDuplicateFrontAttachments
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(FrontWakeBone("Front_Left_Wake"));
+  EXPECT_TRUE(FrontWakeBone("front_wake02"));
+  EXPECT_TRUE(FrontWakeBone("Wake_Right"));
+  EXPECT_FALSE(FrontWakeBone("BackWake"));
+  EXPECT_FALSE(FrontWakeBone("Back_Wake_Left"));
+  EXPECT_FALSE(FrontWakeBone("Bow_Gun"));
+  EXPECT_FALSE(NeedsFrontWake(true, true, 10.f, 36.f));
+  EXPECT_FALSE(NeedsFrontWake(true, false, 14.f, 28.f));
+  EXPECT_FALSE(NeedsFrontWake(false, false, 1.f, 9.f));
+  EXPECT_TRUE(NeedsFrontWake(false, false, 14.f, 28.f));
+  EXPECT_TRUE(NeedsFrontWake(false, true, 10.f, 36.f));
+  EXPECT_LT(FrontWakeScale(36.f, 4.f, 3.f, true) * 1.375f, 3.f);
+  EXPECT_LT(FrontWakeScale(36.f, 4.f, 3.f, true), FrontWakeScale(36.f, 4.f, 3.f, false));
+}
+
+TEST(
+  WaterlineGrid,
+  PausesAndFrameRateDoNotMultiplyFrontRipples
+)
+{
+  using namespace moho::water;
+  float phase = 0.3f;
+  EXPECT_FALSE(ReleaseBow(phase, 0.f, 1.f, 6.f));
+  EXPECT_FALSE(ReleaseBow(phase, 0.1f, 0.f, 0.f));
+  EXPECT_FLOAT_EQ(phase, 0.3f);
+  auto count = [](int rate) {
+    float clock = 0.25f;
+    int births = 0;
+    for (int i = 0; i < rate * 3; i++)
+      births += ReleaseBow(clock, 1.f / rate, 0.6f, 0.5f);
+    return births;
+  };
+  EXPECT_EQ(count(30), count(120));
+  EXPECT_EQ(count(30), 15);
+}
+
+TEST(
+  WaterlineGrid,
+  TurningFloatsTraceTheBowWithoutDraggingOlderRipples
+)
+{
+  using namespace moho::water;
+  EXPECT_EQ(SweepRate(0.f, 1.f, 8.f), 0.f);
+  EXPECT_EQ(SweepRate(.5f, 0.f, 8.f), .5f);
+  EXPECT_GT(SweepRate(.5f, .6f, 8.f), SweepRate(.5f, .6f, 2.f));
+  EXPECT_EQ(SweepRate(.5f, -.6f, 8.f), SweepRate(.5f, .6f, 8.f));
+  EXPECT_EQ(SweepRate(.5f, 2.f, 12.f), 1.f);
+  EXPECT_EQ(FloatSweep(0.f, 8.f), 0.f);
+  EXPECT_EQ(FloatSweep(0.6f, 0.f), 0.f);
+  EXPECT_EQ(FloatSweep(-0.6f, 8.f), FloatSweep(0.6f, 8.f));
+  EXPECT_GT(FloatSweep(0.6f, 8.f), FloatSweep(0.6f, 2.f));
+  EXPECT_EQ(BowCarry(0.f), 1.f);
+  EXPECT_EQ(BowCarry(0.5f), 0.5f);
+  EXPECT_EQ(BowCarry(1.5f), 0.f);
+  EXPECT_EQ(BowCarry(-1.f), 0.f);
+}
+
+TEST(
+  WaterlineGrid,
+  OpenWaterBetweenFloatsIsNotACircularHull
+)
+{
+  using namespace moho::water;
+  RimCuts cuts;
+  // Eight shallow chords with a real gap between their tips. An inner
+  // ring crosses every ray but never reaches the floats.
+  for (unsigned i = 0; i < 8; ++i) {
+    const float angle = float(i) * 0.7853981634f;
+    const float u = std::cos(angle), v = std::sin(angle);
+    cuts.Cross(0.97f * u + 0.23f * v, 0.97f * v - 0.23f * u, 0.97f * u - 0.23f * v, 0.97f * v + 0.23f * u);
+    cuts.Cross(0.5f * u, 0.5f * v, 0.35f * (u - v), 0.35f * (u + v));
+  }
+  const auto rim = cuts.Profile(1.f);
+  EXPECT_EQ(rim[0], 0xcfcfcfcfu);
+  EXPECT_EQ(rim[1], rim[0]);
+  std::fill_n(cuts.reach, 32, 1.f);
+  EXPECT_EQ(cuts.Profile(1.f), RimProfile{});
+  cuts.reach[0] = cuts.reach[16] = 0.f;
+  EXPECT_EQ(cuts.Profile(1.f), RimProfile{});
+}
+
+TEST(
+  WaterlineGrid,
+  RimReusesTheThreeSectionWords
+)
+{
+  using namespace moho::water;
+  WetBow b{};
+  b.z = b.beam = 8.f;
+  b.length = 16.f;
+  b.distance = 37.5f;
+  b.hz = b.contact = 1.f;
+  for (const RimProfile rim : {RimProfile{0xffffffu, 0x123456u}, RimProfile{0xffcfcfcfu, 0x8b8b8b8bu}}) {
+    b.rim = rim;
+    WaterlineGrid grid;
+    grid.Add(b, 1.f);
+    ASSERT_EQ(grid.used, 1u);
+    ASSERT_LT(grid.rows[10], 0.f);
+    EXPECT_FLOAT_EQ(grid.rows[7], b.distance);
+    const auto hi = static_cast<unsigned>(-1.f - grid.rows[10]);
+    EXPECT_EQ(static_cast<unsigned>(grid.rows[5]) | ((hi & 255u) << 24), rim[0]);
+    EXPECT_EQ(static_cast<unsigned>(grid.rows[6]) | ((hi >> 8) << 24), rim[1]);
+  }
+}
+
+TEST(
+  WaterlineGrid,
+  AcceptsRoundAndHighDetailHulls
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(WaterlineMesh(65195U, 3000U));
+  EXPECT_FALSE(WaterlineMesh(65537U, 3000U));
+  EXPECT_FALSE(WaterlineMesh(3U, 6U));
+  EXPECT_TRUE(WaterlineFits(22.58f, 11.29f));
+  EXPECT_TRUE(WaterlineFits(1.12f, 0.56f));
+  EXPECT_FALSE(WaterlineFits(2.f, 8.f));
+}
+
+TEST(
+  WaterlineGrid,
+  WadingLandUnitsHaveNoBow
+)
+{
+  using namespace moho::water;
+  // the deepest walker and the shallowest ship of the game, in world units
+  EXPECT_FALSE(HullFloats(false, 0.f));
+  EXPECT_FALSE(HullFloats(false, 0.037f));
+  EXPECT_TRUE(HullFloats(false, 0.105f));
+  EXPECT_TRUE(HullFloats(true, 0.f));
+}
+
+TEST(
+  PropellerWash,
+  LeavesBowEmittersAndCloseSpacedPuffsAlone
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(SternTrail("/effects/emitters/water_move_trail_back_02_emit.bp"));
+  EXPECT_TRUE(SternTrail("water_move_trail_back_03_emit"));
+  EXPECT_FALSE(SternTrail("water_move_wake_front_l_01_emit"));
+  EXPECT_FALSE(SternTrail("/effects/emitters/water_move_wake_front_r_01_emit.bp"));
+  EXPECT_FLOAT_EQ(WashSpacing(0.60f, 0.5f), 1.f);
+  EXPECT_LT(WashSpacing(0.275f, 1.5f), 0.05f);
+  EXPECT_LT(WashSpacing(0.31f, 2.f), WashSpacing(0.31f, 0.5f));
+  EXPECT_FLOAT_EQ(WashSpacing(0.f, 0.f), 0.f);
 }

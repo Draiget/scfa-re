@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "moho/terrain/water/ShipWaterline.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -19,6 +20,16 @@ namespace moho::water
     float length, fore, shoulder, beam;
     float run, slip, yaw, level;
     float mid, aft, end, contact;
+    float nose = 0, gap = 0, gapFore = 0, gapShoulder = 0;
+    RimProfile rim{};
+    float distance = 0.f;
+    /**
+     * CPU only. A negative sample means no ripple was shed this frame.
+     */
+    BowSection mount{};
+    float advance = 0.f, release = 0.f;
+    float sample = -1.f;
+    float visibility = 0.f;
   };
 
   /**
@@ -27,18 +38,25 @@ namespace moho::water
    */
   struct WaterlineGrid
   {
-    static constexpr unsigned kCapacity = 96;
+    static constexpr unsigned kCapacity = 255;
     static constexpr unsigned kAcross = 24;
     static constexpr float kSpan = 3.75f;
     static constexpr unsigned kVectors = 3;
     static constexpr unsigned kLists = 4;
     static constexpr unsigned kBuckets = kLists * kAcross * kAcross;
-    static_assert(kCapacity < 128);
+    static_assert(kCapacity < 256);
     /**
      * When all four quarter tiles fit, the shader reads just one triplet.
      * A crowded quarter keeps the full cell, with all twelve entries.
+     * Store the fourth quarter as -(packed+1). This includes an
+     * empty quarter and does not consume any of the 24 exact bits.
      */
-    static constexpr float kSplit = 2097152.f; // first bit above the three indices
+    static float QuarterTag(
+      float packed
+    )
+    {
+      return -1.f - packed;
+    }
     std::array<float, kBuckets> cells{};
     std::array<float, kBuckets> quarters{};
     std::array<float, kCapacity * kVectors * 4> rows{};
@@ -48,7 +66,7 @@ namespace moho::water
     float top = 0.f;
 
     /**
-     * Three nonzero seven-bit indices per scalar are exact even on an API
+     * Three nonzero eight-bit indices per scalar are exact even on an API
      * that transports constants as floats. No sentinel slot in the row array.
      */
     static bool Append(
@@ -56,9 +74,9 @@ namespace moho::water
       unsigned index
     )
     {
-      if (bucket >= 16384.f)
+      if (bucket >= 65536.f)
         return false;
-      bucket = bucket * 128.f + static_cast<float>(index + 1);
+      bucket = bucket * 256.f + static_cast<float>(index + 1);
       return true;
     }
 
@@ -96,7 +114,7 @@ namespace moho::water
           }
           inserted = true;
           auto* q = quarters.data() + slot;
-          if (q[0] >= kSplit)
+          if (q[0] < 0.f)
             continue;
           for (unsigned i = 0; i < 4; ++i) {
             const float u = x + ((i & 1) ? 0.25f : -0.25f) * kSpan;
@@ -107,7 +125,7 @@ namespace moho::water
             )
               continue;
             if (!Append(q[i], index)) {
-              q[0] = kSplit;
+              q[0] = -1.f;
               break;
             }
           }
@@ -121,18 +139,38 @@ namespace moho::water
       float coverage
     )
     {
-      // Use one reference half-width and normalized cross sections. The two
-      // forward widths get 12 bits each and the three aft widths get 8 each.
-      const float beam = std::max({b.beam, b.mid, b.aft, b.end, 0.01f});
+      // Three bytes per section word, and two signed 12-bit steering values.
+      // All four integers are exact as floats. The grid still uses three vectors per ship.
+      const float beam = std::max({b.beam, b.nose, b.mid, b.aft, b.end, 0.01f});
       if (!Index(b, used, beam))
         return;
-      const auto ratio = [beam](float v, float levels) {
-        return std::floor(std::clamp(v / beam, 0.f, 1.f) * levels + 0.5f);
+      const auto section = [beam](float a, float b, float c) {
+        const auto byte = [beam](float v) {
+          return std::floor(std::clamp(v / beam, 0.f, 1.f) * 255.f + 0.5f);
+        };
+        return byte(a) + 256.f * byte(b) + 65536.f * byte(c);
       };
-      const float fore = ratio(b.fore, 4095.f) + 4096.f * ratio(b.shoulder, 4095.f);
-      const float aft = ratio(b.mid, 255.f) + 256.f * ratio(b.aft, 255.f) + 65536.f * ratio(b.end, 255.f);
+      float fore, aft, channel;
+      if (b.rim[0] || b.rim[1]) {
+        // Reuse the three section words. Two low 24-bit fields and a
+        // tagged pair of high bytes fit exactly, including a zero pair.
+        fore = static_cast<float>(b.rim[0] & 0xffffffu);
+        aft = static_cast<float>(b.rim[1] & 0xffffffu);
+        channel = -1.f - static_cast<float>((b.rim[0] >> 24) | ((b.rim[1] >> 24) << 8));
+      } else {
+        fore = section(b.fore, b.shoulder, b.nose);
+        aft = section(b.mid, b.aft, b.end);
+        channel = section(b.gap, b.gapFore, b.gapShoulder);
+      }
+      const auto steer = [](float v) {
+        return std::floor(std::clamp(v * 1024.f + 2048.f, 0.f, 4095.f) + 0.5f);
+      };
+      const float turn = steer(b.slip) + 4096.f * steer(b.yaw);
+      // The radius follows from length. Pass the distance travelled in
+      // place of beam so changing speed never jumps the wave phase.
+      const float width = channel < 0.f ? b.distance : beam;
       const float data[] = {
-        b.x, b.z, b.hx * coverage, b.hz * coverage, b.length, fore, aft, beam, b.run, b.slip, b.yaw, b.level
+        b.x, b.z, b.hx * coverage, b.hz * coverage, b.length, fore, aft, width, b.run, turn, channel, b.level
       };
       static_assert(sizeof(data) == 4 * kVectors * sizeof(float));
       std::copy_n(data, 4 * kVectors, rows.data() + 4 * kVectors * used);
@@ -164,17 +202,19 @@ namespace moho::water
       if (boats.size() > count)
         limit = std::min(limit, distance(boats[count]));
       for (std::size_t i = 0; i < count; ++i) {
-        const auto& boat = boats[i];
+        auto& boat = boats[i];
         const float a = std::clamp((limit - distance(boat)) / std::max(0.32f * limit, 1.f), 0.f, 1.f);
         const float cover = boat.contact * a * a * (3.f - 2.f * a);
+        const auto before = used;
         if (cover > 0.002f)
           Add(boat, cover);
+        boat.visibility = (used > before) ? cover : 0.f;
       }
       for (unsigned slot = 0; slot < kBuckets; slot += kLists) {
-        if (cells[slot] == 0.f || quarters[slot] >= kSplit)
+        if (cells[slot] == 0.f || quarters[slot] < 0.f)
           continue;
         std::copy_n(quarters.data() + slot, kLists, cells.data() + slot);
-        cells[slot + 3] += kSplit;
+        cells[slot + 3] = QuarterTag(cells[slot + 3]);
       }
     }
   };

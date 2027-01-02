@@ -8,6 +8,7 @@
 
 #include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/particles/MovementDust.h"
+#include "moho/terrain/water/PropellerWash.h"
 
 #include <algorithm>
 #include <cmath>
@@ -790,9 +791,13 @@ namespace moho
     float waterScale = 1.0f;
     bool idleRipple = false;
     bool churnTrail = false;
+    float spacingGain = 0.f;
     const bool waterline = paramsBase[EFFECT_SNAPTOWATERLINE] > 0.f && paramsBase[EFFECT_FLAT] > 0.f;
+    const bool front = waterline && mBlueprint &&
+      moho::water::MovingFront(mBlueprint->TextureName.c_str(), mBlueprint->RampTextureName.c_str());
+    const float bowFade = front ? moho::water::gBowParticleFade.load(std::memory_order_relaxed) : 0.f;
     const float detail = waterline ? moho::water::gWakeParticleFade.load(std::memory_order_relaxed) : -1.f;
-    if (mBlueprint && detail >= 0.f) {
+    if (mBlueprint && !front && detail >= 0.f) {
       const std::string_view name(mBlueprint->TextureName.c_str());
       const bool churn = name.ends_with("water_churn_alpha_01.dds");
       const bool wash =
@@ -809,9 +814,7 @@ namespace moho
       ) {
         idleRipple = true;
       }
-      const bool original =
-        (identity.starts_with("water_move_") || identity.find("/water_move_") != std::string_view::npos);
-      if (original) {
+      if (moho::water::SternTrail(identity)) {
         VMatrix4 p0{}, p1{};
         if (InterpolatePosition(this, &p0, tick, 0.0f) && InterpolatePosition(this, &p1, tick, 1.0f)) {
           const float dx = p1.r[3].x - p0.r[3].x;
@@ -835,6 +838,10 @@ namespace moho
             waterScale = (0.30f + 0.70f * std::sqrt(sampled)) * (0.12f + 0.88f * ramp * ramp * (3.f - 2.f * ramp));
           }
           churnTrail = churn;
+          spacingGain = moho::water::WashSpacing(v, scale);
+          // A mark left in the next puff's footprint needs less area, not
+          // a shorter life. Leave the far end free to disperse as usual.
+          waterScale *= 0.81f + 0.19f * spacingGain;
           if (churn && v > 0.003f && detail > 0.f && mParticleTextures.size() >= 3 && mParticleTextures.start_[2]) {
             const float axis = p1.r[2].x * dx + p1.r[2].z * dz;
             const float sign = axis >= 0.f ? 1.f : -1.f;
@@ -847,8 +854,8 @@ namespace moho
             const float reach = std::clamp(stern > 0.21f ? 2.f * stern : 4.9f * scale, 0.9f, 16.f);
             const float breadth = std::clamp(0.062f * reach + 0.42f * scale, 0.16f, 1.5f);
             const float period = std::clamp(1.01f * reach / std::max(v, 0.075f), 4.3f, 12.5f);
-            const float amplitude =
-              detail * (0.49f + 0.94f * breadth) * std::sqrt(std::min(1.f, v / 0.12f)) * (0.82f + 0.18f * ramp);
+            const float amplitude = detail * (0.55f + 0.45f * spacingGain) * (0.49f + 0.94f * breadth) *
+              std::sqrt(std::min(1.f, v / 0.12f)) * (0.82f + 0.18f * ramp);
             const float water = CEffectWorld(*mManager).WaterElevationAt(p1.r[3].x, p1.r[3].z);
             if (platform::Abs(water - p1.r[3].y) < 1.8f * scale + 0.2f) {
               // Keep the idle ripple texture lapping against the hull while
@@ -1063,11 +1070,49 @@ namespace moho
           const float phase = static_cast<float>(emitted) * 0.61803399f;
           const float strand = phase - std::floor(phase);
           const float front = 1.f - strand;
-          particle.mLifetime *= 1.32f - 1.04f * front;
-          particle.mInterop -= particle.mLifetime * (0.025f + 0.184f * front);
-          particle.mBeginSize *= 1.86f + 2.70f * front;
-          particle.mEndSize *= 1.47f + 0.66f * front;
+          particle.mLifetime *= std::lerp(1.10f - 0.26f * front, 1.32f - 1.04f * front, spacingGain);
+          particle.mInterop -=
+            particle.mLifetime * std::lerp(0.014f + 0.045f * front, 0.025f + 0.184f * front, spacingGain);
+          particle.mBeginSize *= std::lerp(1.16f + 0.56f * front, 1.86f + 2.70f * front, spacingGain);
+          particle.mEndSize *= std::lerp(1.19f + 0.18f * front, 1.47f + 0.66f * front, spacingGain);
           particle.mPos.y += 0.032f + 0.032f * strand;
+        }
+        // Measure the actual mount, including the offset and bone
+        // rotation. The two textures alone cannot tell port from starboard.
+        if (bowFade > 0.f && particle.mLifetime > 1.f) {
+          const CEffectFollow ship(*this, mEntityInfo, false);
+          if (ship) {
+            const auto& p0 = ship.Current().pos_;
+            const auto& p1 = ship.Pending().pos_;
+            const float dx = p1.x - p0.x, dz = p1.z - p0.z;
+            const float speed2 = dx * dx + dz * dz;
+            if (speed2 > 0.0001f && speed2 < 16.f) {
+              const float side = dx * (worldZ - p0.z) - dz * (worldX - p0.x);
+              const float size = std::max(0.1f, scale);
+              const float age = std::clamp((p[EFFECT_TICKCOUNT] - tickFloat) * 0.14f, 0.f, 1.f);
+              const float strength = bowFade * age * speed2 / (speed2 + 0.0012f * size * size);
+              const auto spread = moho::water::SpreadFront(strength, particle.mEndSize, particle.mLifetime);
+              const float aim = side / std::sqrt(side * side * speed2 + 0.015f * size * size * speed2 * speed2);
+              // Leave the birth at the authored bone offset, under
+              // the flare. A broad bow carries the ripple forward as it
+              // emerges. Estimate its normal from the mount radius.
+              const float forward = dx * (worldX - p0.x) + dz * (worldZ - p0.z);
+              const float broad = moho::water::BowShoulder(side, forward);
+              const float speed = std::sqrt(speed2);
+              const float slope = forward / std::max(std::abs(side), 0.01f * size * speed);
+              const auto v = moho::water::ShedBow(speed, slope, strength * broad, spread.drift);
+              const float carry = v.forward / speed;
+              const float axis = aim * std::lerp(spread.drift, v.across, broad);
+              const float vx = dx * carry - dz * axis;
+              const float vz = dz * carry + dx * axis;
+              particle.mDir.x += vx;
+              particle.mDir.z += vz;
+              particle.mAccel.x -= vx * spread.decay;
+              particle.mAccel.z -= vz * spread.decay;
+              particle.mBeginSize *= spread.begin;
+              particle.mEndSize *= spread.end;
+            }
+          }
         }
         particle.mBeginSize *= waterScale;
         particle.mEndSize *= waterScale;

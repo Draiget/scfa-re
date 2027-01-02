@@ -28,11 +28,11 @@ namespace moho::water
   void FeedWaterBodyStep();
 
   /**
-   * In a close view, sample a fine pressure wave from the mesh's waterline. This does
-   * not enter the queue of volume changes or displace the hull a second time.
+   * Local contact and front ripples never feed the displacement solver.
    */
   bool InBowView(float x, float z);
   void NoteWetBow(const WetBow& bow);
+  void EmitBowRipples(const WetBow& bow, float visibility);
 
   /**
    * Effects may tick on workers. Read only the last published detail fade.
@@ -40,6 +40,10 @@ namespace moho::water
    * The headless build also ticks emitters and has no water renderer.
    */
   inline std::atomic<float> gWakeParticleFade{-1.f};
+  /**
+   * Independent of stern wash. Zero leaves authored forward emitters unchanged.
+   */
+  inline std::atomic<float> gBowParticleFade{0.f};
 
   bool UseWaterSourceMask();
 } // namespace moho::water

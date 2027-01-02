@@ -20,7 +20,7 @@ cbuffer RangeFieldConstants : register(b0)
     row_major float4x4 InverseViewProjection; // without the camera's position (EyeRelative.h)
     float4 ViewRect; // origin and size of the view, in target pixels
     float4 Eye;      // camera position
-    float4 Heights;  // the lowest and highest ground a ring reaches
+    float4 Heights;  // ground height interval, then the plane under a floating unit
     float4 Grid;     // the grid's least x and z, then 1 / the size of a cell
     uint4 GridSize;  // cells across and down, pixels across and down
 };
@@ -133,7 +133,14 @@ void RangeFieldCS(uint3 thread : SV_DispatchThreadID, uint3 tile : SV_GroupID, u
                 mul(float4(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0, depth, 1.0), InverseViewProjection);
             const float3 ground = seen.xyz / seen.w + Eye.xyz;
             if (ground.y >= Heights.x && ground.y <= Heights.y) {
-                hit = GroupAt(ground.xz);
+                // The depth here is the seabed. From close up its projection
+                // can pull the inner ring right under the bow. Intersect the
+                // same camera ray with the sea before looking up the grid.
+                float2 at = ground.xz;
+                if (ground.y < Heights.z && Eye.y > Heights.z) {
+                    at = lerp(Eye.xz, ground.xz, (Eye.y - Heights.z) / (Eye.y - ground.y));
+                }
+                hit = GroupAt(at);
             }
         }
     }

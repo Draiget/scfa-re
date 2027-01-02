@@ -49,6 +49,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/STIMap.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/ui/GriffSkirts.h"
@@ -771,6 +772,7 @@ namespace
   [[nodiscard]] bool BuildGroundFootprint(
     const moho::GeomCamera3& camera,
     const moho::CHeightField* const heightField,
+    const float upperHeight,
     RangeViewFootprint& footprint
   )
   {
@@ -778,7 +780,7 @@ namespace
       return false;
     }
     float lowerHeight = sRingTemplateLowerHeight;
-    if (!BuildRangeViewFootprint(camera, lowerHeight, sRingTemplateUpperHeight, footprint)) {
+    if (!BuildRangeViewFootprint(camera, lowerHeight, upperHeight, footprint)) {
       return false;
     }
     // A visible surface point is never below the terrain under it: the camera is above the
@@ -808,7 +810,7 @@ namespace
           break;
         }
         RangeViewFootprint tighter{};
-        if (!BuildRangeViewFootprint(camera, raised, sRingTemplateUpperHeight, tighter)) {
+        if (!BuildRangeViewFootprint(camera, raised, upperHeight, tighter)) {
           break;
         }
         lowerHeight = raised;
@@ -833,7 +835,7 @@ namespace
   )
   {
     RangeViewFootprint footprint{};
-    if (!BuildGroundFootprint(camera, heightField, footprint)) {
+    if (!BuildGroundFootprint(camera, heightField, sRingTemplateUpperHeight, footprint)) {
       return;
     }
 
@@ -2213,6 +2215,28 @@ namespace moho
     );
   }
 
+  /**
+   * An ordinary ocean has one plane. Keep the existing projection on
+   * maps with separate lakes and rivers, and in cartographic views.
+   */
+  static bool SingleSea(
+    const IWldTerrainRes* terrain
+  )
+  {
+    return terrain && terrain->mMap && terrain->IsWaterEnabled() && !terrain->mMap->HasWaterBodies();
+  }
+
+  /**
+   * The highest point a ring is drawn at: the highest ground, or the sea on a map that has no land above it.
+   */
+  static float HighestRing(
+    const IWldTerrainRes* terrain
+  )
+  {
+    return SingleSea(terrain) ? std::max(sRingTemplateUpperHeight, terrain->GetWaterElevation())
+                              : sRingTemplateUpperHeight;
+  }
+
   bool RangeRenderer::GatherInView(
     CWldSession* const worldSession,
     CameraImpl* const camera,
@@ -2220,17 +2244,20 @@ namespace moho
     const float alpha
   )
   {
+    const scfa::gal::CpuProfileScope profile("RangeGather");
     mGathered = false;
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
-    if (!field.IsActive() && (!range_ViewCull || mShowsFor > 0)) {
-      --mShowsFor; // RenderInView gathers again here: with rings in view, look only now and then
+    IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    // RenderInView gathers again where the volumes draw the rings: with some in view, look only now and then. Without
+    // `range_ViewCull` only a ring that has to lie on the sea is worth a look.
+    const bool worthALook = range_ViewCull || field.IsActive(SingleSea(terrain));
+    if (!field.IsActive() && (!worthALook || mLook.Skips())) {
       return true;
     }
     RangeViewFootprint footprint{};
-    IWldTerrainRes* const terrain = REN_GetTerrainRes();
     if (
       camera == nullptr || terrain == nullptr || range_Fill ||
-      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), footprint)
+      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), HighestRing(terrain), footprint)
     ) {
       return true; // not known here
     }
@@ -2248,8 +2275,13 @@ namespace moho
     Render(worldSession, camera, viewportHeadIndex, alpha);
     field.Keep();
     mGathered = true;
+    const CHeightField* const ground = terrain->GetHeightField();
+    mSeaMinimum = SingleSea(terrain) && ground != nullptr &&
+      field.Field().HasSeaMinimum(mGatheredBounds, [terrain, ground](const float x, const float z) {
+      return ground->GetElevation(x, z) < terrain->GetWaterElevation();
+    });
     const bool shows = field.Field().AnyEdgeIn(mGatheredBounds);
-    mShowsFor = shows ? 15 : 0;
+    mLook.Note(shows, mSeaMinimum && field.IsActive(true));
     return shows || !range_ViewCull;
   }
 
@@ -2257,13 +2289,14 @@ namespace moho
     ScreenCover& cover
   ) const
   {
+    const scfa::gal::CpuProfileScope profile("RangeCover");
     if (!mGathered || range_Fill) {
       cover.AddWholeView();
       return;
     }
     // over the volumes' whole height, which they cover even where their lines don't show
     RangeFieldRenderer::Get().Field().CoverEdges(
-      cover, sRingTemplateLowerHeight - 1.0f, sRingTemplateUpperHeight + 1.0f
+      cover, sRingTemplateLowerHeight - 1.0f, HighestRing(REN_GetTerrainRes()) + 1.0f
     );
   }
 
@@ -2277,16 +2310,18 @@ namespace moho
   {
     // the original's optional fill (`range_Fill`) blends each batch over the ones before it
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
-    if (
-      !std::exchange(mGathered, false) || view.camera == nullptr || !field.IsActive() ||
-      !field.Worthwhile(mGatheredBounds)
-    ) {
+    const bool gathered = std::exchange(mGathered, false) && view.camera != nullptr;
+    const auto* terrain = REN_GetTerrainRes();
+    const bool surface = gathered && mSeaMinimum && terrain != nullptr;
+    if (!gathered || !field.IsActive(surface) || (!surface && !field.Worthwhile(mGatheredBounds))) {
       Render(worldSession, camera, viewportHeadIndex, alpha);
       return;
     }
     // the template ends exactly at the highest ground: a point there found from the depth may round to just above it
     constexpr float kHeightRounding = 0.5f;
-    field.Draw(view, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
+    RangeFieldView projected = view;
+    projected.surface = surface ? terrain->GetWaterElevation() : sRingTemplateLowerHeight;
+    field.Draw(projected, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
   }
 
   /**
