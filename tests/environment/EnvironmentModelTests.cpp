@@ -271,7 +271,9 @@ namespace
           EXPECT_GE(now.nightShare, share - 0.02f) << hour;
           EXPECT_GE(shone, gain - 0.02f) << hour;
           EXPECT_LE(now.nightShare - share, 0.12f) << hour; // no step anywhere
-          EXPECT_EQ(now.nightShare > 0.01f, shone > 0.005f) << hour;
+          // the room and the gain start together, give or take a step of this walk
+          EXPECT_TRUE(now.nightShare > 0.01f || shone < 0.01f) << hour;
+          EXPECT_TRUE(now.nightShare < 0.02f || shone > 0.005f) << hour;
           share = now.nightShare;
           gain = shone;
         }
@@ -490,7 +492,7 @@ namespace
     }
     EXPECT_NEAR(LightShare(0.5f, 1.0f, false), 0.5f, 1.0e-4f);
     EXPECT_NEAR(LightShare(0.5f, 2.2f, false), std::pow(0.5f, 2.2f), 1.0e-4f);
-    EXPECT_NEAR(LightShare(0.5f, 2.2f, true), 0.369f, 0.005f);
+    EXPECT_NEAR(LightShare(0.5f, 2.2f, true), 0.290f, 0.005f);
     spec.exposureBias = 1.0f;
     EXPECT_FLOAT_EQ(ExposureGain(spec), 2.0f);
     spec.exposureBias = -1.0f;

@@ -167,6 +167,7 @@ namespace moho
   [[nodiscard]] moho::math::Vector3f
   COORDS_GridSnap(const STIMap* map, const SCoordsVec2& worldPos, const SFootprint& footprint, ELayer layer) noexcept;
 
+  struct SSyncWalkResult;
   class EntitySetBase;
 
   /**
@@ -878,6 +879,20 @@ namespace moho
      * from recon data) always queues the whole record (sim_SyncEntityDelta).
      */
     void SyncEntityRecord(SSyncData* syncData, bool mayBeShort);
+
+    /**
+     * Brings the ids of the entity it is attached to and of those attached to it up to date in `mVarDat`. Returns
+     * whether any are attached to it.
+     */
+    bool RefreshAttachmentIds();
+
+#if SCFA_ARCH_64BIT // sim_SyncWalkWide
+    /**
+     * Added in our engine implementation (`sim_SyncWalkWide`, on a sim worker): what `Entity::Sync` does to this entity
+     * itself. For projectiles, shields and script entities; who leaves the dirty list is left to the caller.
+     */
+    void PrepareEntitySyncWalk(SSyncWalkResult& result);
+#endif
 
     virtual void UpdateVisibility();
 

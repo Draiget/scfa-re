@@ -16,6 +16,8 @@
 #include <string_view>
 #include <utility>
 
+#include "platform/PlatformDefines.h"
+
 namespace
 {
   using namespace rules;
@@ -958,6 +960,21 @@ namespace
   }
 
   /**
+   * What tests/launch/check-presets.cmake says of its case <of>, in a folder of the test <by>, as tests run side by
+   * side.
+   */
+  std::string CheckedPresets(
+    const std::string& of,
+    const std::string& by
+  )
+  {
+    return Prints(
+      "-DCASE=" + of + " \"-DSCRATCH=" SCFA_TEST_BUILD "/tests/launch/check-presets-" + by + "-" + of + "\" -P \"" +
+      (kSource / "tests/launch/check-presets.cmake").generic_string() + "\""
+    );
+  }
+
+  /**
    * It deletes folders in a place that may hold other things, and its logs are all that tells why it failed.
    */
   TEST(
@@ -965,26 +982,58 @@ namespace
     TheCheckOfThePresetsDeletesItsOwnFolderAlone
   )
   {
-    const auto said = [](const std::string& of) {
-      return Prints(
-        "-DCASE=" + of + " \"-DSCRATCH=" SCFA_TEST_BUILD "/tests/launch/check-presets\" -P \"" +
-        (kSource / "tests/launch/check-presets.cmake").generic_string() + "\""
-      );
-    };
-    const std::string right = said("right");
+    const std::string right = CheckedPresets("right", "deleted");
     EXPECT_TRUE(right.contains("Right: ") && right.contains("a warning, with [a] bracket")) << right;
     EXPECT_TRUE(right.ends_with("left: 2 folders, 0 logs, 0 builds\n")) << right;
-    const std::string wrong = said("wrong");
+    const std::string wrong = CheckedPresets("wrong", "deleted");
     EXPECT_TRUE(wrong.contains("Not as it should be: ") && wrong.contains("The logs are in")) << wrong;
     EXPECT_TRUE(wrong.ends_with("left: 3 folders, 2 logs, 0 builds\n")) << wrong;
-    const std::string worker = said("worker");
+    const std::string worker = CheckedPresets("worker", "deleted");
     EXPECT_TRUE(worker.contains("ended badly") && worker.contains("The logs are in")) << worker;
     EXPECT_TRUE(worker.ends_with("left: 3 folders, 1 logs, 0 builds\n")) << worker;
-    const std::string path = said("path");
+    const std::string path = CheckedPresets("path", "deleted");
     EXPECT_TRUE(path.contains("is no name for a preset")) << path;
     EXPECT_TRUE(path.ends_with("left: 2 folders, 0 logs, 0 builds\n")) << path;
     for (const std::string& one : {right, wrong, worker, path}) {
       EXPECT_FALSE(one.contains("IS GONE")) << one;
     }
+  }
+
+  /**
+   * A preset that this computer cannot configure makes the check of every change red; one that is left out without a
+   * word is checked nowhere, and nobody knows.
+   */
+  TEST(
+    CheckRules,
+    TheCheckOfThePresetsTakesThoseForThisComputer
+  )
+  {
+    const std::string right = CheckedPresets("right", "taken");
+#if SCFA_PLATFORM_MACOS // it has one processor
+    EXPECT_TRUE(right.contains("-a, ") && right.contains("-b\n") && !right.contains("Not checked here")) << right;
+#else
+#if SCFA_ARCH_ARM64
+    const std::string mine = "arm64";
+    const std::string theirs = "x64";
+#else
+    const std::string mine = "x64";
+    const std::string theirs = "arm64";
+#endif
+#if SCFA_PLATFORM_WINDOWS
+    const std::string system = "windows-";
+    const std::string second = mine == "x64" ? ", windows-x86-c\n" : "\n";
+#else
+    const std::string system = "linux-";
+    const std::string second = "\n";
+#endif
+    EXPECT_TRUE(right.contains("Right: " + system + mine + "-a, release-" + system + "clang-" + mine + second))
+      << right;
+    EXPECT_TRUE(right.contains(
+      "than " + mine + ": " + system + theirs + "-a, " + system + "clang-" + theirs + "-release, release-" + system +
+      theirs + "\n"
+    )) << right;
+    const std::string unnamed = CheckedPresets("unnamed", "taken");
+    EXPECT_TRUE(unnamed.contains("\"" + system + "gcc-release\" does not") && !unnamed.contains("Right: ")) << unnamed;
+#endif
   }
 } // namespace

@@ -194,6 +194,13 @@ namespace
      "Take the number of scfa_jobs (cmake/launch/steps.cmake)",
      "cmake_host_system_information(RESULT n QUERY NUMBER_OF_LOGICAL_CORES)"},
     {kOurScripts.c_str(),
+     "cmake_host_system_information",
+     "QUERY OS_PLATFORM( |$)",
+     R"(cmake/ScfaHostProcessor\.cmake .*)",
+     "a processor has other names on other systems, and two places that translate them take different presets",
+     "Call scfa_host_processor (cmake/ScfaHostProcessor.cmake)",
+     "cmake_host_system_information(RESULT arch QUERY OS_PLATFORM)"},
+    {kOurScripts.c_str(),
      ".*",
      "(^| )(taskpolicy|cpulimit|nice|renice)( |$)",
      "",
@@ -1049,6 +1056,7 @@ namespace
     R"(|cmake/ScfaSubmoduleState\.cmake  what)"                      // one command of git
     R"(|cmake/ScfaBringTools\.cmake _scfa_load_from_beside options)" // the few libraries that one program loads
     R"(|cmake/ScfaCheckPresets\.cmake  programs)"                    // one for each processor, with four words
+    R"(|cmake/deps/ffmpeg/Generate\.cmake  commands)"                // one script for each processor
     R"(|cmake/launch/scfa\.cmake  typed)"                            // what somebody typed
     R"(|cmake/ScfaCache\.cmake _scfa_cache_who_writes folders)"      // five of the cache, or those above it
     R"(|cmake/ScfaDependencies\.cmake (_scfa_git ARGN|_scfa_dependencies_at_once commands))" // one program for each

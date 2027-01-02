@@ -1610,6 +1610,42 @@ TEST_F(
 }
 
 /**
+ * What the check compares after a tick that was written back: where its planned pose update was run from.
+ */
+TEST_F(
+  UnitTicksAhead,
+  APosePlanKnowsThePlaceItWasRunFrom
+)
+{
+  World world(mBlueprint);
+  (void)Stage(world);
+  const moho::Unit& unit = *world.first->unit;
+  const moho::VTransform before = unit.mPendingTransform;
+  moho::VTransform after = before;
+  after.pos_.x += 1.0f;
+  const moho::SPosePlanMotion motion{before, unit.GetVelocity(), {}, 0.0f, false, false};
+  alignas(std::max_align_t) std::byte memory[moho::kPosePlanBytes];
+  for (const bool asleep : {false, true}) {
+    SCOPED_TRACE(asleep);
+    if (asleep) { // the update changes nothing there, and the pose sleeps on
+      moho::CAniActor& actor = world.first->actor;
+      for (int i = 0; i < 4; ++i) {
+        ASSERT_EQ(moho::POSE_PlanUpdate(unit, motion, memory), moho::EPosePlan::Job);
+        moho::POSE_RunPlanFrom(memory, after);
+        moho::POSE_FinishStage();
+      }
+      EXPECT_TRUE(actor.mPoseAsleep);
+    }
+    ASSERT_EQ(moho::POSE_PlanUpdate(unit, motion, memory), moho::EPosePlan::Job);
+    EXPECT_TRUE(moho::POSE_RanFrom(memory, before));
+    moho::POSE_RunPlanFrom(memory, after);
+    moho::POSE_FinishStage();
+    EXPECT_TRUE(moho::POSE_RanFrom(memory, after));
+    EXPECT_FALSE(moho::POSE_RanFrom(memory, before));
+  }
+}
+
+/**
  * The height under a hovering unit and under a ship changes after their ticks were computed.
  */
 TEST_F(

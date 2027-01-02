@@ -1571,6 +1571,19 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_LoopAhead`: a loop over a list of tables asks for the memory of the next
+   * ones while its body still works on this one.
+   */
+  bool lua_LoopAhead = true;
+
+  TConVar<bool> gTConVar_lua_LoopAhead(
+    "lua_LoopAhead",
+    "With lua_JoinedOps and lua_QuickCalls: a script's loop over a list of tables (units, mostly) loads the next "
+    "entries ahead, and where the names that its body reads first lie in them (the same results).",
+    &lua_LoopAhead
+  );
+
+  /**
    * Added in our engine implementation: `lua_TypeTests`: `type(x) == 'text'` is done by one function.
    */
   bool lua_TypeTests = true;
@@ -1847,6 +1860,18 @@ namespace moho
     "With lua_GcUpdate: a thread frees what a sim Lua collection found dead after the step that collects, and the "
     "memory goes back at the end of the so many-th step after it. 0: in the step that collects.",
     &lua_GcSweepAfter
+  );
+
+  /**
+   * Added in our engine implementation: `lua_GcMarkAtLoad`, see LuaGcSwitches.h. Live (next load).
+   */
+  bool lua_GcMarkAtLoad = true;
+
+  TConVar<bool> gTConVar_lua_GcMarkAtLoad(
+    "lua_GcMarkAtLoad",
+    "With lua_GcUpdate: the load of a keyframe or a saved match ends with the marks the first two sim Lua collections "
+    "would else make in full, each in its step (same objects kept, same frees and order).",
+    &lua_GcMarkAtLoad
   );
 
   /**

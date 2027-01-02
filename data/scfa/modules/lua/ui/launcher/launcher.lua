@@ -199,6 +199,7 @@ end
 local function UseProfile(index)
     SetPreference('profile.current', index)
     SavePreferences()
+    import('/scfa/modules/lua/ui/uiscale.lua').OnProfileUsed()
     LOG('LAUNCHER: profile ' .. tostring(Profiles()[index] and Profiles()[index].Name) .. ' in use')
     if current then
         current:SetMusic(MusicWanted()) -- each profile has its own options
@@ -1389,7 +1390,6 @@ local function BuildOnlinePage(launcher, page)
 
     view.footer = Theme.Cell(games, 12, C.subtle)
     view.footer.Left:Set(games.Left)
-    view.footer.Right:Set(function() return listArea.Right() - Scale(150) end)
     view.footer.Bottom:Set(function() return games.Bottom() - Scale(low and 1 or 6) end)
     view.footerJoin = Theme.Button(games, T('Join'), function()
         if view.footerAction == 'cancel' then
@@ -1406,6 +1406,7 @@ local function BuildOnlinePage(launcher, page)
     end, 'primary', { width = 120, height = low and 34 or 26 })
     view.footerJoin.Right:Set(listArea.Right)
     view.footerJoin.Bottom:Set(games.Bottom)
+    view.footer.Right:Set(function() return view.footerJoin.Left() - Scale(30) end)
     --- The footer's button, shown or not. In a low window the games make room for it only then.
     view.ShowFooterJoin = function(self, shown)
         Theme.SetVisible(self.footerJoin, shown)
@@ -2454,7 +2455,24 @@ local function OpenHostDialog(launcher, opts)
     end
     local FillMaps -- below
     local mapList -- below
-    local function Selector(choices, get, set, key, index)
+    local selectors = {}
+    --- The three share the row by what their words need, all in letters of one size.
+    local function FitSelectors()
+        local wants = {}
+        for i, entry in selectors do
+            local button = entry
+            wants[i] = { Scale(106), function(size)
+                button.text:SetFont(button.face, size)
+                return button.text:GetStringAdvance(button.text:GetText()) + button.icon.Width() + Scale(22)
+            end }
+        end
+        local Share = import('/scfa/modules/lua/ui/room/roomactions.lua').Share
+        local _, widths = Share(wants, mapList.Right() - mapList.Left() - 2 * Scale(6), { 12, 11, 10, 9 })
+        for i, button in selectors do
+            button.Width:Set(widths[i])
+        end
+    end
+    local function Selector(choices, get, set, key)
         local button
         button = Theme.Button(panel, ChoiceText(choices, get()), function()
             local items = {}
@@ -2465,13 +2483,15 @@ local function OpenHostDialog(launcher, opts)
                 set(item.key)
                 Prefs.SetToCurrentProfile(key, item.key)
                 button:SetLabel(item[1])
+                FitSelectors()
                 mapList:ResetScroll()
                 FillMaps()
             end, { width = 140 })
-        end, 'secondary', { width = 106, icon = 'chevronDown', size = 12 })
-        button.Left:Set(function() return mapLeft() + Scale((index - 1) * 112) end)
+        end, 'secondary', { icon = 'chevronDown', size = 12 })
+        local before = selectors[table.getn(selectors)]
+        button.Left:Set(before and function() return before.Right() + Scale(6) end or mapLeft)
         button.Top:Set(function() return mapSearch.Bottom() + Scale(8) end)
-        return button
+        table.insert(selectors, button)
     end
 
     local paths = {}
@@ -2579,9 +2599,10 @@ local function OpenHostDialog(launcher, opts)
         mapPlayers, mapSize, mapSort = players, size, sort
         FillMaps()
     end
-    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players', 1)
-    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size', 2)
-    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort', 3)
+    Selector(kPlayerChoices, function() return mapPlayers end, function(v) mapPlayers = v end, 'scfa_host_map_players')
+    Selector(kSizeChoices, function() return mapSize end, function(v) mapSize = v end, 'scfa_host_map_size')
+    Selector(kSortChoices, function() return mapSort end, function(v) mapSort = v end, 'scfa_host_map_sort')
+    FitSelectors()
     mapSearch:OnChange(function()
         mapList:ResetScroll()
         FillMaps()
@@ -2988,6 +3009,18 @@ function Launcher:OpenHostDialog(opts)
     end
 end
 
+-- Front-end data, for the launcher that may follow this one: when FAF was asked to host or join a game, until it answers.
+local kAskedFafKey = 'scfa_asked_faf'
+-- FAF answers within a second or two. One that never answers keeps the background battle away no longer than this.
+local kFafAnswerSeconds = 30
+-- How long the line that says why a game didn't start stands before the background battle may start.
+local kReadSeconds = 10
+
+local function AskedFaf()
+    local ok, at = pcall(GetFrontEndData, kAskedFafKey)
+    return ok and type(at) == 'number' and at or nil
+end
+
 --- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
 --- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
@@ -3026,7 +3059,7 @@ function Launcher:HostRequest(request)
         return false, T('FAF refused: %s', EngineSays(why))
     end
     self.lastError = false
-    self.askedFaf = true
+    SetFrontEndData(kAskedFafKey, GetSystemTimeSeconds())
     return true
 end
 
@@ -3046,13 +3079,13 @@ local kFafReasons = {
 --- FAF answers a request to host or join with the game's start, or says why not: that is shown as any other refusal
 --- (status.refusal). The engine forgets the last refusal with each request.
 function Launcher:TakeFafAnswer(status)
-    if not self.askedFaf then
+    if not AskedFaf() then
         return
     end
     if status.match ~= 'idle' or status.lobby ~= 'signedin' then
-        self.askedFaf = false
+        SetFrontEndData(kAskedFafKey, false)
     elseif (status.refusal or '') ~= '' then
-        self.askedFaf = false
+        SetFrontEndData(kAskedFafKey, false)
         local reason = kFafReasons[status.refusal]
         self.lastError = T('FAF refused: %s', reason and T(reason) or EngineSays(status.refusal))
         JoinObserve.Clear()
@@ -3776,7 +3809,7 @@ function Launcher:Resume(status)
         end
         if ok == 'go' then
             ok, why = FafOnline_Host(resume)
-            self.askedFaf = ok and true or false
+            SetFrontEndData(kAskedFafKey, ok and GetSystemTimeSeconds() or false)
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
@@ -3931,7 +3964,7 @@ function Launcher:Join(game, password, modsAsked)
     end
     if ok then
         self.lastError = false
-        self.askedFaf = game.source ~= 'server'
+        SetFrontEndData(kAskedFafKey, game.source ~= 'server' and GetSystemTimeSeconds() or false)
         LOG('LAUNCHER: joining game ' .. game.uid .. (JoinObserve.Pending() and ' as an observer' or ''))
     else
         JoinObserve.Clear()
@@ -4248,10 +4281,37 @@ function Launcher:GetReplay(work)
     end)
 end
 
+--- Whether a game the player chose goes on by itself in a moment: FAF's or the room server's answer is on its way, or
+--- the game files are checked or put into place for it. The status says nothing of these (its match is 'idle').
+function Launcher:GameComing()
+    local asked = AskedFaf()
+    if asked and GetSystemTimeSeconds() - asked < kFafAnswerSeconds then
+        return true
+    end
+    local room = rawget(_G, 'FafOnline_Room') and FafOnline_Room()
+    if room and not room.id and room.busy then
+        return true
+    end
+    return self.updates and self.updates:HoldsAction() or false
+end
+
+--- Whether the menus say why a game didn't start (the page's error line, a notice of the game files) and the player has
+--- had no time to read it yet. The battle builds the menus again, without either.
+function Launcher:SaysWhy()
+    if self.lastError ~= self.errorSeen then
+        self.errorSeen, self.errorSeenAt = self.lastError, GetSystemTimeSeconds()
+    end
+    if self.lastError and GetSystemTimeSeconds() - self.errorSeenAt < kReadSeconds then
+        return true
+    end
+    return self.notify and self.notify:Shows('update') or false
+end
+
 --- The background battle again after an action that ended it, once what that opened or fetches is over.
 function Launcher:BattleOnceFree()
     ForkThread(function()
-        while current == self and (self:Busy() or next(self.replaysComing or {}) or Battle.MatchUnderway()) do
+        while current == self and (self:Busy() or self:GameComing() or self:SaysWhy() or next(self.replaysComing or {}) or
+            Battle.MatchUnderway()) do
             WaitSeconds(0.25)
         end
         if current == self then
@@ -4286,7 +4346,13 @@ function Launcher:MaybeStartBattle()
             end
         end
         launcher.battleStartScheduled = false
-        if current == launcher and not launcher.screen and Battle.MayStart() then
+        if current ~= launcher or launcher.screen or not Battle.MayStart() then
+            return
+        end
+        -- A battle builds the menus again: a game chosen since this start was planned goes first.
+        if launcher:GameComing() or launcher:SaysWhy() then
+            launcher:BattleOnceFree()
+        else
             Battle.Start()
         end
     end)
@@ -4665,6 +4731,29 @@ function Launcher:SignOut(anotherAccount)
         Message(self.root, T('Switch account'), T("Signed out. Your browser opens FAF's sign-out page: " ..
             "confirm it there, then press Sign in with FAF and sign in with the other account. If FAF's page still " ..
             'shows the old account, sign in from a private browser window.'))
+    end
+end
+
+--- Joins the game with that FAF id as the list's Join does, and says why when it can't be joined now.
+function Launcher:JoinListed(uid)
+    local status = self.lastStatus or FafOnline_Status()
+    local found = FindListedGame(uid)
+    local why = not found and T('The game is no longer open.') or WhyNotJoinable(found, status)
+    if not why and (status.match == 'preparing' or status.match == 'running') then
+        why = T('You are in a game already.')
+    end
+    if why then
+        Message(self.root, T('Join game'), why)
+    else
+        self:JoinGame(found)
+    end
+end
+
+--- FAF's replays of one player's games, newest first.
+function Launcher:ShowReplaysOf(login)
+    self:ShowPage('replays')
+    if self.page == 'replays' and self.replaysView then
+        self.replaysView:ShowPlayer(login)
     end
 end
 

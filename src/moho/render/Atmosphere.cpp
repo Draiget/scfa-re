@@ -592,7 +592,7 @@ namespace moho
     // The map environment (Environment.h): the map's or a script's fog, mist at dawn, and what falls thickening
     // the air.
     const Environment& environment = Environment::Get();
-    const float falling = Weather::Get().Falling();
+    const float overcast = Weather::Get().Overcast();
     const float fogHeight = environment.FogHeight(std::max(ren_AtmosphereFogHeight, 0.5f));
     const float base = water ? std::max(mLowGround, waterLevel) : mLowGround;
     const float multiplier = std::max(terrain->GetLightingMultiplier(), 0.0f);
@@ -642,7 +642,7 @@ namespace moho
       constants.sunColor[k] *= environment.FogColour()[k];
       constants.ambient[k] *= environment.FogColour()[k];
     }
-    constants.fog[0] = ren_AtmosphereDensity * environment.FogDensity() * (1.0f + 0.8f * falling);
+    constants.fog[0] = ren_AtmosphereDensity * environment.FogDensity() * (1.0f + 0.8f * overcast);
     constants.fog[1] = base;
     constants.fog[2] = fogHeight;
     constants.fog[3] = base + fogHeight * 6.0f; // the density is under 1/400 of the base's above it
@@ -663,11 +663,11 @@ namespace moho
     // the farthest zoom to 44 percent of it (200 to 450 on a 20 km map).
     const float reach = std::max(farthest, 1.0f);
     const float overview = std::clamp((0.44f * reach - focus) / (0.24f * reach), 0.0f, 1.0f);
-    constants.haze[0] = std::max(ren_AtmosphereHaze, 0.0f) * environment.Haze() * (1.0f + 1.5f * falling);
+    constants.haze[0] = std::max(ren_AtmosphereHaze, 0.0f) * environment.Haze() * (1.0f + 1.5f * overcast);
     constants.haze[1] = horizon != nullptr ? 1.0f : 0.0f;
     constants.haze[2] = std::max(focus, 1.0f) * std::max(ren_AtmosphereHazeStart, 0.0f);
     constants.haze[3] =
-      std::min(std::clamp(ren_AtmosphereHazeMax, 0.0f, 1.0f) * (1.0f + 0.5f * falling), 1.0f) * overview;
+      std::min(std::clamp(ren_AtmosphereHazeMax, 0.0f, 1.0f) * (1.0f + 0.5f * overcast), 1.0f) * overview;
     constants.hazeColor[0] = constants.ambient[0];
     constants.hazeColor[1] = constants.ambient[1];
     constants.hazeColor[2] = constants.ambient[2];

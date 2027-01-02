@@ -144,6 +144,11 @@ namespace moho
   void POSE_RunPlanFrom(void* memory, const VTransform& world);
 
   /**
+   * For the check of a tick computed ahead: whether the update planned in `memory` was run from `world`.
+   */
+  [[nodiscard]] bool POSE_RanFrom(const void* memory, const VTransform& world) noexcept;
+
+  /**
    * Names what a plan made now would do otherwise, or gives null.
    */
   [[nodiscard]] const char*

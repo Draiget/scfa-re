@@ -805,11 +805,19 @@ namespace moho
   )
   {
     SPosePlan& plan = *static_cast<SPosePlan*>(memory);
+    plan.mJob.mTransform = world;
     if (SleepsOn(*plan.mJob.mActor, plan.mSleepInputs, world)) {
       return;
     }
-    plan.mJob.mTransform = world;
     POSE_RunPlan(memory);
+  }
+
+  bool POSE_RanFrom(
+    const void* const memory,
+    const VTransform& world
+  ) noexcept
+  {
+    return std::memcmp(&static_cast<const SPosePlan*>(memory)->mJob.mTransform, &world, sizeof(VTransform)) == 0;
   }
 
   const char* POSE_PlanDiffers(

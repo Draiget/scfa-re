@@ -61,6 +61,7 @@
 #include "online/FafChat.h"
 #include "online/Zip.h"
 #include "online/FafServerSession.h"
+#include "online/FafMatchmaker.h"
 #include "online/FafSocial.h"
 #include "online/FafUid.h"
 #include "online/FafReplay.h"
@@ -1472,6 +1473,87 @@ TEST(
 
   EXPECT_EQ(scfa::online::IsoTime(0), "1970-01-01T00:00:00Z");
   EXPECT_EQ(scfa::online::IsoTime(scfa::online::IsoSeconds("2026-12-14T07:08:09Z")), "2026-12-14T07:08:09Z");
+}
+
+/**
+ * FAF's API has no order by the players' rating: the games read are put in it here.
+ */
+TEST(
+  OnlineFafVault,
+  GamesAreOrderedByTheirPlayersAverageRating
+)
+{
+  using namespace scfa::online;
+  const auto game = [](const std::string& id, const std::vector<int>& ratings) {
+    VaultReplay replay;
+    replay.id = id;
+    for (const int rating : ratings) {
+      VaultReplayPlayer player;
+      player.rated = true;
+      player.rating = rating;
+      replay.players.push_back(player);
+    }
+    replay.players.emplace_back(); // somebody without a rating doesn't count
+    return replay;
+  };
+  const auto order = [](const std::vector<VaultReplay>& rows) {
+    std::string ids;
+    for (const VaultReplay& row : rows) {
+      ids += row.id;
+    }
+    return ids;
+  };
+  EXPECT_TRUE(IsRatingSort("-averageRating"));
+  EXPECT_TRUE(IsRatingSort("averageRating"));
+  EXPECT_FALSE(IsRatingSort("-startTime"));
+  EXPECT_EQ(AverageRating(game("a", {1000, 1501})), std::optional<int>(1251));
+  EXPECT_EQ(AverageRating(game("a", {-101, -100})), std::optional<int>(-100));
+  EXPECT_EQ(AverageRating(game("a", {})), std::nullopt);
+
+  std::vector<VaultReplay> rows;
+  AddReplayPage(rows, {game("a", {1200}), game("b", {}), game("c", {2000, 1000})});
+  AddReplayPage(rows, {game("c", {2000, 1000}), game("d", {-50}), game("e", {1500})}); // c moved on by a new game
+  EXPECT_EQ(order(rows), "abcde");
+  SortByAverageRating(rows, true);
+  EXPECT_EQ(order(rows), "ceadb"); // c and e are equal and stay as they were; b has no rating
+  SortByAverageRating(rows, false);
+  EXPECT_EQ(order(rows), "daceb");
+
+  // Only the first answer has to count all the games.
+  ReplayQuery query;
+  query.totals = false;
+  query.sort = "-averageRating"; // nothing FAF's API knows
+  const std::string url = ReplaySearchUrl("https://api.example", query);
+  EXPECT_EQ(url.find("totals"), std::string::npos) << url;
+  EXPECT_TRUE(url.starts_with("https://api.example/data/game?sort=-startTime&")) << url;
+}
+
+/**
+ * Who searches in a queue: one range of ratings for each search, which the lobby puts around its mean.
+ */
+TEST(
+  OnlineFafMatchmaker,
+  ReadsTheRatingOfEachSearch
+)
+{
+  using scfa::online::ParseJson;
+  using scfa::online::ReadSearchRatings;
+  const auto read = [](const std::string& text) {
+    const auto queue = ParseJson(text);
+    return queue ? ReadSearchRatings(*queue) : std::vector<int>{-1};
+  };
+  EXPECT_EQ(
+    read(
+      R"({"queue_name":"ladder1v1","num_players":3,"boundary_80s":[[1500,1900],[300,700],[2000,2400]],)"
+      R"("boundary_75s":[[1600,1800],[400,600],[2100,2300]]})"
+    ),
+    (std::vector<int>{1900, 1400, 200})
+  );
+  EXPECT_EQ(read(R"({"boundary_75s":[[1600,1800]]})"), std::vector<int>{1400});
+  EXPECT_EQ(read(R"({"boundary_80s":[],"boundary_75s":[]})"), std::vector<int>{});
+  EXPECT_EQ(read(R"({"num_players":4})"), std::vector<int>{});
+  // Nothing a server could send makes more of it than a rating.
+  EXPECT_EQ(read(R"({"boundary_80s":[[1],["a","b"],5,null,[1e300,1e300],[1500,1900]]})"), std::vector<int>{1400});
 }
 
 /**

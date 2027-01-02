@@ -370,6 +370,14 @@ namespace
     )) << nightly;
     EXPECT_TRUE(nightly.ends_with("\nSHA-256:\n\n```\n0  scfa-engine-2026.12.005-x64.zip\n```\n"));
     EXPECT_FALSE(nightly.contains("Android"));
+    EXPECT_FALSE(nightly.contains("ARM64"));
+    notes::Release arm = release;
+    arm.digests += "\n1  scfa-engine-2026.12.005-linux-arm64.tar.gz";
+    EXPECT_TRUE(
+      notes::ReleasePage(arm).contains(
+        "run `scfa-re-setup-linux-arm64`, or extract `scfa-engine-2026.12.005-linux-arm64.tar.gz` as above."
+      )
+    );
     EXPECT_FALSE(nightly.contains("fix: newer")); // the links above lead to the commits
 
     release.isRelease = true;

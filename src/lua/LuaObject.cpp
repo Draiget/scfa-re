@@ -300,6 +300,7 @@ namespace moho
   extern bool lua_QuickRehashCheck;
   extern bool lua_QuickReturns;    // LuaObjectBaseLib.inl
   extern bool lua_TypeTests;       // LuaObjectBaseLib.inl
+  extern bool lua_LoopAhead;       // LuaObjectBaseLib.inl
   extern bool lua_DeepIndex;       // LuaObjectBaseLib.inl
   extern bool lua_NameRecords;     // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl

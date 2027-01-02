@@ -3,6 +3,7 @@
 #include "lua/LuaArena.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/LargePageAdvice.h"
 
 #if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 
@@ -266,9 +267,9 @@ namespace
     if (::mprotect(start, commit, PROT_READ | PROT_WRITE) != 0) {
       return false;
     }
-#if SCFA_PLATFORM_LINUX // MADV_HUGEPAGE is Linux's transparent huge page advice
+#if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
     if (hugePages) {
-      (void)::madvise(start, commit, MADV_HUGEPAGE);
+      scfa::AskForLargePages(start, commit);
     }
 #endif
 #endif
@@ -946,7 +947,7 @@ namespace lua
         return nullptr;
       }
       if (gArenaHugePages) {
-        (void)::madvise(block, mapped, MADV_HUGEPAGE);
+        scfa::AskForLargePages(block, mapped);
       }
       return block;
     }

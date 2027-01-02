@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/ai/NavigatorsAhead.h"
 #include "moho/unit/UnitTickAhead.h"
 
 #if SCFA_ARCH_64BIT // sim_UnitTicksAhead
@@ -1808,6 +1809,28 @@ namespace moho
     }
 
     /**
+     * After the tick of `unit`: whether its pose was planned for, and if the tick was written back also run from, the
+     * place the unit has now, where the ordinary tick poses it. Names what is not, or gives null.
+     */
+    [[nodiscard]] const char* PosePlaceDiffers(
+      const Unit& unit,
+      const SPrepared& p,
+      const SPosePlanMotion& planned,
+      const bool writtenBack
+    ) noexcept
+    {
+      if (p.mPosePlan == EPosePlan::None) {
+        return nullptr; // the ordinary update ran
+      }
+      if (planned.mWorldKnown && !Same(planned.mWorld, unit.mPendingTransform)) {
+        return "place its pose was planned for";
+      }
+      return writtenBack && p.mPosePlan == EPosePlan::Job && !POSE_RanFrom(p.mPose, unit.mPendingTransform)
+        ? "place its pose was updated at"
+        : nullptr;
+    }
+
+    /**
      * Has the unit tick, one step from what was computed and the next step as before, and compares every byte the tick
      * left with the record. So a result that is not written back, or that the record lacks, shows.
      */
@@ -1824,10 +1847,13 @@ namespace moho
         return static_cast<int>(TASKSTATUS_Wait);
       }, &p};
       const bool asBefore = ((unit.SimulationRef->mCurTick ^ static_cast<std::uint32_t>(unit.id_)) & 1u) != 0u;
+      const SPosePlanMotion planned = PoseMotionOf(unit, then.mInput, then.mRecord);
       sAhead.mInChecked = true;
-      const char* const difference =
-        UNIT_CheckTick(unit, then.mInput, then.mRecord, result, asBefore ? nullptr : &commit);
+      const char* difference = UNIT_CheckTick(unit, then.mInput, then.mRecord, result, asBefore ? nullptr : &commit);
       sAhead.mInChecked = false;
+      if (difference == nullptr) {
+        difference = PosePlaceDiffers(unit, p, planned, !asBefore);
+      }
       if (difference != nullptr && ++sAhead.mCounts.mStale <= 60u) {
         scfa::Warnf(
           "UNITAHEAD left: unit 0x%08x %s beat %u: %s is not as the record says after %s",
@@ -2127,6 +2153,9 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       Stamp(UNIT_InputKey(&entity, EUnitInputPart::Own));
     }
 
@@ -2134,6 +2163,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       StampOwn(entity);
       const Unit* const unit = const_cast<Entity&>(entity).IsUnit();
       Stamp(UNIT_InputKey(
@@ -2145,6 +2180,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       StampSeen(entity);
       Stamp(UNIT_InputKey(&entity, EUnitInputPart::Alive));
     }
@@ -2153,6 +2194,9 @@ namespace moho
       const void* const object
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       Stamp(UNIT_InputKey(object, EUnitInputPart::Whole));
     }
 
@@ -2161,6 +2205,12 @@ namespace moho
       const std::uint64_t changed
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((changed & ~kPathUnitStates) != 0u) { // no answer is read from the others
+          NAV_AheadEnd();
+        }
+        return;
+      }
       constexpr std::uint64_t kSeenByOthers = (std::uint64_t{1} << UNITSTATE_Immobile) |
         (std::uint64_t{1} << UNITSTATE_Attacking) | (std::uint64_t{1} << UNITSTATE_Upgrading) |
         (std::uint64_t{1} << UNITSTATE_WaitingForTransport) | (std::uint64_t{1} << UNITSTATE_Attached);
@@ -2173,6 +2223,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       if ((entity.mBucketFlags & (ENTITYTYPE_Unit | ENTITYTYPE_Prop)) == 0u) {
         return;
       }
@@ -2185,6 +2241,10 @@ namespace moho
       const scfa::Rect2i& cells
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        NAV_AheadEnd();
+        return;
+      }
       StampPlace(
         static_cast<float>(cells.x0),
         static_cast<float>(cells.x1),
@@ -2197,6 +2257,9 @@ namespace moho
       const CScriptObject* const* const slot
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       if (slot == nullptr || *slot == nullptr) {
         return;
       }
