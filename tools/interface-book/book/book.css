@@ -162,3 +162,9 @@ td.number { font-variant-numeric: tabular-nums; }
   #page { padding: 18px; }
   .part { grid-template-columns: 1fr; }
 }
+/* A part on its own page works: what the pointer finds in it, and the input that lies over a field being written into. */
+.show .b { cursor: pointer; }
+.show .fld { cursor: text; }
+.show [data-ground] { cursor: crosshair; }
+#led:empty { display: none; }
+#write { position: fixed; z-index: 5; box-sizing: border-box; margin: 0; border: 0; outline: 0; background: none; color: #f1f6f7; caret-color: var(--light); }

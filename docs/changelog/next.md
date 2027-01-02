@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`cfd5626`](https://github.com/Draiget/scfa-re/commit/cfd56267ead04e76d0b76a73775a25c108fb41f5) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`6bb8db4`](https://github.com/Draiget/scfa-re/commit/6bb8db4881de9bd1aa80eb922059fcb616777ced) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 26
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 27
 
 ## Interface
 
@@ -34,6 +34,7 @@ On master, in no release yet. Last change 2027-01-02 · up to [`cfd5626`](https:
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Loading a lobby preset turns its mods on everywhere, so the mod list is right and the mods keep the settings saved in the preset. <a href="https://github.com/Draiget/scfa-re/commit/efc328ee0" title="Commit efc328e"><img src="badges/commit.svg" alt="commit efc328e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Joining a game that has already started ends at once with the reason, instead of after the check of the game files. <a href="https://github.com/Draiget/scfa-re/commit/7d04228d3" title="Commit 7d04228"><img src="badges/commit.svg" alt="commit 7d04228" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Signing in to FAF's test server no longer ends in a game update that can't be installed, and the game files are checked before a lobby opens there. <a href="https://github.com/Draiget/scfa-re/commit/6bb8db488" title="Commit 6bb8db4"><img src="badges/commit.svg" alt="commit 6bb8db4" height="14" align="absmiddle"></a>
 
 ## Graphics
 

@@ -611,7 +611,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafGameFiles_ReplayVersion`](lua/FafGameFiles.md#fafgamefiles_replayversion) | A replay's featured mod and game version.<br><sub>Arguments: `path: string` · Returns: `info: table`, `why: string`</sub> | 2026.11.016 |
 | [`FafGameFiles_State`](lua/FafGameFiles.md#fafgamefiles_state) | The game files download: state, step, message, key, result (init file).<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafGameFiles_Update`](lua/FafGameFiles.md#fafgamefiles_update) | Stages FAF's latest game files for the next start (FafGameFiles_UpdateState).<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.001 |
-| [`FafGameFiles_UpdateState`](lua/FafGameFiles.md#fafgamefiles_updatestate) | The latest game files check: state, step, message, result ('current &lt;version&gt;' or 'staged &lt;version&gt;'), and this start's apply: applied, applyRefused (log lines).<br><sub>Returns: `table`</sub> | 2026.12.001 |
+| [`FafGameFiles_UpdateState`](lua/FafGameFiles.md#fafgamefiles_updatestate) | The latest game files check: state, step, message, result ('current &lt;version&gt;', 'staged &lt;version&gt;' or 'unsupported &lt;version&gt;', an older one than this engine runs), and this start's apply: applied, applyRefused (log lines).<br><sub>Returns: `table`</sub> | 2026.12.001 |
 
 ## `FafLibrary_` functions
 

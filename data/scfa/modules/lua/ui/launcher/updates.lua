@@ -27,6 +27,7 @@ local T = import('/scfa/modules/lua/ui/launcher/lang.lua').T
 EngineSays = import('/scfa/modules/lua/ui/launcher/lang.lua').EngineSays
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+local Servers = import('/scfa/modules/lua/ui/launcher/servers.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -44,12 +45,19 @@ local kMatchCheckSeconds = 300
 -- kWaitingSeconds is dropped, as the player has been in a game since.
 local kWaitingKey = 'scfa_gamefiles_waiting'
 local kWaitingSeconds = 60
-local kCheckedKey = 'scfa_gamefiles_checked_' -- front-end data: GetSystemTimeSeconds() of the last finished check
+-- Front-end data: the last finished check, { at = GetSystemTimeSeconds(), server = 'main' or 'test' }.
+local kCheckedKey = 'scfa_gamefiles_checked_'
 
 --- Each featured mod has files of its own, and the game can change them while it runs (switchmod.lua).
 local function CheckedKey()
     local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
     return kCheckedKey .. tostring(status.loadedMod or '')
+end
+
+--- The FAF server played on, 'main' or 'test': each has a game version of its own.
+local function CheckedServer()
+    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+    return Servers.Base(status.server)
 end
 
 local function FrontEndValue(key)
@@ -384,6 +392,16 @@ function StagedGameVersion()
     return tonumber(staged)
 end
 
+--- Why FAF's downloaded game version `version` can't go in, for the player. Only a file that a program holds goes in
+--- once that closes; any other reason is given as the engine says it.
+function NotInstalled(version, why)
+    if (FafGameFiles_UpdateState().applyRefused or '') ~= '' then
+        return T("FAF game version %s is downloaded but can't be installed yet (%s): close the other game or FAF's " ..
+            "client, then try again.", tostring(version), EngineSays(why))
+    end
+    return T('FAF game version %s not installed yet', tostring(version)) .. ': ' .. EngineSays(why)
+end
+
 --- FAF's game files: once signed in, and again every hour, the files the game runs on are checked against FAF's
 --- latest (FafGameFiles_Update); what changed downloads into a staging folder, and goes into place without a restart
 --- (ApplyGameFiles) as soon as nothing would be lost by building the front end again. Until then `stagedGameVersion`
@@ -410,8 +428,12 @@ function Updates:PollGameFiles()
             self:ResumeMatch(EngineSays(state.message))
             return
         end
-        SetFrontEndValue(CheckedKey(), GetSystemTimeSeconds())
+        SetFrontEndValue(CheckedKey(), { at = GetSystemTimeSeconds(), server = CheckedServer() })
         local staged = StagedGameVersion()
+        if not staged then
+            self.droppedBefore = nil
+        end
+        self:SayUnsupported(state.result)
         if staged and self.stagedGameVersion ~= staged then
             self.stagedGameVersion = staged
             LOG('LAUNCHER: game files: FAF game version ' .. staged .. ' downloaded; it goes into place without a restart')
@@ -464,6 +486,18 @@ function Updates:PollGameFiles()
     end
 end
 
+--- A server whose FAF game version is older than this engine runs (the check's `result`; FAF's test server can be years
+--- behind): the player keeps their files and is told so once.
+function Updates:SayUnsupported(result)
+    local _, _, version = string.find(result or '', '^unsupported (%d+)$')
+    if version and self.unsupportedSaid ~= version then
+        self.unsupportedSaid = version
+        self:Notify(T('FAF game version %s not installed', version), T('This FAF server has an older game version than ' ..
+            'this build runs (%s or newer). Your game files stay as they are; only players with the same files can ' ..
+            'play with you here.', tostring(GetEngineInfo().OldestGameVersion)), nil)
+    end
+end
+
 --- Whether the front end can be built again now without taking anything from the player: no dialog or screen of the
 --- launcher open, no FAF match being prepared or played, no matchmaker search, no host or join waiting for the lobby.
 function Updates:SafeToRebuild()
@@ -512,6 +546,19 @@ function Updates:ApplyGameFiles(after)
         return true
     end
     local ok, why = FafGameFiles_ApplyNow()
+    if not ok and not StagedGameVersion() then
+        -- The folder changed since the download, which was dropped: a new check finds what it needs now. Once: a second
+        -- drop in a row is told, and the next game checks again.
+        local again = not self.droppedBefore
+        self.stagedGameVersion, self.droppedBefore = nil, again
+        SetFrontEndValue(CheckedKey(), false)
+        if again then
+            self.nextGameFilesCheck = nil
+        end
+        LOG('LAUNCHER: game files: FAF game version ' .. tostring(version) .. ' dropped: ' .. tostring(why))
+        return again and after ~= nil and self:CheckBeforeMatch(after),
+            T('its files changed after the download; try again')
+    end
     if not ok then
         self.applyRetryAt = GetSystemTimeSeconds() + kApplyRetrySeconds
         -- A game running or a check downloading passes by itself: tried again without a word. A file in use is said.
@@ -521,8 +568,10 @@ function Updates:ApplyGameFiles(after)
             self.applyRefusedShown = true
             WARN('LAUNCHER: game files: FAF game version ' .. tostring(version) .. ' not in place yet: ' .. tostring(why))
             if not after then -- else the game that waits for it says why it doesn't start
-                self:Notify(T('FAF game version %s not installed yet', tostring(version)),
-                    T("A game file is in use (another game or FAF's client). It installs once that closes."), nil)
+                local inUse = (FafGameFiles_UpdateState().applyRefused or '') ~= ''
+                self:Notify(T('FAF game version %s not installed yet', tostring(version)), inUse and
+                    T("A game file is in use (another game or FAF's client). It installs once that closes.") or
+                    EngineSays(why), nil)
             end
         end
         return false, why
@@ -622,8 +671,20 @@ end
 
 --- Whether the last check of FAF's game files finished within kMatchCheckSeconds.
 function Updates:GameFilesFresh()
-    local at = FrontEndValue(CheckedKey())
-    return type(at) == 'number' and GetSystemTimeSeconds() - at <= kMatchCheckSeconds
+    local last = FrontEndValue(CheckedKey())
+    return type(last) == 'table' and last.server == CheckedServer() and
+        GetSystemTimeSeconds() - last.at <= kMatchCheckSeconds
+end
+
+--- The player went to FAF's other server (launcher.lua SetServer), which can play another game version: its files are
+--- checked as soon as the player is signed in there, and nothing of the last server's check goes on.
+function Updates:ServerChanged()
+    self:DropWaiting()
+    self.gameFilesChecking = false
+    self.stagedGameVersion, self.nextGameFilesCheck, self.applyRetryAt = nil, nil, nil
+    self.applyRefusedShown, self.droppedBefore, self.unsupportedSaid = nil, nil, nil
+    -- Also on another way to the same server: what was downloaded for it is gone.
+    SetFrontEndValue(CheckedKey(), false)
 end
 
 --- Starts a check of FAF's game files for a host, join or search (or follows the one running), and keeps `after` to
@@ -669,12 +730,11 @@ function Updates:ResumeMatch(failure)
             failure), nil)
         return
     end
-    if self.stagedGameVersion then
+    local staged = self.stagedGameVersion
+    if staged then
         local applied, why = self:ApplyGameFiles(waiting.after)
         if not applied then
-            self:Notify(T('Game not started'), T("FAF game version %s is downloaded but can't be installed yet " ..
-                "(%s): close the other game or FAF's client, then try again.", tostring(self.stagedGameVersion),
-                EngineSays(why)), nil)
+            self:Notify(T('Game not started'), NotInstalled(staged, why), nil)
         end
         return
     end
@@ -691,8 +751,7 @@ function Updates:BeforeMatch(after)
     if staged then
         local applied, why = self:ApplyGameFiles(after)
         if not applied then
-            return nil, T("FAF game version %s is downloaded but can't be installed yet (%s): close the other " ..
-                "game or FAF's client, then try again.", tostring(staged), EngineSays(why))
+            return nil, NotInstalled(staged, why)
         end
         if why ~= 'nothing staged' or after then
             return 'later' -- with `after`, ApplyGameFiles runs it already

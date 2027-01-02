@@ -3355,11 +3355,11 @@ function Launcher:ApplyGameFiles(after)
         -- This runs after the battle ended for it: a Leave this launcher asked for while the battle's load flag still
         -- stood (before Battle.FrontEnd) is over too.
         self.updates.leavingBattle = false
-        local version = import('/scfa/modules/lua/ui/launcher/updates.lua').StagedGameVersion()
+        local Updates = import('/scfa/modules/lua/ui/launcher/updates.lua')
+        local version = Updates.StagedGameVersion()
         local ok, why = self.updates:ApplyGameFiles(after)
         if not ok and after then
-            return false, T("FAF game version %s is downloaded but can't be installed yet (%s): close the other " ..
-                "game or FAF's client, then try again.", tostring(version), EngineSays(why))
+            return false, Updates.NotInstalled(version, why)
         end
         return ok
     end
@@ -4748,6 +4748,9 @@ function Launcher:SetServer(name)
         return
     end
     LOG('LAUNCHER: playing on the FAF ' .. tostring(name) .. ' server')
+    if self.updates then
+        self.updates:ServerChanged()
+    end
     self.profileLogin = nil
     self:ShowPage('online')
 end

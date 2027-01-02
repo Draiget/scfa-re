@@ -192,17 +192,46 @@ function lbMap(x, y, s0) {
 const lbMapButtons = (x, y, w, bh, cols = 1, gap = 10) => LBMB.map((t, i) => hbtn('lb_m' + i, n(x + (i % cols) * (w + gap) / cols), y + Math.floor(i / cols) * (bh + gap), n((w - gap * (cols - 1)) / cols), bh, t, { s: bh < 40 ? 14 : 16, in: bh < 40 ? 4 : 6, c: 7, f: '#eef8fa', dl: i * 22 })).join('');
 
 // ---- chat, observers, options ----
+Object.assign(LB, { size: 1, back: 0, big: false, gear: false });
+// What you write goes to everyone, or with "/w name" to one player.
+const lbMe = () => LBP[LB.me]?.[0] ?? LB.away?.[0] ?? 'Draiget';
+function lbTalk(words) {
+  words = words.trim(); if (!words) return; SBEND.add('lbchat');
+  const m = /^\/w\s+(.+)/i.exec(words); if (!m) return LBCHAT.push([lbMe(), words]);
+  const to = [...LBP, ...LBO].filter(Boolean).map(p => p[0]).sort((a, b) => b.length - a.length).find(q => m[1].toLowerCase().startsWith(q.toLowerCase())), text = to && m[1].slice(to.length).trim();
+  to && text ? LBCHAT.push([lbMe(), `to ${to} only: ${text}`]) : lbSay(to ? `Write the message after ${to}’s name.` : 'Nobody here has that name.');
+}
+// What the room plays with: the mods that change the game, and what is banned.
+const lbMods = () => svRoom() ? [] : LNMODS.filter((m, i) => m[2] === 'Sim' && W.mods.has(i)).map(m => m[0]);
+const lbBans = () => svRoom() ? [] : [...W.restr].map(k => PRE[k]?.name ?? rName(UD.u[UQ[k.slice(2)]]));
+// Two teams as equal as they can be: every way to split the players is tried.
+function lbBalance() {
+  const ps = LBP.filter(Boolean), c = ps.length, rate = p => p[10] ? 1000 : p[2] || 800, all = ps.reduce((a, p) => a + rate(p), 0); if (c < 2) return lbSay('There is nobody to balance yet.');
+  let best = null; for (let m = 0; m < 1 << (c - 1); m++) { let many = 0, sum = 0; for (let i = 0; i < c; i++) if (m >> i & 1) { many++; sum += rate(ps[i]); } if (many !== c >> 1) continue; const off = Math.abs(all - 2 * sum); if (!best || off < best[0]) best = [off, m, sum]; }
+  ps.forEach((p, i) => { p[6] = best[1] >> i & 1 ? 2 : 1; }); lbSay(`Teams balanced: rating ${all - best[2]} against ${best[2]}.`);
+}
+function lbShut() {
+  const free = LBP.map((p, i) => i).filter(i => !LBP[i] && i < (LN.lobby?.seats ?? 8)), open = free.filter(i => !LB.closed.has(i)); if (!free.length) return lbSay('Every slot is taken.');
+  free.forEach(i => open.length ? LB.closed.add(i) : LB.closed.delete(i)); lbSay(open.length ? 'The empty slots are closed.' : 'The empty slots are open again.');
+}
+function lbUsual() { const r = svRoom(); if (r) Object.assign(r, { cap: 1, die: 0, share: 0, save: 0, obs: 0, fit: 0 }); else LBOPT.forEach((o, i) => optSet(i, LBDEF[i])); lbSay('The options are back to their defaults.'); }
+// The map alone, as large as the room, and what the gear opens: how the room looks for you.
+function lbBig() { const { W, H } = lbL(), z = Math.min(W, H) - 60; return `<g class="b" data-id="lb_x" style="cursor:default"><rect width="${W}" height="${H}" fill="#000" opacity=".72"/></g>` + lbMap((W - z) / 2, (H - z) / 2, z); }
+function lbGear() {
+  const { W } = lbL(), t = lbT(), h = t ? 44 : 32, w = 344, [x, y, g] = lbPop(W - w - 30, t ? 76 : 84, w, 110 + 2 * h), row = (k, label, id, of, cur) => txt(x + 16, k, label, { s: 14, w: 700, f: T.glow }) + chips(id, x + 16, k + 10, w - 32, h, of, cur, 14);
+  return lbCatch() + g + row(y + 28, 'Chat text', 'lb_gs', ['Small', 'Medium', 'Large'], LB.size) + row(y + 66 + h, 'Background', 'lb_gb', ['Battle', 'The map', 'Plain'], LB.back);
+}
 function lbChat(x, y, w, h) {
-  const t = lbT(), d = box(x, y, w, h, 8), ih = t ? 44 : 32, lh = t ? 26 : 24;
+  const t = lbT(), d = box(x, y, w, h, 8), ih = t ? 44 : 32, lh = (t ? 26 : 24) + (LB.size - 1) * 3, fs = 14.5 + (LB.size - 1) * 2, chw = fs * .5725;
   let s = `<path d="${d}" fill="#04080a" fill-opacity=".6" stroke="${T.dim}" stroke-opacity=".45"/>` + txt(x + 16, y + 26, 'Chat', { s: 17, t: 1, w: 400, f: '#f4fbfc' }) + hair(x + 70, y + 21, x + w - 16, y + 21, .4);
   const iy = y + h - ih - 10, ct = y + 42, chh = iy - 8 - ct, tall = Math.max(chh, LBCHAT.length * lh + 8); let yy = ct + tall - 8 - (LBCHAT.length - 1) * lh, b = '';
-  const chars = Math.floor((w - 40) / 7.6);
+
   for (const [who, tx] of LBCHAT) { const y1 = yy; yy += lh;
-    if (who === -1) { b += txt(x + 16, y1, fitText(tx, w - 32, 14), { s: 14, f: T.glow, x: 'font-style="italic"' }); continue; }
+    if (who === -1) { b += txt(x + 16, y1, plainWords(fitText(tx, w - 32, fs - .5)), { s: fs - .5, f: T.glow, x: 'font-style="italic"' }); continue; }
     const pl = LBP.find(p => p && p[0] === who), ob = LBO.find(o => o[0] === who), rel = pl ? pl[12] : ob && ob[5], col = pl ? pl[4] : '#aaaaaa', mk = rel === 'friend' || rel === 'foe' ? 18 : 0;
-    b += (mk ? lbMark(rel, x + 16, y1 - 5) : '') + txt(x + 16 + mk, y1, who + ':', { s: 14.5, w: 700, f: col }) + txt(x + 24 + mk + who.length * 8.3, y1, fitText(tx, w - 48 - mk - who.length * 8.3, 14.5), { s: 14.5, f: pl ? (rel === 'foe' ? '#b8a9a9' : '#eef4f5') : '#aaaaaa' }); }
+    b += (mk ? lbMark(rel, x + 16, y1 - 5) : '') + txt(x + 16 + mk, y1, who + ':', { s: fs, w: 700, f: col }) + txt(n(x + 24 + mk + who.length * chw), y1, plainWords(fitText(tx, w - 48 - mk - who.length * chw, fs)), { s: fs, f: pl ? (rel === 'foe' ? '#b8a9a9' : '#eef4f5') : '#aaaaaa' }); }
   s += sbox('lbchat', x + 4, ct, w - 8, chh, tall, b, { end: 1 });
-  s += `<path d="${box(x + 12, iy, w - 24 - ih - 8, ih, 5)}" fill="#04080a" fill-opacity=".8" stroke="${T.glow}" stroke-opacity=".6"/>` + txt(x + 24, iy + ih / 2 + 5, fitText(LB.draft, w - 60 - ih, 15), { s: 15, f: '#f1f6f7' }) + `<rect x="${n(x + 24 + Math.min(LB.draft.length, chars) * 7.25)}" y="${iy + ih / 2 - 9}" width="1.600" height="17" fill="${T.core}"/>`;
+  s += `<path d="${box(x + 12, iy, w - 24 - ih - 8, ih, 5)}" fill="#04080a" fill-opacity=".8" stroke="${T.glow}" stroke-opacity=".6"/>` + typed('lb_say', x + 12, iy, w - 24 - ih - 8, ih, { is: LB.draft, hint: 'Write a message', s: 15, auto: 1, clear: 1, max: 160, enter: lbTalk });
   return s + btn('lb_send', 'Send (Enter)', `<path class="rim" d="${box(x + w - 12 - ih, iy, ih, ih, 5)}" fill="#04080a" fill-opacity=".6" stroke="${T.dim}"/><path class="lit" d="${box(x + w - 12 - ih, iy, ih, ih, 5)}" fill="${T.glow}"/><g class="ic">${socIc.send(x + w - 12 - ih / 2 - 7, iy + ih / 2 - 8, T.arrow)}</g>`);
 }
 // the observers, and the host's tools: Go Observer, autobalance, the CPU test, a random map, close empty slots, default options
@@ -216,8 +245,8 @@ function lbObservers(x, y, w, h) {
   let s = `<path d="${d}" fill="#04080a" fill-opacity=".6" stroke="${T.dim}" stroke-opacity=".45"/>` + txt(x + 16, y + 26, 'Observers', { s: 17, t: 1, w: 400, f: '#f4fbfc' }) + txt(x + w - 16, y + 26, LBO.length, { s: 15, w: 700, a: 'end', f: T.glow });
   LBO.forEach(([nm, r, ping, cc, clan, rel], i) => { const yy = y + 40 + i * rh + rh / 2, [ng, nw] = lbNameTxt(x + 48, yy + 5, nm, clan, lbRoleOf(nm, rel, -9), 15, w - 190); s += cflag(cc, x + 16, yy - 8) + ng + txt(x + 56 + nw, yy + 5, r, { s: 13, f: T.soft }) + lbPing(x + w - 86, yy + 6, ping); });
   let yy = y + 48 + LBO.length * rh;
-  if (h >= 290 + LBO.length * rh) { s += secHead(x + 16, x + w - 16, yy + 10, 'Mods') + txt(x + 16, yy + 36, 'Advanced Target Priorities', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 56, 'sim mod: every player runs it', { s: 13, f: T.soft });
-    s += secHead(x + 16, x + w - 16, yy + 94, 'Unit restrictions') + txt(x + 16, yy + 120, 'No experimentals, no nukes', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 140, '2 build restrictions: see Unit Manager', { s: 13, f: T.soft }); }
+  if (h >= 290 + LBO.length * rh) { s += secHead(x + 16, x + w - 16, yy + 10, 'Mods') + txt(x + 16, yy + 36, fitText(lbMods().join(', ') || 'None', w - 32, 14.5), { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 56, lbMods().length ? 'changes the game: every player runs it' : 'interface mods are always allowed', { s: 13, f: T.soft });
+    s += secHead(x + 16, x + w - 16, yy + 94, 'Unit restrictions') + txt(x + 16, yy + 120, fitText(lbBans().join(', ') || 'None', w - 32, 14.5), { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 140, lbBans().length ? `${lbBans().length} banned: see Unit Manager` : 'every unit can be built', { s: 13, f: T.soft }); }
   // Go Observer on its own row, the host's tools under it
   const by = y + h - (t ? 56 : 42) - (LB.host ? s0 + 10 : 0);
   s += hbtn('lb_obs', x + 14, by, w - 28, t ? 48 : 36, lbObsWords(), { s: 16, in: 5, c: 8, f: '#eef8fa' });
@@ -246,7 +275,7 @@ function lbGoButton(x, y, w, h) {
 }
 
 // ---- the five layouts ----
-const lbFrame = (W, H, m, nt) => `<image href="${IMG.world_blur}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#020507" opacity=".55"/>` + holoWin(m, m, W - 2 * m, H - 2 * m, nt, true);
+const lbFrame = (W, H, m, nt) => (LB.back === 2 ? `<rect width="${W}" height="${H}" fill="#04080a"/>` : `<image href="${LB.back ? IMG.lobbymap : IMG.world_blur}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#020507" opacity=".55"/>`) + holoWin(m, m, W - 2 * m, H - 2 * m, nt, true);
 let LBTITLE = '4v4 Seton’s, 1200+ please', LBSUB = 'Rules: no early air snipes  ·  FAF  ·  Rated  ·  Game quality 84.21 %';
 function lbBar(x, y, w, h, exit = true) {
   const [nr, np, line] = lbStatus(), cx = x + w / 2, gw = Math.min(300, w * .26);
@@ -414,7 +443,7 @@ function lobby() {
   LB.anch = {}; delete SB.lbmenu; const { W, H } = lbL();
   let s = LB.lay === 'full' ? lobbyFull(W, H) : LB.lay === 'tablet' ? lobbyTablet(W, H) : LB.lay === 'phone' ? lobbyPhone(W, H) : lobbyCompact(W, H);
   if (LB.leg) s += lbLegend(); if (LB.steam) s += lbSteamMenu();
-  if (LB.menu != null) s += lbMenu(LB.menu);
+  if (LB.menu != null) s += lbMenu(LB.menu); if (LB.gear) s += lbGear(); if (LB.big) s += lbBig();
   if (LB.pick != null) { LB.cpos = lbAt('col' + LB.pick) || lbAt('n' + LB.pick); s += lbPick(LB.pick); }
   return s + `<g id="lbtip" pointer-events="none">${LB.tip ? lbTipBox(LB.tip) : ''}</g>`;
 }
@@ -442,11 +471,14 @@ function lbAct(i, a) {
   else if (a === 'kick') { lbSay(`${p[0]} ${p[10] ? 'was removed' : 'was kicked'}.`); LBP[i] = null; LB.ready.delete(i); }
   else if (a === 'toobs' || a === 'obs') { LBO.push([p[0], p[2], p[8] || 40, p[1]]); lbSay(`${p[0]} moved to the observers.`); LBP[i] = null; LB.ready.delete(i); if (a === 'obs') { LB.me = -1; LB.away = p; } }
   else if (a === 'steam') LB.steam = 'n' + i;
-  else if (a === 'pm') LB.draft = `/w ${p[0]} `;
+  else if (a === 'pm') { FIELD.said.lb_say = `/w ${p[0]} `; setTimeout(() => typeInto('lb_say', true)); }
 }
 function lobbyClick(id) {
   const k = +id.replace(/\D/g, '');
-  if (id === 'lb_x') { LB.menu = LB.pick = LB.steam = null; LB.leg = false; }
+  if (id === 'lb_x') { LB.menu = LB.pick = LB.steam = null; LB.leg = LB.big = LB.gear = false; }
+  else if (id === 'lb_send') { const words = said('lb_say', LB.draft); FIELD.said.lb_say = ''; lbTalk(words); }
+  else if (id === 'lb_big') LB.big = !LB.big; else if (id === 'lb_set') LB.gear = !LB.gear; else if (/^lb_gs/.test(id)) LB.size = k; else if (/^lb_gb/.test(id)) LB.back = k;
+  else if (id === 'lb_bal') lbBalance(); else if (id === 'lb_shut') lbShut(); else if (id === 'lb_def') lbUsual();
   else if (id === 'lb_steam') { LB.steam = LB.steam ? null : 'steam'; LB.menu = LB.pick = null; LB.leg = false; } else if (/^lb_sf\d/.test(id)) { LB.steam = null; lbSteamAsk(k); }
   else if (id === 'lb_leg') { LB.leg = !LB.leg; LB.menu = LB.pick = null; }
   else if (/^lb_n/.test(id)) { SBS.lbmenu = 0; LB.menu = LB.menu === k ? null : k; LB.pick = null; }

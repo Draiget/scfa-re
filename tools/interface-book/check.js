@@ -56,13 +56,13 @@ function wordsOf(svg, key) {
 
 // A page of its own, with the scripts of stage.html loaded as its address says.
 function load(hash = '') {
-  const elements = { '#stage': element(), '#press': element(), '#dlg': element() }, heard = [], later = [];
+  const elements = { '#stage': element(), '#press': element(), '#dlg': element(), '#type': element() }, heard = [], later = []; let acted = 0;
   const document = Object.assign(Object.create(null), {
     querySelector: s => elements[s] || null, querySelectorAll: () => [], getElementById: () => null, createElement: () => element(), addEventListener() {},
     head: element(), body: element(), hidden: true, fonts: { ready: new Promise(() => {}), load: () => new Promise(() => {}) },
   });
   const world = {
-    document, console, location: { hash, origin: '' }, navigator: {}, performance, innerWidth: 1920, innerHeight: 1080,
+    document, console, location: { hash, origin: '' }, navigator: { clipboard: { writeText() { acted++; } } }, open() { acted++; }, performance, innerWidth: 1920, innerHeight: 1080,
     addEventListener(kind, listener) { if (kind === 'pointerup') heard.push(listener); }, setInterval() {}, setTimeout(run) { later.push(run); }, clearTimeout() {}, clearInterval() {}, requestAnimationFrame() {}, matchMedia: () => ({ matches: true, addEventListener() {} }),
   };
   world.window = world; world.parent = world; world.globalThis = world;
@@ -72,17 +72,17 @@ function load(hash = '') {
   const seen = { parts: new Set() }; watch(world, seen);
   const ask = (where, code) => { try { return vm.runInContext(code, world); } catch (error) { fault(where, String(error.stack).split('\n').slice(0, 3).join(' ')); } };
   // A button pressed and let go, and what it does a moment later. `data` is what its markup has in data-...
-  const press = (where, data, between = () => {}) => {
+  const press = (where, data, between = () => {}, after = () => {}) => {
     const button = Object.assign(element(), { dataset: data });
     world.pressed = { closest: s => s === '.b' ? button : null };
     ask(where, `drag = { k: 'pan', t: pressed }`);
     for (const run of heard) { try { run({ clientX: 900, clientY: 500, target: world.pressed }); } catch (error) { fault(where, String(error.stack).split('\n').slice(0, 3).join(' ')); } }
     between();
-    for (const run of later.splice(0)) { try { run(); } catch (error) { fault(where, `a moment later: ${String(error.stack).split('\n').slice(0, 3).join(' ')}`); } }
+    for (const run of later.splice(0)) { try { run(); } catch (error) { fault(where, `a moment later: ${String(error.stack).split('\n').slice(0, 3).join(' ')}`); } after(); }
     later.length = 0;
     if (elements['#dlg'].innerHTML) { elements['#dlg'].innerHTML = ''; ask(where, 'render()'); } // a window drew only itself again
   };
-  return { stage: elements['#stage'], ask, press, seen };
+  return { stage: elements['#stage'], ask, press, seen, acted: () => acted };
 }
 
 // Markup that closes what it opens, and refers only to names it defines.
@@ -103,7 +103,12 @@ const { ask, stage } = first;
 const factions = ask('kit', 'Object.keys(F)'), screens = ask('the list of screens', 'Stage.screens()') || [], parts = ask('the library', 'Stage.parts()') || [];
 for (const part of parts) { const name = drawnBy(part); if (!name) fault(`part ${part.id}`, 'its code names no function that draws it'); else if (!name.startsWith('LN.')) { if (by[name]) fault(`part ${part.id}`, `${name} draws the part ${by[name]} already`); by[name] = part.id; } partOf[part.id] = new Set(); }
 by.unitviewVet = 'unit-view';
-let drawn = 0, states = 0, clicks = 0;
+let drawn = 0, states = 0, clicks = 0, fields = 0;
+// Which buttons changed something, by screen: a button that never does is one that nobody made yet. These few are right to
+// do nothing when a screen opens, each for the reason given.
+const moves = {}, RESTS = { mmr: 'the minimap has its size', mmz: 'it is dragged', eng: 'the engineer is selected', o_stop: 'nobody has an order', ln_send: 'nothing is written', rj_sel: 'the only game is chosen', 'objhud m_team': 'a mission has no scoreboard to colour', fxb: 'a picture of the window effect', pr_ACU: 'it is the chosen one', w_ne_: 'it opens the field beside it' };
+const sortOf = id => /^[a-z]+_[a-z]+_/.exec(id)?.[0] ?? id.replace(/\d+/g, '');
+const unlit = svg => svg.replace(/class="b on"/g, 'class="b"'); // that it lights up is not enough
 // One screen as it opens, or in one of its states, which has to show something else.
 function checkScreen({ id, state, file, words }) {
   if (!words && (state === 1) !== !!file) fault(`screen ${id}`, file ? `the map doesn't call it in the game, and in-game.js has ${file}` : 'the map calls it in the game, and in-game.js has no file for it');
@@ -136,19 +141,27 @@ function checkScreen({ id, state, file, words }) {
   // And where it leads: on a page where nothing was pressed before, and only the buttons of the window on top. A button that
   // the screen has as it opens was tried there.
   const top = svg => buttonsOf(svg.slice(Math.max(0, svg.indexOf('id="dlg"')))), before = new Set([...top(plain).values()].map(data => data.id)), own = new Map([...top(first)].filter(([, data]) => !before.has(data.id)));
-  let fresh = null; const clean = () => { open(fresh); return fresh.stage.innerHTML.replace(/\d+(\.\d+)?/g, '0'); }; let untouched = '';
+  let fresh = null, shows = ''; const clean = () => { open(fresh); fresh.ask(name, 'render()'); shows = unlit(fresh.stage.innerHTML); return fresh.stage.innerHTML.replace(/\d+(\.\d+)?/g, '0'); }; let untouched = '';
   const many = new Map(); // buttons of one sort: two hundred units, or the keys of a keyboard. Of a dozen and more the ends are enough.
   for (const [, data] of own) { const sort = /^[a-z]+_[a-z]+_/.exec(data.id)?.[0] ?? data.id.replace(/\d+/g, '#'); many.set(sort, [...many.get(sort) ?? [], data]); }
   for (const data of [...many.values()].flatMap(like => like.length < 12 ? like : [like[0], like.at(-1)])) {
     if (!fresh || clean() !== untouched) { fresh = begin(); if (!fresh) break; untouched = clean(); } // the same page again only when nothing of the last press is left
     const where = `${name}, a click on ${data.id}`, here = () => fresh.ask(where, HERE), says = wordsOf(first, data.id), from = here(); let on = from;
-    fresh.press(where, data, () => { on = here(); lead(from, on, says); }); lead(on, here(), on === from ? says : '');
+    const did = fresh.acted(), sort = `${id} ${sortOf(data.id)}`; let moved = false; const same = () => { fresh.ask(where, 'render()'); return unlit(fresh.stage.innerHTML) === shows; }; // drawn again whole, as some redraw only a part
+    fresh.press(where, data, () => { on = here(); lead(from, on, says); moved = on !== from || !same(); }, () => { moved ||= !same(); }); lead(on, here(), on === from ? says : '');
+    moves[sort] ||= moved || !same() || fresh.acted() > did ? 'yes' : ''; if (!moves[sort]) moves[sort + '?'] ??= `${where} (${says})`;
+  }
+  // Every field takes words, shows them, and Enter does no harm.
+  fresh = begin(); if (!fresh) return; open(fresh);
+  for (const key of fresh.ask(name, 'Object.keys(FIELD.seen)') || []) {
+    const where = `${name}, writing into ${key}`; fields++; open(fresh); if (!fresh.ask(where, `!!FIELD.seen['${key}']`)) continue; fresh.ask(where, `typeSays('${key}', 'Qz <7>')`);
+    const svg = fresh.stage.innerHTML; look(where, svg); if (!/Qz/.test(svg)) fault(where, 'the words are not shown'); fresh.ask(where, `typeEnter('${key}')`); look(where, fresh.stage.innerHTML);
   }
 }
 // A few threads take one after the other, as each of them is a page of its own.
 const list = screens.flatMap(g => g.screens).flatMap(screen => [[''], ...screen.states].map(([words]) => ({ ...screen, words })));
 if (!isMainThread) {
-  parentPort.on('message', at => { checkScreen(list[at]); parentPort.postMessage({ at, faults: faults.splice(0), drawn, states, clicks, leads, partOf }); drawn = states = clicks = 0; });
+  parentPort.on('message', at => { checkScreen(list[at]); parentPort.postMessage({ at, faults: faults.splice(0), drawn, states, clicks, fields, leads, partOf, moves }); drawn = states = clicks = fields = 0; });
   parentPort.postMessage({});
   return;
 }
@@ -178,6 +191,18 @@ for (const faction of factions) {
     }
   }
 }
+// A part is used on its page: each of its buttons, its slider and its fields, and what comes of it can be drawn.
+let used = 0;
+for (const part of parts) {
+  const page = load(), draw = (where, set) => page.ask(where, `(() => { const box = boxOf; boxOf = () => [0, 0, 100, 100]; try { return Stage.part('${part.id}', ${JSON.stringify(set)}, 'uef'); } finally { boxOf = box; } })()`)?.svg || '';
+  const tags = [...draw(`part ${part.id}`, {}).matchAll(/<g class="(?:[a-z]+ )*(?:b|fld)[ "][^>]*>/g)].map(([tag]) => Object.fromEntries([...tag.matchAll(/data-(\w+)="([^"]*)"/g)].map(([, k, v]) => [k, v])));
+  const can = new Map(tags.map(d => [d.id ? d.id.replace(/\d+/g, '') : d.wsl ?? d.field, d.id ? { id: d.id, data: d } : d.wsl ? { slide: d.wsl, v: .25 } : d.field ? { field: d.field, words: 'Qz <7>' } : null]));
+  if (tags.some(d => /^p\d+-/.test(d.id ?? ''))) fault(`part ${part.id}`, 'its buttons lose their names on its page');
+  for (const did of can.values()) { if (!did) continue; used++;
+    const where = `part ${part.id}, used: ${JSON.stringify(did).slice(0, 80)}`, got = page.ask(where, `Stage.use('${part.id}', {}, 'uef', ${JSON.stringify(did)})`); if (!got) continue;
+    const svg = draw(where, got.set); if (svg) look(where, svg); if (did.field && !/Qz/.test(svg)) fault(where, 'the words are not shown');
+    const own = (part.props || []).some(p => ['on', 'cur', 'v'].includes(p.id)); if (own && (did.slide || /^part/.test(did.id)) && !Object.keys(got.set).length) fault(where, 'it stays as it was'); }
+}
 // A link can carry a part's words: they have to stay words.
 for (const part of parts) for (const p of part.props || []) {
   const where = `part ${part.id}, ${p.id} from a link`, made = ask(where, `(() => { const box = boxOf; boxOf = () => [0, 0, 100, 100]; try { return Stage.part('${part.id}', { ${p.id}: '<img src=x onerror=y>"\\'' }, 'uef'); } finally { boxOf = box; } })()`);
@@ -185,6 +210,8 @@ for (const part of parts) for (const p of part.props || []) {
   if (made) look(where, made.svg);
 }
 ask('the foundations', 'designValues()');
+// The room shows the map that was chosen.
+if (!ask('the map of the room', `(() => { Stage.show('lobby', 'uef'); roomNow(); svMapSet('scmp_013'); render(); return svg.innerHTML.includes(IMG.mp_scmp_013); })()`)) fault('the map of the room', 'another map was chosen, and the picture stays');
 // The other way round: what the game has is drawn here, or is on the list of what isn't.
 const game = path.join(__dirname, '../../data/scfa/modules/lua/ui'), listed = new Set(ask('in-game.js', '[...Object.values(IN_GAME), ...DRAWN_WITH, ...NOT_DRAWN.map(m => m.file)]'));
 for (const [folder, name] of [['launcher', /(page|window)\.lua$/], ['game', /glass\.lua$/]]) for (const file of fs.readdirSync(path.join(game, folder)).filter(f => name.test(f) && f !== 'menuwindow.lua')) {
@@ -204,7 +231,8 @@ for (const faction of Object.keys(colours)) {
 }
 (async () => {
 await screensDone;
-for (const said of told) { faults.push(...said.faults); drawn += said.drawn; states += said.states; clicks += said.clicks; }
+for (const said of told) { faults.push(...said.faults); drawn += said.drawn; states += said.states; clicks += said.clicks; fields += said.fields; for (const k in said.moves) moves[k] ||= said.moves[k]; }
+for (const k in moves) if (!moves[k] && !RESTS[k] && !RESTS[k.split(' ')[1]]) fault('a button that does nothing', moves[k + '?']);
 // A thread tells all it has seen so far, so the order of the screens decides which words stay.
 for (const said of told) { for (const from in said.leads) leads[from] = { ...said.leads[from], ...leads[from] }; for (const part in said.partOf) for (const id of said.partOf[part]) partOf[part].add(id); }
 // What was seen on the way is written down for the book, which can't press every button itself.
@@ -219,6 +247,6 @@ else if (fs.readFileSync(here(LINKS), 'utf8').replace(/\r/g, '') !== made) fault
 const ids = parts.map(p => p.id); ids.filter((id, i) => ids.indexOf(id) !== i).forEach(id => fault('the library', `two parts are called ${id}`));
 for (const line of faults.slice(0, 40)) console.error(line);
 if (faults.length > 40) console.error(`... and ${faults.length - 40} more`);
-console.log(`${drawn} pictures of ${screens.reduce((sum, g) => sum + g.screens.length, 0)} screens, ${states} states of them and ${parts.length} parts, ${clicks} clicks, ${faults.length} faults`);
+console.log(`${drawn} pictures of ${screens.reduce((sum, g) => sum + g.screens.length, 0)} screens, ${states} states of them and ${parts.length} parts, ${clicks} clicks, ${fields} fields written into, ${used} uses of a part, ${faults.length} faults`);
 process.exit(faults.length ? 1 : 0);
 })();

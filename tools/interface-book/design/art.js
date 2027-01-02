@@ -85,5 +85,5 @@ const Art = (() => {
   const made = {};
   return name => ART_FILES[name] ? `art/${ART_FILES[name]}` : made[name] ??= draw(name);
 })();
-// A part asks for IMG.world or IMG['u_' + unit].
-const IMG = new Proxy({}, { get: (_, name) => typeof name === 'string' ? Art(name) : undefined, has: () => true });
+// A part asks for IMG.world or IMG['u_' + unit]. What a screen has put there itself, such as the map of the room, comes first.
+const IMG = new Proxy({}, { get: (own, name) => Object.hasOwn(own, name) ? own[name] : typeof name === 'string' ? Art(name) : undefined, has: () => true });

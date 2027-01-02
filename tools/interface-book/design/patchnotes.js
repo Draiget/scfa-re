@@ -431,7 +431,7 @@ function pnClick(id) {
   else if (/^pn_col/.test(id)) PNS.col = k ? 'eff' : 'dir';
   else if (/^pn_sz/.test(id)) { const l = k ? 's720' : 'full'; if (l !== PNS.lay) { PNS.lay = l; PNS.drop = false; PNS.ls = null; } }
   else if (id === 'pn_back') { go('lobby'); return true; }
-  else if (id === 'pn_web') return true;
+  else if (id === 'pn_web') { lnWeb($('[data-id=pn_web]')?.dataset.url ?? 'https://faforever.github.io/fa/changelog/'); return true; }
   else return false;
   render(); return true;
 }

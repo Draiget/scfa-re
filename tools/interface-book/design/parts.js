@@ -3,6 +3,8 @@
 //   props: what the book gives a control for. `is` is the first value; `of` lists the choices, `to` a number's range.
 //   press: false for a part that nobody clicks, so the book offers it no pointer states.
 //   box:   the space it takes, for a part that also dims the whole screen behind it.
+//   on:    the screen whose code takes what is done to it on its page in the book; the battle's unless it says so.
+//   use:   what it does by itself there: given what was done, the values that it has then.
 const PARTS = (() => {
   const on = (is = true, name = 'On') => ({ id: 'on', name, is }), words = (is, name = 'Words') => ({ id: 'words', name, is });
   const number = (id, name, is, from, to, step = 1) => ({ id, name, is, to: [from, to, step] }), choice = (id, name, is, of) => ({ id, name, is, of });
@@ -20,8 +22,8 @@ const PARTS = (() => {
       { id: 'panel', name: 'Battle panel', about: 'The glass under everything that lies over the battle: one tube of light and the bracket at its end.', press: false,
         props: [number('w', 'Width', 394, 120, 800, 2), number('h', 'Height', 74, 40, 300, 2), { id: 'bracket', name: 'Bracket', is: true }], pad: 26,
         draw: p => panel(0, 0, p.w, p.h, 10) + (p.bracket ? bracket(p.w - 8, 0, p.h) : '') },
-      { id: 'list', name: 'List and its rows', about: 'The dark field that holds a list. The chosen row carries the light.', draw: () =>
-        wList(0, 0, 460, 148) + ['Setons north, before the push', 'Black Day, phase 2', 'Ditch comeback'].map((t, i) => wRow('part_row' + i, 6, 8 + i * 45, 448, 40, i === 0, txt(20, 33 + i * 45, t, { s: 16, w: 600, f: '#eef4f5' }) + txt(440, 33 + i * 45, ['2026-12-24', '2026-12-23', '2026-12-18'][i], { s: 14, a: 'end', f: T.soft }))).join('') },
+      { id: 'list', name: 'List and its rows', about: 'The dark field that holds a list. The chosen row carries the light.', props: [choice('cur', 'Chosen', '0', ['0', '1', '2'])], draw: p =>
+        wList(0, 0, 460, 148) + ['Setons north, before the push', 'Black Day, phase 2', 'Ditch comeback'].map((t, i) => wRow('part_row' + i, 6, 8 + i * 45, 448, 40, i === +p.cur, txt(20, 33 + i * 45, t, { s: 16, w: 600, f: '#eef4f5' }) + txt(440, 33 + i * 45, ['2026-12-24', '2026-12-23', '2026-12-18'][i], { s: 14, a: 'end', f: T.soft }))).join('') },
       { id: 'tooltip', name: 'Tooltip', about: 'A dark body with a dim rim. The title is on a faint band, and can be left out.', press: false, props: [words('Land Factory (L)', 'Title')],
         draw: p => tipBox(0, 0, 300, p.words, ['Builds land units. Upgrades to tier 2', 'and tier 3 for stronger units.']) },
       { id: 'notice', name: 'Notice', about: 'What the game announces, under the top menu for a few seconds.', press: false, pad: 24,
@@ -60,7 +62,7 @@ const PARTS = (() => {
       { id: 'slider', name: 'Slider', about: 'The light runs from the start to the value.', pad: 20, props: [number('v', 'Value', 60, 0, 100), number('w', 'Width', 260, 120, 500, 10)], draw: p => wSlider('part', 0, 14, p.w, p.v, 0, 100, ' %') },
       { id: 'segments', name: 'Segments', about: 'One of a few short words.', props: [choice('cur', 'Chosen', '0', ['0', '1', '2'])], draw: p => lnSeg('part', 0, 0, ['Public', 'Friends', 'Private'], +p.cur)[0] },
       { id: 'tab', name: 'Tabs', about: 'The pages of a window. A tube of light under the open one, no cone.', pad: 16, props: [choice('cur', 'Open', '0', ['0', '1', '2'])], draw: p => ['Map', 'Options', 'Mods'].map((t, i) => wTab('part' + i, i * 130, 0, 126, t, i === +p.cur)).join('') },
-      { id: 'field', name: 'Text field', about: 'Lit while you type in it.', pad: 16, props: [words('Seton’s Clutch, all welcome'), { id: 'focus', name: 'Being typed in', is: true }], draw: p => lnField(0, 0, 340, p.words, { focus: p.focus }) },
+      { id: 'field', name: 'Text field', about: 'Lit while you type in it.', pad: 16, props: [words('Seton’s Clutch, all welcome'), { id: 'focus', name: 'Being typed in', is: true }], use: d => d.field && { words: d.words }, draw: p => lnField(0, 0, 340, '', { focus: p.focus }) + typed('part', 0, 0, 340, 36, { is: p.words, raw: 1, hint: 'Write here', s: 14, w: 600, pad: 14, f: TXT }) },
       { id: 'dropdown', name: 'Dropdown', about: 'In the game room’s rows. What you may not change has no arrow.', props: [words('Team 1'), on(false, 'Open'), { id: 'ro', name: 'Read only', is: false }], draw: p => lbDrop('part', 0, 0, 120, 30, txt(12, 20, p.words, { s: 14.5, w: 600 }), '', p.on, p.ro) },
       { id: 'target-chip', name: 'Target chip', about: 'One of the presets for what units shoot at first.', props: [words('ACU'), on()], draw: p => prioChip('part', 0, 0, 100, 26, p.words, p.on) },
     ]),
@@ -90,21 +92,21 @@ const PARTS = (() => {
       { id: 'priority', name: 'Target priority', about: 'What the selected units shoot at first.', pad: 20, draw: () => prioPanel() },
       { id: 'ping-ring', name: 'Ping in the world', about: 'A ring that grows where it was put, in the kind’s colour.', press: false, props: [choice('kind', 'Kind', 'alert', ['alert', 'move', 'attack', 'nuke'])], draw: p => pingRing(p.kind) },
       { id: 'ping-arrow', name: 'Ping out of sight', about: 'At the screen’s edge, toward the ping.', press: false, props: [choice('kind', 'Kind', 'alert', ['alert', 'move', 'attack', 'nuke']), number('deg', 'Direction', 0, 0, 360, 15), choice('state', 'Pointer', 'up', ['up', 'over', 'down'])], draw: p => pingEdge(p.kind, p.deg, p.state) },
-      { id: 'recall', name: 'Recall vote', about: 'The team leaves the battle together, when enough say yes.', pad: 20, props: [number('yes', 'Yes', 1, 0, 3), { id: 'can', name: 'You can still vote', is: true }], draw: p => held(VOTE.recall, { yes: p.yes, no: Math.min(1, 4 - p.yes), can: p.can }, () => recallVote(210, 0)) },
-      { id: 'save-vote', name: 'Save vote', about: 'Every player has to agree.', pad: 20, draw: () => saveVote(210, 0) },
+      { id: 'recall', name: 'Recall vote', about: 'The team leaves the battle together, when enough say yes.', pad: 20, props: [number('yes', 'Yes', 1, 0, 3), { id: 'can', name: 'You can still vote', is: true }], use: (d, p) => d.id === 'rv_yes' ? { yes: p.yes + 1, can: false } : { can: false }, draw: p => held(VOTE.recall, { yes: p.yes, no: Math.min(1, 4 - p.yes), can: p.can }, () => recallVote(210, 0)) },
+      { id: 'save-vote', name: 'Save vote', about: 'Every player has to agree.', pad: 20, on: 'votes', draw: () => saveVote(210, 0) },
       { id: 'transmission', name: 'Transmission', about: 'A mission’s speaker under the minimap, as a hologram in the faction’s light.', pad: 20, draw: () => txSmall() },
     ]),
-    ...group('In the game room', [
+    ...group('In the game room', [ // `on` is the same for all of them, at the end of the list
       { id: 'slot', name: 'A player’s row', about: 'The slot of one player. The columns go when the room gets narrow.', pad: 10, props: [choice('slot', 'Slot', '2', ['1', '2', '3', '4', '5', '6', '7', '8']), choice('width', 'Room', 'full', Object.keys(LBCOLS))],
         draw: p => { const w = { full: 980, compact: 700, tablet: 760, phone: 600 }[p.width], [, gap, rh] = LBCOLS[p.width]; return lbRow(p.slot - 1, 0, 0, w, rh, lbCols(LBCOLS[p.width], w), gap); } },
       { id: 'room-map', name: 'Map and start places', about: 'Point at a place and its player’s row lights up too.', draw: () => lbMap(0, 0, 420) },
       { id: 'room-chat', name: 'Room chat', about: 'What the players say, and what the room reports.', draw: () => lbChat(0, 0, 560, 260) },
       { id: 'room-options', name: 'Game options', about: 'What the host has changed stands out.', draw: () => lbOptions(0, 0, 460, 300) },
       { id: 'observers', name: 'Observers', about: 'Who watches.', draw: () => lbObservers(0, 0, 460, 120) },
-    ]),
+    ].map(p => ({ on: 'lobby', ...p }))),
     ...group('Questions', [
-      { id: 'question', name: 'Question', about: 'One, two or three answers, as wide as FAF’s own dialog.', box: [738, 440, 444, 200], props: [choice('answers', 'Answers', '2', ['1', '2', '3']), words('Are you sure you’d like to quit?', 'Question')], draw: p => { const q = QDC[p.answers]; return quickDialog(q.title, p.words, q.b); } },
-      { id: 'name-dialog', name: 'Name dialog', about: 'For the new name of a unit or a marker.', box: [722, 361, 476, 218], props: [words('Enter New Name', 'Title'), { id: 'value', name: 'Value', is: 'Thunder Two' }], draw: p => inputDialog(p.words, p.value) },
+      { id: 'question', name: 'Question', about: 'One, two or three answers, as wide as FAF’s own dialog.', box: [738, 440, 444, 200], props: [choice('answers', 'Answers', '2', ['1', '2', '3']), words('Are you sure you’d like to quit?', 'Question')], use: () => ({}), draw: p => { const q = QDC[p.answers]; return quickDialog(q.title, p.words, q.b); } },
+      { id: 'name-dialog', name: 'Name dialog', about: 'For the new name of a unit or a marker.', box: [722, 361, 476, 218], props: [words('Enter New Name', 'Title'), { id: 'value', name: 'Value', is: 'Thunder Two' }], use: d => d.field ? { value: d.words } : {}, draw: p => inputDialog(p.words, p.value, true) },
     ]),
   ];
 })();

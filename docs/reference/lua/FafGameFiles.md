@@ -114,8 +114,8 @@ table FafGameFiles_UpdateState()
 
 *Interface · since 2026.12.001 · [source](../../../src/moho/app/LauncherUpdates.cpp)*
 
-The latest game files check: state, step, message, result ('current <version>' or 'staged <version>'), and this start's apply: applied, applyRefused (log lines).
+The latest game files check: state, step, message, result ('current <version>', 'staged <version>' or 'unsupported <version>', an older one than this engine runs), and this start's apply: applied, applyRefused (log lines).
 
 **Returns**
 
-1. `table`: `state`, `step`, `message`, `result` (`'current <version>'` or `'staged <version>'`), and what this start applied: `applied`, `applyRefused`
+1. `table`: `state`, `step`, `message`, `result` (`'current <version>'`, `'staged <version>'` or `'unsupported <version>'`, an older one than this engine runs), and what this start applied: `applied`, `applyRefused`

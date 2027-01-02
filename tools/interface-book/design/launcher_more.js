@@ -11,9 +11,9 @@ function lnSeg(id, x, y, opts, cur, o = {}) { const M = LN.M, h = o.h ?? 30, ws 
       (o.dots ? `<circle cx="${n(xx + 15)}" cy="${y + h / 2}" r="5" fill="${o.dots[k]}" stroke="#061014" stroke-opacity=".6"/>` : '') + txt(n(xx + sw / 2 + (o.dots ? 7 : 0)), y + h / 2 + 4.5, t, { s: 13, w: on ? 700 : 600, a: 'middle', f: on ? '#061014' : TXT })); xx += sw; });
   return [s, w]; }
 function lnSlider(id, x, y, w, [lo, hi, v, unit]) { const st = 10, f = (v - lo) / (hi - lo), kx = n(x + w * f);
-  let s = `<rect x="${x}" y="${y - 3}" width="${w}" height="6" rx="3" fill="#fff" fill-opacity=".12"/><rect x="${x}" y="${y - 3}" width="${n(w * f)}" height="6" rx="3" fill="${T.glow}"/><circle cx="${kx}" cy="${y}" r="9" fill="#e9f1f3" stroke="${T.glow}" stroke-width="2.4"/>`;
-  for (let k = 0; k <= st; k++) s += btn(`${id}_s${k}`, `${Math.round(lo + (hi - lo) * k / st)}${unit}`, `<rect x="${n(x + w * k / st - w / st / 2)}" y="${y - 14}" width="${n(w / st)}" height="28" fill="transparent"/>`);
-  return s + txt(x - 14, y + 5, v === 0 && /MB/.test(unit) ? 'No limit' : v + unit, { s: 14, w: 700, a: 'end', f: TXT }); }
+  let s = `<g data-lsl="${id}" data-r="${n(x)},${n(w)}"><rect x="${x}" y="${y - 3}" width="${w}" height="6" rx="3" fill="#fff" fill-opacity=".12"/><rect x="${x}" y="${y - 3}" width="${n(w * f)}" height="6" rx="3" fill="${T.glow}"/><circle cx="${kx}" cy="${y}" r="9" fill="#e9f1f3" stroke="${T.glow}" stroke-width="2.4"/>`;
+  for (let k = 0; k <= st; k++) s += btn(`${id}_s${k * 10}`, `${Math.round(lo + (hi - lo) * k / st)}${unit}`, `<rect x="${n(x + w * k / st - w / st / 2)}" y="${y - 14}" width="${n(w / st)}" height="28" fill="transparent"/>`);
+  return s + '</g>' + txt(x - 14, y + 5, v === 0 && /MB/.test(unit) ? 'No limit' : v + unit, { s: 14, w: 700, a: 'end', f: TXT }); }
 const lnField = (x, y, w, t, o = {}) => LN.K.field(x, y, w, 36, o.focus) + (o.mono ? `<text x="${x + 14}" y="${y + 23}" font-size="13" fill="${TXT}" style="font-family:Consolas, ui-monospace, monospace">${fitW(t, w - 28, 13)}</text>` : txt(x + 14, y + 23, fitW(t, w - 40, 14, 600), { s: 14, w: 600, f: TXT })) +
   (o.chev ? lic('chev', x + w - 26, y + 12, 12, SUB, 2.4) : '') + (o.focus ? `<path d="M${n(x + 15 + mw(t, 14, 600))} ${y + 10}v16" stroke="${T.glow}" stroke-width="1.6"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></path>` : '');
 
@@ -78,25 +78,25 @@ const lnSt = k => k === 'look' ? +(LN.look === 'modern') : k === 'fac' ? Math.ma
 function lnSettings(K, M, L, R, ay0, ay1) {
   const top = ay0 + 22, LW = 260; let s = K.title(L, top + 12, 'Settings', 24) + lic('check', R - 190, top - 2, 16, '#7fe08a', 2.6) + txt(R, top + 12, 'Changes save as you go', { s: 13, w: 600, a: 'end', f: SUB });
   // categories, with search on top
-  const ly = top + 40; s += K.field(L, ly, LW, 36, false) + lic('search', L + 13, ly + 10, 16, SUB) + txt(L + 38, ly + 23, 'Search settings', { s: 13.5, f: DIM });
-  LNSET.forEach(([, ic, t], i) => { const y = ly + 52 + i * 44, on = LN.scat === i;
+  const ly = top + 40; s += lnFind(K, 'ln_qs', L, ly, LW, 'Search settings', { h: 36, s: 13.5 });
+  LNSET.forEach(([, ic, t], i) => { const y = ly + 52 + i * 44, on = LN.scat === i && !said('ln_qs').trim();
     s += btn('ln_sc' + i, '', K.row(L, y, LW, 38, on) + `<rect class="hov" x="${L}" y="${y}" width="${LW}" height="38" rx="8" fill="#fff"/>` + lic(ic, L + 14, y + 10, 18, on ? T.glow : SUB) + txt(L + 44, y + 24, t, { s: 14.5, w: on ? 700 : 600, f: on ? '#f4fbfc' : TXT })); });
   // the category's rows
-  const [ck, , ct, cd, rows] = LNSET[LN.scat], px = L + LW + 24, pw = Math.min(1000, R - px - 340), py = ly, ph = ay1 - py; s += K.big(px, py, pw, ph) + lnSetSide(K, M, px + pw + 24, py, R - px - pw - 24, ph, ct);
+  const q = said('ln_qs').trim(), rows = lnSetRows(), [, , ct, cd] = q ? [0, 0, rows.length ? 'Found' : 'Nothing found', rows.length ? `${rows.length} setting${rows.length > 1 ? 's' : ''} with “${plainWords(q)}”` : 'No setting has these words. Try another one.'] : LNSET[LN.scat], px = L + LW + 24, pw = Math.min(1000, R - px - 340), py = ly, ph = ay1 - py; s += K.big(px, py, pw, ph) + lnSetSide(K, M, px + pw + 24, py, R - px - pw - 24, ph, LNSET[LN.scat][2]);
   s += K.title(px + 28, py + 42, ct, 21) + txt(px + 28, py + 66, cd, { s: 13.5, f: SUB });
   const RX = px + pw - 28; let y = py + 88;
-  rows.forEach(([ty, k, lab, hint, v]) => { const cy = y + 33;
+  rows.forEach(([ty, k, lab, hint, v]) => { const cy = y + 33, id = 'ln_sx_' + k, does = LNDO[k]?.(); if (does) [hint, v] = does;
     s += txt(px + 28, hint ? y + 28 : y + 38, lab, { s: 15, w: 700, f: TXT }) + (hint ? txt(px + 28, y + 49, hint, { s: 13, f: SUB }) : '');
     if (ty === 'tog') s += lnToggle('ln_sx_' + k, RX - 46, cy - 13, lnSt(k));
     else if (ty === 'seg') { const [c0, w0] = lnSeg('ln_sx_' + k, 0, 0, v, lnSt(k), k === 'fac' ? { dots: LNFAC.map(f => F[f].glow) } : {}); s += `<g transform="translate(${n(RX - w0)} ${cy - 15})">${c0}</g>`; }
     else if (ty === 'sld') s += lnSlider('ln_sx_' + k, RX - 300, cy, 300, [v[0], v[1], LN.st[k] ?? v[2], v[3]]);
-    else if (ty === 'sel') s += btn('ln_sx_' + k, 'Choose', lnField(RX - 320, cy - 18, 320, v, { chev: 1 }));
-    else if (ty === 'fld') s += lnField(RX - 320, cy - 18, 320, v);
-    else if (ty === 'path') { s += lnField(RX - 560, cy - 18, 460, v, { mono: 1 }) + K.chip('ln_sx_' + k, RX - 90, cy - 15, 'Browse', false, { w: mw('Browse', 13.5, 700) })[0]; }
+    else if (ty === 'sel') s += lnDrop(id, RX - 320, cy - 18, 320, LNLIST[k]);
+    else if (ty === 'fld') s += lnInput(id, RX - 320, cy - 18, 320, v);
+    else if (ty === 'path') { lnOpens(id, RX - 560, cy - 18, 560, 36, k === 'gdir' ? LNDIRS : [v, 'D:\\FAF vault', 'E:\\Games\\FAF vault'], i => { FIELD.said[id] = k === 'gdir' ? LNDIRS[i] : [v, 'D:\\FAF vault', 'E:\\Games\\FAF vault'][i]; }); s += lnInput(id, RX - 560, cy - 18, 460, v, { mono: 1, w: 500 }) + K.chip('ln_sx_' + k, RX - 90, cy - 15, 'Browse', false, { w: mw('Browse', 13.5, 700) })[0]; }
     else if (ty === 'btnv') { const bw = mw(v, 13.5, M ? 700 : 600) + (M ? 26 : 30); s += K.chip('ln_sx_' + k, RX - bw, cy - 15, v, false)[0]; }
     else if (ty === 'info') { LNCTX.font = '500 13px Consolas, ui-monospace, monospace'; const w = LNCTX.measureText(v).width + 18; s += `<rect x="${n(RX - w)}" y="${cy - 13}" width="${n(w)}" height="26" rx="5" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".16"/><text x="${n(RX - w + 9)}" y="${cy + 5}" font-size="13" fill="${TXT}" style="font-family:Consolas, ui-monospace, monospace">${v}</text>`; }
     y += 66; s += M ? hair(px + 20, y, px + pw - 20, y, .25) : `<path d="M${px + 20} ${y + .5}H${px + pw - 20}" stroke="#fff" stroke-opacity=".06"/>`; });
-  if (LNSET[LN.scat][0] === 'host') s += txt(px + 28, y + 34, 'Your lobby stays open while you browse the launcher: its bar at the top shows who joined, and Return takes you back.', { s: 13, f: DIM });
+  if (!q && LNSET[LN.scat][0] === 'host') s += txt(px + 28, y + 34, 'Your lobby stays open while you browse the launcher: its bar at the top shows who joined, and Return takes you back.', { s: 13, f: DIM });
   return s;
 }
 
@@ -119,7 +119,7 @@ function lnHostDlg(K, M) {
   let s = `<rect width="1920" height="1080" fill="#000" opacity=".55"/>` + btn('ln_hclose', '', `<rect width="1920" height="1080" fill="transparent"/>`) + K.pop(x, y, w, h);
   s += K.title(LX, y + 44, 'Host a game', 22) + btn('ln_hclose', 'Close (Esc)', `<rect x="${x + w - 52}" y="${y + 20}" width="32" height="32" fill="transparent"/>` + lic('x', x + w - 46, y + 26, 20, SUB, 2.4));
   const lab = (yy, t) => txt(LX, yy, t, { s: 14, w: 700, f: SUB }); let yy = y + 78;
-  s += lab(yy + 24, 'Title') + lnField(CX, yy, w - 232, d.t, { focus: 1 }); yy += 58;
+  s += lab(yy + 24, 'Title') + lnInput('ln_ht', CX, yy, w - 232, d.t, { max: 50, change: t => { d.t = t; }, enter: lnHost }); yy += 58;
   // the map, with a way to change it here or in the Vault
   s += lab(yy + 24, 'Map') + `<image href="${IMG['mp_' + d.m]}" x="${CX}" y="${yy}" width="92" height="92"/>` + (M ? `<path d="${box(CX, yy, 92, 92, 5)}" fill="none" stroke="${T.dim}"/>` : '');
   s += txt(CX + 110, yy + 24, LNMAP[d.m][0], { s: 17, w: 700, f: '#f4fbfc' }) + txt(CX + 110, yy + 46, `${LNMAP[d.m][1]} x ${LNMAP[d.m][1]} km  ·  ${LNPLY[d.m]} players  ·  installed`, { s: 13, f: SUB });
@@ -135,7 +135,7 @@ function lnHostDlg(K, M) {
   s += K.chip('ln_hclose', x + w - 32 - 240 - 12 - (mw('Cancel', 13.5, 700) + 26), fy + 8, 'Cancel', false)[0] + K.go('ln_hcreate', x + w - 32 - 240, fy, 240, M ? 48 : 44, 'Create lobby');
   return s;
 }
-function lnHost() { const d = LN.hd; enterRoom(true, { t: d.t, m: d.m, kind: d.kind, empty: 1 }); LN.hostOpen = false; LN.toast = { t: 'Your lobby is open', sub: 'Players can join now. It stays open while you browse.', at: Date.now() }; }
+function lnHost() { const d = LN.hd; enterRoom(true, { t: plainWords(d.t.trim() || 'Draiget’s game'), m: d.m, kind: d.kind, empty: 1 }); LN.hostOpen = false; LN.toast = { t: 'Your lobby is open', sub: 'Players can join now. It stays open while you browse.', at: Date.now() }; }
 function lnJoin() { const lb = LN.lobby; if (!lb || !lb.q.length || lb.joined.length >= lb.seats) return false; const p = lb.q.shift(), i = LBP.indexOf(null); if (i < 0) return false; // takes a seat in the room itself
   const u = LNPL[p]; LBP[i] = [u[0], u[1], u[2], u[3], LBCOL.find(c => !LBP.some(q => q?.[4] === c)) ?? LBCOL[0], 'random', 1 + i % 2, 160, 58, 50, 0, u[4], u[5]]; if (i > 1) LB.ready.add(i - 1); syncRoom();
   LN.bellN++; LN.toast = { p, t: `${LNPL[p][0]} joined ${lb.host ? 'your' : 'the'} lobby`, sub: `${lb.joined.length} of ${lb.seats} seated  ·  ${lb.ready} ready`, at: Date.now() }; return true; }
@@ -147,12 +147,12 @@ function lnDock(K, M, x, cy, w) { const lb = LN.lobby, y = cy - 26, h = 52, d = 
     txt(x + 32, cy + 16, fitW(lb.t, w - 32 - 140, 14.5, 700), { s: 14.5, w: 700, f: '#f4fbfc' }) +
     (M ? `<path d="${box(x + w - 136, y + 9, 94, 34, 5)}" fill="${T.glow}" fill-opacity=".85" stroke="${T.core}"/>` : `<rect x="${x + w - 136}" y="${y + 9}" width="94" height="34" rx="17" fill="${T.glow}"/>`) + txt(x + w - 89, cy + 5, 'Return', { s: 14, w: 700, a: 'middle', f: '#061014' }));
   return s + btn('ln_lclose', lb.host ? 'Close the lobby: the players in it are told' : 'Leave the lobby', `<rect x="${x + w - 36}" y="${cy - 14}" width="28" height="28" fill="transparent"/>` + lic('x', x + w - 30, cy - 8, 16, SUB, 2.4)); }
-function lnToastDraw(K, M, R, ay0) { const t = LN.toast; if (!t || Date.now() - t.at > 5200) return '';  // bottom right, over the status line, as tall as its words
+function lnToastDraw(K, M, R, ay0) { const back = LN.lobby && /lobby/.test(LN.toast?.t ?? ''); const t = LN.toast; if (!t || Date.now() - t.at > 5200) return '';  // bottom right, over the status line, as tall as its words
   const w = 440, tl = lnWrap(t.t, w - 190, 15, 700), sl = lnWrap(t.sub, w - 190, 12.5), h = 30 + tl.length * 20 + sl.length * 18, x = R - w, y = (M ? 1036 - WM : 1026) - h - 4;
   let s = K.pop(x, y, w, h) + (t.p != null ? cflag(LNPL[t.p][1], x + 18, y + 22, 22, 15) : lic('check', x + 18, y + 18, 22, '#7fe08a', 2.6));
   s += tl.map((v, i) => txt(x + 52, y + 30 + i * 20, v, { s: 15, w: 700, f: '#f4fbfc' })).join('') + sl.map((v, i) => txt(x + 52, y + 30 + tl.length * 20 + i * 18, v, { s: 12.5, f: SUB })).join('');
   s += btn('ln_tx', 'Close', `<rect x="${x + w - 40}" y="${n(y + h / 2 - 15)}" width="30" height="30" fill="transparent"/><g class="ic">${lic('x', x + w - 33, n(y + h / 2 - 8), 16, SUB, 2.4)}</g>`);
-  return s + K.chip('ln_lret', x + w - 126, n(y + h / 2 - 15), 'Return', true, { w: mw('Return', 13.5, 700) })[0]; }
+  return back ? s + K.chip('ln_lret', x + w - 126, n(y + h / 2 - 15), 'Return', true, { w: mw('Return', 13.5, 700) })[0] : s; }
 setInterval(() => { if (V.scr !== 'launcher') return; let r = false; if (LN.lobby && !LN.hostOpen && Math.random() < .5) r = lnJoin(); if (LN.toast && Date.now() - LN.toast.at > 5200) { LN.toast = null; r = true; } if (r) render(); }, 2600);
 
 // ---- Vault: maps (cards and the chosen map with Host), mods (list with what is active), and the map generator
@@ -169,41 +169,44 @@ function lnVault(K, M, L, R, ay0, ay1) {
   const top = ay0 + 44, DW = 470, GR = R - DW - 24;
   if (LN.vt === 1) return s + lnVaultMods(K, M, L, R, top, ay1, DW, GR);
   if (LN.vt === 2) return s + lnVaultGen(K, M, L, R, top, ay1, DW, GR);
-  s += K.field(L, top, 280, 34, false) + lic('search', L + 13, top + 9, 17, SUB) + txt(L + 40, top + 22, 'Search 9,412 maps', { s: 14, f: DIM });
-  { let cx = L + 294; for (const [t, on] of [['2', 0], ['4', 0], ['6', 0], ['8+', 1], ['10 km', 0], ['20 km', 1], ['Installed', 0], ['Ranked', 0]]) { const [c, w] = K.chip('ln_vf' + n(cx), cx, top + 2, t, !!on); s += c; cx += w + 6; } }
-  const maps = Object.keys(LNMAP), h0 = s; s = ''; const cols = 3, gap = 14, cw = (GR - L - gap * (cols - 1)) / cols, ch = (ay1 - top - 52 - 2 * gap) / 3;
-  maps.forEach((m, i) => { const xx = n(L + (i % cols) * (cw + gap)), yy = n(top + 52 + Math.floor(i / cols) * (ch + gap)), [nm, km] = LNMAP[m], st = i === 2 ? 'dl' : i % 3 === 0 ? 'in' : 'get', [, rt, kp] = LNMD[m], on = LN.vsel === i;
+  s += lnFind(K, 'ln_qm', L, top, 280, 'Search 9,412 maps');
+  { let cx = L + 294; LNVF.forEach(([t, , tip], i) => { const [c, w] = K.chip('ln_vf' + i, cx, top + 2, t, LN.vf.has(i), { tip }); s += c; cx += w + 6; }); }
+  const maps = Object.keys(LNMAP), at = lnVaultMaps(), h0 = s; s = ''; const cols = 3, gap = 14, cw = (GR - L - gap * (cols - 1)) / cols, ch = (ay1 - top - 52 - 2 * gap) / 3;
+  if (!at.length) s = txt(L + (GR - L) / 2, top + 130, 'No map matches', { s: 18, w: 700, a: 'middle', f: TXT }) + txt(L + (GR - L) / 2, top + 156, 'Take a filter away, or search for something else.', { s: 14, a: 'middle', f: SUB });
+  at.forEach((i, j) => { const m = maps[i], xx = n(L + (j % cols) * (cw + gap)), yy = n(top + 52 + Math.floor(j / cols) * (ch + gap)), [nm, km] = LNMAP[m], got = LN.dls.find(d => d.t === nm)?.got, st = got !== undefined ? 'dl' : LN.has.has(m) ? 'in' : 'get', [, rt, kp] = LNMD[m], on = LN.vsel === i;
     let c = K.panel(xx, yy, cw, ch, on); const ps = ch - 70, cid = 'lnv' + (++uid);
     c += `<clipPath id="${cid}">${M ? `<path d="${box(xx + 10, yy + 10, cw - 20, ps, 6)}"/>` : `<rect x="${xx + 10}" y="${yy + 10}" width="${n(cw - 20)}" height="${n(ps)}" rx="8"/>`}</clipPath><image href="${IMG['mp_' + m]}" x="${xx + 10}" y="${yy + 10}" width="${n(cw - 20)}" height="${n(ps)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`;
     c += `<rect x="${xx + 16}" y="${n(yy + ps - 18)}" width="${n(mw(`${LNPLY[m]} players`, 11.5, 700) + 14)}" height="20" rx="4" fill="#000" opacity=".65"/>` + txt(xx + 23, n(yy + ps - 4), `${LNPLY[m]} players`, { s: 11.5, w: 700, f: '#fff' });
     if (st === 'in') c += `<g>${title('Installed')}<circle cx="${n(xx + cw - 26)}" cy="${yy + 26}" r="12" fill="#0a1a10" fill-opacity=".9" stroke="#8fe06a"/>${lic('check', xx + cw - 33, yy + 19, 14, '#8fe06a', 3)}</g>`;
     c += txt(xx + 14, n(yy + ps + 32), fitW(nm, cw - 70, 15.5, 700), { s: 15.5, w: 700, f: '#f4fbfc' }) + txt(xx + 14, n(yy + ps + 53), `${km} km  ·  ★ ${rt.toFixed(1)}  ·  ${kp}k plays`, { s: 12.5, f: SUB });
-    if (st === 'dl') c += `<rect x="${n(xx + cw - 74)}" y="${n(yy + ps + 26)}" width="60" height="6" rx="3" fill="#fff" fill-opacity=".12"/><rect x="${n(xx + cw - 74)}" y="${n(yy + ps + 26)}" width="${n(60 * .64)}" height="6" rx="3" fill="${T.glow}"/>` + txt(n(xx + cw - 14), n(yy + ps + 53), '64 %', { s: 12, w: 700, a: 'end', f: T.glow });
+    if (st === 'dl') c += `<rect x="${n(xx + cw - 74)}" y="${n(yy + ps + 26)}" width="60" height="6" rx="3" fill="#fff" fill-opacity=".12"/><rect x="${n(xx + cw - 74)}" y="${n(yy + ps + 26)}" width="${n(60 * got)}" height="6" rx="3" fill="${T.glow}"/>` + txt(n(xx + cw - 14), n(yy + ps + 53), Math.floor(got * 100) + ' %', { s: 12, w: 700, a: 'end', f: T.glow });
     else if (st === 'get') c += `<g>${title('Download')}${lic('download', xx + cw - 36, yy + ps + 22, 20, T.glow)}</g>`;
     s += btn('ln_vm' + i, '', c); });
-  s = h0 + sbox('lnmaps', L - 4, top + 48, GR - L + 22, ay1 - top - 46, Math.ceil(maps.length / cols) * (ch + gap) + 4, s, { bar: 9 });
+  s = h0 + sbox('lnmaps', L - 4, top + 48, GR - L + 22, ay1 - top - 46, Math.ceil(at.length / cols) * (ch + gap) + 4, s, { bar: 9 });
   // the chosen map
-  const m = maps[LN.vsel], [nm, km] = LNMAP[m], [ds, rt, kp] = LNMD[m], px = R - DW, inst = LN.vsel % 3 === 0; s += K.big(px, top - 6, DW, ay1 - top + 6);
+  const m = maps[LN.vsel], [nm, km] = LNMAP[m], [ds, rt, kp] = LNMD[m], px = R - DW, inst = LN.has.has(m), coming = LN.dls.some(d => d.t === nm); s += K.big(px, top - 6, DW, ay1 - top + 6);
   const iw = DW - 36, ih = 250, cid = 'lnvd' + (++uid); s += `<clipPath id="${cid}"><rect x="${px + 18}" y="${top + 12}" width="${iw}" height="${ih}" rx="${M ? 4 : 10}"/></clipPath><image href="${IMG['mp_' + m]}" x="${px + 18}" y="${top + 12}" width="${iw}" height="${ih}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`;
   let y = top + ih + 46; s += K.title(px + 18, y, nm, 21) + txt(px + 18, y + 24, `By GPG  ·  ${km} x ${km} km  ·  ${LNPLY[m]} players  ·  version 4`, { s: 13, f: SUB });
   lnWrap(ds, iw, 13.5).forEach((l, k) => { s += txt(px + 18, y + 54 + k * 20, l, { s: 13.5, f: TXT }); }); y += 96;
   const tw = (iw - 16) / 3; [['star', 'Rating', `${rt.toFixed(1)} of 5`, '2,310 reviews'], ['play', 'Played', `${kp},000 times`, 'In the last year'], ['trophy', 'Ladder', m === 'scmp_013' ? '1v1 pool' : 'Not ranked', m === 'scmp_013' ? 'This month’s map pool' : 'Custom games only']].forEach(([ic, k, v, tip], j) => { const x = n(px + 18 + j * (tw + 8));
     s += `<g>${title(tip)}${K.row(x, y, tw, 48, false)}${lic(ic, x + 10, y + 16, 16, T.glow)}${txt(x + 34, y + 20, k, { s: 11.5, w: 600, f: DIM })}${txt(x + 34, y + 38, fitW(v, tw - 40, 13.5, 700), { s: 13.5, w: 700, f: TXT })}</g>`; });
-  y += 70; s += txt(px + 18, y + 22, 'Version', { s: 13.5, w: 700, f: SUB }) + btn('ln_vver', 'Older versions stay playable in replays', lnField(px + 110, y, DW - 128, 'Version 4 (newest)  ·  3 older', { chev: 1 }));
+  y += 70; s += txt(px + 18, y + 22, 'Version', { s: 13.5, w: 700, f: SUB }) + lnDrop('ln_vver', px + 110, y, DW - 128, ['Version 4 (newest)  ·  3 older', 'Version 3  ·  May 2026', 'Version 2  ·  January 2026', 'Version 1  ·  the original'], 'Older versions stay playable in replays');
   y += 56; s += K.row(px + 18, y, iw, 86, false); for (let k = 0; k < 5; k++) s += lic('star', px + 30 + k * 16, y + 12, 13, '#ffd47a', 2);
   s += txt(px + 118, y + 24, 'Kazbek_77  ·  3 weeks ago', { s: 12.5, w: 600, f: SUB }); lnWrap('“Best team map in the pool: every position has a job, and the navy fights decide it.”', iw - 28, 13.5).forEach((l, k) => { s += txt(px + 30, y + 48 + k * 19, l, { s: 13.5, f: TXT }); });
   const jy = ay1 - (M ? 72 : 60), hosted = !!LN.lobby;
   s += K.go('ln_vhost', px + 18, jy, DW - 36 - 112, M ? 52 : 46, hosted ? 'Use in my lobby' : 'Host with this map');
-  s += btn('ln_vget', inst ? 'Installed: click to remove it from this PC' : 'Download', (M ? `<path class="rim" d="${box(px + DW - 122, jy + 3, 48, 46, 6)}" fill="#04080a" fill-opacity=".75" stroke="${T.dim}"/>` : `<rect class="rim" x="${px + DW - 122}" y="${jy}" width="48" height="46" rx="10" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".12"/>`) + lic(inst ? 'check' : 'download', px + DW - 109, jy + (M ? 15 : 12), 22, inst ? '#8fe06a' : TXT, inst ? 3 : 2));
+  s += btn('ln_vget', coming ? 'Downloading: click to cancel' : inst ? 'Installed: click to remove it from this PC' : 'Download', (M ? `<path class="rim" d="${box(px + DW - 122, jy + 3, 48, 46, 6)}" fill="#04080a" fill-opacity=".75" stroke="${T.dim}"/>` : `<rect class="rim" x="${px + DW - 122}" y="${jy}" width="48" height="46" rx="10" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".12"/>`) + lic(coming ? 'x' : inst ? 'check' : 'download', px + DW - 109, jy + (M ? 15 : 12), 22, inst ? '#8fe06a' : TXT, inst ? 3 : 2));
   s += btn('ln_vai', 'Play it against the AI (skirmish)', (M ? `<path class="rim" d="${box(px + DW - 68, jy + 3, 48, 46, 6)}" fill="#04080a" fill-opacity=".75" stroke="${T.dim}"/>` : `<rect class="rim" x="${px + DW - 68}" y="${jy}" width="48" height="46" rx="10" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".12"/>`) + lic('cpu', px + DW - 55, jy + (M ? 15 : 12), 22, TXT));
   if (hosted) s += txt(px + 18, jy - 12, `Your lobby plays ${LNMAP[LN.lobby.m][0]} now`, { s: 13, w: 600, f: SUB });
   return s;
 }
 function lnVaultMods(K, M, L, R, top, ay1, DW, GR) {
-  let s = K.field(L, top, 280, 34, false) + lic('search', L + 13, top + 9, 17, SUB) + txt(L + 40, top + 22, 'Search 1,873 mods', { s: 14, f: DIM });
-  { let cx = L + 294; for (const [t, on] of [['All', 1], ['Sim mods', 0], ['UI mods', 0], ['Installed', 0]]) { const [c, w] = K.chip('ln_vmf' + n(cx), cx, top + 2, t, !!on); s += c; cx += w + 6; } }
+  let s = lnFind(K, 'ln_qo', L, top, 280, 'Search 1,873 mods');
+  { let cx = L + 294; ['All', 'Sim mods', 'UI mods', 'Installed'].forEach((t, i) => { const [c, w] = K.chip('ln_vmf' + i, cx, top + 2, t, i === LN.vmf); s += c; cx += w + 6; }); }
   const TW = GR - L; let y = top + 52; const mh0 = s; s = '';
-  LNMODS.forEach(([nm, au, kd, ver, dls, rt, inst], i) => { const on = LN.msel === i, RH = 70, ui = kd === 'UI';
+  const at = LNMODS.map((r, i) => i).filter(i => finds('ln_qo', LNMODS[i][0], LNMODS[i][1], LNMODS[i][7]) && [1, LNMODS[i][2] === 'Sim', LNMODS[i][2] === 'UI', LNMODS[i][6]][LN.vmf]);
+  if (!at.length) s = txt(L + TW / 2, y + 90, 'No mod matches', { s: 18, w: 700, a: 'middle', f: TXT });
+  at.forEach(i => { const [nm, au, kd, ver, dls, rt, inst] = LNMODS[i], on = LN.msel === i, RH = 70, ui = kd === 'UI';
     let c = K.row(L, y, TW, RH - 8, on) + `<rect class="hov" x="${L}" y="${y}" width="${TW}" height="${RH - 8}" rx="8" fill="#fff"/>`;
     c += `<rect x="${L + 12}" y="${y + 9}" width="44" height="44" rx="${M ? 5 : 10}" fill="${['#3a6b8a', '#6b4a8a', '#8a6b3a', '#3a8a5e', '#8a3a3a', '#5e6b74'][i % 6]}"/>` + txt(L + 34, y + 38, nm[0], { s: 20, w: 800, a: 'middle', f: '#fff' });
     c += txt(L + 70, y + 27, nm, { s: 15, w: 700, f: '#f4fbfc' }) + txt(L + 70, y + 47, `${au}  ·  version ${ver}  ·  ${dls} downloads  ·  ★ ${rt}`, { s: 12.5, f: SUB });
@@ -211,7 +214,7 @@ function lnVaultMods(K, M, L, R, top, ay1, DW, GR) {
     s += btn('ln_md' + i, '', c).replace('class="b"', 'class="row b"');
     s += ui ? lnToggle('ln_mdon' + i, L + TW - 64, y + 18, !!inst, inst ? 'On in my games: click to turn it off' : 'Off: click to turn it on') : txt(L + TW - 18, y + 36, inst ? 'Installed' : '—', { s: 12.5, w: 600, a: 'end', f: inst ? '#8fe06a' : DIM });
     y += RH; });
-  s = mh0 + sbox('lnmods', L - 2, top + 50, TW + 18, ay1 - top - 48, LNMODS.length * 70 + 2, s, { bar: 9 });
+  s = mh0 + sbox('lnmods', L - 2, top + 50, TW + 18, ay1 - top - 48, at.length * 70 + 2, s, { bar: 9 });
   const [nm, au, kd, ver, dls, rt, inst, ds] = LNMODS[LN.msel], px = R - DW, ui = kd === 'UI'; s += K.big(px, top - 6, DW, ay1 - top + 6);
   s += `<rect x="${px + 18}" y="${top + 12}" width="96" height="96" rx="${M ? 6 : 16}" fill="${['#3a6b8a', '#6b4a8a', '#8a6b3a', '#3a8a5e', '#8a3a3a', '#5e6b74'][LN.msel % 6]}"/>` + txt(px + 66, top + 76, nm[0], { s: 44, w: 800, a: 'middle', f: '#fff' });
   s += K.title(px + 132, top + 44, fitW(nm, DW - 150, 20, 700), 20) + txt(px + 132, top + 68, `By ${au}  ·  version ${ver}`, { s: 13, f: SUB }) + txt(px + 132, top + 90, `${dls} downloads  ·  ★ ${rt}`, { s: 13, f: SUB });
@@ -228,9 +231,9 @@ function lnVaultGen(K, M, L, R, top, ay1, DW, GR) { const g = LN.gen; let s = K.
   row('Players', 'ln_gp', ['2', '4', '6', '8'], g.pl); row('Size', 'ln_gs', ['5 km', '10 km', '20 km'], g.sz); row('Terrain', 'ln_gt', ['Mixed', 'Mountains', 'Islands', 'Desert', 'Frost'], g.ter);
   s += txt(x, y + 20, 'Water', { s: 14.5, w: 700, f: TXT }) + lnSlider('ln_gw', x + 300, y + 15, 300, [0, 100, g.water, ' %']); y += 56;
   s += txt(x, y + 20, 'Mass points', { s: 14.5, w: 700, f: TXT }) + lnSlider('ln_gm', x + 300, y + 15, 300, [0, 100, g.mex, ' %']); y += 56;
-  s += txt(x, y + 20, 'Seed', { s: 14.5, w: 700, f: TXT }) + lnField(x + 200, y, 220, 'neroxis_map_7f3a9c', { mono: 1 }) + K.chip('ln_gseed', x + 432, y + 3, 'New seed', false, { ic: 'swap', w: mw('New seed', 13.5, 700) })[0];
+  s += txt(x, y + 20, 'Seed', { s: 14.5, w: 700, f: TXT }) + lnInput('ln_gs', x + 200, y, 220, g.seed, { mono: 1, w: 500, max: 40, change: t => { g.seed = t; } }) + K.chip('ln_gseed', x + 432, y + 3, 'New seed', false, { ic: 'swap', w: mw('New seed', 13.5, 700) })[0];
   y += 74; s += K.row(x, y, 640, 64, false) + lic('users', x + 14, y + 22, 18, T.glow) + txt(x + 44, y + 27, 'Other players download nothing: the game builds the same map from its name and seed.', { s: 13, f: SUB }) + txt(x + 44, y + 46, 'A replay of it plays back the same way.', { s: 13, f: SUB });
-  const px = R - DW, m = Object.keys(LNMAP)[(g.pl * 3 + g.sz + g.ter) % 8]; s += K.big(px, top - 6, DW, ay1 - top + 6);
+  const px = R - DW, m = lnGenMap(); s += K.big(px, top - 6, DW, ay1 - top + 6);
   s += `<image href="${IMG['mp_' + m]}" x="${px + 18}" y="${top + 12}" width="${DW - 36}" height="${DW - 36}" preserveAspectRatio="xMidYMid slice"/>` + `<rect x="${px + 18}" y="${top + DW - 58}" width="${DW - 36}" height="34" fill="#000" opacity=".6"/>` + txt(px + 30, top + DW - 36, `Preview  ·  ${['2', '4', '6', '8'][g.pl]} players  ·  ${['5', '10', '20'][g.sz]} km`, { s: 13, w: 700, f: '#fff' });
   const jy = ay1 - (M ? 72 : 60); s += K.go('ln_vhost', px + 18, jy, DW - 36, M ? 52 : 46, LN.lobby?.host ? 'Use in my lobby' : 'Host with this map');
   return s; }

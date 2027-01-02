@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "cfd56267ead04e76d0b76a73775a25c108fb41f5",
+  "commit": "6bb8db4881de9bd1aa80eb922059fcb616777ced",
   "areas": [
     {
       "name": "Interface",
@@ -172,6 +172,13 @@
           "commits": [
             "7d04228d3"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Signing in to FAF's test server no longer ends in a game update that can't be installed, and the game files are checked before a lobby opens there.",
+          "commits": [
+            "6bb8db488"
+          ]
         }
       ]
     },
@@ -332,6 +339,8 @@
     "00d06770b",
     "db991f657",
     "cb9c45b8c",
-    "cfd56267e"
+    "cfd56267e",
+    "b4ee261ba",
+    "42fdb3773"
   ]
 }

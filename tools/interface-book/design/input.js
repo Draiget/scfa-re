@@ -1,6 +1,8 @@
 svg.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = pt(e); if (V.scr === 'patchnotes' && pnWheel(x, y, e.deltaY)) return; if (V.scr === 'options' && O.max && x > O.list[0] && x < O.list[0] + O.list[2] && y > O.list[1] && y < O.list[1] + O.list[3]) return scrollTo(O.s + Math.sign(e.deltaY)); if (sbWheel(x, y, e.deltaMode ? e.deltaY * 34 : e.deltaY * .8)) return; }, { passive: false });
 let drag = null;
-svg.onpointerdown = e => { W.shift = e.shiftKey; { const q = e.target.closest('[data-sbt]'); if (q) { drag = { k: 'sbt', key: q.dataset.sbt }; return sbDrag(drag.key, pt(e)[1]); } } if (V.scr === 'replay' && !e.target.closest('.b:not([data-sp])')) { if (e.target.closest('[data-tl]')) { R.rest = null; if (R.near) { const t = R.near.t - 5; R.mx = null; return seek(t); } drag = { k: 'tl' }; return tlMove(e, 1); } if (e.target.closest('[data-sp]')) { drag = { k: 'sp' }; return spMove(e); } } const rz = e.target.closest('[data-rz]'); if (rz) { const [x, y] = pt(e); drag = { k: 'rz', d: rz.dataset.rz, o: { ...win() }, x, y }; return; } if (e.target.closest('[data-sb]')) { drag = { k: 'sb' }; return barTo(e); } const ws = e.target.closest('[data-wsl]'); if (ws) { drag = { k: 'wsl', el: ws }; return dragSlider(e, ws); } const sl = e.target.closest('[data-sl]'); if (sl) { drag = { k: 'sl', i: +sl.dataset.sl }; slide(e); } else drag = { k: 'pan', x: e.clientX, y: e.clientY, t: e.target }; };
+// a slider of the launcher follows the pointer in steps of one in a hundred
+function lslTo(e) { const [x, w] = drag.r, v = Math.round(Math.min(1, Math.max(0, (pt(e)[0] - x) / w)) * 100); if (v !== drag.at) { drag.at = v; lnClick(`${drag.id}_s${v}`); } }
+svg.onpointerdown = e => { W.shift = e.shiftKey; if (e.target.closest('[data-mini]')) { drag = { k: 'mini' }; return; } { const q = e.target.closest('[data-sbt]'); if (q) { drag = { k: 'sbt', key: q.dataset.sbt }; return sbDrag(drag.key, pt(e)[1]); } } if (V.scr === 'replay' && !e.target.closest('.b:not([data-sp])')) { if (e.target.closest('[data-tl]')) { R.rest = null; if (R.near) { const t = R.near.t - 5; R.mx = null; return seek(t); } drag = { k: 'tl' }; return tlMove(e, 1); } if (e.target.closest('[data-sp]')) { drag = { k: 'sp' }; return spMove(e); } } const rz = e.target.closest('[data-rz]'); if (rz) { const [x, y] = pt(e); drag = { k: 'rz', d: rz.dataset.rz, o: { ...win() }, x, y }; return; } if (e.target.closest('[data-sb]')) { drag = { k: 'sb' }; return barTo(e); } const ws = e.target.closest('[data-wsl]'); if (ws) { drag = { k: 'wsl', el: ws }; return dragSlider(e, ws); } const ls = e.target.closest('[data-lsl]'); if (ls) { drag = { k: 'lsl', id: ls.dataset.lsl, r: ls.dataset.r.split(',').map(Number), at: -1 }; return lslTo(e); } const sl = e.target.closest('[data-sl]'); if (sl) { drag = { k: 'sl', i: +sl.dataset.sl }; slide(e); } else drag = { k: 'pan', x: e.clientX, y: e.clientY, t: e.target }; };
 function slide(e) { const r = OPTS[optTab][1][drag.i], v = Math.round(r.a + Math.min(1, Math.max(0, (pt(e)[0] - r.gx) / r.gw)) * (r.b - r.a)); if (v !== r.v) { r.v = v; /^Glass/.test(r.t) ? render() : dlgDraw(); hint(drag.i); } }
 function scrollTo(s) { s = Math.min(O.max, Math.max(0, Math.round(s))); if (s !== O.s) { O.s = s; dlgDraw(); } }
 svg.addEventListener('dblclick', e => { if (e.target.closest?.('[data-rz=m]')) { Object.assign(O, O0); dlgDraw(); } });
@@ -15,12 +17,17 @@ addEventListener('pointermove', e => {
   if (V.scr === 'end' && !drag) { const g = e.target.closest?.('#esgr'); esCursor(g ? pt(e)[0] : null); esCard(e.target.closest?.('[data-hc]'), pt(e)); }
   if (V.scr === 'netgraph' && !drag) ngHover(e);
   if (V.scr === 'launcher' && !drag) lnHover(e);
-  if (V.scr === 'replay' && !drag) { hoverTl(e); pointerOnBar(...pt(e), !!e.target.closest?.('.b')); } if (!drag) return; if (drag.k === 'rz') { const [x, y] = pt(e); win().drag = drag.d !== 'm'; optResize(drag.d, drag.o, x - drag.x, y - drag.y); return dlgDraw(); } if (drag.k === 'sb') return barTo(e); if (drag.k === 'sbt') return sbDrag(drag.key, pt(e)[1]); if (drag.k === 'wsl') return dragSlider(e, drag.el); if (drag.k === 'sl') return slide(e); if (drag.k === 'tl') return tlMove(e, 1); if (drag.k === 'sp') return spMove(e);
+  if (V.scr === 'replay' && !drag) { hoverTl(e); pointerOnBar(...pt(e), !!e.target.closest?.('.b')); } if (!drag) return; if (drag.k === 'rz') { const [x, y] = pt(e); win().drag = drag.d !== 'm'; optResize(drag.d, drag.o, x - drag.x, y - drag.y); return dlgDraw(); } if (drag.k === 'mini') { const k = Math.min(2, Math.max(.7, (pt(e)[0] - 10) / 288)); if (Math.abs(k - B.mini) > .004) { B.mini = k; render(); } return; } if (drag.k === 'sb') return barTo(e); if (drag.k === 'sbt') return sbDrag(drag.key, pt(e)[1]); if (drag.k === 'wsl') return dragSlider(e, drag.el); if (drag.k === 'lsl') return lslTo(e); if (drag.k === 'sl') return slide(e); if (drag.k === 'tl') return tlMove(e, 1); if (drag.k === 'sp') return spMove(e);
   if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = 1;
 });
 addEventListener('pointercancel', () => drag = null);
 addEventListener('pointerup', () => {
-  const d = drag; drag = null; if (win().drag) { win().drag = false; dlgDraw(); } if (!d || d.k !== 'pan' || d.moved) return; const b = d.t.closest?.('.b'), id = b?.dataset.id; if (!id) return; if (flowClick(id)) return;
+  const d = drag; drag = null; if (win().drag) { win().drag = false; dlgDraw(); } if (!d || d.k !== 'pan' || d.moved) return; const b = d.t.closest?.('.b'), id = b?.dataset.id; if (!id) { const field = d.t.closest?.('[data-field]')?.dataset.field, land = d.t.dataset?.ground; if (field) typeInto(field); else if (land && HUDS.has(V.scr)) { const [x, y] = pt({ clientX: d.x, clientY: d.y }); groundClick(...(land === 'mini' ? [10 + (x - 10) / B.mini, 160 + (y - 160) / B.mini, true] : [x, y])); } return; }
+  clicked(b, id);
+});
+// What a button does, by its name.
+function clicked(b, id) {
+  if (flowClick(id)) return; if (HUDS.has(V.scr) && battleClick(id)) return;
   if (b.dataset.ev) { const g = R.gs[+b.dataset.ev]; R.hov = null; return seek(g.ev[0].t - 5); } if (id === 'r_play') { R.play = !R.play; return tlDraw(); } if (id === 'r_prev') return step(-1); if (id === 'r_next') return step(1); if (id === 'r_eye') { R.ahead = !R.ahead; return tlDraw(); } if (id === 'r_exp') return setOpen(!R.pin, !R.pin); if (id === 'r_graph') { R.graph = !R.graph; return tlDraw(); } if (/^rf_/.test(id)) { const k = id[3]; R.off.has(k) ? R.off.delete(k) : R.off.add(k); return tlDraw(); }
   if (id === 'r_id' || id === 'es_id') { navigator.clipboard?.writeText('26928802'); const c = $(id === 'r_id' ? '#ridc' : '#esidc'); if (c) { c.textContent = 'Copied'; setTimeout(() => { if (c.isConnected) c.textContent = 'Copy'; }, 1400); } return; }
   if (/^r_f/.test(id)) { R.focus = +id.slice(3); return render(); }
@@ -37,8 +44,8 @@ addEventListener('pointerup', () => {
   else if (id === 'tab_menu') return go('menu'); else if (id === 'gm2') return go('options'); else if (id === 'gmc' || /^ob[123]$/.test(id)) return go('hud'); else if (/^(gm|ob|sc|os)/.test(id)) return;
   else { const g = b.dataset.group; if (g) { document.querySelectorAll(`[data-group="${g}"]`).forEach(x => S.sel.delete(x.dataset.id)); S.sel.add(id); } else S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); }
   render();
-});
-addEventListener('keydown', e => { if (V.scr === 'hotbuild' && hbKeyDown(e)) return; if (V.scr === 'save' && saveKey(e)) return; if (flowKey(e)) { e.preventDefault(); return; } if (V.scr === 'patchnotes' && pnKey(e)) return; });
+}
+addEventListener('keydown', e => { if (V.scr === 'hotbuild' && hbKeyDown(e)) return; if (battleKey(e)) { e.preventDefault(); return; } if (V.scr === 'save' && saveKey(e)) return; if (flowKey(e)) { e.preventDefault(); return; } if (V.scr === 'patchnotes' && pnKey(e)) return; typeAuto(e); });
 // The FPS meter runs on sample data: one frame time each tick.
 let tick = 0; function sample() { tick++; return 6.6 + Math.sin(tick / 9) * .35 + Math.random() * .6 + (tick % 47 === 0 ? 8 : 0); }
 for (let i = 0; i < 120; i++) S.hist.push(sample());

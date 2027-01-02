@@ -4,6 +4,7 @@
 // GameFilesUpdate.h.
 
 #include "moho/misc/GameFilesUpdate.h"
+#include "moho/sim/FafGameVersionNumber.h"
 #include "platform/NumberText.h"
 
 #include <algorithm>
@@ -293,6 +294,41 @@ std::filesystem::path moho::GAMEFILES_DataFolder(
   return real.parent_path();
 }
 
+std::filesystem::path moho::GAMEFILES_InitFile(
+  const std::filesystem::path& script
+)
+{
+  if (script.empty() || !InitMod(script).empty()) {
+    return script;
+  }
+  std::ifstream in(script, std::ios::binary);
+  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const std::string lower = Lower(text);
+  for (std::size_t at = lower.find("init_"); at != std::string::npos; at = lower.find("init_", at + 1)) {
+    std::size_t end = at + 5;
+    while (end < lower.size() && (std::isalnum(static_cast<unsigned char>(lower[end])) != 0 || lower[end] == '_')) {
+      ++end;
+    }
+    if (end == at + 5 || lower.compare(end, 4, ".lua") != 0) {
+      continue;
+    }
+    const std::filesystem::path named = script.parent_path() / text.substr(at, end + 4 - at);
+    std::error_code missing;
+    if (std::filesystem::exists(named, missing)) {
+      return named;
+    }
+  }
+  return {};
+}
+
+bool moho::GAMEFILES_Runs(
+  const std::string& mod,
+  const int version
+)
+{
+  return (mod != "faf" && mod != "fafbeta" && mod != "fafdevelop") || version >= SCFA_FAF_GAME_VERSION_OLDEST;
+}
+
 std::filesystem::path moho::GAMEFILES_StagingFolder(
   const std::filesystem::path& fafData
 )
@@ -307,6 +343,9 @@ bool moho::GAMEFILES_WriteStage(
 {
   std::ostringstream text;
   text << kListHeader << "\nmod " << stage.mod << "\nversion " << stage.version << "\n";
+  if (const auto [type, version] = FaPathVersion(fafData); type == stage.mod && version > stage.version) {
+    text << "replaces " << version << "\n";
+  }
   for (const std::string& entry : stage.files) {
     if (!PlainEntry(entry)) {
       return false;
@@ -335,6 +374,8 @@ bool moho::GAMEFILES_ReadStage(
       stage.mod = line.substr(4);
     } else if (line.starts_with("version ")) {
       stage.version = platform::ReadInt(line.c_str() + 8);
+    } else if (line.starts_with("replaces ")) {
+      stage.replacesNewer = platform::ReadInt(line.c_str() + 9);
     } else if (line.starts_with("file ") && PlainEntry(line.substr(5))) {
       stage.files.push_back(line.substr(5));
     } else if (!line.empty()) {
@@ -342,6 +383,14 @@ bool moho::GAMEFILES_ReadStage(
     }
   }
   return !stage.mod.empty() && stage.version > 0;
+}
+
+void moho::GAMEFILES_DropStage(
+  const std::filesystem::path& fafData
+)
+{
+  std::error_code ignored;
+  std::filesystem::remove(GAMEFILES_StagingFolder(fafData) / kListName, ignored);
 }
 
 std::string moho::GAMEFILES_ApplyStaged(
@@ -355,7 +404,7 @@ std::string moho::GAMEFILES_ApplyStaged(
   if (!GAMEFILES_ReadStage(fafData, stage)) {
     return {};
   }
-  const std::string mod = InitMod(initScript);
+  const std::string mod = InitMod(GAMEFILES_InitFile(initScript));
   if (mod != stage.mod) {
     // Staged for another featured mod's start: kept until that one starts, or the launcher stages this one's.
     return "FAF game files " + stage.mod + " " + std::to_string(stage.version) + " stay staged: this start runs " +
@@ -363,11 +412,24 @@ std::string moho::GAMEFILES_ApplyStaged(
   }
   const std::filesystem::path staging = GAMEFILES_StagingFolder(fafData);
   std::error_code error;
+  if (!GAMEFILES_Runs(mod, stage.version)) {
+    std::filesystem::remove_all(staging, error);
+    return "FAF game files " + mod + " " + std::to_string(stage.version) +
+      " dropped: this engine runs version " SCFA_FAF_GAME_VERSION_TEXT(SCFA_FAF_GAME_VERSION_OLDEST) " and newer";
+  }
+  const auto [type, version] = FaPathVersion(fafData);
+  const bool newerThere = type == mod && version > stage.version;
+  if (newerThere && version == stage.replacesNewer && wait == GameFilesApplyWait::GameBefore) {
+    // An older version, which FAF's test server can play, goes in only for the launcher that runs on that server. A
+    // start may be FAF's client's, for a game on the main one.
+    return "FAF game files " + mod + " " + std::to_string(stage.version) + " stay staged: the folder has " +
+      std::to_string(version) + ", and only the launcher goes back";
+  }
   // FAF's client (or setup) may have brought the folder to a newer version since: never go back. The same version
   // goes in: the launcher staged files of the folder's own version that differ from FAF's (one damaged, removed or
   // changed by hand), and dropping them would stage them again at every check, never to go in. FAF's client
   // putting this version's files there after the staging is caught below by their write times.
-  if (const auto [type, version] = FaPathVersion(fafData); type == mod && version > stage.version) {
+  if (newerThere && version != stage.replacesNewer) {
     std::filesystem::remove_all(staging, error);
     return "FAF game files " + mod + " " + std::to_string(stage.version) + " dropped: the folder has " +
       std::to_string(version) + " already";

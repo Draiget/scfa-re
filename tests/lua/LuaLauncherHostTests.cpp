@@ -546,7 +546,8 @@ namespace
       local real = import
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/updates.lua' then
-          return { StagedGameVersion = function() return 3842 end }
+          return { StagedGameVersion = function() return 3842 end,
+            NotInstalled = function(version, reason) return version .. ': ' .. reason end }
         end
         return real(path)
       end
