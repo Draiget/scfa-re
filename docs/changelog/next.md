@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`71c1cb0`](https://github.com/Draiget/scfa-re/commit/71c1cb0ad0ad37a82bd52a9b238a1e86cf77f44e) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`b687bdc`](https://github.com/Draiget/scfa-re/commit/b687bdcaf375be8d674a2186732a10314f5df52b) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 11 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 6
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 7
 
 ## Interface
 
@@ -16,6 +16,7 @@ On master, in no release yet. Last change 2027-01-02 · up to [`71c1cb0`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On phones, no button or text of the game lies under the camera hole any more. <a href="https://github.com/Draiget/scfa-re/commit/96d5461de" title="Commit 96d5461"><img src="badges/commit.svg" alt="commit 96d5461" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the options of a running game, "Sharper near shadows" no longer shows On and Off the wrong way round. <a href="https://github.com/Draiget/scfa-re/commit/0dae2e63c" title="Commit 0dae2e6"><img src="badges/commit.svg" alt="commit 0dae2e6" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Long words no longer stick out of the launcher's and the lobby's buttons, such as Reconnect in Russian. <a href="https://github.com/Draiget/scfa-re/commit/6c88172dc" title="Commit 6c88172"><img src="badges/commit.svg" alt="commit 6c88172" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A long name in the performance and network panels is cut between letters, not through the middle of one. <a href="https://github.com/Draiget/scfa-re/commit/b687bdcaf" title="Commit b687bdc"><img src="badges/commit.svg" alt="commit b687bdc" height="14" align="absmiddle"></a>
 
 ## Graphics
 
@@ -34,5 +35,9 @@ On master, in no release yet. Last change 2027-01-02 · up to [`71c1cb0`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **1 new Lua function** for mods and interface scripts: `FafOnline_Roster`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+
+## Other changes
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> There is a download for Linux on ARM64 computers, with a setup of its own. <a href="https://github.com/Draiget/scfa-re/commit/8a19877d3" title="Commit 8a19877"><img src="badges/commit.svg" alt="commit 8a19877" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

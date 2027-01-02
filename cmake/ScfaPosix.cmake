@@ -192,34 +192,7 @@ foreach(_src IN LISTS SCFA_REMOTE_SOURCES SCFA_REMOTE_CLIENT_SOURCES)
   list(APPEND _scfa_sim_files "${PROJECT_SOURCE_DIR}/src/${_src}")
 endforeach()
 
-# On ARM64 one instruction joins a product and a minus, and turns the sign of a NaN that a PC leaves alone. No program has
-# one in the simulation: cmake/ScfaCheckNanSign.cmake looks at the linked machine code, in seconds. With SHARED_WITH_DRAWING
-# only at the functions that the objects of the simulation and of its software x87 define. Only an optimized build says it.
-function(scfa_check_nan_sign _target)
-  if(NOT SCFA_ARCH_ARM64)
-    return()
-  endif()
-  # On a Windows host Git brings it, beside the programs in PATH.
-  find_program(SCFA_GREP grep HINTS "$ENV{ProgramFiles}/Git/usr/bin")
-  mark_as_advanced(SCFA_GREP)
-  if(NOT SCFA_GREP OR NOT CMAKE_OBJDUMP OR NOT CMAKE_NM)
-    message(FATAL_ERROR "An ARM64 build looks at its machine code (cmake/ScfaCheckNanSign.cmake) with grep "
-      "('${SCFA_GREP}'), llvm-objdump ('${CMAKE_OBJDUMP}') and llvm-nm ('${CMAKE_NM}'). Install what is missing, or name "
-      "it: -DSCFA_GREP=<path>, -DCMAKE_OBJDUMP=<path>, -DCMAKE_NM=<path>. On Windows Git has grep in usr/bin.")
-  endif()
-  set(_options "-DOBJDUMP=${CMAKE_OBJDUMP}" "-DGREP=${SCFA_GREP}" "-DPROGRAM=$<TARGET_FILE:${_target}>")
-  if("${ARGN}" STREQUAL "SHARED_WITH_DRAWING")
-    set(_objects "${CMAKE_CURRENT_BINARY_DIR}/nan-sign-objects-$<CONFIG>.txt")
-    set(_simulation "$<TARGET_OBJECTS:scfa_sim>;$<TARGET_OBJECTS:scfa_x87_soft>")
-    file(GENERATE OUTPUT "${_objects}" CONTENT "\"$<JOIN:$<FILTER:${_simulation},EXCLUDE,[.]pch$>,\"\n\">\"\n")
-    list(APPEND _options "-DNM=${CMAKE_NM}" "-DSIMULATION=${_objects}")
-  endif()
-  add_custom_command(TARGET ${_target} POST_BUILD
-    COMMAND "$<IF:$<CONFIG:Debug>,${CMAKE_COMMAND};-E;true,${CMAKE_COMMAND};${_options};-P;${PROJECT_SOURCE_DIR}/cmake/ScfaCheckNanSign.cmake>"
-    COMMAND_EXPAND_LISTS
-    COMMENT "Checking the machine code of ${_target} for a joined product and minus"
-    VERBATIM)
-endfunction()
+include(ScfaCheckNanSign) # scfa_check_nan_sign
 
 add_library(scfa_sim OBJECT ${_scfa_sim_files})
 # Its compile and link settings, which targets built from a few sim sources
@@ -1356,12 +1329,13 @@ _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache
 
 scfa_glob_pattern(_scfa_root_pattern "${PROJECT_SOURCE_DIR}")
 file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
-# What a bug report packs (moho/app), the shader workers and where a replay is saved from are the client's; their
-# sources need only the zip writer and the launcher's paths beside the sim.
+# What a bug report packs (moho/app), the shader workers, where a replay is saved from and the performance panel's place
+# are the client's; their sources need only the zip writer and the launcher's paths beside the sim.
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/gal/effects/ShaderWorkers.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/misc/ReplaySource.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/PerformancePanelPlace.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/NewFile.cpp" "${PROJECT_SOURCE_DIR}/src/platform/posix/NewFilePosix.cpp")
 target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)

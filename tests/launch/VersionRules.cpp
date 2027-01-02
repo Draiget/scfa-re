@@ -1053,7 +1053,7 @@ namespace
       const std::vector<std::string> licences = tool.contains("TEXT") ? tool.at("TEXT") : std::vector<std::string>{};
       for (std::size_t i = 0; i < licences.size(); i += 2) {
         static const std::regex systems(
-          "all|(windows|linux(-x64|-arm64)?|macos|android)(,(windows|linux(-x64|-arm64)?|macos|android))*"
+          "all|((windows|linux)(-x64|-arm64)?|macos|android)(,((windows|linux)(-x64|-arm64)?|macos|android))*"
         );
         const std::string file = i + 1 < licences.size() ? licences[i + 1] : "";
         const std::string folder = file.substr(0, file.find('/'));

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Added in our engine implementation (issue #258): the XACT engine the Linux client's audio code
-// talks to (moho::IXACTEngine, IXACTSoundBank, IXACTCue, IXACTWaveBank in
+// Added in our engine implementation (issue #258): the XACT engine that the audio code
+// talks to where there is none of Microsoft's (moho::IXACTEngine, IXACTSoundBank, IXACTCue, IXACTWaveBank in
 // moho/audio/AudioEngine.h), on FAudio's FACT, which reimplements XACT call for call (Wine's XACT
 // engines are built the same way).
 //
@@ -9,16 +9,16 @@
 //  - XACT hands the engine its own interface pointers, in notifications too. Each FACT object the
 //    engine sees is wrapped once, and notifications get the wrappers in place of FACT's objects
 //    (and descriptors the engine registers get FACT's objects back).
-//  - The engine opens streaming wave banks itself and passes a Win32 file handle, which on Linux
-//    is the POSIX <Windows.h>'s. FACT reads through file callbacks; these read that handle at the
+//  - The engine opens streaming wave banks itself, not for overlapped reads, and passes a Win32 file handle,
+//    which outside Windows is the POSIX <Windows.h>'s. FACT reads through file callbacks; these read that handle at the
 //    requested offset with SetFilePointerEx and ReadFile, one read at a time.
-//  - The renderer ID is a wchar_t string, 32-bit on Linux; FACT wants UTF-16.
+//  - The renderer ID is a wchar_t string, 32-bit outside Windows; FACT wants UTF-16.
 //  - A sound bank play its instance limit refuses fails and hands back no cue, as XACT's does;
 //    FACT reports success with a stopped cue. And a stopped cue reports stopped alone, where
 //    FACT can leave its prepared bit set too.
 
-#include "platform/posix/XactOverFact.h"
-#include "platform/posix/FactCategoryVolumes.h"
+#include "platform/fact/XactOverFact.h"
+#include "platform/fact/FactCategoryVolumes.h"
 
 #include <atomic>
 #include <cstdint>
@@ -536,7 +536,7 @@ namespace
       fact.globalSettingsBufferSize = params->globalSettingsBufferSize;
       fact.globalSettingsFlags = params->globalSettingsFlags;
       fact.globalSettingsAllocAttributes = params->globalSettingsAllocAttributes;
-      // The engine's file handles are the POSIX <Windows.h>'s (see the file comment).
+      // The engine opened the files itself, not for overlapped reads (see the file comment).
       fact.fileIOCallbacks.readFileCallback = &ReadFileAt;
       fact.fileIOCallbacks.getOverlappedResultCallback = &ReadResult;
       gEngineCallback.store(params->fnNotificationCallback);
@@ -749,13 +749,13 @@ namespace
   private:
     FACTAudioEngine* const mEngine;
     std::mutex mVolumeLock;
-    platform::posix::FactCategoryVolumes mCategoryVolumes;
+    platform::fact::FactCategoryVolumes mCategoryVolumes;
     std::atomic<std::uint32_t> mReferences{1u};
     std::vector<std::int16_t> mRendererId;
   };
 } // namespace
 
-int platform::posix::CreateXactEngineOverFact(
+int platform::fact::CreateXactEngineOverFact(
   void** const outEngine
 )
 {

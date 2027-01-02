@@ -12,10 +12,10 @@ include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaSources.cmake")
 
-# Sets <out> to the licence files in a package for <system> (windows, linux-x64, linux-arm64, macos, android), each as
+# Sets <out> to the licence files in a package for <system> (windows-<processor>, linux-<processor>, macos, android), each as
 # "<its name there>|<the library, or nothing for the project's own>|<its place: below the checkout, or below dependencies/>".
 function(scfa_licences_of out system)
-  string(REGEX REPLACE "-.*$" "" every_processor "${system}") # a row of `linux` is for both
+  string(REGEX REPLACE "-.*$" "" every_processor "${system}") # a row of `linux` is for each
   set(files "scfa-re-LICENSE.txt||LICENSE" "scfa-re-LEGAL.md||LEGAL.md" "Lua-LICENSE.txt||src/lua/luaplus/LICENSE"
     "ported-code.txt||docs/reference/ported-code.txt" "FSR3-LICENSE.txt||dependencies/fsr3/LICENSE.txt")
   _scfa_load_tools()

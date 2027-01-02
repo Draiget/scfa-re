@@ -70,14 +70,14 @@ scfa_processor(arm64 ARCH ARM64 WHAT "every 64-bit ARM processor of a phone, of 
   MACOS "-- each Mac has at least the next row"
   # An atomic operation looks at run time whether the processor has the fast instruction, the NDK's default.
   ANDROID "-- the NDK's default"
-  RELEASE_WINDOWS "-- there is no build for Windows on ARM yet"
-  RELEASE_LINUX "-- there is no package of it yet (https://github.com/Draiget/scfa-re/issues/1159)"
+  RELEASE_WINDOWS "-- there is no package of it yet (https://github.com/Draiget/scfa-re/issues/1159)"
+  RELEASE_LINUX yes
   RELEASE_ANDROID yes
   PROVED yes)
 
 scfa_processor(arm64-v8.2 ARCH ARM64 WHAT "phones since about 2018"
   INCLUDES arm64
-  WINDOWS "-- there is no build for Windows on ARM yet"
+  WINDOWS "-- there is no build for it"
   LINUX "-- there is no build for it"
   MACOS "-- Macs have rows of their own"
   ANDROID -march=armv8.2-a

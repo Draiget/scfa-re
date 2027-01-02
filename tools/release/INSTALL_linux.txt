@@ -1,4 +1,4 @@
-The engine's native Linux build (no Wine). Needs Linux x64 with the glibc of RHEL 9 or a newer one
+The engine's native Linux build (no Wine). Needs 64-bit Linux with the glibc of RHEL 9 or a newer one
 (Ubuntu 22.04, Debian 12, Mint 21, RHEL 9 and their successors; Fedora, Arch, SteamOS 3, openSUSE Tumbleweed), a Vulkan
 driver (Mesa or NVIDIA), FAF's game data and Forged Alliance itself.
 Over its own network links it plays with players on the rebuilt engine. Started from FAF's own client it joins
@@ -9,8 +9,8 @@ What is in this package
   server                         the game starts it to host a server game on this PC
   scfa-launch                    starts it with your Forged Alliance install and FAF's game data
   faf-game-versions              the oldest and the newest game version of FAF that the engine plays
-  libdxcompiler.so, libdxil.so   shader compiler; must stay next to ForgedAlliance
-  libfaf-glibc-compat.so         a few C library functions the shader compiler needs on older systems
+  libdxcompiler.so, libdxil.so   shader compiler; must stay next to ForgedAlliance (on ARM64 the first one alone)
+  libfaf-glibc-compat.so         a few C library functions the shader compiler needs on older systems (x64 only)
   scfa-re.png                    the game's picture, for its window and for an entry in your menu (Icon=)
   scfa/lua/...                   the engine's own Lua hook files; must sit in a folder named scfa
                                  next to ForgedAlliance (the engine mounts it at /scfa)
@@ -19,7 +19,7 @@ What is in this package
 
 Install
   Extract this package into a folder of its own, keeping scfa as is:
-    mkdir -p ~/scfa-engine && tar -xzf scfa-engine-<version>-linux-x64.tar.gz -C ~/scfa-engine
+    mkdir -p ~/scfa-engine && tar -xzf scfa-engine-<version>-linux-*.tar.gz -C ~/scfa-engine
 
 Run, from that folder:
   ./scfa-launch /nobugreport /log ~/scfa-engine.log /windowed 1280 800

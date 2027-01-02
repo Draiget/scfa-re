@@ -776,6 +776,7 @@ namespace
   const std::set<std::string> kNoFault{
     "a call there would load an address first",
     "a class is hidden there unless it is exported",
+    "a function is hidden there unless it is exported",
     "Apple's linker does it by itself",
     "it computes on the x87 unit",
     "it has a profile of its own",

@@ -675,7 +675,8 @@ TEST(
 )
 {
   const std::string script = " -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- ";
-  constexpr std::array<std::array<const char*, 4>, 10> kCases{{
+  constexpr std::array<std::array<const char*, 4>, 11> kCases{{
+    {"windows-arm64", "game", "scfa_main", "src/main_arm64.exe"},
     {"windows-x64", "game", "scfa_main", "src/main_x64.exe"},
     {"windows-x64", "server", "server", "src/server_x64.exe"},
     {"windows-x64", "headless", "headless", "src/headless_x64.exe"},

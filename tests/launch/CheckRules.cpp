@@ -1009,7 +1009,9 @@ namespace
   )
   {
     const std::string right = CheckedPresets("right", "taken");
-#if SCFA_PLATFORM_LINUX // its presets alone name a processor
+#if SCFA_PLATFORM_MACOS // it has one processor
+    EXPECT_TRUE(right.contains("-a, ") && right.contains("-b\n") && !right.contains("Not checked here")) << right;
+#else
 #if SCFA_ARCH_ARM64
     const std::string mine = "arm64";
     const std::string theirs = "x64";
@@ -1017,14 +1019,21 @@ namespace
     const std::string mine = "x64";
     const std::string theirs = "arm64";
 #endif
-    EXPECT_TRUE(right.contains("Right: linux-" + mine + "-a, release-linux-clang-" + mine + "\n")) << right;
+#if SCFA_PLATFORM_WINDOWS
+    const std::string system = "windows-";
+    const std::string second = mine == "x64" ? ", windows-x86-c\n" : "\n";
+#else
+    const std::string system = "linux-";
+    const std::string second = "\n";
+#endif
+    EXPECT_TRUE(right.contains("Right: " + system + mine + "-a, release-" + system + "clang-" + mine + second))
+      << right;
     EXPECT_TRUE(right.contains(
-      "than " + mine + ": linux-" + theirs + "-a, linux-clang-" + theirs + "-release, release-linux-" + theirs + "\n"
+      "than " + mine + ": " + system + theirs + "-a, " + system + "clang-" + theirs + "-release, release-" + system +
+      theirs + "\n"
     )) << right;
     const std::string unnamed = CheckedPresets("unnamed", "taken");
-    EXPECT_TRUE(unnamed.contains("\"linux-gcc-release\" does not") && !unnamed.contains("Right: ")) << unnamed;
-#else
-    EXPECT_TRUE(right.contains("-a, ") && right.contains("-b\n") && !right.contains("Not checked here")) << right;
+    EXPECT_TRUE(unnamed.contains("\"" + system + "gcc-release\" does not") && !unnamed.contains("Right: ")) << unnamed;
 #endif
   }
 } // namespace

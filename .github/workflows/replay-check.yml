@@ -1,7 +1,7 @@
 name: Replay check
 
 # The short replay check for a pull request: the core set of docs/development/PR_REPLAY_CHECK.md, one replay
-# per job, on Linux x64, Windows x64 and Windows x86, once for each engine flag set, every recorded
+# per job, on Linux x64 and ARM64, Windows x64 and Windows x86, once for each engine flag set, every recorded
 # checksum checked. The long runs (extended, sample, all) stay with the Replay parity workflow;
 # this one reads the caches its prewarm fills and saves none. tools/parity-data/README.md.
 #
@@ -19,8 +19,8 @@ on:
         required: true
         default: master
       platforms:
-        description: Builds to play on (JSON list of linux-x64, linux-arm64, windows-x64, windows-x64-noserver, windows-x86)
-        default: '["linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
+        description: Builds to play on (JSON list of linux-x64, linux-arm64, windows-x64, windows-x64-noserver, windows-x86, windows-arm64)
+        default: '["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
       flags:
         description: Engine flag sets, each played on every replay and build (JSON list of {name, simworkers, args})
         default: '[{"name": "w1", "simworkers": 1, "args": ""}, {"name": "w8", "simworkers": 8, "args": ""}, {"name": "w8-ahead", "simworkers": 8, "args": "/con sim_UnitTicksAheadMin=1;sim_ReconTickAheadMin=1"}]'
@@ -39,9 +39,9 @@ concurrency:
 env:
   # windows-x64-noserver is windows-x64 built without server mode (SCFA_SERVER_MODE off, the -noserver preset): the two
   # play the same replays on one platform, so the server's code compiled in is shown to change no game (plan WP16.2,
-  # I1). linux-arm64 plays only when a manual run names it: there is no package of it yet
-  # (https://github.com/Draiget/scfa-re/issues/1159).
-  DEFAULT_PLATFORMS: '["linux-x64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
+  # I1).
+  # windows-arm64 is played only when somebody asks for it: there is no package of it yet (issue #1159).
+  DEFAULT_PLATFORMS: '["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86"]'
   # w8-ahead works out the ticks of units ahead from the first one that moves (sim_UnitTicksAheadMin) and compares units
   # for the vision update from the first one on (sim_ReconTickAheadMin): by default these start at 384 and 256 units,
   # more than most games of the core set reach, so nothing else here would notice a change that breaks them. The 32-bit
@@ -137,11 +137,28 @@ jobs:
           done
       - id: matrix
         env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.commit.outputs.sha }}
           PLATFORMS: ${{ inputs.platforms || env.DEFAULT_PLATFORMS }}
           FLAGS: ${{ inputs.flags || env.DEFAULT_FLAGS }}
         run: |
+          # The release preset for ARM64 is there since this file has its row: a pull request from before it has no build.
+          for try in 1 2 3; do
+            released=$(gh api "repos/$GITHUB_REPOSITORY/contents/cmake/settings/released.cmake?ref=$SHA" -H "Accept: application/vnd.github.raw") && break
+            # Without an answer nobody knows, and the run must not pass without a system. Only a commit that lacks the file is old.
+            if [[ $released == *'"status":"404"'* ]]; then break; fi
+            if [ "$try" == 3 ]; then
+              echo "::error::GitHub does not say what cmake/settings/released.cmake holds in $SHA"
+              exit 1
+            fi
+            sleep 20
+          done
+          if [[ $released != *"LINUX+ARM64 "* ]]; then
+            echo "::notice::$SHA is from before the release for Linux on ARM64: it is not played there"
+            PLATFORMS=$(jq -c '. - ["linux-arm64"]' <<< "$PLATFORMS")
+          fi
           jq -rn --argjson platforms "$PLATFORMS" --argjson flags "$FLAGS" --slurpfile plan plan.json '
-            ["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86"] as $known
+            ["linux-x64", "linux-arm64", "windows-x64", "windows-x64-noserver", "windows-x86", "windows-arm64"] as $known
             | if ($platforms | length) == 0 or ($platforms - $known) != [] then error("platforms: \($platforms)") else . end
             | if ($flags | length) == 0 or any($flags[]; (has("name") and has("simworkers")) | not)
               then error("flags: \($flags)") else . end
@@ -297,6 +314,18 @@ jobs:
         with:
           build: "true"
 
+  replays-windows-arm64:
+    needs: plan
+    if: github.repository == 'Draiget/scfa-re' && (contains(needs.plan.outputs.platforms, 'windows-arm64'))
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/replays
+        with:
+          build: "true"
+
   replays-linux-arm64:
     needs: plan
     if: github.repository == 'Draiget/scfa-re' && (contains(needs.plan.outputs.platforms, 'linux-arm64'))
@@ -340,10 +369,7 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           preset="linux-clang-${PLATFORM#linux-}-release"
-          # The preset for ARM64 stops until replays were played with its options, which is what this job is for. So it is
-          # built without the mark that people download it.
-          if [ "$PLATFORM" = linux-arm64 ]; then set -- -DSCFA_RELEASED=OFF; fi
-          cmake --preset "$preset" "$@"
+          cmake --preset "$preset"
           cmake --build --preset "$preset" --target headless
           mkdir -p out && cp "build/$preset/headless" out/headless
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -355,7 +381,7 @@ jobs:
   build-windows:
     needs: plan
     if: github.repository == 'Draiget/scfa-re' && (contains(needs.plan.outputs.platforms, 'windows'))
-    runs-on: windows-2025
+    runs-on: ${{ matrix.platform == 'windows-arm64' && 'windows-11-arm' || 'windows-2025' }}
     strategy:
       fail-fast: false
       matrix:
@@ -363,6 +389,7 @@ jobs:
           - {platform: windows-x64, arch: x64, preset: clang-x64-release, tests: scfa_sim_math_tests}
           - {platform: windows-x64-noserver, arch: x64, preset: clang-x64-release-noserver}
           - {platform: windows-x86, arch: x86, preset: clang-x86-release, tests: scfa_sim_math_tests}
+          - {platform: windows-arm64, arch: arm64, preset: clang-arm64-release, tests: scfa_sim_math_tests}
     steps:
       - id: wanted
         shell: bash
@@ -388,7 +415,7 @@ jobs:
           $tests = @(-split $env:TESTS | Where-Object { $_ })
           # The math test runs as it is built: another release of the runner's Windows SDK must not change a result.
           cmake --build --preset $env:PRESET --target headless @tests
-          $name = if ($env:ARCH -eq "x64") { "headless_x64.exe" } else { "headless.exe" }
+          $name = if ($env:ARCH -eq "x86") { "headless.exe" } else { "headless_$env:ARCH.exe" }
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item "build/$env:PRESET/src/$name" out/
       - if: steps.wanted.outputs.build == 'true'
@@ -492,16 +519,17 @@ jobs:
           retention-days: 30 # a trace: which function changed
 
   play:
-    needs: [plan, data, build-linux, build-windows, replays-windows, replays-linux-arm64]
+    needs: [plan, data, build-linux, build-windows, replays-windows, replays-linux-arm64, replays-windows-arm64]
     # A build left out of `platforms` is skipped, not failed. A failed build stops every play job
     # (run 41294903846 started 48 that each failed on the missing download); the reports then fail.
     if: >
       github.repository == 'Draiget/scfa-re' && (
       !cancelled() && needs.plan.result == 'success' && needs.data.result == 'success' &&
       needs.build-linux.result != 'failure' && needs.build-windows.result != 'failure' &&
-      needs.replays-windows.result != 'failure' && needs.replays-linux-arm64.result != 'failure'
+      needs.replays-windows.result != 'failure' && needs.replays-linux-arm64.result != 'failure' &&
+      needs.replays-windows-arm64.result != 'failure'
       )
-    runs-on: ${{ startsWith(matrix.platform, 'windows') && 'windows-2025' || matrix.platform == 'linux-arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    runs-on: ${{ matrix.platform == 'windows-arm64' && 'windows-11-arm' || startsWith(matrix.platform, 'windows') && 'windows-2025' || matrix.platform == 'linux-arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     timeout-minutes: 120
     # PARITY_RETAIL_KEY is this environment's secret, given to master only (a pull_request_target
     # run is master's). No deployment (see the data job).
@@ -549,6 +577,7 @@ jobs:
             linux-x64|linux-arm64) exe=bin/headless; chmod +x "$exe" ;;
             windows-x64|windows-x64-noserver) exe=bin/headless_x64.exe ;;
             windows-x86) exe=bin/headless.exe ;;
+            windows-arm64) exe=bin/headless_arm64.exe ;;
           esac
           echo "EXE=$exe" >> "$GITHUB_ENV"
       # Git Bash turns an argument that starts with / ("/con ...") into a Windows path before

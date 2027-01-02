@@ -56,6 +56,7 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
+#include "moho/render/PerformanceHooks.h"
 #include "moho/net/NetConVars.h"
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
@@ -3957,6 +3958,7 @@ namespace
     args.push_back("/init");
     args.push_back(init);
     args.insert(args.end(), extra.begin(), extra.end());
+    moho::perfpanel::ApplyPlaceReset(); // this game saves nothing any more once the other one runs
     moho::USER_SavePreferences();
     const auto started = platform::process::Start(*program, args);
     if (started) {

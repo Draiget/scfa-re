@@ -349,6 +349,32 @@ namespace
   }
 
   /**
+   * A release goes out without the package for Linux on ARM64 when its job failed. There the newest release that has it
+   * is the update, and the other one is not offered, as it could only fail.
+   */
+  TEST_F(
+    LuaLauncherUpdates,
+    AReleaseWithoutThisSystemsPackageIsNoUpdate
+  )
+  {
+    Run(R"(
+      releases = { Signed('2026.11.018'), Signed('2026.11.017') }
+      table.insert(releases[1].assets, { name = 'scfa-engine-2026.11.018-linux-x64.tar.gz' })
+      table.insert(releases[2].assets, { name = 'scfa-engine-2026.11.017-linux-arm64.tar.gz' })
+      FafLibrary_Releases = function() return 1 end
+      FafLibrary_Job = function() return { state = 'done', data = releases } end
+      running = '2026.11.016'
+      system = { canInstall = true, why = '', mayLack = '-linux-arm64.tar.gz' }
+      updates = Create(launcher)
+      updates:Check()
+      updates:Poll())");
+    EXPECT_EQ(Num("return table.getn(started)"), 1.0);
+    EXPECT_EQ(Str("return started[1]"), "2026.11.017");
+    Run("system = { canInstall = true, why = '' } updates = Create(launcher) updates:Check() updates:Poll()");
+    EXPECT_EQ(Str("return started[2]"), "2026.11.018");
+  }
+
+  /**
    * FAF's GetVersion writes a log line on every call, and the launcher's status bar asks for the version on every
    * refresh (twice a second): the launcher reads it through GetVersionData, which writes nothing.
    */

@@ -2121,6 +2121,7 @@ namespace
    */
   [[noreturn]] void EndWithoutTheRest()
   {
+    moho::perfpanel::ApplyPlaceReset();
     moho::USER_SavePreferences();
     ::ClipCursor(nullptr);
     scfa::FlushBackgroundLog();
@@ -2203,6 +2204,8 @@ void CScApp::Destroy()
   moho::ren_Viewport = nullptr;
   moho::SND_Shutdown();
   moho::SCR_DestroyDebugWindow();
+  // Added in our engine implementation (ren_PerformancePanelReset): no frame comes any more that would do it.
+  moho::perfpanel::ApplyPlaceReset();
   moho::USER_SavePreferences();
 
   if (supcomFrame != nullptr) {
