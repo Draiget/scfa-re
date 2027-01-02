@@ -1969,6 +1969,71 @@ TEST(
   EXPECT_EQ(refusal(R"({"command":"game_launch","uid":5})"), "");
 }
 
+/**
+ * A refused join tells that the game isn't open any more, whatever the list said last; a wrong password doesn't.
+ */
+TEST(
+  OnlineFafLobby,
+  ARefusedJoinTakesAGameOffTheOpenOnes
+)
+{
+  using namespace scfa::online;
+  EchoServer server(false, [](const std::string& text) -> std::vector<std::string> {
+    const auto message = ParseJson(text.substr(0, text.find('\n')));
+    const std::string command = message ? message->String("command") : "";
+    if (command == "ask_session") {
+      return {"{\"command\":\"session\",\"session\":42}\n"};
+    }
+    if (command == "auth") {
+      return {
+        "{\"command\":\"welcome\",\"me\":{\"id\":1,\"login\":\"Tester\"}}\n",
+        "{\"command\":\"game_info\",\"games\":[{\"uid\":5,\"state\":\"open\"},{\"uid\":6,\"state\":\"open\"},"
+        "{\"uid\":7,\"state\":\"open\"}]}\n"
+      };
+    }
+    if (command == "refuse") {
+      return {
+        "{\"command\":\"game_join_failed\",\"reason\":\"bad_password\",\"uid\":5}\n",
+        "{\"command\":\"game_join_failed\",\"reason\":\"game_not_ready\",\"uid\":6}\n",
+        "{\"command\":\"game_join_failed\",\"reason\":\"host_left_game\",\"uid\":7}\n",
+        "{\"command\":\"game_join_failed\",\"reason\":\"host_left_game\",\"uid\":8}\n"
+      };
+    }
+    if (command == "start") {
+      return {"{\"command\":\"game_info\",\"uid\":6,\"state\":\"playing\",\"launched_at\":1700000000}\n"};
+    }
+    return {};
+  });
+  FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.testUniqueId = "test-uid";
+  FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.AllGamesKnown();
+  }));
+  ASSERT_EQ(lobby.Games(true).size(), 3u);
+  const auto revision = lobby.OpenGamesRevision();
+  ASSERT_TRUE(lobby.Send(JsonObject({{"command", JsonString("refuse")}})));
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.Counts()["game_join_failed"] == 4 && lobby.Games().size() == 1u;
+  }));
+  const auto open = lobby.Games(true);
+  ASSERT_EQ(open.size(), 1u);
+  EXPECT_EQ(open.front().uid, "5");
+  EXPECT_EQ(lobby.OpenGamesRevision(), revision + 2);
+  // FAF's word that the game started comes after the refusal: the game is listed again, as running.
+  ASSERT_TRUE(lobby.Send(JsonObject({{"command", JsonString("start")}})));
+  ASSERT_TRUE(WaitUntil([&] {
+    return lobby.Games().size() == 2u;
+  }));
+  EXPECT_EQ(lobby.Games().back().state, "playing");
+  EXPECT_EQ(lobby.Games(true).size(), 1u);
+  lobby.Disconnect();
+}
+
 TEST(
   OnlineFafLobby,
   DistinguishesAnEmptyGameListFromOneThatHasNotArrived

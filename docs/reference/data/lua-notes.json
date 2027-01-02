@@ -1490,7 +1490,8 @@
   },
   "user||FafOnline_GameListReady": {
    "returns": [
-    {"type": "boolean", "text": "true once the first list has come"}
+    {"name": "ready", "type": "boolean", "text": "true once the first list has come"},
+    {"name": "whole", "type": "boolean", "text": "true once the lobby has listed all its games: one that isn't in the list is over"}
    ]
   },
   "user||FafOnline_Games": {

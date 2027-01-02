@@ -609,6 +609,28 @@ namespace
     EXPECT_EQ(Num("return applies"), 0.0);
   }
 
+  TEST_F(
+    LuaLauncherGameFiles,
+    AJoinStopsWaitingOnceItsGameHasStarted
+  )
+  {
+    Run(R"(
+      joins, late, lateAsked = 0, false, ''
+      function launcher:Join() joins = joins + 1 end
+      function launcher:JoinIsLate(game) lateAsked = game.uid return late end
+      go = updates:BeforeMatch({ method = 'Join', args = { { uid = '7' } } })
+      updates:PollGameFiles()
+    )");
+    EXPECT_EQ(Str("return go"), "later");
+    EXPECT_EQ(Str("return lateAsked"), "7");
+    EXPECT_TRUE(Bool("return updates:HoldsAction()"));
+    Run("late = true updates:PollGameFiles()");
+    EXPECT_FALSE(Bool("return updates:HoldsAction()"));
+    EXPECT_TRUE(Bool("return updates.gameFilesChecking")) << "the check itself goes on";
+    Run("files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Num("return joins"), 0.0);
+  }
+
   /**
    * The launcher's HostRequest as far as the update is concerned: BeforeMatch first, then the host.
    */

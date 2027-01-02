@@ -1797,6 +1797,58 @@ namespace
 
   TEST_F(
     LuaLauncherHost,
+    AGameThatStartsWhileItsFeaturedModComesIsNotGoneTo
+  )
+  {
+    Run(R"(
+      threads, listed, switched = {}, 'open', false
+      function ForkThread(run) table.insert(threads, run) end
+      function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin', match = 'idle' } end
+      function FafOnline_FeaturedModFiles() return false, 'not on this computer' end
+      function FafOnline_GameListReady() return true, true end
+      function FafOnline_Games() return { { uid = '7', state = listed } } end
+      function FafOnline_RestartOn() switched = true return true end
+      function FafGameFiles_InstallMod() return true, '' end
+      files, steps = 'working', {}
+      function FafGameFiles_State() return { state = files, key = 'mod-coop', message = '' } end
+      function WaitSeconds() table.remove(steps, 1)() end
+      launcher = NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop, Refresh = noop })
+      SetCurrent(launcher)
+      ok = launcher:RestartOn('coop', { kind = 'join', uid = '7', mod = 'coop' })
+      steps = {
+        function() listed = 'playing' end,
+        function() -- The download goes on, and the launcher still knows of it.
+          said, busy, other = launcher.lastError, launcher.modInstall ~= nil, { launcher:RestartOn('nomads') }
+          files = 'ready'
+        end,
+      }
+    )");
+    EXPECT_TRUE(Bool("return ok == true and launcher.modInstall ~= nil"));
+    Run("threads[1]()");
+    EXPECT_EQ(Str("return said"), "The game has started.");
+    EXPECT_TRUE(Bool("return busy and other[1] == false"));
+    EXPECT_NE(Str("return other[2]").find("Already downloading"), std::string::npos);
+    EXPECT_TRUE(Bool("return table.getn(steps) == 0 and launcher.modInstall == nil and not switched"));
+
+    // Another game of that featured mod, chosen while the files still come, is gone to.
+    Run(R"(
+      threads, files, listed = {}, 'working', 'open'
+      launcher:RestartOn('coop', { kind = 'join', uid = '7', mod = 'coop' })
+      launcher.RestartOn = function(self, mod, action) went = mod .. ' ' .. action.uid return true end
+      steps = {
+        function() listed = 'playing' end,
+        function()
+          listed, files = 'open', 'ready'
+          launcher:InstallModAndRestart('coop', { kind = 'join', uid = '7', mod = 'coop' })
+        end,
+      }
+      threads[1]()
+    )");
+    EXPECT_EQ(Str("return went or ''"), "coop 7");
+  }
+
+  TEST_F(
+    LuaLauncherHost,
     WhyNotJoinableAllowsAutoInstallableFeaturedModOnlyWhenSignedIn
   )
   {

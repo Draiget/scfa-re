@@ -3570,7 +3570,8 @@ namespace
   {
     const auto& service = TheService();
     lua_pushboolean(L, !service.lobbyPaused && service.lobby.GameListReady() ? 1 : 0);
-    return 1;
+    lua_pushboolean(L, !service.lobbyPaused && service.lobby.AllGamesKnown() ? 1 : 0);
+    return 2;
   }
 
   constexpr int kLiveDelaySeconds = 300;
@@ -6378,7 +6379,8 @@ namespace
       &Binding<&GameListReadyBody>,
       nullptr,
       "<global>",
-      "bool FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty one."
+      "ready, whole FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty "
+      "one; and whether the list is whole, so that a game that isn't in it is over."
     );
     static CScrLuaBinder games(
       moho::SCR_UserLuaInitSet(),

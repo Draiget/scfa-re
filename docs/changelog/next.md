@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`b687bdc`](https://github.com/Draiget/scfa-re/commit/b687bdcaf375be8d674a2186732a10314f5df52b) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`2eda4f3`](https://github.com/Draiget/scfa-re/commit/2eda4f34d8108e6342c4d0530c6745183bd3284f) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 7
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 10
 
 ## Interface
 
@@ -17,6 +17,11 @@ On master, in no release yet. Last change 2027-01-02 · up to [`b687bdc`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the options of a running game, "Sharper near shadows" no longer shows On and Off the wrong way round. <a href="https://github.com/Draiget/scfa-re/commit/0dae2e63c" title="Commit 0dae2e6"><img src="badges/commit.svg" alt="commit 0dae2e6" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Long words no longer stick out of the launcher's and the lobby's buttons, such as Reconnect in Russian. <a href="https://github.com/Draiget/scfa-re/commit/6c88172dc" title="Commit 6c88172"><img src="badges/commit.svg" alt="commit 6c88172" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A long name in the performance and network panels is cut between letters, not through the middle of one. <a href="https://github.com/Draiget/scfa-re/commit/b687bdcaf" title="Commit b687bdc"><img src="badges/commit.svg" alt="commit b687bdc" height="14" align="absmiddle"></a>
+
+## Launcher
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Loading a lobby preset turns its mods on everywhere, so the mod list is right and the mods keep the settings saved in the preset. <a href="https://github.com/Draiget/scfa-re/commit/efc328ee0" title="Commit efc328e"><img src="badges/commit.svg" alt="commit efc328e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Joining a game that has already started ends at once with the reason, instead of after the check of the game files. <a href="https://github.com/Draiget/scfa-re/commit/7d04228d3" title="Commit 7d04228"><img src="badges/commit.svg" alt="commit 7d04228" height="14" align="absmiddle"></a>
 
 ## Graphics
 
@@ -39,5 +44,6 @@ On master, in no release yet. Last change 2027-01-02 · up to [`b687bdc`](https:
 ## Other changes
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> There is a download for Linux on ARM64 computers, with a setup of its own. <a href="https://github.com/Draiget/scfa-re/commit/8a19877d3" title="Commit 8a19877"><img src="badges/commit.svg" alt="commit 8a19877" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After an update, graphics settings you never changed now move to the new version's, as in a new install. <a href="https://github.com/Draiget/scfa-re/commit/91885d324" title="Commit 91885d3"><img src="badges/commit.svg" alt="commit 91885d3" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

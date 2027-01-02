@@ -396,7 +396,7 @@ function Updates:PollGameFiles()
     if self.gameFilesChecking then
         local state = FafGameFiles_UpdateState()
         if state.state == 'working' then
-            if self.matchWaiting then
+            if self.matchWaiting and not self:DropLateJoin() then
                 self:KeepWaiting()
             end
             return
@@ -607,6 +607,17 @@ end
 function Updates:DropWaiting()
     self.matchWaiting = nil
     SetFrontEndValue(kWaitingKey, false)
+end
+
+--- Ends the wait of a join whose game started or closed meanwhile (launcher.lua JoinIsLate says so); the check goes on.
+function Updates:DropLateJoin()
+    local after = self.matchWaiting.after
+    if type(after) ~= 'table' or after.method ~= 'Join' or not self.launcher.JoinIsLate or
+        not self.launcher:JoinIsLate(after.args[1]) then
+        return false
+    end
+    self:DropWaiting()
+    return true
 end
 
 --- Whether the last check of FAF's game files finished within kMatchCheckSeconds.

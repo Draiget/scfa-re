@@ -250,10 +250,11 @@ namespace
   {
     Run(R"(
       file = {name = 'Ann', device = phone, profile = {Name = 'Ann', NetName = 'theirs', skin = 'uef',
-        scfa_device_class = 'high',
+        scfa_device_class = 'high', scfa_option_starts = {given = {fidelity = 'theirs'}},
         options = {resolution = 'theirs', primary_adapter = 'windowed', ui_scale = 1.75, zoom = 9, names = 'off',
           mod_option = true}}}
       current = {Name = 'Bo', NetName = 'mine', scfa_device_class = 'low',
+        scfa_option_starts = {given = {fidelity = 'mine'}},
         options = {resolution = 'mine', primary_adapter = 'borderless', ui_scale = 1, zoom = 1,
           touch_scheme = 'griff'}}
       same = Imported(file, 'Ann 2', current, items, phone)
@@ -267,6 +268,9 @@ namespace
     EXPECT_TRUE(Bool("return other.options.names == 'off' and other.options.mod_option"));
     // The class goes with the options that were filled for it; what the file's device doesn't know stays.
     EXPECT_EQ(Str("return same.scfa_device_class .. other.scfa_device_class"), "highlow");
+    EXPECT_EQ(
+      Str("return same.scfa_option_starts.given.fidelity .. other.scfa_option_starts.given.fidelity"), "theirsmine"
+    );
     EXPECT_EQ(Str("return other.options.touch_scheme"), "griff");
   }
 

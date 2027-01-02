@@ -218,6 +218,7 @@ end
 -- remembers the class it was filled for (scfa_device_class). On a device of another class each option still at the old
 -- class's state takes the new one's, and what the player changed stays.
 local scfaDevice = nil         -- GetRenderFeatures().device, once the engine knows the graphics card
+local scfaStartingPreset = nil -- the preset a new profile on this device starts on
 local scfaDeviceClassField = 'scfa_device_class'
 
 -- A state's key as a profile stores it, from the engine's text.
@@ -289,7 +290,8 @@ local function ScfaFollowDeviceClass(current)
 end
 
 -- Up to 2026.12.005 Medium had FAF's Medium shaders, half-size textures and no colour grade. A profile that holds those
--- on a computer of the medium or high class takes today's Medium, once; after that the player's choice stays.
+-- on a computer of the medium or high class takes today's Medium, once; after that the player's choice stays. Not on Low,
+-- whose shaders and textures are lighter than both.
 local scfaMediumLookField = 'scfa_medium_look'
 
 local function ScfaTakeMediumLook(current)
@@ -297,7 +299,7 @@ local function ScfaTakeMediumLook(current)
         return
     end
     if scfaDevice.class == 'medium' or scfaDevice.class == 'high' then
-        if current.fidelity == 1 and current.texture_level == 1 then
+        if current.scfa_visual_preset ~= 'original' and current.fidelity == 1 and current.texture_level == 1 then
             current.fidelity = 2
             current.texture_level = 0
         end
@@ -308,6 +310,28 @@ local function ScfaTakeMediumLook(current)
     end
     Prefs.SetToCurrentProfile(scfaMediumLookField, 1)
     SavePreferences()
+end
+
+-- What a release changes in the presets and defaults reaches the rows the player left alone (presetfollow.lua).
+local scfaStartsField = 'scfa_option_starts'
+
+local function ScfaFollowRelease(current)
+    local ok, module = pcall(import, '/scfa/modules/lua/ui/presetfollow.lua')
+    if not ok or type(module) ~= 'table' or not module.Follow then
+        return
+    end
+    local record, differs, changed = module.Follow(current, optionItemMap, Prefs.GetFromCurrentProfile(scfaStartsField),
+        scfaStartingPreset)
+    if changed ~= '' then
+        LOG('options: this version starts with other graphics settings; rows nobody had changed follow:' .. changed)
+        Prefs.SetToCurrentProfile('options', current)
+    end
+    if differs then
+        Prefs.SetToCurrentProfile(scfaStartsField, record)
+    end
+    if differs or changed ~= '' then
+        SavePreferences()
+    end
 end
 
 do
@@ -465,6 +489,7 @@ do
                                 restart = feature.restart,
                                 tip = feature.tip,
                                 renderFeature = true,
+                                scfaFormerKey = feature.formerKey and feature.formerKey ~= '' or nil,
                                 scfaStandIns = standIns,
                                 set = function(key, value, startup)
                                     -- a profile written while such a key was text ("0") still selects its state
@@ -571,6 +596,7 @@ do
                     ScfaGroupAdvanced(video)
                 end
                 scfaDevice = info.device
+                scfaStartingPreset = info.startingPreset
                 ScfaClassDefaults()
             end
         end
@@ -598,6 +624,9 @@ do
         if ok and changed then
             import('/lua/user/prefs.lua').SetToCurrentProfile('options', current)
             SavePreferences()
+        end
+        if scfaDevice then
+            ScfaFollowRelease(current)
         end
         -- A state this device doesn't offer (Ray traced, Simple) shows and runs as the one that stands in for it. The
         -- profile keeps the player's own.

@@ -365,10 +365,10 @@ class Tests:
                     self.files[suite + "." + test] = name
         self.targets = []  # (program, its files, the CMake file)
         self.only = {}  # the processor of a program that stands below `if(SCFA_ARCH_<processor>)`
-        for name, text in texts.items():
-            if not name.endswith(("CMakeLists.txt", ".cmake")) or "add_executable" not in text:
+        for name, written in texts.items():
+            if not name.endswith(("CMakeLists.txt", ".cmake")) or "add_executable" not in written:
                 continue
-            text = re.sub(r"(?m)(^|\s)#.*", "", text)  # a comment in a list of files can have a bracket
+            text = re.sub(r"(?m)(^|\s)#.*", "", written)  # a comment in a list of files can have a bracket
             for found in re.finditer(r"\badd_executable\(([\w-]+)([^)]*)\)", text):
                 self.targets.append((found[1], found[2], name))
                 blocks = re.findall(r"(?m)^(?:else|end)?if\([^\n]*|^else\(\)", text[: found.start()])
@@ -415,7 +415,7 @@ class Tests:
                 own & {None, "X64"} and "scfa.cmd test memory" in memory
             ):
                 found.add("Windows x64")
-            if own & {None, "ARM64"} and "scfa.cmd test shipped" in arm64:
+            if own & {None, "ARM64"} and "scfa.cmd test " in arm64:
                 found.add("Windows ARM64")
             if re.search(r"--target[^\n]* " + word, macos):
                 found.add("macOS ARM64")

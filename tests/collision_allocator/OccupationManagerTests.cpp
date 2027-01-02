@@ -30,6 +30,7 @@
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
 #include "../sim/LoneUnit.h"
+#include "../TemporaryFile.h"
 
 namespace moho
 {
@@ -1479,10 +1480,11 @@ namespace
    */
   std::string SavedOrder(
     const moho::EntityOccupationManager& manager,
-    const moho::EntityDB& entities
+    const moho::EntityDB& entities,
+    const scfa::test::OpenFile open = &std::tmpfile
   )
   {
-    const std::shared_ptr<std::FILE> file(std::tmpfile(), &std::fclose);
+    const std::shared_ptr<std::FILE> file = scfa::test::TemporaryFile(open);
     const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
     manager.SaveBucketOrder(archive.get(), entities);
     archive->Close();
@@ -1495,10 +1497,11 @@ namespace
   void LoadOrder(
     moho::EntityOccupationManager& manager,
     const moho::EntityDB& entities,
-    const std::string& bytes
+    const std::string& bytes,
+    const scfa::test::OpenFile open = &std::tmpfile
   )
   {
-    const std::shared_ptr<std::FILE> file(std::tmpfile(), &std::fclose);
+    const std::shared_ptr<std::FILE> file = scfa::test::TemporaryFile(open);
     (void)std::fwrite(bytes.data(), 1u, bytes.size(), file.get());
     std::rewind(file.get());
     const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
@@ -1628,6 +1631,20 @@ namespace
     }
     moho::sim_GridUnitCells = true;
     moho::sim_GridUnitCellsCheck = false;
+  }
+
+  TEST(
+    OccupationManagerGather,
+    ASaveOrALoadWithoutATemporaryFileSaysSo
+  )
+  {
+    moho::EntityOccupationManager manager(256u, 128u);
+    const moho::EntityDB entities;
+    const scfa::test::OpenFile none = []() -> std::FILE* {
+      return nullptr;
+    };
+    EXPECT_THROW((void)SavedOrder(manager, entities, none), std::runtime_error);
+    EXPECT_THROW(LoadOrder(manager, entities, "bytes", none), std::runtime_error);
   }
 
   TEST(

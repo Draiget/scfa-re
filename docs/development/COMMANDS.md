@@ -480,6 +480,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `ScriptRules.EachSaysForWhichCMakeItIsWritten`, `AnOlderCMakeCanRunEachRegularExpression` | the scripts run on the oldest CMake that the build takes |
 | `ScriptRules.NoConditionReadsAMatchTooEarly` | `if(a MATCHES b AND ... ${CMAKE_MATCH_1})` decides with what the match before it found: a list of files lost the entry behind the one that was gone |
 | `ScriptRules.NoTimeLimitAndNoFixedNumberOfJobs`, `TheMachineDecidesTheNumberOfJobs`, `NoPresetGivesUp` | a slow computer finishes, a fast one is used whole |
+| `ScriptRules.EachPresetCanBeBuilt` | the workflows build by the name of the preset: without an entry under `buildPresets` the build ends before it begins |
 | `ScriptRules.NoTestProgramIsOptimizedAtItsLink` | a test program does not take minutes to link |
 | `ScriptRules.AnUpdateCanReplaceTheStartersOfWindows` | `cmd` reads a batch file while it runs, so an update may change it only behind its last line |
 | `CleanRules.ItLooksAndAsksBeforeItDeletes`, `NothingElseDeletes`, `KnowsEveryFolderThatACommandFills` | nothing is deleted unseen, and nothing is left for good |

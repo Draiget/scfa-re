@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "b687bdcaf375be8d674a2186732a10314f5df52b",
+  "commit": "2eda4f34d8108e6342c4d0530c6745183bd3284f",
   "areas": [
     {
       "name": "Interface",
@@ -68,6 +68,25 @@
           "text": "A long name in the performance and network panels is cut between letters, not through the middle of one.",
           "commits": [
             "b687bdcaf"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Launcher",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Loading a lobby preset turns its mods on everywhere, so the mod list is right and the mods keep the settings saved in the preset.",
+          "commits": [
+            "efc328ee0"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Joining a game that has already started ends at once with the reason, instead of after the check of the game files.",
+          "commits": [
+            "7d04228d3"
           ]
         }
       ]
@@ -160,6 +179,13 @@
           "commits": [
             "8a19877d3"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "After an update, graphics settings you never changed now move to the new version's, as in a new install.",
+          "commits": [
+            "91885d324"
+          ]
         }
       ]
     }
@@ -168,6 +194,8 @@
     "d645fb1d7",
     "2360ab648",
     "e24c395ef",
-    "357214aa5"
+    "357214aa5",
+    "2eda4f34d",
+    "01481aaeb"
   ]
 }

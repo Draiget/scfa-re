@@ -669,7 +669,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_DisconnectLobby`](lua/FafOnline.md#fafonline_disconnectlobby) | Disconnects from FAF's lobby while keeping the sign-in token.<br><sub>Returns: `bool`, `string`</sub> | 2026.12.007 |
 | [`FafOnline_FeaturedModFiles`](lua/FafOnline.md#fafonline_featuredmodfiles) | Whether the game can play on that featured mod (with a restart).<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_ForgetServerRequest`](lua/FafOnline.md#fafonline_forgetserverrequest) | Drops a finished request once shown. | 2026.11.016 |
-| [`FafOnline_GameListReady`](lua/FafOnline.md#fafonline_gamelistready) | Whether FAF's lobby has supplied the first game list, even an empty one.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
+| [`FafOnline_GameListReady`](lua/FafOnline.md#fafonline_gamelistready) | Whether FAF's lobby has supplied the first game list, even an empty one; and whether the list is whole, so that a game that isn't in it is over.<br><sub>Returns: `ready: boolean`, `whole: boolean`</sub> | 2026.12.005 |
 | [`FafOnline_Games`](lua/FafOnline.md#fafonline_games) | Open and running games. With open and a revision, returns changed open games or nil and the current revision.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_GiveUpRunningMatch`](lua/FafOnline.md#fafonline_giveuprunningmatch) | The player won't return to that match. | 2026.12.007 |
 | [`FafOnline_Host`](lua/FafOnline.md#fafonline_host) | Hosts a P2P game on FAF; with steam, players who have Steam too are linked over it.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |

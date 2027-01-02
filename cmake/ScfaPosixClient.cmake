@@ -666,8 +666,7 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings scfa_zlib scfa_m
 # AMD's shaders of ren_Upscaler (src/scfa/gal/upscale/Fsr3Sources.cpp).
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaFsr3.cmake")
 target_link_libraries(scfa_client_objs PRIVATE scfa_fsr3_shaders)
-# <xact3.h>, which moho/audio/AudioEngine.h includes: the tests that link the client include that header too.
-target_include_directories(scfa_client_objs PUBLIC "${PROJECT_SOURCE_DIR}/src/platform/fact/include")
+target_include_directories(scfa_client_objs PUBLIC "${PROJECT_SOURCE_DIR}/src/platform/fact/include") # <xact3.h>
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
