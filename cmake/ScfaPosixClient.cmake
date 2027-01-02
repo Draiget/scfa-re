@@ -913,7 +913,9 @@ add_test(NAME allied_range_filter COMMAND scfa_allied_range_filter_tests)
 # Script sound handles whose cue has finished (tests/audio, as Windows runs it in scfa_audio_tests): the
 # client's sound manager, so CI's Linux job runs it.
 add_executable(scfa_script_sound_reap_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/audio/ScriptSoundReapTests.cpp")
-target_include_directories(scfa_script_sound_reap_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_include_directories(scfa_script_sound_reap_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src"
+  "${PROJECT_SOURCE_DIR}/src/platform/fact/include") # AudioEngine.h includes <xact3.h> here too.
 target_link_libraries(scfa_script_sound_reap_tests PRIVATE
   scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
 set_target_properties(scfa_script_sound_reap_tests PROPERTIES FOLDER "Tests/Audio")
