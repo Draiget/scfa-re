@@ -10,6 +10,16 @@ With more than two dumps, the first is A and each other is compared with it. A d
 
 `desync-diff serve` is the receiver for those uploads: `desync-diff serve --port 4319 --out dumps --token T --read-token R` stores each one as `dumps\<game id>\<name>.tar.gz` after checking it is a dump, answers 201, writes this report as `report.txt` once the game has dumps from two armies, and serves them back under `/dumps/` to holders of the read token. Options and routes: [docs/network/DESYNC_DIAGNOSTICS.md](../../../docs/network/DESYNC_DIAGNOSTICS.md#dump-receiver); a deployable server around it: [tools/desync-server](../../desync-server/README.md).
 
+## Compare locally in C++
+
+From the checkout root, run `./scfa compare first.zip second.tar.gz`. The first run builds the [C++ tool](../../desync-diff) without building the game. It compares each later dump with the first and returns 0 for a match, 1 for differences and 2 for invalid input. Use `-C 2` or `--context 2` to show two lines on each side of the first difference, `--states 5` to limit snapshot details, and `--force` to compare different games.
+
+To try both archive formats on one game, run `./scfa compare tests/samples/desync-dump.zip tests/samples/desync-dump.tar.gz`. The players reported different hashes at beat 300. The two copies contain the same report, so the command returns 0.
+
+The C++ command uses up to four threads by default, including the calling thread. Use `./scfa compare first.zip second.zip --threads 1` for a serial run or choose a limit from 1 to 8. Reading, verification and comparison share that limit. Reports and input errors follow argument order.
+
+The C++ reader accepts archives up to 64 MiB, up to 128 MiB unpacked, with a header of at most 4 MiB. For groups, the reader schedules up to 128 MiB of compressed and expanded peer data at a time. A larger peer runs alone against the first dump. This budget excludes the first dump, indexes and report text. The Go command still provides `compare`, `serve` and `rebuild`.
+
 ## What it prints
 
 1. **Header.** Every difference in build commit, architecture, dirty tree, FAF game version, active sim fixes, map, game mods, `sim_ChecksumPeriod`, sim workers in use, `/sse2` (dumps of older builds; it has no effect any more), the x87 control word and MXCSR (now and at game start), and every console switch the dump lists (the recorder's own switches excepted). Render, UI, camera and thread switches (`ren_`, `ui_`, `range_`, `cam_`, `user_`, `sys_`) are shown but not counted: players may set them differently without touching the sim. Often this is already the answer: a different build, or a switch one player changed.

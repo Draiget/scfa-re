@@ -1,0 +1,17 @@
+# Exercised by scfa test on each desktop system.
+add_subdirectory("${PROJECT_SOURCE_DIR}/tools/desync-diff" "${CMAKE_BINARY_DIR}/desync-tool")
+add_executable(scfa_desync_diff_tests EXCLUDE_FROM_ALL CompareTests.cpp ArchiveTests.cpp ReportTests.cpp)
+target_link_libraries(scfa_desync_diff_tests PRIVATE gtest_main desync_core desync_reader desync_input desync_report desync_process)
+target_compile_definitions(scfa_desync_diff_tests PRIVATE "SCFA_DESYNC_EXE=\"$<TARGET_FILE:scfa_desync_diff>\"")
+set_target_properties(scfa_desync_diff_tests PROPERTIES FOLDER "Tests/Tools")
+scfa_ours(scfa_desync_diff_tests)
+add_test(NAME desync_diff COMMAND scfa_desync_diff_tests)
+set_tests_properties(desync_diff PROPERTIES LABELS "Core")
+target_compile_definitions(scfa_desync_diff_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
+
+add_dependencies(scfa_desync_diff_tests scfa_desync_diff)
+set(dump "${PROJECT_SOURCE_DIR}/tests/samples/desync-dump")
+add_test(NAME desync_diff_compare COMMAND scfa_desync_diff compare "${dump}.zip" "${dump}.tar.gz" -C2 --states=1)
+add_test(NAME desync_diff_missing COMMAND scfa_desync_diff "${dump}.zip")
+set_tests_properties(desync_diff_missing PROPERTIES WILL_FAIL TRUE)
+set_tests_properties(desync_diff_compare desync_diff_missing PROPERTIES LABELS "Core")

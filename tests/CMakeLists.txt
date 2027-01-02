@@ -1830,6 +1830,7 @@ endif()
 add_subdirectory(launch)
 # The planner of `scfa check --plan`.
 add_subdirectory(plan)
+add_subdirectory(desync-diff)
 # The network model.
 add_subdirectory(netmodel)
 

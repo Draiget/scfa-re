@@ -1,0 +1,40 @@
+module desync-diff
+file   CMakeLists.txt
+duty   Finds the first disagreement between dumps of one game.
+
+layer  core
+duty   Compares facts in memory and names differences as data.
+avoid  filesystem fstream iostream zlib online
+part   core
+duty   Compares the header, reported hashes, beat logs and state.
+public Compare.h Workers.h
+header moho/sim/DesyncDumpLine.h algorithm map set string_view moho/sim/DesyncDumpData.h cstddef optional span string vector atomic condition_variable exception functional future mutex thread type_traits utility
+
+layer  ports
+duty   Describes the two ends of a comparison.
+part   ports
+duty   Supplies one dump at a time and receives the comparison.
+public Ports.h
+use    core
+header expected string memory
+
+layer  adapters
+duty   Reads archives and prints a text report.
+parts  apart
+part   adapters/input
+duty   Gets dump data from the engine reader.
+public Archive.h
+header cerrno filesystem fstream system_error moho/sim/DesyncDumpReader.h utility
+use    ports core
+part   adapters/report
+duty   Renders the comparison in the order of the Go tool.
+public Text.h
+use    ports
+header iosfwd algorithm charconv format ostream sstream string_view utility
+
+layer  assembly
+duty   Connects the comparison to the command line.
+part   assembly
+duty   Selects the adapters, parses options and returns an exit status.
+use    core ports adapters/input adapters/report
+header charconv exception iostream string_view utility platform/Process.h algorithm cstdint memory thread vector

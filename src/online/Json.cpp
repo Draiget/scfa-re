@@ -64,6 +64,8 @@ namespace scfa::online
       const std::string& text;
       std::size_t at = 0;
       std::string error;
+      using Context = JsonErrorLocation::Context;
+      Context context = Context::Other;
 
       void Space()
       {
@@ -266,6 +268,7 @@ namespace scfa::online
           for (;;) {
             Space();
             if (at >= text.size() || text[at] != '"') {
+              context = Context::ObjectKey;
               error = "an object's key isn't a string";
               return false;
             }
@@ -275,6 +278,7 @@ namespace scfa::online
             }
             Space();
             if (at >= text.size() || text[at] != ':') {
+              context = Context::AfterKey;
               error = "no ':' after a key";
               return false;
             }
@@ -293,6 +297,7 @@ namespace scfa::online
               ++at;
               return true;
             }
+            context = Context::AfterMember;
             error = "an object doesn't end";
             return false;
           }
@@ -320,6 +325,7 @@ namespace scfa::online
               ++at;
               return true;
             }
+            context = Context::AfterElement;
             error = "an array doesn't end";
             return false;
           }
@@ -340,6 +346,7 @@ namespace scfa::online
         }
         const std::size_t length = NumberLength(at);
         if (length == 0) {
+          context = Context::Value;
           error = std::string("unexpected '") + c + "'";
           return false;
         }
@@ -407,13 +414,24 @@ namespace scfa::online
     const std::string& text
   )
   {
+    JsonErrorLocation failure;
+    return ParseJsonWithLocation(text, failure);
+  }
+
+  std::expected<JsonNode, std::string> ParseJsonWithLocation(
+    const std::string& text,
+    JsonErrorLocation& failure
+  )
+  {
     JsonReader reader{text, 0, {}};
     JsonNode out;
     if (!reader.Value(out, 0)) {
+      failure = {reader.at, reader.context};
       return std::unexpected(reader.error);
     }
     reader.Space();
     if (reader.at != text.size()) {
+      failure = {reader.at, JsonErrorLocation::Context::AfterDocument};
       return std::unexpected("text after the value");
     }
     return out;

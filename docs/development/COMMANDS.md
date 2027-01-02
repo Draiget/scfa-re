@@ -64,6 +64,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa check` | runs GitHub's checks here, before you push | before each push; `check --plan` to see what a change reaches, `check --quick` while you work | `build/check-<part>` and logs in `tmp/logs`; the plan in `build/plan` | `scfa check` | `git push` |
 | `scfa hooks` | has git check a change before it pushes, when you ask for that | you want `check --quick` to run at each `git push` | with `install` one file, pre-push, where git reads hooks; `uninstall` deletes it | `scfa hooks install` | `git push` |
 | **Look for faults** | | | | | |
+| `scfa compare` | finds the first difference between desync dumps | players saved dumps of one game | a report in the terminal | `scfa compare first.zip second.tar.gz` | check the first differing field |
 | `scfa debug debug` | starts the game in a debugger | a crash, or a wrong value | `build/<system>-debug` | `scfa debug debug /windowed 1920 1080` | a test that shows the fault |
 | `scfa test memory` | finds memory errors in what the tests run | the code allocates, indexes or keeps pointers. `test dev changed` runs it after a change to code | `build/<system>-memory` | `scfa test memory -R lua` | `check` |
 | `scfa test races` | finds data races between threads in the tests | threads share something. `test dev changed` runs it after a change to code | `build/<system>-races` | `scfa test races -R jobstream` | `check` |
@@ -157,7 +158,7 @@ A pull request is code that nobody has reviewed. Building it runs it already, wi
 
 **Playing with others:** the lobby compares the builds, so all have to type the same numbers in the same order, while `master` and the pull requests stand still. The log and a crash report name them: `with 947 949 on 1a19e247b`.
 
-**Which commands take it:** `build`, `test`, `play`, `debug`, `perf`, `package`, `check` and `profile`. `update`, `path`, `format`, `clean` and `health` say why not. On Windows `test races` cannot run in this folder, because git in WSL does not read it, and says so. `perf` measures the game with the pull requests; compare it with a run of `scfa perf` on `master`. What `package` makes is for a trial and no release.
+**Which commands take it:** `build`, `test`, `play`, `debug`, `perf`, `package`, `check`, `compare` and `profile`. `update`, `path`, `format`, `clean` and `health` say why not. On Windows `test races` cannot run in this folder, because git in WSL does not read it, and says so. `perf` measures the game with the pull requests; compare it with a run of `scfa perf` on `master`. What `package` makes is for a trial and no release.
 
 **To remove it:** `scfa clean` deletes the folder together with your own builds, and keeps it when a change, a commit or a new file of yours is in it. What you put into `build/`, `tmp/` or `dependencies/` there goes too; the list names the dependencies that changed.
 
@@ -176,7 +177,7 @@ Each command and each cache, for each system and processor that the engine is bu
 
 | | Windows x64 | Linux x64 | Linux ARM64 | macOS ARM64 | Windows x86 (legacy) | Android ARM64 | Android x64 |
 |---|---|---|---|---|---|---|---|
-| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update`, `fetch` | yes | yes | yes | yes | - | - | - |
+| `build`, `check`, `clean`, `clean all`, `clean cache`, `clean unused`, `compare`, `test coverage`, `debug`, `format`, `health`, `hooks`, `path`, `perf`, `play`, `profile`, `test`, `test replays`, `test scripts`, `update`, `fetch` | yes | yes | yes | yes | - | - | - |
 | `package` | yes | yes | yes | yes | yes | yes | - |
 | `test memory` | yes | yes | yes | yes | - | - | - |
 | `test shipped` | yes | yes | yes | yes | yes | - | - |

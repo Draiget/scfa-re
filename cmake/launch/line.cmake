@@ -182,6 +182,7 @@ function(scfa_read_line out_command out_arguments out_handed out_output)
     endif()
     if(with STREQUAL "more" AND NOT behind AND NOT taker AND NOT word MATCHES "^([-/]|with$|[0-9]+$)" AND NOT word STREQUAL command
         AND NOT word IN_LIST SCFA_HOWS AND NOT word IN_LIST SCFA_PARTS AND NOT word MATCHES "^(all|changed|core|extended)$"
+        AND NOT command STREQUAL "compare" # paths can follow the pull requests
         AND NOT (command STREQUAL "check" AND word MATCHES "^[a-z-]+$")) # it knows its own parts
       set(no_number "${word}")
       break()
@@ -255,6 +256,8 @@ function(scfa_read_line out_command out_arguments out_handed out_output)
     elseif(NOT met AND word STREQUAL command)
       set(met ON)
       set(theirs "")
+    elseif(command STREQUAL "compare" AND word MATCHES "^/") # an absolute path belongs in dump order
+      list(APPEND words "${word}")
     elseif(word MATCHES "^[-/]")
       scfa_nearly_a_flag(near "${name}" ${own} ${every})
       if(near OR (starts STREQUAL "" AND word MATCHES "^--"))
@@ -265,7 +268,9 @@ function(scfa_read_line out_command out_arguments out_handed out_output)
       if(word IN_LIST SCFA_VALUE_BEHIND_${command})
         set(theirs sure)
       endif()
-    elseif(theirs AND NOT starts STREQUAL "" AND NOT word IN_LIST SCFA_HOWS AND NOT word IN_LIST SCFA_PARTS
+    # compare declares every flag that takes a value. A dump path following an unknown flag stays in dump order.
+    elseif(theirs AND NOT starts STREQUAL "" AND NOT command STREQUAL "compare"
+        AND NOT word IN_LIST SCFA_HOWS AND NOT word IN_LIST SCFA_PARTS
         AND NOT word MATCHES "^(all|changed)$"
         AND NOT ("replays" IN_LIST words AND word MATCHES "^(core|extended|[0-9]+)$")) # which recorded games
       list(APPEND options "${word}")

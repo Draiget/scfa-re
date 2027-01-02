@@ -145,10 +145,10 @@ scfa_tests_of(game FOLDERS ao app audio console diagnostics dxgi effect_scan env
   lighting lights linux macos mesh movie online particles postprocess prefs profiling render render_math renderscale
   scripted_decal shadow shell speed terrain touch tread_rotation ui view vulkan water)
 scfa_tests_of(editor FOLDERS editor)
-scfa_tests_of(tools FOLDERS launch netmodel plan release setup)
+scfa_tests_of(tools FOLDERS desync-diff launch netmodel plan release setup)
 # Tests that ctest runs and that are scripts, by the name of the test.
 scfa_tests_of(server headless NAMES x87_codegen_shape x87_codegen_shape_thinlto x87_compile_commands x87_includes x87_layers)
 scfa_tests_of(tools NAMES bring_tools cache_entries clean_cache commit_reach compiler_cache configured data_folder engine_objects faf_client_linux
-  kept_edits launch_raise_tools lost_files macos_launcher plan_paths red_job release_files release_notes replays_tool
+  desync_diff_compare desync_diff_missing kept_edits launch_raise_tools lost_files macos_launcher plan_paths red_job release_files release_notes replays_tool
   sanitizers_start
   test_each_has_a_part test_ends tool_updates with_pull_requests)

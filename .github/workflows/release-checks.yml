@@ -32,6 +32,7 @@ on:
       - "data/fa-lua/**"
       - "src/update/**"
       - "src/online/**"
+      - "src/scfa/core/streams/SharedBytes.h"
       - "src/steampipe/**"
       - "src/platform/**"
       - ".github/workflows/nightly-release.yml"

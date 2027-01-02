@@ -38,7 +38,7 @@ set(LINES
   "build dev game" "build dev game --target+linux-x64 -DONE=1" "test dev server" "test dev server --target+linux-x64 -R+lua"
   "test release replays 28013263" "play release game" "play release --target+linux-x64 /windowed 1920 1080"
   "debug debug" "debug debug /log a" "perf" "perf /nosound" "package" "package game --target+linux-x64 -DONE=1" "check" "check test"
-  "clean" "clean all" "format" "health" "path" "profile" "update" "update engine" "help" "help test" "play dev server")
+  "clean" "clean all" "compare a.zip b.tar.gz" "format" "health" "path" "profile" "update" "update engine" "help" "help test" "play dev server")
 get_property(every GLOBAL PROPERTY SCFA_FLAGS_every)
 set(count 0)
 set(wrong "")
@@ -232,6 +232,10 @@ foreach(case IN ITEMS "test dev server|--output-on-failure" "test dev server|--r
     expect("${typed}" "${command}" "${arguments}" "${option}" OFF "")
   endforeach()
 endforeach()
+expect("compare /a.zip -C 3 b.zip" compare "/a.zip b.zip -C 3" "" OFF "")
+expect("compare /a.zip --threads 4 b.zip" compare "/a.zip b.zip --threads 4" "" OFF "")
+expect("compare /a.zip --unknown b.zip" compare "/a.zip b.zip" "--unknown" OFF "")
+expect("compare -C2 a.zip /b.zip" compare "a.zip /b.zip" "-C2" OFF "")
 expect("play dev /log with" play dev "/log with" OFF "")
 expect("play dev /log with --dry-run" play dev "/log with" ON "")
 expect("play dev /log with --dry-run 949" play dev "/log with 949" ON "")

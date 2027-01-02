@@ -20,6 +20,7 @@ scfa_flags(test FLAGS --rerun-failed --no-cpp --plan --all --from=<point> --to=<
 scfa_flags(test FLAGS -R=<regex> -E=<regex> -L=<regex> -LE=<regex> -j=<number> -N -V -VV)
 scfa_flags(check FLAGS --body=<file> --kinds --plan --json --base=<commit> --head=<commit>
   --graph=<configuration>=<folder> --same=<folder>=<folder> --quick --full)
+scfa_flags(compare FLAGS -C=<lines> --context=<lines> --states=<number> --threads=<number> --force)
 scfa_flags(format FLAGS --check)
 scfa_flags(profile FLAGS --compare --store --released)
 scfa_flags(clean FLAGS --delete=<size>)
@@ -30,7 +31,7 @@ scfa_flags(help FLAGS --json)
 # `with <pull requests>` stands at any place of a line like a flag: the command works on the newest master with these on
 # top, in a folder of its own (cmake/launch/with.cmake). Each command either takes it or has a sentence that says why not
 # and what to type; LineRules.EachCommandTakesPullRequestsOrSaysWhyNot asks for one of the two.
-set(SCFA_TAKE_WITH build play debug perf test package check profile)
+set(SCFA_TAKE_WITH build play debug perf test package check profile compare)
 scfa_flags(${SCFA_TAKE_WITH} FLAGS --trust=<name>)
 set(SCFA_WITHOUT_update "it moves this checkout, and pull requests go to a folder beside it, always on the newest master. \
 Write the command that you want to run, such as `play release with 947`")
@@ -49,6 +50,7 @@ set(SCFA_HANDS_ON_play "the game")
 set(SCFA_HANDS_ON_debug "the game")
 set(SCFA_HANDS_ON_perf "the game")
 set(SCFA_HANDS_ON_test "ctest")
+set(SCFA_HANDS_ON_compare "desync-diff")
 
 # ctest's options that take the next word, which is then no part: https://cmake.org/cmake/help/latest/manual/ctest.1.html
 set(SCFA_VALUE_BEHIND_test --tests-regex --exclude-regex --label-regex --label-exclude -FA -FS -FC --fixture-exclude-any
