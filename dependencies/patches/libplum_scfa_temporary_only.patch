@@ -1,6 +1,8 @@
+diff --git a/include/plum/plum.h b/include/plum/plum.h
+index ce71b71..68ef137 100644
 --- a/include/plum/plum.h
 +++ b/include/plum/plum.h
-@@ -97,6 +97,7 @@
+@@ -97,6 +97,7 @@ typedef struct {
  	uint16_t external_port;
  	char external_host[PLUM_MAX_HOST_LEN];
  	void *user_ptr;
@@ -8,19 +10,11 @@
  } plum_mapping_t;
  
  // Callback will be called on SUCCESS, FAILURE, and DESTROYED
---- a/src/client.h
-+++ b/src/client.h
-@@ -27,6 +27,7 @@
- 	addr_record_t external_addr;
- 	plum_mapping_callback_t callback;
- 	void *user_ptr;
-+	int temporary_only;
- 	plum_state_t state;
- 	timestamp_t refresh_timestamp;
- 	void *impl_record;
+diff --git a/src/client.c b/src/client.c
+index b84cc64..e5bd740 100644
 --- a/src/client.c
 +++ b/src/client.c
-@@ -46,6 +46,7 @@
+@@ -46,6 +46,7 @@ static void import_mapping(const plum_mapping_t *mapping, plum_mapping_callback_
  	cm->protocol = mapping->protocol;
  	cm->internal_port = mapping->internal_port;
  	cm->user_ptr = mapping->user_ptr;
@@ -28,29 +22,123 @@
  
  	if (*mapping->external_host == '\0' ||
  	    addr_set(AF_UNSPEC, mapping->external_host, mapping->external_port, &cm->suggested_addr) <
---- a/src/upnp.c
-+++ b/src/upnp.c
-@@ -139,7 +139,7 @@
- 			external_port = random_port();
- 	}
+@@ -264,7 +265,9 @@ static bool has_destroying_mappings(client_t *client) {
+ 	mutex_lock(&client->mappings_mutex);
+ 	for (int i = 0; i < client->mappings_size; ++i) {
+ 		client_mapping_t *cm = client->mappings + i;
+-		if (cm->state == PLUM_STATE_DESTROYING) {
++		// scfa-re: a temporary one the router was not asked for needs no removal
++		if (cm->state == PLUM_STATE_DESTROYING &&
++		    (cm->refresh_timestamp != 0 || !cm->temporary_only)) {
+ 			// Must unlock before the early return, otherwise the mutex stays held
+ 			mutex_unlock(&client->mappings_mutex);
+ 			return true;
+@@ -410,14 +413,33 @@ void client_run(client_t *client) {
+ 	mutex_unlock(&client->protocol_mutex);
+ }
  
--	int lifetime = 7200; // seconds
-+	int lifetime = mapping->temporary_only ? 300 : 7200; // seconds
++// scfa-re: another mapping works by this protocol, or a hosted game waits for it
++static bool is_protocol_needed(client_t *client, int except) {
++	bool needed = false;
++	mutex_lock(&client->mappings_mutex);
++	for (int i = 0; i < client->mappings_size && !needed; ++i) {
++		const client_mapping_t *cm = client->mappings + i;
++		if (i != except && cm->state != PLUM_STATE_DESTROYED && cm->state != PLUM_STATE_DESTROYING)
++			needed = cm->state == PLUM_STATE_SUCCESS || !cm->temporary_only;
++	}
++	mutex_unlock(&client->mappings_mutex);
++	return needed;
++}
++
+ int client_run_protocol(client_t *client, const protocol_t *protocol,
+                         protocol_state_t *protocol_state, timediff_t duration) {
+ 	timestamp_t end_timestamp = current_timestamp() + duration;
  
- 	int query_count = 0;
- 	do {
-@@ -167,6 +167,8 @@
- 				break;
- 			case 725: // The NAT implementation only supports permanent lease times on port mapping
- 				// scfa-re (issue #802): ask again for a permanent lease (0); `duration` here only shortened the wait.
-+				if (mapping->temporary_only)
-+					return PROTOCOL_ERR_PROTOCOL_FAILED;
- 				lifetime = 0;
- 				break;
- 			case 729: // Attempted port mapping is not allowed due to conflict with other mechanisms
+-	int err = protocol->discover(protocol_state, client->discover_timeout);
++	// scfa-re: a stop that comes now ends the search, and after one that came before there is none
++	atomic_store(&client->is_searching, true);
++	int err = PROTOCOL_ERR_INTERRUPTED;
++	if (!atomic_load(&client->is_stopping) || has_destroying_mappings(client))
++		err = protocol->discover(protocol_state, client->discover_timeout);
++	atomic_store(&client->is_searching, false);
+ 	if (err != PROTOCOL_ERR_SUCCESS)
+ 		return err;
+ 
++	bool is_denied = false; // scfa-re: the router didn't remove a temporary mapping
+ 	while (current_timestamp() < end_timestamp) {
+ 		timestamp_t next_timestamp = end_timestamp;
+ 		int i = 0;
+@@ -441,7 +463,16 @@ int client_run_protocol(client_t *client, const protocol_t *protocol,
+ 			if (mapping.state == PLUM_STATE_DESTROYING) {
+ 				PLUM_LOG_INFO("Performing unmapping for internal port %hu", mapping.internal_port);
+ 
+-				err = protocol->unmap(protocol_state, &mapping, client->mapping_timeout);
++				// scfa-re: a temporary one ends by itself, so the others keep their protocol when the router doesn't
++				// remove it, and a stop waits for that once at most
++				if (!mapping.temporary_only || !is_denied || !atomic_load(&client->is_stopping)) {
++					err = protocol->unmap(protocol_state, &mapping, client->mapping_timeout);
++					if (mapping.temporary_only &&
++					    (err == PROTOCOL_ERR_PROTOCOL_FAILED || err == PROTOCOL_ERR_TIMEOUT)) {
++						is_denied = true;
++						err = PROTOCOL_ERR_SUCCESS;
++					}
++				}
+ 				if (err != PROTOCOL_ERR_SUCCESS)
+ 					return err;
+ 
+@@ -457,6 +488,16 @@ int client_run_protocol(client_t *client, const protocol_t *protocol,
+ 
+ 				protocol_map_output_t output;
+ 				err = protocol->map(protocol_state, &mapping, &output, client->mapping_timeout);
++				if (mapping.temporary_only &&
++				    (err == PROTOCOL_ERR_PROTOCOL_FAILED || err == PROTOCOL_ERR_TIMEOUT) &&
++				    (protocol != protocols + PROTOCOL_PCP || is_protocol_needed(client, i))) {
++					// scfa-re: it fails alone. The error would end the protocol and every other mapping with it, which
++					// is right only while PCP serves nobody: UPnP is tried next then.
++					memset(&output, 0, sizeof(output));
++					output.state = PROTOCOL_MAP_STATE_FAILURE;
++					output.refresh_timestamp = current_timestamp() + client->recheck_period;
++					err = PROTOCOL_ERR_SUCCESS;
++				}
+ 				if (err != PROTOCOL_ERR_SUCCESS)
+ 					return err;
+ 
+@@ -531,7 +572,9 @@ int client_interrupt(client_t *client, bool stop) {
+ 		atomic_store(&client->is_stopping, true);
+ 
+ 	if (client->protocol) {
+-		int err = client->protocol->interrupt(&client->protocol_state, false);
++		// scfa-re: the search for a router heeds only a hard interrupt
++		bool hard = stop && atomic_load(&client->is_searching) && !has_destroying_mappings(client);
++		int err = client->protocol->interrupt(&client->protocol_state, hard);
+ 		if (err < 0) {
+ 			mutex_unlock(&client->protocol_mutex);
+ 			return err;
+diff --git a/src/client.h b/src/client.h
+index 844bfb5..4ea361e 100644
+--- a/src/client.h
++++ b/src/client.h
+@@ -27,6 +27,7 @@ typedef struct client_mapping {
+ 	addr_record_t external_addr;
+ 	plum_mapping_callback_t callback;
+ 	void *user_ptr;
++	int temporary_only;
+ 	plum_state_t state;
+ 	timestamp_t refresh_timestamp;
+ 	void *impl_record;
+@@ -41,6 +42,7 @@ typedef struct {
+ 	mutex_t protocol_mutex;
+ 	bool is_started;
+ 	atomic(bool) is_stopping;
++	atomic(bool) is_searching; // scfa-re: in the protocol's discover
+ 	thread_t thread;
+ 	timediff_t discover_timeout;
+ 	timediff_t mapping_timeout;
+diff --git a/src/pcp.c b/src/pcp.c
+index e1d089f..97c8508 100644
 --- a/src/pcp.c
 +++ b/src/pcp.c
-@@ -148,7 +148,7 @@
+@@ -148,7 +148,7 @@ int pcp_map(protocol_state_t *state, const client_mapping_t *mapping, protocol_m
  		int err;
  		if (impl->use_natpmp) {
  			// RFC 6886: The RECOMMENDED Port Mapping Lifetime is 7200 seconds (two hours).
@@ -59,7 +147,7 @@
  
  			PLUM_LOG_DEBUG("Mapping with NAT-PMP...");
  			err = natpmp_impl_map(impl, mapping, output, lifetime, &state->gateway,
-@@ -163,7 +163,7 @@
+@@ -163,7 +163,7 @@ int pcp_map(protocol_state_t *state, const client_mapping_t *mapping, protocol_m
  			// lifetime of IP address assignments on that network if the remaining lifetime is not
  			// available, or 24 hours. RFC 6886: The RECOMMENDED Port Mapping Lifetime is 7200
  			// seconds (two hours).
@@ -68,3 +156,25 @@
  
  			PLUM_LOG_DEBUG("Mapping with PCP...");
  			err = pcp_impl_map(impl, mapping, output, lifetime, &state->gateway, map_end_timestamp);
+diff --git a/src/upnp.c b/src/upnp.c
+index a7963de..5d4aefb 100644
+--- a/src/upnp.c
++++ b/src/upnp.c
+@@ -139,7 +139,7 @@ int upnp_map(protocol_state_t *state, const client_mapping_t *mapping,
+ 			external_port = random_port();
+ 	}
+ 
+-	int lifetime = 7200; // seconds
++	int lifetime = mapping->temporary_only ? 300 : 7200; // seconds
+ 
+ 	int query_count = 0;
+ 	do {
+@@ -167,6 +167,8 @@ int upnp_map(protocol_state_t *state, const client_mapping_t *mapping,
+ 				break;
+ 			case 725: // The NAT implementation only supports permanent lease times on port mapping
+ 				// scfa-re (issue #802): ask again for a permanent lease (0); `duration` here only shortened the wait.
++				if (mapping->temporary_only)
++					return PROTOCOL_ERR_PROTOCOL_FAILED;
+ 				lifetime = 0;
+ 				break;
+ 			case 729: // Attempted port mapping is not allowed due to conflict with other mechanisms

@@ -31,6 +31,7 @@
 #include "netlink/Json.h"
 #include "netlink/Link.h"
 #include "netlink/WebRtc.h"
+#include "online/LinkForward.h"
 #include "online/PortMapping.h"
 
 namespace moho
@@ -39,20 +40,24 @@ namespace moho
   {
     namespace nl = scfa::netlink;
 
-    nl::LinkOptions::Lease MapIcePort(const nl::Candidate& host)
+    nl::LinkOptions::Lease MapIcePort(
+      const nl::Candidate& host
+    )
     {
       using namespace scfa::online;
       if (host.ip.find(':') != std::string::npos || ClassifyAddress(host.ip) != EAddressKind::Private) {
         return {};
       }
-      std::shared_ptr<PortMapping> lease = PortMapping::Start(static_cast<std::uint16_t>(host.port), true);
+      const std::shared_ptr<const LinkForward> lease = LinkForward::Start(static_cast<std::uint16_t>(host.port));
       if (!lease) {
         return {};
       }
       return [lease](nl::Candidate& candidate) {
         const auto result = lease->Result();
-        if (result.state == EPortMapping::Mapped && result.externalPort != 0 &&
-            ClassifyAddress(result.externalHost) == EAddressKind::Public) {
+        if (
+          result.state == EPortMapping::Mapped && result.externalPort != 0 &&
+          ClassifyAddress(result.externalHost) == EAddressKind::Public
+        ) {
           candidate.ip = result.externalHost;
           candidate.port = result.externalPort;
         }
@@ -739,6 +744,7 @@ namespace moho
 
   void NETLINK_EndLibrary()
   {
+    scfa::online::EndLinkForwards();
     scfa::netlink::EndWebRtcLibrary();
   }
 

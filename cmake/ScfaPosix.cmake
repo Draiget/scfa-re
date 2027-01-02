@@ -352,6 +352,13 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
   if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # its kernel plays another file system
     target_sources(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/tests/online/InterruptedSaveTests.cpp")
   endif()
+  if(TARGET scfa_plum) # not on Android: the probe compiles libplum's client once more, with what only that library sees
+    target_sources(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/tests/online/RouterClientTests.cpp"
+      "${PROJECT_SOURCE_DIR}/tests/online/RouterClientProbe.c")
+    set_source_files_properties("${PROJECT_SOURCE_DIR}/tests/online/RouterClientProbe.c" PROPERTIES
+      INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/cmake/deps/libplum;${SCFA_DEPENDENCIES_DIR}/libplum/src;${SCFA_DEPENDENCIES_DIR}/libplum/include;${SCFA_DEPENDENCIES_DIR}/libplum/include/plum"
+      COMPILE_DEFINITIONS "PLUM_STATIC")
+  endif()
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)

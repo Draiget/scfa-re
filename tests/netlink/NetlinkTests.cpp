@@ -1272,7 +1272,10 @@ TEST(
 {
   EncryptedLaneTest(gBind);
 }
-TEST(Existing_Netlink, TemporaryRouterCandidate)
+TEST(
+  Existing_Netlink,
+  TemporaryRouterCandidate
+)
 {
   using namespace std::chrono_literals;
   for (const int mode : {0, 1, 2, 3}) {
@@ -1302,7 +1305,9 @@ TEST(Existing_Netlink, TemporaryRouterCandidate)
     };
     std::optional<CandidatesMessage> sent;
     LinkCallbacks callbacks;
-    callbacks.onSignal = [&](const CandidatesMessage& msg) { sent = msg; };
+    callbacks.onSignal = [&](const CandidatesMessage& msg) {
+      sent = msg;
+    };
     Link link(options, callbacks);
     link.Start();
     const auto until = std::chrono::steady_clock::now() + 2s;

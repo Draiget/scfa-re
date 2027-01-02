@@ -17,6 +17,12 @@ if(NOT SETTINGS MATCHES "scfa_library\\(libplum RELEASE ([0-9.]+)")
   message(FATAL_ERROR "cmake/settings/tools.cmake has no row for libplum: name another library with a patch here")
 endif()
 set(RELEASE "${CMAKE_MATCH_1}")
+# The library's other patches don't fit the two small files: the copy keeps the first one's row alone.
+string(REGEX MATCHALL "\n  PATCH libplum_[a-z_]+" others "${SETTINGS}")
+list(POP_FRONT others)
+foreach(other IN LISTS others)
+  string(REPLACE "${other}\n" "\n" SETTINGS "${SETTINGS}")
+endforeach()
 
 # Packs the library with <text> in its second file and pins that archive.
 function(pin text)

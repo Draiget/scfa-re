@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <future>
 #include <mutex>
 #include <expected>
 #include <string>
@@ -22,6 +23,7 @@
 #include <vector>
 
 #include "online/HostReach.h"
+#include "online/LinkForward.h"
 #include "online/SeatMeeting.h"
 #include "online/PortMapping.h"
 #include "remote/net/UdpSocket.h"
@@ -678,6 +680,90 @@ TEST(
     std::printf("removed in %lld ms\n", static_cast<long long>(removed));
     EXPECT_LT(removed, 8000) << "removing the forward holds the game's stop";
   }
+}
+
+TEST(
+  LinkForward,
+  NobodyWaitsForTheRouterAndEveryPortIsGivenBack
+)
+{
+  using namespace std::chrono_literals;
+  std::promise<void> answer;
+  std::shared_future<void> answered = answer.get_future().share();
+  std::vector<int> order;
+  const std::thread::id here = std::this_thread::get_id();
+  RouterJobs jobs;
+  // Were a job run by Post, the first would wait for an answer that comes later.
+  jobs.Post([&] {
+    EXPECT_EQ(answered.wait_for(30s), std::future_status::ready);
+    EXPECT_NE(std::this_thread::get_id(), here);
+    order.push_back(1);
+  });
+  jobs.Post([&] {
+    order.push_back(2);
+  });
+  answer.set_value();
+  jobs.End();
+  EXPECT_EQ(order, (std::vector<int>{1, 2}));
+
+  // One more while the end waits for another.
+  std::promise<void> begun;
+  jobs.Post([&] {
+    begun.set_value();
+    std::this_thread::sleep_for(100ms);
+  });
+  std::thread poster([&] {
+    begun.get_future().wait();
+    for (int i = 0; i < 50; ++i) {
+      jobs.Post([&] {
+        order.push_back(0);
+      });
+      std::this_thread::sleep_for(1ms);
+    }
+  });
+  jobs.End();
+  poster.join();
+  jobs.End();
+  EXPECT_EQ(std::ranges::count(order, 0), 50);
+  order.resize(2);
+
+  // The next game's links after an end.
+  jobs.Post([&] {
+    order.push_back(3);
+  });
+  jobs.End();
+  EXPECT_EQ(order, (std::vector<int>{1, 2, 3}));
+}
+
+TEST(
+  LinkForward,
+  AsksAndGivesBackWithoutHoldingTheCaller
+)
+{
+  if (std::getenv("SCFA_TEST_NETWORK") == nullptr) {
+    GTEST_SKIP() << "SCFA_TEST_NETWORK isn't set";
+  }
+  using Clock = std::chrono::steady_clock;
+  for (const int wait : {0, 1, 450, 800}) {
+    const auto asked = Clock::now();
+    auto forward = LinkForward::Start(27398);
+    if (!forward) {
+      GTEST_SKIP() << "this build maps no ports";
+    }
+    auto held = Clock::now() - asked;
+    std::this_thread::sleep_for(std::chrono::milliseconds(wait));
+    const int state = static_cast<int>(forward->Result().state);
+    const auto dropped = Clock::now();
+    forward.reset();
+    held += Clock::now() - dropped;
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(held).count();
+    std::printf("state %d after %d ms: the caller was held %lld ms\n", state, wait, static_cast<long long>(ms));
+    EXPECT_LT(ms, 200);
+  }
+  const auto ending = Clock::now();
+  EndLinkForwards();
+  const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - ending).count();
+  std::printf("the end waited %lld ms\n", static_cast<long long>(ms));
 }
 
 TEST(

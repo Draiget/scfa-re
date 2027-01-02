@@ -38,6 +38,7 @@ namespace scfa::netlink
     // libjuice tries a silent ICE server for 23.5 s. The offerer waits kAwaitCandidatesTimeout for
     // the answer, relayed both ways by the lobby server, so what was found by now goes out.
     constexpr auto kGatherSendFound = 4000ms;
+    constexpr auto kMappingWait = 800ms; // the router's answer to mapPort, counted from the start of gathering
     constexpr auto kAwaitCandidatesTimeout = 6000ms;         // no answer to our candidates
     constexpr auto kCheckTimeout = 15000ms;                  // startIce loop
     constexpr auto kRetryAfterFailure = 5000ms;              // offerer, attempt never connected
@@ -1603,7 +1604,7 @@ namespace scfa::netlink
           }
         }
         // Start once, alongside STUN/TURN. Never hold the ICE callback lock during router I/O.
-        if (!mIn->triedMapping && mOptions.mapPort && AllowedLocked(CandidateType::ServerReflexive)) {
+        if (!mIn->triedMapping && mOptions.mapPort && AllowedLocked(CandidateType::ServerReflexive, now)) {
           std::vector<Candidate> hosts;
           {
             std::lock_guard cb(mIn->cbMutex);
@@ -1623,7 +1624,7 @@ namespace scfa::netlink
         if (gatheringDone && mIn->lease) {
           Candidate mapped;
           const bool ready = mIn->lease(mapped);
-          if (!ready && mGatherDeadline && now < *mGatherDeadline - kGatherTimeout + 800ms) {
+          if (!ready && mGatherDeadline && now < *mGatherDeadline - kGatherTimeout + kMappingWait) {
             gatheringDone = false;
           } else if (ready && mapped.port > 0 && mapped.port <= 65535 && !mapped.ip.empty()) {
             mapped.type = CandidateType::ServerReflexive;
@@ -1632,8 +1633,8 @@ namespace scfa::netlink
             std::lock_guard cb(mIn->cbMutex);
             const auto& all = mIn->candidates;
             if (std::none_of(all.begin(), all.end(), [&](const Candidate& c) {
-                  return c.ip == mapped.ip && c.port == mapped.port;
-                })) {
+              return c.ip == mapped.ip && c.port == mapped.port;
+            })) {
               mIn->candidates.push_back(std::move(mapped));
               Log(p, "advertising temporary router mapping alongside ICE candidates");
             }
