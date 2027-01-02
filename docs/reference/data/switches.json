@@ -347,7 +347,7 @@
    "default": "1; x86: never used",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
-   "text": "With `lua_LeanInterpreter`, in builds whose compiler has `musttail` and `preserve_none` (x64 and ARM64, not x86): each instruction's handler is a function of its own that jumps to the next one's, instead of a part of one large function. The same steps and results. `lua_LeanInterpreterCheck` turns it off"
+   "text": "With `lua_LeanInterpreter`, in builds whose compiler has `musttail` and `preserve_none` (x64 and ARM64, not x86; on Windows for ARM64 without `preserve_none`, which the compiler gets wrong there): each instruction's handler is a function of its own that jumps to the next one's, instead of a part of one large function. The same steps and results. `lua_LeanInterpreterCheck` turns it off"
   },
   {
    "names": [

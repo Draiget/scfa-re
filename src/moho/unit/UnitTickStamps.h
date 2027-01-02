@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "platform/CallingConventions.h"
 #include "platform/PlatformDefines.h"
 #include "scfa/core/containers/Rect2.h"
 
@@ -57,14 +58,14 @@ namespace moho
    */
   namespace unit_ticks_detail
   {
-    [[gnu::noinline, clang::preserve_most]] void StampOwn(const Entity& entity) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampSeen(const Entity& entity) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampGone(const Entity& entity) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampObject(const void* object) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampStates(const void* states, std::uint64_t changed) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampShape(const Entity& entity) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampGround(const scfa::Rect2i& cells) noexcept;
-    [[gnu::noinline, clang::preserve_most]] void StampScriptObject(const CScriptObject* const* slot) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampOwn(const Entity& entity) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampSeen(const Entity& entity) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampGone(const Entity& entity) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampObject(const void* object) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampStates(const void* states, std::uint64_t changed) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampShape(const Entity& entity) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampGround(const scfa::Rect2i& cells) noexcept;
+    SCFA_PRESERVE_MOST [[gnu::noinline]] void StampScriptObject(const CScriptObject* const* slot) noexcept;
   } // namespace unit_ticks_detail
 
   /**

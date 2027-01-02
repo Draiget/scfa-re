@@ -53,6 +53,7 @@
 #include "LuaObjectLinks.h"
 #include "LuaScriptEnd.h"
 #include "LuaScriptWatch.h"
+#include "platform/CallingConventions.h"
 #include "platform/NanSign.h"
 #include "platform/NumberText.h"
 #include "platform/ProcessUsage.h"
