@@ -127,6 +127,8 @@ const shownInBrowser = async (folder: string): Promise<Shown> => {
       const stageDrawn = async (): Promise<number> => {
         await page.goto(`${address}stage.html?page=${SCREEN}`, { waitUntil: 'load' });
         const stage = page.locator('#stage');
+        // The screen's code comes after the page has loaded, and the stage stays empty until then.
+        await stage.locator(':scope > *').waitFor();
 
         expect(errors, 'the stage reported no error').toStrictEqual([]);
         await expect(stage.count()).resolves.toBe(1);
