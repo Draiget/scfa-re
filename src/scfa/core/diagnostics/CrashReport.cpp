@@ -206,6 +206,8 @@ namespace scfa::diag
       ReportLine(sink, "Arch      : x86");
 #elif SCFA_ARCH_X64
       ReportLine(sink, "Arch      : x64");
+#elif SCFA_ARCH_ARM64
+      ReportLine(sink, "Arch      : arm64");
 #else
       ReportLine(sink, "Arch      : unknown");
 #endif
@@ -666,7 +668,7 @@ namespace scfa::diag
       [[maybe_unused]] const DWORD64 address
     )
     {
-#if SCFA_ARCH_X64
+#if SCFA_ARCH_64BIT
       DWORD64 imageBase = 0;
       return ::RtlLookupFunctionEntry(address, &imageBase, nullptr);
 #else
@@ -733,6 +735,7 @@ namespace scfa::diag
         ) {
           break;
         }
+        TakeSignatureOff(frame.AddrPC.Offset, context);
         if (frame.AddrPC.Offset == 0) {
           break;
         }

@@ -26,6 +26,8 @@
 #include <dbghelp.h>
 #include <tlhelp32.h>
 
+#include "scfa/core/diagnostics/CpuContext.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -129,22 +131,10 @@ void WalkThread(HANDLE process, DWORD threadId)
 
   STACKFRAME64 frame;
   ::memset(&frame, 0, sizeof(frame));
-#if defined(_M_X64) || defined(__x86_64__)
-  const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
-  const DWORD64 place = context.Rip;
-  const DWORD64 base = context.Rbp;
-  const DWORD64 top = context.Rsp;
-#elif defined(_M_ARM64)
-  const DWORD machine = IMAGE_FILE_MACHINE_ARM64;
-  const DWORD64 place = context.Pc;
-  const DWORD64 base = context.Fp;
-  const DWORD64 top = context.Sp;
-#else
-  const DWORD machine = IMAGE_FILE_MACHINE_I386;
-  const DWORD64 place = context.Eip;
-  const DWORD64 base = context.Ebp;
-  const DWORD64 top = context.Esp;
-#endif
+  const DWORD machine = scfa::diag::kCpuOfContext;
+  const DWORD64 place = scfa::diag::ProgramCounter(context);
+  const DWORD64 base = scfa::diag::FramePointer(context);
+  const DWORD64 top = scfa::diag::StackPointer(context);
   frame.AddrPC.Offset = place;
   frame.AddrPC.Mode = AddrModeFlat;
   frame.AddrFrame.Offset = base;
@@ -160,6 +150,7 @@ void WalkThread(HANDLE process, DWORD threadId)
                        NULL, ::SymFunctionTableAccess64, ::SymGetModuleBase64, NULL)) {
       break;
     }
+    scfa::diag::TakeSignatureOff(frame.AddrPC.Offset, context);
     if (frame.AddrPC.Offset == 0) {
       break;
     }

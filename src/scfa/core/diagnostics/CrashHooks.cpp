@@ -23,6 +23,7 @@
 #include <exception>
 
 #include "scfa/core/diagnostics/CrashHooks.h"
+#include "scfa/core/diagnostics/CpuContext.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/memory/MemoryRefusal.h"
@@ -187,7 +188,7 @@ namespace scfa::diag
     const std::size_t outBytes
   )
   {
-    const auto raw = reinterpret_cast<DWORD64>(address);
+    const DWORD64 raw = WithoutSignature(reinterpret_cast<DWORD64>(address));
 
     // Module + RVA always works, even with no symbols, and is what makes an
     // unresolved frame decodable offline against the map file.
@@ -197,7 +198,7 @@ namespace scfa::diag
     if (
       ::GetModuleHandleExA(
         GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        static_cast<LPCSTR>(address),
+        reinterpret_cast<LPCSTR>(static_cast<std::uintptr_t>(raw)),
         &module
       ) != FALSE &&
       module != nullptr
