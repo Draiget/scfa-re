@@ -89,7 +89,7 @@ What this engine adds to the picture of the 2007 game, as the 58 rows it adds to
 | Hull displacement<br>`water_sim_wakes` | Moving hulls push waves through the water. Off lets existing waves fade. Requires Water Simulation.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSimHullWaves` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Bow detail<br>`water_sim_bow` | Follow the outline of a ship at the waterline. Auto follows Hull displacement. Requires Water Simulation.<br><sub>Choices: **Auto**, On, Off · Switch: `ren_WaterSimBow` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Propeller wash<br>`water_sim_wash` | Start the white wake at the stern. Off keeps the original trail. Auto follows Hull displacement. Requires Water Simulation.<br><sub>Choices: **Auto**, On, Off · Switch: `ren_WaterSimWash` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
-| Propeller wash<br>`water_particle_wakes` | Start the white wake at the stern of moving ships. Off keeps the original wakes.<br><sub>Choices: On, **Off** · Switch: `ren_WaterParticleWakes` · On: Direct3D 9</sub> |
+| Propeller wash (D3D9)<br>`water_particle_wakes` | Start the white wake at the stern of moving ships. Off keeps the original wakes.<br><sub>Choices: On, **Off** · Switch: `ren_WaterParticleWakes` · On: Direct3D 9</sub> |
 
 ## Sky, grass and weather
 

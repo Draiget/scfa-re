@@ -1626,7 +1626,7 @@
     {
      "key": "water_particle_wakes",
      "from": "registry",
-     "title": "Propeller wash",
+     "title": "Propeller wash (D3D9)",
      "tip": "Start the white wake at the stern of moving ships. Off keeps the original wakes.",
      "console": "ren_WaterParticleWakes",
      "states": [

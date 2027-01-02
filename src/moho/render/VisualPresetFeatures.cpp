@@ -305,7 +305,7 @@ namespace moho::render
       {
         Feature feature;
         feature.key = "water_particle_wakes";
-        feature.title = "Propeller wash";
+        feature.title = "Propeller wash (D3D9)";
         feature.tip = "Start the white wake at the stern of moving ships. Off keeps the original wakes.";
         feature.console = "ren_WaterParticleWakes";
         feature.after = "water_detail";
