@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "cb9c45b8cc32e2afaf53f343bee6bac68e7b892b",
+  "commit": "270c4b1b89dbf9c568abf02c2fcf72c358373d33",
   "areas": [
     {
       "name": "Interface",
@@ -297,6 +297,20 @@
           "text": "Changing a setting in the console during a game can no longer crash it.",
           "commits": [
             "4a46eba85"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Crash reports from Windows on ARM now show the whole way to the fault",
+          "commits": [
+            "9bf0c391d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "FSR 3.1 no longer crashes the game on a computer without a graphics card",
+          "commits": [
+            "279666d8a"
           ]
         }
       ]

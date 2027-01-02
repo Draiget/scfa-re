@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`cb9c45b`](https://github.com/Draiget/scfa-re/commit/cb9c45b8cc32e2afaf53f343bee6bac68e7b892b) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`270c4b1`](https://github.com/Draiget/scfa-re/commit/270c4b1b89dbf9c568abf02c2fcf72c358373d33) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 24
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 26
 
 ## Interface
 
@@ -61,5 +61,7 @@ On master, in no release yet. Last change 2027-01-02 · up to [`cb9c45b`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> There is a download for Windows on ARM64: run setup with --arm64, or take the -windows-arm64 zip. <a href="https://github.com/Draiget/scfa-re/commit/057f2af31" title="Commit 057f2af"><img src="badges/commit.svg" alt="commit 057f2af" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After an update, graphics settings you never changed now move to the new version's, as in a new install. <a href="https://github.com/Draiget/scfa-re/commit/91885d324" title="Commit 91885d3"><img src="badges/commit.svg" alt="commit 91885d3" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Changing a setting in the console during a game can no longer crash it. <a href="https://github.com/Draiget/scfa-re/commit/4a46eba85" title="Commit 4a46eba"><img src="badges/commit.svg" alt="commit 4a46eba" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Crash reports from Windows on ARM now show the whole way to the fault <a href="https://github.com/Draiget/scfa-re/commit/9bf0c391d" title="Commit 9bf0c39"><img src="badges/commit.svg" alt="commit 9bf0c39" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> FSR 3.1 no longer crashes the game on a computer without a graphics card <a href="https://github.com/Draiget/scfa-re/commit/279666d8a" title="Commit 279666d"><img src="badges/commit.svg" alt="commit 279666d" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
