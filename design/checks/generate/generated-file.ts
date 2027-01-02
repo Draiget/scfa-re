@@ -1,10 +1,10 @@
 // What a generator hands over, and the check that the files on the disk are still that.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { lstat, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { text as streamText } from 'node:stream/consumers';
-import { readText, slashed } from '#checks/files/files.ts';
+import { readText, scanNames } from '#checks/files/files.ts';
 import { finding } from '#checks/finding.ts';
 import type { Finding } from '#checks/finding.ts';
 
@@ -65,30 +65,16 @@ const writeGenerated = async (root: string, files: readonly GeneratedFile[]): Pr
   );
 };
 
-/** The files below a folder, by their path from the folder of the design; none when the folder is not there. */
-const filesBelow = async (root: string, folder: string): Promise<readonly string[]> => {
-  try {
-    const entries = await readdir(path.join(root, folder), { recursive: true, withFileTypes: true });
-    return entries
-      .filter((entry) => entry.isFile() || entry.isSymbolicLink())
-      .map((entry) => slashed(path.relative(root, path.join(entry.parentPath, entry.name))));
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return [];
-    }
-    throw error;
-  }
-};
-
 /** Takes away what lies in a folder of generated files and is not among these. */
 const removeOthers = async (root: string, folder: string, files: readonly GeneratedFile[]): Promise<void> => {
   const ours = new Set(files.map(({ name }) => name));
-  const there = await filesBelow(root, folder);
+  const there = await scanNames(root, [folder]);
   await Promise.all(
     there
       .filter((name) => !ours.has(name))
       .map(async (name) => {
-        await rm(path.join(root, name));
+        // No rm here: where Windows refuses a link for a moment, Node empties the folder behind it.
+        await unlink(path.join(root, name));
       }),
   );
 };
@@ -100,8 +86,7 @@ const extraFiles = async (
   files: readonly GeneratedFile[],
 ): Promise<readonly Finding[]> => {
   const ours = new Set(files.map(({ name }) => name));
-  const below = await Promise.all(folders.map(async (folder) => await filesBelow(root, folder)));
-  const there = below.flat();
+  const there = await scanNames(root, folders);
   return there
     .filter((name) => !ours.has(name))
     .map((name) => finding(name, 'is no file the source gives; allowed: what `npm run generate` writes'));

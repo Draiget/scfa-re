@@ -135,7 +135,7 @@ describe('a link in a generated folder', () => {
 
       const found = await extraFiles(root, [FOLDER], EXPECTED);
 
-      expect(found.map(({ place }) => place)).toContain(`${FOLDER}/link`);
+      expect(found.map(({ place }) => place)).toStrictEqual([`${FOLDER}/link`]);
 
       await removeOthers(root, FOLDER, EXPECTED);
 
