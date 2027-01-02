@@ -26,6 +26,8 @@ namespace moho
    */
   struct RangeFieldRing
   {
+    bool operator==(const RangeFieldRing&) const = default;
+
     float centerX = 0.0f;
     float centerZ = 0.0f;
     float fill[2] = {};  ///< inside this the group's edges don't show
@@ -38,6 +40,8 @@ namespace moho
    */
   struct RangeFieldBounds
   {
+    bool operator==(const RangeFieldBounds&) const = default;
+
     float minX = 0.0f;
     float minZ = 0.0f;
     float maxX = 0.0f;
@@ -224,11 +228,13 @@ namespace moho
 
     std::vector<RangeFieldRing> mRings;
     std::vector<Group> mGroups;
+    // Inputs of the last dense sea grid. The group counts partition the rings in order.
+    std::vector<RangeFieldRing> mBinnedRings;
+    std::vector<Group> mBinnedGroups;
     std::vector<RangeFieldRing> mKept; // the last group's shapes, as fills
     std::vector<std::uint32_t> mCells;
     std::vector<Entry> mEntries;
-    std::vector<Entry> mCandidates;   // one group's
-    std::vector<std::int32_t> mCover; // one group's fills, as run starts and ends along each row; zero between groups
+    std::vector<Entry> mCandidates;        // one group's
     std::vector<std::uint32_t> mEdgeStamp; // the last group (+ 1) with an edge band in the cell
     RangeFieldBounds mBounds;
     std::uint32_t mAcross = 0u;

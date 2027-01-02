@@ -347,3 +347,72 @@ TEST(
   field.Begin();
   EXPECT_FALSE(field.HasSeaMinimum(view, afloat));
 }
+
+TEST(
+  RangeField,
+  ASeaGridTracksTheViewGroupsAndBothBands
+)
+{
+  RangeField field;
+  const moho::RangeFieldBounds view{0.f, 0.f, 240.f, 165.f};
+  std::vector<SRangeExtractionPayload> fleet(144, {60.f, 60.f, 7.f, 42.f});
+  const auto check = [&](const moho::RangeFieldBounds& bounds, std::size_t split, bool sea, bool keep) {
+    const auto gather = [&](RangeField& target) {
+      target.Begin();
+      Add(target, {fleet.begin(), fleet.begin() + split}, 0.8f, kRed, keep);
+      Add(target, {fleet.begin() + split, fleet.end()}, 0.8f, kBlue);
+    };
+    gather(field);
+    RangeField fresh;
+    gather(fresh);
+    const bool draws = fresh.Build(bounds, sea);
+    ASSERT_EQ(field.Build(bounds, sea), draws);
+    EXPECT_EQ(field.Cells(), fresh.Cells());
+    EXPECT_EQ(field.CellsAcross(), fresh.CellsAcross());
+    EXPECT_EQ(field.CellsDown(), fresh.CellsDown());
+    int hits = 0;
+    EXPECT_EQ(Mismatches(field, bounds, 1200, hits), 0);
+    EXPECT_EQ(hits > 0, draws);
+  };
+  check(view, 64, true, false);
+  check(view, 64, true, false); // unchanged
+  check(view, 65, true, false); // same rings, different group boundary
+  fleet[0].centerX = 135.f;
+  check(view, 65, true, false);
+  fleet[0].innerRadius = 23.f;
+  check(view, 65, true, false);
+  fleet[0].outerRadius = 67.f;
+  check(view, 65, true, false);
+  check({20.f, 0.f, 260.f, 165.f}, 65, true, false);
+  check(view, 65, true, true); // a kept shape masks the next group
+  check(view, 65, false, true);
+  check(view, 65, true, true);
+  for (auto& ring : fleet) {
+    ring.innerRadius = 0.f;
+    ring.outerRadius = 400.f;
+  }
+  check(view, 65, true, false); // no edge, after a non-empty view
+  check(view, 65, true, false);
+}
+
+TEST(
+  RangeField,
+  SeveralRangesCanAlreadyCoverTheWholeScreen
+)
+{
+  constexpr float kMatrix[16] = {
+    0.02f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.02f, 0.0f, 0.0f, -1.0f, -1.0f, 0.0f, 1.0f
+  };
+  constexpr float kEye[3] = {50.f, 200.f, 50.f};
+  moho::ScreenCover cover(kMatrix, kEye);
+  RangeField field;
+  field.Begin();
+  Add(field, {{20.f, 20.f, 0.f, 31.f}}, 1.f, kRed);
+  field.CoverEdges(cover, 0.f, 20.f);
+  EXPECT_FALSE(cover.IsWholeView());
+  field.Begin();
+  Add(field, {{80.f, 80.f, 0.f, 31.f}}, 1.f, kBlue);
+  field.CoverEdges(cover, 0.f, 20.f);
+  EXPECT_TRUE(cover.IsWholeView());
+  EXPECT_EQ(cover.Pixels(13, 6, 960, 540), (moho::ScreenRect{13, 6, 973, 546}));
+}

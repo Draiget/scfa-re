@@ -2244,6 +2244,7 @@ namespace moho
     const float alpha
   )
   {
+    const scfa::gal::CpuProfileScope profile("RangeGather");
     mGathered = false;
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
     IWldTerrainRes* const terrain = REN_GetTerrainRes();
@@ -2288,6 +2289,7 @@ namespace moho
     ScreenCover& cover
   ) const
   {
+    const scfa::gal::CpuProfileScope profile("RangeCover");
     if (!mGathered || range_Fill) {
       cover.AddWholeView();
       return;
