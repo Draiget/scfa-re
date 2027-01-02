@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import html
 import json
 import os
@@ -900,7 +901,8 @@ class Site:
             f.write("window.%s = %s;\n" % (variable, json.dumps(value, ensure_ascii=False, separators=(",", ":"))))
 
     def book(self):
-        """The interface book, in the site's folder interface-book/."""
+        """The interface book, in the site's folder interface-book/. Browsers keep scripts and styles for hours, so its
+        pages ask for each with a version made of what is in it: a changed page never meets an old script."""
         for part in BOOK_PARTS:
             source = os.path.join(ROOT, BOOK, part)
             inside = [os.path.join(folder, name) for folder, _, names in os.walk(source) for name in names]
@@ -909,6 +911,16 @@ class Site:
                 shutil.copyfile(file, self.place("interface-book/" + name))
         logo = os.path.join(ROOT, "docs", "images", "logo.png")
         shutil.copyfile(logo, self.place("interface-book/art/repo_logo.png"))
+        folder = os.path.join(self.out, "interface-book")
+
+        def versioned(link):
+            with open(os.path.join(folder, link[2]), "rb") as f:
+                return '%s="%s?v=%s"' % (link[1], link[2], hashlib.sha256(f.read()).hexdigest()[:10])
+
+        for page in (name for name in BOOK_PARTS if name.endswith(".html")):
+            text = re.sub(r'\b(src|href)="([^":?#]+\.(?:js|css))"', versioned, read(os.path.join(folder, page)))
+            with open(os.path.join(folder, page), "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
 
     def build(self):
         rich = {HOME, CHANGELOG, SWITCHES, GRAPHICS}

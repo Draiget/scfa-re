@@ -94,6 +94,11 @@ class Links(unittest.TestCase):
             self.assertIn("interface-book/art/repo_logo.png", self.site.made)
             self.assertNotIn("interface-book/serve.js", self.site.made)
             self.assertEqual(website.broken(out, self.site.made), [])
+            for page in ("index.html", "stage.html"):
+                text = website.read(os.path.join(out, "interface-book", page))
+                files = re.findall(r'(?:src|href)="([^"]+\.(?:js|css)[^"]*)"', text)
+                self.assertGreater(len(files), 3)
+                self.assertEqual([f for f in files if not re.search(r"\?v=[0-9a-f]{10}$", f)], [], page)
 
     def test_a_picture_outside_docs_is_read_from_the_repository_as_a_file(self):
         link = self.site.linker("README.md", "index.html")
