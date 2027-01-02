@@ -465,8 +465,7 @@ int moho::cfunc_ScriptedDecalSetPositionByScreenL(
   const LuaPlus::LuaObject screenPointObject(LuaPlus::LuaStackObject(state, 2));
   const moho::math::Vector2f screenPoint = SCR_FromLuaCopy<moho::math::Vector2f>(screenPointObject);
   // Changed in our engine implementation (issue #1113): Lua's points are in units of the interface.
-  const float pixels = moho::UI_PixelsPerUnit();
-  decal->SetPositionByScreen(moho::math::Vector2f(screenPoint.x * pixels, screenPoint.y * pixels));
+  decal->SetPositionByScreen(moho::UI_InterfacePlacement().ToScreen(screenPoint.x, screenPoint.y));
   return 0;
 }
 

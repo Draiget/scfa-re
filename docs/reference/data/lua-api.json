@@ -24599,7 +24599,7 @@
    "state": "user",
    "class": null,
    "name": "Touch_SetMenuBoxes",
-   "help": "Touch_SetMenuBoxes(left, top, right, bottom, ...) - screen-pixel boxes of open in-game dialogs and panels whose touch gestures use menu fingers (tap, slider drag, scroll/fling) instead of game fingers.",
+   "help": "Touch_SetMenuBoxes(left, top, right, bottom, ...) - boxes of open in-game dialogs and panels whose touch gestures use menu fingers (tap, slider drag, scroll/fling) instead of game fingers.",
    "origin": "scfa-re",
    "since": "2026.12.006",
    "arguments": [

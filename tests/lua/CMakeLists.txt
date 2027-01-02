@@ -105,6 +105,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaSmallKeyboardTests.cpp
   LuaMassFabsTests.cpp
   LuaWindowedMenuTests.cpp
+  LuaScreenModeTests.cpp
   LuaLauncherModsTests.cpp
   LuaLobbyRoomTests.cpp
   LuaRoomAlertsTests.cpp

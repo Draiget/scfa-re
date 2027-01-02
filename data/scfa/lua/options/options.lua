@@ -76,7 +76,7 @@ do
     end
 end
 
--- Issue #566: where and on which card the game draws. Display (key display_monitor): the display full screen and
+-- Issue #566: where and on which card the game draws. Display (key display_monitor): the display Full screen and
 -- Borderless window go on, applied at once (SC_Display); Automatic keeps the display the window is on. Graphics card
 -- (key graphics_adapter): the card the renderer draws on, by name, after a restart; Automatic takes the fastest (a
 -- discrete card before an integrated one on Vulkan; on Windows' Direct3D the card Windows gives the game). The engine
@@ -114,37 +114,76 @@ do
                 },
             },
         }
-        -- A new profile starts in a borderless window at the display's own resolution, not in FAF's (and retail's)
-        -- 1024x768 full screen, which changes the display's mode. The engine sets the same default with the list.
-        for _, item in video.items do
+        -- Issue #1113: Display mode and Resolution in the place of FAF's Primary Adapter, which was both
+        -- (/scfa/modules/lua/ui/screenmode.lua). The engine fills in the resolutions. A new profile starts in Full
+        -- screen at the display's own resolution, not at FAF's (and retail's) 1024x768. 'overridden' is the one state
+        -- while the command line sets the mode; what a new profile then saves is the default.
+        local function SetsScreen(key, value, startup)
+            if startup then
+                if key == 'display_mode' then
+                    ConExecute("SC_SecondaryAdapter " .. tostring(value == 'windowed'))
+                end
+            else
+                import('/scfa/modules/lua/ui/screenmode.lua').OnRowSet(key, value)
+            end
+        end
+        local rows = {
+            {
+                title = "Display mode",
+                key = 'display_mode',
+                type = 'toggle',
+                default = 'fullscreen',
+                verify = true,
+                populate = function(value)
+                    -- a second adapter goes with full screen only
+                    ConExecute("SC_SecondaryAdapter " .. tostring(value == 'windowed'))
+                end,
+                update = function(control, value)
+                    ConExecute("SC_SecondaryAdapter " .. tostring(value == 'windowed'))
+                end,
+                ignore = function(value)
+                    return value == 'overridden' and 'fullscreen' or nil
+                end,
+                set = SetsScreen,
+                custom = {
+                    states = {
+                        { text = "<LOC OPTIONS_0070>Windowed", key = 'windowed' },
+                        { text = "Borderless window", key = 'borderless' },
+                        { text = "Full screen", key = 'fullscreen' },
+                    },
+                },
+            },
+            {
+                title = "Resolution",
+                key = 'picture_resolution',
+                quantity = 'resolution',
+                type = 'toggle',
+                default = 'display',
+                verify = true,
+                ignore = function(value)
+                    return value == 'overridden' and 'display' or nil
+                end,
+                set = SetsScreen,
+                custom = {
+                    states = {
+                        { text = "The display's own", key = 'display' },
+                    },
+                },
+            },
+        }
+        local position = 1
+        for index, item in video.items do
             if item.key == 'primary_adapter' then
-                item.default = 'borderless'
-                -- What FAF saves in place of 'overridden', the default while the command line sets the mode: 1024x768.
-                item.ignore = function(value)
-                    if value == 'overridden' then
-                        return 'borderless'
-                    end
-                end
-                local states = item.custom and item.custom.states
-                local listed = false
-                for _, state in states or {} do
-                    listed = listed or state.key == 'borderless'
-                end
-                if states and not listed then
-                    table.insert(states, 1, { text = "Borderless window (desktop resolution)", key = 'borderless' })
-                end
+                position = index
+                table.remove(video.items, index)
                 break
             end
         end
-        -- Display before Primary Adapter: a change of both moves the game first, then sets the mode there.
+        for offset, row in rows do
+            table.insert(video.items, position + offset - 1, row)
+        end
+        -- Display before them: a change of both moves the game first, then sets the mode there.
         if not HasOptionKey(video.items, display.key) then
-            local position = 1
-            for index, item in video.items do
-                if item.key == 'primary_adapter' then
-                    position = index
-                    break
-                end
-            end
             table.insert(video.items, position, display)
         end
         -- The card next to the Graphics API, which also takes a restart.
@@ -1881,29 +1920,10 @@ do
 end
 
 -- Windowed Menu & Lobby: switches to windowed mode in the launcher, main menu, and lobby,
--- restoring Primary Adapter when a real match starts.
+-- restoring Display mode when a real match starts.
 do
     local video = options and options.video
     if video and video.items then
-        local adapter
-        for _, item in video.items do
-            if item.key == 'primary_adapter' and item.set then
-                adapter = item
-                break
-            end
-        end
-        -- Wrapped after the loop: older builds didn't close a local captured inside a loop at `break`, so oldSet, taken
-        -- inside the loop, became whatever the next loop put in its place.
-        if adapter then
-            local oldSet = adapter.set
-            adapter.set = function(key, value, startup)
-                oldSet(key, value, startup)
-                if not startup then
-                    import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(value)
-                end
-            end
-        end
-
         if not HasOptionKey(video.items, 'windowed_menu') then
             local position = table.getn(video.items) + 1
             for index, item in video.items do
@@ -1917,7 +1937,7 @@ do
                 key = 'windowed_menu',
                 type = 'toggle',
                 default = 0,
-                tip = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
+                tip = "Automatically switches to windowed mode in the menu and lobby, and back to your Display mode when a match starts.",
                 set = function(key, value, startup)
                     import('/scfa/modules/lua/ui/windowedmenu.lua').OnOptionSet(value, startup)
                 end,

@@ -9,6 +9,7 @@
 #include <optional>
 #include "scfa/core/containers/FastVector.h"
 #include "moho/ui/IUIManager.h"
+#include "scfa/view/ScreenSpaces.h"
 
 namespace moho
 {
@@ -65,6 +66,14 @@ namespace moho
      * The same for a picture that is enlarged to its window by another factor (UI_SetPictureEnlargement).
      */
     void SetPictureEnlargement(float enlargement);
+    /**
+     * And for the edges that the interface keeps off (UI_SetSafeInsets).
+     */
+    void SetSafeInsets(const scfa::view::Insets& insets);
+    /**
+     * Tells Lua the size of each root frame, as after a new size of the window.
+     */
+    void TellFrameSizes();
     void FitFramesToHeads();
 
     void SetUIControlsAlpha(float alpha) override;

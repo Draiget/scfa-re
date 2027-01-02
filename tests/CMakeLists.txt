@@ -1845,8 +1845,8 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 # its transitions' easing (moho/ui/UiTransition.h); when the busy spinner shows (moho/ui/UiBusy.h); which units show
 # bars (moho/ui/UnitBars.h); the list of interface images prefetched while a game loads
 # (moho/render/textures/UiTexturePrefetch.h); the range rings' grid (moho/render/RangeField.h); and
-# the draw passes' kept blocks (moho/ui/UiKeptBlocks.h); and when a set of a layout value changes nothing
-# (moho/ui/UiLazyVar.h).
+# the draw passes' kept blocks (moho/ui/UiKeptBlocks.h); when a set of a layout value changes nothing
+# (moho/ui/UiLazyVar.h); and the places that the touch controls and Lua tell each other (moho/ui/GriffShown.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp ui/UiPlacementTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiDrawingsTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
@@ -1856,6 +1856,9 @@ add_executable(
   ui/UiQuietFramesTests.cpp
   ui/UiLazyVarTests.cpp
 )
+if(SCFA_PLATFORM_WINDOWS) # both are parts of the client, which only this system's test programs link
+  target_sources(scfa_ui_shape_tests PRIVATE ui/SafeAreaTests.cpp ui/TouchPlacesTests.cpp)
+endif()
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 target_compile_definitions(scfa_ui_shape_tests PRIVATE SCFA_DRAWINGS_DIR="${PROJECT_SOURCE_DIR}/data/scfa/svg")
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

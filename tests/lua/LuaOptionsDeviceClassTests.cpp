@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "ScreenModeModule.h"
 
 namespace
 {
@@ -20,7 +21,7 @@ namespace
     {
       Run(R"(
         function LOG(text) logged = text end
-        function import() return {} end
+        function import(path) return path == '/scfa/modules/lua/ui/screenmode.lua' and ScreenMode or {} end
         -- The preferences: one profile, and how often it was written to disk.
         profile = {}
         saves = 0
@@ -35,7 +36,9 @@ namespace
           GetFromCurrentProfile = function(field) return profile and Copy(profile[field]) end,
           SetToCurrentProfile = function(field, data) if profile then profile[field] = Copy(data) end end,
         }
-        function GetPreference(path) return path == 'profile.current' and profile and 1 or nil end
+        preferences = {}
+        function GetPreference(path) return path == 'profile.current' and profile and 1 or preferences[path] end
+        function SetPreference(path, value) preferences[path] = value end
         -- What applies the options, the start arguments, and what one Lua state leaves the next.
         function SetCurrent(wanted) Prefs.SetToCurrentProfile('options', wanted) end
         applied = 0
@@ -47,7 +50,8 @@ namespace
         -- FAF's optionslogic.lua: the options, their items by key, and GetCurrent, which stores missing defaults.
         local options = {
           video = { items = {
-            { key = 'primary_adapter', title = 'display', type = 'toggle', default = '1024,768,60' },
+            { key = 'display_mode', title = 'mode', type = 'toggle', default = 'fullscreen' },
+            { key = 'picture_resolution', title = 'resolution', type = 'toggle', default = 'display' },
             { key = 'display_monitor', title = 'monitor', type = 'toggle', default = 0 },
             { key = 'graphics_api', title = 'api', type = 'toggle', default = 'd3d12' },
             { key = 'fidelity', title = 'fidelity', type = 'toggle', default = 1 },
@@ -119,6 +123,7 @@ namespace
             .. tostring(held.mainmenu_bgmovie) .. ' ' .. tostring(held.scfa_menu_battle) .. ' '
             .. tostring(held.fidelity)
         end)");
+      Run(scfa_lua_tests::ScreenModeModule());
       std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/options/optionslogic.lua", std::ios::binary);
       ASSERT_TRUE(in.good());
       Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
@@ -429,7 +434,7 @@ namespace
     const std::string chosen = R"(
       local held = GetCurrent()
       held.render_scale, held.fps_limit, held.fidelity, held.scfa_menu_battle = 75, 'off', 2, true
-      held.primary_adapter, held.display_monitor = 'windowed', 2
+      held.display_mode, held.primary_adapter, held.display_monitor = 'windowed', 'windowed', 2
       Prefs.SetToCurrentProfile('options', held))";
     Run(chosen);
     Run("Apply(true)");
@@ -447,6 +452,51 @@ namespace
     EXPECT_EQ(Str("return Held()"), "0 fps60 false true 1");
     EXPECT_EQ(Str("return GetCurrent().primary_adapter"), "windowed");
     EXPECT_EQ(Num("return applied"), 4.0);
+  }
+
+  /**
+   * A profile from before Display mode and Resolution, or that another build of the game changed since: FAF's
+   * GetCurrent must not fill in the two rows' defaults before primary_adapter was read.
+   */
+  TEST_F(
+    LuaOptionsDeviceClass,
+    DisplayModeAndResolutionComeFromAnOlderProfile
+  )
+  {
+    const std::string keys = "local held = GetCurrent() return held.display_mode .. ' ' .. held.picture_resolution .. "
+                             "' ' .. held.primary_adapter";
+    Run("profile = { options = {} }");
+    EXPECT_EQ(Str(keys), "fullscreen display borderless") << "one that says nothing";
+    Run("profile = { options = { primary_adapter = 'borderless' } }");
+    EXPECT_EQ(Str(keys), "borderless display borderless");
+    EXPECT_EQ(Str("return profile.options.display_mode"), "borderless") << "saved";
+    Run("profile.options.primary_adapter = '2560,1440,60'");
+    EXPECT_EQ(Str(keys), "fullscreen 2560,1440,60 2560,1440,60");
+    Run("profile.options.primary_adapter = 'windowed'");
+    EXPECT_EQ(Str(keys), "windowed display windowed");
+    // Applied together with the other options, they save primary_adapter for those builds.
+    Run(
+      "local wanted = GetCurrent() wanted.display_mode, wanted.picture_resolution = 'borderless', '1920,1080,60' "
+      "SetCurrent(wanted)"
+    );
+    EXPECT_EQ(Str(keys), "borderless 1920,1080,60 1920,1080,60");
+  }
+
+  /**
+   * FAF's AdjustFrameRate (gamemain.lua) goes through the list of the row that Resolution replaced.
+   */
+  TEST_F(
+    LuaOptionsDeviceClass,
+    TheGamesInterfaceStillFindsTheListOfRates
+  )
+  {
+    Run(
+      "SetCustomData('picture_resolution', { states = { { key = 'display' }, { key = '1920,1080,144' } } }, 'display')"
+    );
+    EXPECT_EQ(Str("return preferences.options_overrides.primary_adapter.custom.states[2].key"), "1920,1080,144");
+    EXPECT_EQ(Str("return preferences.options_overrides.primary_adapter.default"), "borderless");
+    Run("SetCustomData('picture_resolution', { states = { { key = 'overridden' } } }, 'overridden')");
+    EXPECT_EQ(Str("return preferences.options_overrides.primary_adapter.default"), "overridden");
   }
 
   /**
@@ -476,16 +526,16 @@ namespace
     Run("profile.options.primary_adapter = 'windowed' executed = {} ScfaToggleFullscreen(false, true)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
     // The command line set the window (/windowed): the profile's mode was not asked for, and stays as it is.
-    Run("profile.options.primary_adapter = '1024,768,60' executed = {} ScfaToggleFullscreen(false, false)");
+    Run("profile.options.primary_adapter = '1024,768,0' executed = {} ScfaToggleFullscreen(false, false)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
-    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,0");
     // Tiling switches the same option to Windowed. Going fullscreen again restores the previous resolution.
     Run("executed = {} ScfaToggleFullscreen(true, true)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
     EXPECT_EQ(Str("return profile.options.primary_adapter"), "windowed");
     Run("executed = {} ScfaToggleFullscreen(false, true)");
-    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1024,768,60");
-    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1024,768,0");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,0");
   }
   /**
    * Ray traced, chosen on a card that traces rays, shows and runs as High on one that doesn't, and is still the

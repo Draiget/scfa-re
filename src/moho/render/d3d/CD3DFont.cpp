@@ -1854,7 +1854,11 @@ namespace moho
   {
     const std::uint32_t switches = (ren_MsdfText ? 1u : 0u) | (ren_MsdfAdvances ? 2u : 0u) |
       (ren_GlyphAdvanceOnly ? 4u : 0u) | (static_cast<std::uint32_t>(ren_MsdfTextMinSize) << 3u);
-    return switches ^ std::bit_cast<std::uint32_t>(UI_PixelsPerUnit());
+    const scfa::view::Insets& kept = UI_SafeInsets(); // what the safe area takes changes what is drawn up to the edge
+    const std::uint32_t edges = (static_cast<std::uint32_t>(kept.left) * 0x9E3779B1u) ^
+      (static_cast<std::uint32_t>(kept.top) * 0x85EBCA77u) ^ (static_cast<std::uint32_t>(kept.right) * 0xC2B2AE3Du) ^
+      (static_cast<std::uint32_t>(kept.bottom) * 0x27D4EB2Fu);
+    return switches ^ std::bit_cast<std::uint32_t>(UI_PixelsPerUnit()) ^ edges;
   }
 
   void CD3DFont::PollModFont()

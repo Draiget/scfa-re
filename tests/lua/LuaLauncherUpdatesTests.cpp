@@ -1154,6 +1154,11 @@ namespace
     Run("uiScale.FollowedScale = function() return 1.1 end");
     EXPECT_TRUE(Bool("return StateName(follows[1]) == StateName({ text = '<LOC _On>' }) .. ' (110%)'"));
     EXPECT_TRUE(Bool("return StateName(follows[2]) == StateName({ text = '<LOC _Off>' })"));
+    // An option the command line sets has one state: it names the row, not the saved value.
+    Run("function Of(...) return { custom = { states = arg } } end");
+    EXPECT_EQ(Str("return StateText(Of({ key = 'overridden', text = 'Held' }), 'windowed')"), "Held");
+    EXPECT_EQ(Str("return StateText(Of({ key = 1, text = 'One' }, { key = 2, text = 'Two' }), 2)"), "Two");
+    EXPECT_EQ(Str("return StateText(Of({ key = 1, text = 'One' }), 3)"), "3");
     EXPECT_TRUE(Bool("return view.ui.items[3].key == 'gui_lifebar_only_damaged'"));
     EXPECT_EQ(Num("return table.getn(view.ui.items)"), 3.0);
     Run(R"(
@@ -1260,10 +1265,14 @@ namespace
       const std::string item = "rows[" + std::to_string(row) + "]";
       const std::string title = Str("return " + item + ".title");
       const std::string quantity = Str("return " + item + ".quantity or ''");
-      EXPECT_TRUE(quantity.empty() || quantity == "size") << title << ": unknown quantity " << quantity;
+      EXPECT_TRUE(quantity.empty() || quantity == "size" || quantity == "resolution")
+        << title << ": unknown quantity " << quantity;
       sizes += quantity == "size" ? 1 : 0;
       const std::string_view fault = moho::render::TitleFault(
-        title, quantity == "size" ? moho::render::Quantity::Size : moho::render::Quantity::Other
+        title,
+        quantity == "size"           ? moho::render::Quantity::Size
+          : quantity == "resolution" ? moho::render::Quantity::Resolution
+                                     : moho::render::Quantity::Other
       );
       EXPECT_EQ(fault, "") << title;
     }

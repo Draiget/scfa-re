@@ -7,8 +7,19 @@ do
     local baseCreateProfile = CreateProfile
 
     function CreateProfile(name)
+        local before = GetFromCurrentProfile('options')
         if not baseCreateProfile(name) then
             return false
+        end
+        -- FAF hands primary_adapter on to the new profile, which doesn't tell Full screen from Borderless window, and the
+        -- first profile gets none: its default was that of the row that Display mode and Resolution replaced.
+        local options = GetFromCurrentProfile('options')
+        if options then
+            if before and options.primary_adapter == before.primary_adapter then
+                options.display_mode, options.picture_resolution = before.display_mode, before.picture_resolution
+            end
+            import('/scfa/modules/lua/ui/screenmode.lua').Settle(options)
+            SetToCurrentProfile('options', options)
         end
         local ok, why = pcall(function()
             import('/scfa/modules/lua/ui/uiscale.lua').SeedNewProfile()

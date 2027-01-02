@@ -38,6 +38,7 @@ namespace
    */
   float sReportedScale = 0.0f;
   scfa::view::Extent sReportedPicture{};
+  scfa::view::Insets sReportedInsets{};
 
   /**
    * The `ui_EngineUnits` that the interface was last laid out with.
@@ -104,6 +105,13 @@ void moho::UI_NoteDisplayScale(
   if (ui_EngineUnits != sLaidOutInUnits) {
     sLaidOutInUnits = ui_EngineUnits;
     CallUiMain(state, "OnEngineUnitsChanged");
+  }
+  // The safe area makes the interface smaller without a new size of the window.
+  if (const scfa::view::Insets insets = UI_SafeInsets(); insets != sReportedInsets) {
+    sReportedInsets = insets;
+    if (g_UIManager != nullptr) {
+      g_UIManager->TellFrameSizes();
+    }
   }
   // A resolution that the player saved while it enlarged the interface too: Lua keeps what it came to (uiscale.lua).
   if (const scfa::view::Extent picture = APP_ScreenSpaces().Picture(); picture != sReportedPicture) {

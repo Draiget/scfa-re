@@ -262,7 +262,6 @@ namespace
   {
     // The choices of a block that isn't listed here, and what the engine and FAF's options.lua give beside ours.
     std::set<std::string> choices{
-      "Borderless window (old default)",
       "Extreme",
       "Enabled",
       "Enabled when observing",
@@ -289,9 +288,9 @@ namespace
       "150% (may cause distortions)",
     };
     const std::string options = ReadFile(fs::path(SCFA_HOOK_LUA_DIR) / "options" / "options.lua");
-    const std::regex text(R"x(\btext = ['"]([^'"]+)['"])x");
+    const std::regex text(R"x(\btext = (['"])(.+?)\1)x");
     for (auto it = std::sregex_iterator(options.begin(), options.end(), text); it != std::sregex_iterator(); ++it) {
-      choices.insert((*it)[1].str());
+      choices.insert((*it)[2].str());
     }
     for (const auto& [tab, rows] : tabs) {
       for (const Row& row : rows) {
@@ -397,6 +396,7 @@ namespace
     const std::map<std::string, std::string> names{
       {"cloud_shadows", "sky_sim"},
       {"hill_shadows", "shadow_filtering"},
+      {"picture_resolution", "display_mode"},
       {"render_scale_fast", "render_scale"},
       {"render_scale_fps", "render_scale"},
       {"render_scale_highest", "render_scale"},

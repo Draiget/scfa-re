@@ -516,9 +516,8 @@ int moho::cfunc_GetMouseScreenPosL(
 
   // Changed in our engine implementation (issue #1113): in units of the interface.
   const moho::math::Vector2<float>& pixel = session->mCursorInfo.mMouseScreenPos;
-  const float pixels = UI_PixelsPerUnit();
   const LuaPlus::LuaObject screenPositionObject =
-    SCR_ToLua<moho::math::Vector2<float>>(state, moho::math::Vector2<float>(pixel.x / pixels, pixel.y / pixels));
+    SCR_ToLua<moho::math::Vector2<float>>(state, UI_InterfacePlacement().ToLayout(pixel.x, pixel.y));
   screenPositionObject.PushStack(state);
   return 1;
 }

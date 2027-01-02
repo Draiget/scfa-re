@@ -21,6 +21,8 @@ on:
       - ".github/workflows/license-header.yml"
       - "cmake/gates/**"
       - "cmake/ScfaNetwork.cmake" # what the check loads beside its own folder
+      - "cmake/ScfaGlob.cmake"
+      - "cmake/ScfaHostProcessor.cmake"
       - "cmake/ScfaPolicy.cmake"
       - "cmake/ScfaSmallTool.cmake"
       - "cmake/toolchains/**"

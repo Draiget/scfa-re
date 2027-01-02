@@ -686,8 +686,7 @@ namespace moho::render
       return -1;
     }
     int level = DefaultLevel(*feature, api);
-    // A profile stores numeric keys as numbers, which the string read below would refuse: the options screen applies
-    // such a feature (its set function), the level here is the default.
+    // The options screen applies a feature with numeric keys (its set function); the level here is the default.
     if (fromOption && !feature->numericKeys) {
       fa::string chosen = moho::OPTIONS_GetString(feature->key.c_str());
       if (chosen.empty() && !feature->formerKey.empty()) {

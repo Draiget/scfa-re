@@ -9,6 +9,7 @@
 scfa_stored_profile(
   WINDOWS headless-windows-x64.profdata
   LINUX headless-linux-x64.profdata
+  LINUX+ARM64 headless-macos-arm64.profdata # the same software x87, and libc++ names its functions as on a Mac
   MACOS headless-macos-arm64.profdata
   ANDROID headless-macos-arm64.profdata # the same processor family and the same software x87
   ANDROID+X64 "-- only emulators run it (cmake/settings/processors.cmake)"
@@ -69,6 +70,7 @@ scfa_setting(profile-of-another-library compile "names of Apple's C++ library ar
   FOR everything WHEN PROFILE PROFILE_OF_APPLE
   WINDOWS "-- it has a profile of its own (cmake/pgo/headless-windows-x64.profdata)"
   LINUX "-- it has a profile of its own (cmake/pgo/headless-linux-x64.profdata)"
+  LINUX+ARM64 "-- its libc++ has the functions in std::__1, where Apple's has them (https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/libcxx/CMakeLists.txt#L229)"
   MACOS "-- the profile is its own (cmake/pgo)"
   ANDROID -fprofile-remapping-file=<profile-names>)
 

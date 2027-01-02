@@ -90,15 +90,23 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # audio output; FAudio for XACT and X3DAudio (issue #258).
 # Also FFmpeg, whose configure script must be there before the movie build below is added, and the submodule with the Vulkan
 # headers that the renderer compiles against.
+# Microsoft ships its shader compiler for Linux on x86-64 alone: for every other system here it is built from its source.
+if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID AND SCFA_ARCH_X64)
+  set(_scfa_dxc_from_source OFF)
+else()
+  set(_scfa_dxc_from_source ON)
+endif()
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg
+  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio DirectXTex DirectXMath stb freetype msdfgen lunasvg
     meshoptimizer libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg exo2)
-  if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source, its headers too: no macOS builds ship
-    list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
-    list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
-  elseif(SCFA_PLATFORM_ANDROID) # DXC from source, its headers too: no Android build of it ships
-    list(REMOVE_ITEM SCFA_DEPENDENCIES_ONLY dxc-linux)
+  if(_scfa_dxc_from_source) # its headers too
     list(APPEND SCFA_DEPENDENCIES_ONLY dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
+  else()
+    list(APPEND SCFA_DEPENDENCIES_ONLY dxc-linux)
+  endif()
+  if(SCFA_PLATFORM_MACOS) # MoltenVK, Vulkan over Metal
+    list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK)
+  elseif(SCFA_PLATFORM_ANDROID)
     # The setup page's import of Forged Alliance's files from an archive (scfa_import below).
     list(APPEND SCFA_DEPENDENCIES_ONLY libarchive xz)
   endif()
@@ -111,7 +119,7 @@ if(SCFA_PLATFORM_MACOS)
 elseif(SCFA_PLATFORM_ANDROID)
   scfa_write_licences(android)
 else()
-  scfa_write_licences(linux)
+  scfa_write_licences(linux-${SCFA_TARGET_ARCH})
 endif()
 
 # SDL3, static. Its X11, Wayland and audio backends load their system libraries at run time.
@@ -176,7 +184,7 @@ list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/GdiOver
 # client's files are compiled with (platform/PosixCompat.h), so the one file that includes them is
 # built on its own, without scfa_sim_settings. libdxcompiler.so is loaded at run time.
 add_library(scfa_client_dxc OBJECT "${PROJECT_SOURCE_DIR}/src/platform/posix/dxc/DxcGlue.cpp")
-if(SCFA_PLATFORM_ANDROID OR SCFA_PLATFORM_MACOS) # the headers of the sources DXC is built from (below), the same files
+if(_scfa_dxc_from_source) # the headers of the sources DXC is built from (below), the same files
   set(_scfa_dxc_include "${SCFA_DEPENDENCIES_DIR}/dxc-source/include")
 else()
   set(_scfa_dxc_include "${SCFA_DEPENDENCIES_DIR}/dxc-linux/include")
@@ -949,7 +957,7 @@ scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 # scfa-ui.nx2, the typeface and the logo of the engine's own interface (cmake/ScfaUiArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiArchive.cmake")
 scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
-if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
+if(_scfa_dxc_from_source)
   # The shader compiler: DXC (dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library
   # alone. About four minutes on six cores.
@@ -1060,6 +1068,33 @@ elseif(SCFA_PLATFORM_ANDROID) # a source-built DXC, cross-built: none ships for 
     ASK c++ --version
     CROSS "${CMAKE_C_COMPILER_TARGET}")
   set(_scfa_dxc_library "${_scfa_dxc_prefix}/result/libdxcompiler.so")
+elseif(_scfa_dxc_from_source) # Linux on ARM64: built for the computer that builds
+  # The library exports what dxcompiler.dll does (DXCompiler.def: DxcCreateInstance, DxcCreateInstance2); the static
+  # libraries' symbols, the C++ library's among them, stay its own. The compiler, the linker and the C++ library are those
+  # of this build. Options named here take the place of the toolchain file's own, so those stand here too.
+  ExternalProject_Add(scfa_dxc_build
+    SOURCE_DIR "${SCFA_DEPENDENCIES_DIR}/dxc-source"
+    BINARY_DIR "${_scfa_dxc_prefix}/build"
+    DOWNLOAD_COMMAND ""
+    UPDATE_COMMAND ""
+    CMAKE_ARGS "-DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>" ${_scfa_dxc_options}
+      "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}" "-DSCFA_LINUX_LLVM_ROOT=${SCFA_LINUX_LLVM_ROOT}"
+      "-DCMAKE_CXX_FLAGS=-w ${CMAKE_CXX_FLAGS_INIT}"
+      "-DCMAKE_SHARED_LINKER_FLAGS=${CMAKE_SHARED_LINKER_FLAGS_INIT} -Wl,--exclude-libs,ALL"
+    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target dxcompiler -j${_scfa_external_jobs}
+    INSTALL_COMMAND ""
+    BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so")
+  # cmake/ScfaDependencies.cmake writes this file with every version that it unpacks, so a new pin is built in a folder
+  # that was kept. Sources that somebody put there by hand have none.
+  # https://github.com/Draiget/scfa-re/issues/645
+  set(_scfa_dxc_pins "")
+  foreach(_part dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
+    if(EXISTS "${SCFA_DEPENDENCIES_DIR}/${_part}/.scfa-download")
+      list(APPEND _scfa_dxc_pins "${SCFA_DEPENDENCIES_DIR}/${_part}/.scfa-download")
+    endif()
+  endforeach()
+  ExternalProject_Add_StepDependencies(scfa_dxc_build configure ${_scfa_dxc_pins})
+  set(_scfa_dxc_library "${_scfa_dxc_prefix}/build/lib/libdxcompiler.so")
 endif()
 if(_scfa_dxc_library) # beside the client, which loads it from there, and from where the app takes it
   # A step of its own, which follows the library: after the link of the client a new DXC would stay behind until

@@ -404,6 +404,8 @@ namespace
     return "windows-x86";
 #elif SCFA_PLATFORM_ANDROID                  // an app comes whole, as its APK: no release package installs over it
     return "";
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_ARM64 // _LINUX: no release carries this package yet
+    return "linux-arm64";
 #elif SCFA_PLATFORM_LINUX && SCFA_ARCH_64BIT // _LINUX: releases carry a Linux package, none for macOS yet
     return "linux-x64";
 #else
@@ -418,7 +420,9 @@ namespace
   {
 #if SCFA_PLATFORM_WINDOWS
     return "windows";
-#elif SCFA_PLATFORM_LINUX // _LINUX: scfa-re-setup-linux; no macOS setup yet
+#elif SCFA_PLATFORM_LINUX && SCFA_ARCH_ARM64 // _LINUX: no release carries this setup yet
+    return "linux-arm64";
+#elif SCFA_PLATFORM_LINUX                    // _LINUX: scfa-re-setup-linux; no macOS setup yet
     return "linux";
 #else
     return "";

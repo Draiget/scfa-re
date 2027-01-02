@@ -4341,6 +4341,18 @@
   },
   {
    "names": [
+    "ui_SafeArea"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "`system`",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Which edges of the window the interface keeps off, so that no button lies under a phone's camera hole. `system`: what Android says that the hole takes; other systems say nothing. `off`: none, as before. `left,top,right,bottom`, as `120,0,0,40`: that many of the window's pixels, to try it on a computer. The 3D view and a picture behind the whole interface fill the window in any case. At most a quarter of the picture at each edge"
+  },
+  {
+   "names": [
     "ui_EngineUnits"
    ],
    "kind": "console variable",
@@ -5414,7 +5426,7 @@
    "default": "1; a new profile starts on -1 (`ren_DeviceClass` 2 or 3; on Android 1) or 0 (`ren_DeviceClass` 0 or 1)",
    "startup": "`/con`, `/renderscale default\\|adaptive\\|200\\|150\\|125\\|100\\|85\\|75\\|67\\|50\\|33`, and Options > Video > 3D resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.33 to 2; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.33 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.33 to 2; 1 draws at full size, on macOS at the size chosen in Resolution ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.33 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -7614,7 +7626,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_RenderScaleFps`: the smallest share of the picture it may choose (the window, or the smaller size chosen in Primary Adapter), 0.33 to 1. 0 goes by the picture's size: what leaves 960x540 pixels, which is 0.5 at 1920x1080 and below, 0.375 at 2560x1440 and 0.33 (1280x720 pixels) at 3840x2160. A larger floor keeps the picture sharper and gives up the frame rate sooner; 0.5 is the fixed one of before",
+   "text": "`ren_RenderScaleFps`: the smallest share of the picture it may choose (the window, or the smaller size chosen in Resolution), 0.33 to 1. 0 goes by the picture's size: what leaves 960x540 pixels, which is 0.5 at 1920x1080 and below, 0.375 at 2560x1440 and 0.33 (1280x720 pixels) at 3840x2160. A larger floor keeps the picture sharper and gives up the frame rate sooner; 0.5 is the fixed one of before",
    "group": "Sharpness and frame rate"
   },
   {
@@ -9383,7 +9395,7 @@
    "default": "off",
    "startup": "command line",
    "applies": "startup",
-   "text": "Full screen at the display's own resolution, without a mode change (Primary Adapter: Borderless window). New profiles start that way; see [DISPLAY.md](../playing/DISPLAY.md)"
+   "text": "Borderless window at the display's own resolution (Options > Video > Display mode); see [DISPLAY.md](../playing/DISPLAY.md)"
   },
   {
    "names": [
@@ -9394,8 +9406,8 @@
    "section": "Switches",
    "default": "0",
    "startup": "`/con`",
-   "applies": "when the game goes full screen (at startup, Primary Adapter, Alt+Enter)",
-   "text": "Windows with Direct3D 11, 12 or Vulkan, and Linux: 1 switches the display to the resolution chosen in Primary Adapter, refresh rate included, and the game is minimized whenever another window takes the keyboard. 0 leaves the display in its own mode: the game draws the picture at that resolution and fits it into the window, with black bars where the shapes differ, and frames follow the display's own rate. Direct3D 9 and 10, and Direct3D 11 on cards of feature level 10, always switch; macOS and Android never do. See [DISPLAY.md](../playing/DISPLAY.md#full-screen-at-another-resolution-than-the-displays)"
+   "applies": "when the game goes full screen (at startup, Display mode, Resolution, Alt+Enter)",
+   "text": "Windows with Direct3D 11, 12 or Vulkan, and Linux: 1 switches the display to the one chosen in Resolution, refresh rate included, and the game is minimized whenever another window takes the keyboard. 0 leaves the display in its own mode: the game draws the picture at that resolution and fits it into the window, with black bars where the shapes differ, and frames follow the display's own rate. Direct3D 9 and 10, and Direct3D 11 on cards of feature level 10, always switch; macOS and Android never do. See [DISPLAY.md](../playing/DISPLAY.md#full-screen-at-another-resolution-than-the-displays)"
   },
   {
    "names": [

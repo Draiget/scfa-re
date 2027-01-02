@@ -679,10 +679,14 @@ namespace
       function import(path)
         if path == '/scfa/modules/lua/ui/uiscale.lua' then
           return { SeedNewProfile = SeedNewProfile }
+        elseif path == '/scfa/modules/lua/ui/screenmode.lua' then
+          return { Settle = function() end }
         end
         return baseImport(path)
       end
       function WARN(msg) error(msg) end
+      function GetFromCurrentProfile(field) return field == 'options' and options or nil end
+      function SetToCurrentProfile(field, data) options = data end
       function CreateProfile(name)
         options = { ui_scale = 1, menu_scale = 1, ui_scale_auto = false }
         return true
