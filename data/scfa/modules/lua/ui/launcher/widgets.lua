@@ -1634,8 +1634,8 @@ end
 --- A dimmed cover over the whole screen that takes every click, with a bracketed panel in its middle, no larger than the
 --- screen leaves it. opts.see: no dimming, and the screen around the panel keeps its clicks; opts.place(panel, rise):
 --- where the panel rests (see Anim.DialogIn); opts.bare: the panel draws nothing of its own, for a caller that draws its
---- frame (the remastered game menu); opts.dim: the cover's colour. A dialog with more to end than its controls sets
---- cover.Close, which Esc calls.
+--- frame (the remastered game menu); opts.dim: the cover's colour; opts.fill: the panel's. A dialog with more to end
+--- than its controls sets cover.Close, which Esc calls.
 function Modal(root, width, height, opts)
     opts = opts or {}
     local dim = opts.dim or 'e0020508'
@@ -1662,7 +1662,7 @@ function Modal(root, width, height, opts)
             return true
         end
     end
-    local panel = opts.bare and Group(cover) or Theme.Panel(cover, C.panel, C.lineStrong, 'pop')
+    local panel = opts.bare and Group(cover) or Theme.Panel(cover, opts.fill or C.panel, C.lineStrong, 'pop')
     FitModal(panel, width, height)
     LayoutHelpers.AtCenterIn(panel, root)
     panel.Depth:Set(function() return cover.Depth() + 1 end)

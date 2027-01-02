@@ -61,12 +61,12 @@ local function ValueText(text, key)
 end
 
 --- A page over the lobby: a panel nearly the screen's size with a title, a close button and a body (returned). A low
---- window has all of it, with a narrower head.
-local function Page(root, title, subtitle)
+--- window has all of it, with a narrower head. `opts` as for Widgets.Modal.
+local function Page(root, title, subtitle, opts)
     local low = Theme.Low()
     local frameW, frameH = Widgets.FrameUnits()
     local margin = low and 16 or 60
-    local cover = Widgets.Modal(root, math.min(1100, frameW - margin), frameH - margin)
+    local cover = Widgets.Modal(root, math.min(1100, frameW - margin), frameH - margin, opts)
     local panel = cover.panel
     local head = Theme.Title(panel, title, low and 16 or 20, C.text)
     LayoutHelpers.AtLeftTopIn(head, panel, 28, low and 14 or 24)
@@ -198,7 +198,7 @@ function OpenOptions(view)
     local api = view.api
     local host = api.IsHost()
     local page = Page(view.root, T('Game options'), host and T('Pick a value to change it for everyone') or
-        T('The host sets these'))
+        T('The host sets these'), { dim = '00000000', fill = Theme.Solid() })
     page.onlyChanged = false
     local body = page.body
     local low = Theme.Low()

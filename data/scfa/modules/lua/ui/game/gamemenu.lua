@@ -444,7 +444,7 @@ function OpenOptions(tab, opts)
     -- The design's notched glass window with its title, when the engine can draw it and the look is Metal.
     local skin = CurrentSkin()
     local glass = not low and Look.Metal() and Frame.Has('holo', skin)
-    local cover = low and Widgets.Modal(root, w, h) or Widgets.Modal(root, w, h, {
+    local cover = low and Widgets.Modal(root, w, h, { dim = '00000000' }) or Widgets.Modal(root, w, h, {
         see = true,
         bare = glass,
         place = function(panel, rise)

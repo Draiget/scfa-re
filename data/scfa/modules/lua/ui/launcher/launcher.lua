@@ -5643,9 +5643,7 @@ function Launcher:WatchBattle(on, unit)
             self.watchStatus = status
         end
         self.watchLayer = back
-        if self.dim then
-            self.dim:SetSolidColor('00000000')
-        end
+        self:ShadeBattle()
         if self.blur then
             self.blur:Hide()
         end
@@ -5658,9 +5656,7 @@ function Launcher:WatchBattle(on, unit)
             self.watchStatus = nil
         end
         import('/scfa/modules/lua/ui/launcher/battle.lua').Release()
-        if self.dim then
-            self.dim:SetSolidColor(C.battleDim)
-        end
+        self:ShadeBattle()
         if self.blur then
             self.blur:Show()
         end
@@ -5778,6 +5774,15 @@ function Launcher:CountOpenGames()
     self:SetOpenGames(open)
 end
 
+--- How dark the battle behind the pages is: the look's layer, so a page's text reads over it, and none while the
+--- player watches the battle or has the options open, whose settings they judge by what they see.
+function Launcher:ShadeBattle()
+    if self.dim then
+        local clear = self.watchLayer or self.page == 'options'
+        self.dim:SetSolidColor(clear and '00000000' or C.battleDim)
+    end
+end
+
 function Launcher:ShowPage(name)
     local view
     if name ~= 'online' then
@@ -5806,6 +5811,7 @@ function Launcher:ShowPage(name)
     for pageName, page in self.pages do
         Theme.SetVisible(page, pageName == name)
     end
+    self:ShadeBattle()
     self:PlaceContent()
     if previous and previous ~= name and self.pages[name] and self.content then
         local from, to = 0, 0
