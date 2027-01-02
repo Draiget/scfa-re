@@ -71,7 +71,7 @@ scfa_processor(arm64 ARCH ARM64 WHAT "every 64-bit ARM processor of a phone, of 
   # An atomic operation looks at run time whether the processor has the fast instruction, the NDK's default.
   ANDROID "-- the NDK's default"
   RELEASE_WINDOWS "-- there is no build for Windows on ARM yet"
-  RELEASE_LINUX "-- there is no package of it yet (https://github.com/Draiget/scfa-re/issues/1159)"
+  RELEASE_LINUX yes
   RELEASE_ANDROID yes
   PROVED yes)
 

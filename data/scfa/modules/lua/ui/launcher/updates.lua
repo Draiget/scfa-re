@@ -140,6 +140,22 @@ function Compare(a, b)
     return 0
 end
 
+--- Those of `releases` with a file whose name ends with `ending`, all of them without one. A release can go out without
+--- the package of a system (ScfaUpdate_System's `mayLack`), and is then no update there.
+function Carrying(releases, ending)
+    local list = {}
+    for _, release in releases or {} do
+        local has = not ending
+        for _, asset in ending and release.assets or {} do
+            has = has or string.sub(asset.name or '', -string.len(ending)) == ending
+        end
+        if has then
+            table.insert(list, release)
+        end
+    end
+    return list
+end
+
 --- The releases newer than `running` that a player on its channel would take, newest first.
 function Newer(releases, running)
     local mine = Parse(running)
@@ -716,7 +732,8 @@ function Updates:Poll()
     end
     self.releases = state.data or {}
     local running = self:Running()
-    self.newer = Newer(self.releases, running)
+    local system = rawget(_G, 'ScfaUpdate_System') and ScfaUpdate_System()
+    self.newer = Newer(Carrying(self.releases, system and system.mayLack), running)
     LOG('LAUNCHER: updates: running ' .. running .. ', ' .. table.getn(self.releases) .. ' releases, ' ..
         table.getn(self.newer) .. ' newer' .. (self.newer[1] and (', newest ' .. self.newer[1].tag_name) or ''))
     if self.newer[1] then

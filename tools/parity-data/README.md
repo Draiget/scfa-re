@@ -28,7 +28,7 @@ A run whose jobs ran out of time leaves replays `not-run`. Start another with `a
 
 A cancelled run is resumed with `after_run` set to it, `resume` ticked, `set=all` and `batch=1/1`: the new run plays only the replays the cancelled one scheduled (its own `after_run` and `batch` already applied) and did not play to a verdict. Give `ref` the commit the cancelled run built (its `build` job's summary line), not a branch that has moved since.
 
-**Replay check** (the `replay check` label on a pull request, or by hand; [replay-check.yml](../../.github/workflows/replay-check.yml)): the core set, one replay per job, on Linux x64, Windows x64 and Windows x86 (a run by hand can name `linux-arm64` among its `platforms` too), once for each engine flag set (default `/simworkers 1` and `/simworkers 8`), for a pull request's check rather than a parity survey.
+**Replay check** (the `replay check` label on a pull request, or by hand; [replay-check.yml](../../.github/workflows/replay-check.yml)): the core set, one replay per job, on Linux x64 and ARM64, Windows x64 and Windows x86, once for each engine flag set (default `/simworkers 1` and `/simworkers 8`), for a pull request's check rather than a parity survey.
 
 | Job | What it does |
 |---|---|

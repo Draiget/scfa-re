@@ -446,6 +446,12 @@
       "cacheVariables": { "SCFA_MODE": "TEST" }
     },
     {
+      "name": "linux-arm64-shipped",
+      "displayName": "Linux arm64: the tests, built as the game that people download (scfa)",
+      "inherits": "linux-arm64-play",
+      "cacheVariables": { "SCFA_MODE": "SHIPPED" }
+    },
+    {
       "name": "linux-arm64-dev",
       "displayName": "Linux arm64: optimized, without optimization across files and without the recorded profile, with the game client (scfa)",
       "inherits": ["launch-posix", "linux-clang-arm64-release-plain"],
@@ -535,6 +541,12 @@
       "cacheVariables": { "SCFA_POSIX_CLIENT": "ON" }
     },
     {
+      "name": "release-linux-arm64",
+      "displayName": "The game for Linux arm64 that people download (scfa package)",
+      "inherits": ["release-base", "linux-clang-arm64-release"],
+      "cacheVariables": { "SCFA_POSIX_CLIENT": "ON" }
+    },
+    {
       "name": "release-macos-arm64",
       "displayName": "The app for a Mac with Apple silicon that people download (scfa package)",
       "inherits": ["release-base", "macos-clang-arm64-release"],
@@ -613,6 +625,7 @@
     { "name": "linux-arm64-play", "configurePreset": "linux-arm64-play", "targets": ["scfa_client", "server"] },
     { "name": "linux-arm64-profile", "configurePreset": "linux-arm64-profile", "targets": ["headless"] },
     { "name": "linux-arm64-test", "configurePreset": "linux-arm64-test", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "linux-arm64-shipped", "configurePreset": "linux-arm64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-arm64-dev", "configurePreset": "linux-arm64-dev", "targets": ["scfa_client", "server"] },
     { "name": "linux-arm64-dev-tests", "configurePreset": "linux-arm64-dev", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "linux-arm64-debug", "configurePreset": "linux-arm64-debug", "targets": ["scfa_client", "server"] },
@@ -627,6 +640,7 @@
     { "name": "release-windows-x64", "configurePreset": "release-windows-x64", "targets": ["scfa_main", "server", "scfa_re_setup", "scfa_faf_wrap", "scfa_sim_math_tests"] },
     { "name": "release-windows-x86", "configurePreset": "release-windows-x86", "targets": ["scfa_main", "scfa_sim_math_tests"] },
     { "name": "release-linux-x64", "configurePreset": "release-linux-x64", "targets": ["scfa_client", "server", "scfa_re_setup", "scfa_release_sign"] },
+    { "name": "release-linux-arm64", "configurePreset": "release-linux-arm64", "targets": ["scfa_client", "server", "scfa_re_setup", "scfa_release_sign"] },
     { "name": "release-macos-arm64", "configurePreset": "release-macos-arm64", "targets": ["scfa_macos_app"] },
     { "name": "release-android-arm64", "configurePreset": "release-android-arm64", "targets": ["scfa_client"] }
   ],
@@ -756,6 +770,11 @@
       "configurePreset": "linux-arm64-test",
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error", "timeout": 1000000000 }
+    },
+    {
+      "name": "linux-arm64-shipped",
+      "inherits": "linux-arm64-test",
+      "configurePreset": "linux-arm64-shipped"
     },
     {
       "name": "linux-arm64-dev-tests",

@@ -9,7 +9,7 @@
 [![Replay parity](https://img.shields.io/badge/replay%20parity-99.9%25%20pass%20on%203841-brightgreen)](#same-game-as-retail)
 [![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.77%C3%97%20one%20thread%2C%202.01%C3%97%204%20threads-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
-[![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
+[![Linux](https://img.shields.io/badge/Linux-x64%20%7C%20ARM64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
 [![Line coverage](https://img.shields.io/badge/line%20coverage-73.2%25-yellowgreen)](tests/README.md#coverage)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/fFfH6ybKn)
@@ -35,7 +35,7 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable 
 
 [**README.ru.md**](README.ru.md) says in Russian what this is and how to install it; the [project's page](https://scfa.draiget.dev/ru/) is in Russian too. In short:
 
-1. **Download setup** from GitHub: [Windows](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe), [Linux](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux), or the [latest release](https://github.com/Draiget/scfa-re/releases/latest) for macOS and Android.
+1. **Download setup** from GitHub: [Windows](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup.exe), [Linux](https://github.com/Draiget/scfa-re/releases/latest/download/scfa-re-setup-linux) on x64, or the [latest release](https://github.com/Draiget/scfa-re/releases/latest) for Linux on ARM64, macOS and Android.
 2. **Run it and sign in to FAF.** It finds your copy of Forged Alliance and downloads the rest.
 
 FAF's sign-in, FAF's game files and the project's page go through Cloudflare, and Russian providers limit connections to it. So the sign-in page may not open, or a download may stop. Installing again doesn't help.
@@ -187,9 +187,9 @@ You need your own copy of Forged Alliance (Steam or GOG) and a FAF account. FAF'
 
 ### Linux
 
-x64, any distribution whose glibc (`ldd --version`) is at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
+x64 or ARM64, any distribution whose glibc (`ldd --version`) is at least as new as the row `LINUX oldest-glibc` of [`cmake/settings/tools.cmake`](cmake/settings/tools.cmake).
 
-1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). Its SHA-256 is in the release's `SHA256SUMS.txt`.
+1. **Download** `scfa-re-setup-linux` from the [latest release](https://github.com/Draiget/scfa-re/releases/latest). On an ARM64 computer take `scfa-re-setup-linux-arm64`, which releases after 2027.01.001 have; that one is new, so please [tell us](https://github.com/Draiget/scfa-re/issues) how the game runs there. The SHA-256 of each is in the release's `SHA256SUMS.txt`.
 2. **Run it:** `chmod +x scfa-re-setup-linux && ./scfa-re-setup-linux`. It finds Forged Alliance (FAF's `fa_path.lua`, Steam, including the Flatpak one, GOG, or `--fa-dir <folder>`).
 3. **Sign in to FAF** when it asks, as on Windows. Setup downloads FAF's game files into FAF's data folder (the FAF client's, else `~/.faforever`) and keeps the sign-in.
 4. **Play.** Setup installs the engine into `~/.local/share/faf-re/engine` and adds **Forged Alliance (scfa-re)** to the menu and the desktop. It starts `scfa-launch`, which finds Forged Alliance and FAF's game files at every start.
@@ -229,7 +229,7 @@ A new release downloads while you're in the launcher and installs when you close
 
   This leaves FAF's own `bin` folder alone; deleting `bin_x64` removes it. If FAF's client starts this engine, clear its setting "Command Line Format for Executable" first.
 - **Windows x86:** unzip `scfa-engine-<version>-x86.zip` into FAF's `bin` folder, next to `ForgedAlliance.exe` (keep that exe), and start `main.exe` the same way. Setup does this with `--x86`.
-- **Linux x64:** extract `scfa-engine-<version>-linux-x64.tar.gz` into a folder of its own and start `./scfa-launch`.
+- **Linux:** extract `scfa-engine-<version>-linux-x64.tar.gz`, or `-linux-arm64.tar.gz` on an ARM64 computer, into a folder of its own and start `./scfa-launch`.
 
 Each package carries an `INSTALL.txt` with the steps.
 

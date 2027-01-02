@@ -456,8 +456,11 @@ TEST_F(
     EXPECT_FALSE(moho::PathToUtf8(entry.path().filename()).starts_with(".scfa-re-setup")) << entry.path();
   }
 
-  // A tag the release has no package for, and a tampered download.
-  EXPECT_FALSE(ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{}).has_value());
+  // A tag the release has no package for: the older releases are named. And a tampered download.
+  const auto none = ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{});
+  ASSERT_FALSE(none.has_value());
+  EXPECT_TRUE(none.error().contains("release 9.9 has no scfa-engine-9.9-x86.zip. An older release may have it"))
+    << none.error();
   {
     std::lock_guard<std::mutex> guard(lock);
     sums = std::string(64, '1') + "  scfa-engine-9.9-x64.zip\n";
@@ -552,7 +555,9 @@ TEST_F(
   EXPECT_EQ(Read(s.installDir / "main_x64.exe"), "engine");
 
   // No package for this system, and a version that the links don't have.
-  EXPECT_FALSE(ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{}).has_value());
+  const auto none = ResolvePackage(FakeSystem("-x86.zip", "main.exe"), Options{});
+  ASSERT_FALSE(none.has_value());
+  EXPECT_TRUE(none.error().contains("lists no package for this system. An older release may have it")) << none.error();
   EXPECT_FALSE(resolve("2026.12.005").has_value());
 
   // The checks hold: the two lists disagree, the signature is another's, release.json or its signature is missing.

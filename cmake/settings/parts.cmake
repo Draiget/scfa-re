@@ -85,7 +85,6 @@ scfa_cells(build game server editor tools app replays scripts HOW profile
 scfa_cells(test game server headless tools HOW dev release debug memory coverage WINDOWS yes LINUX yes MACOS yes
   X86 "-- only the code that people download is tested for 32 bits: scfa test shipped --target windows-x86" ANDROID "-- GitHub tests it: scfa check android-sim")
 scfa_cells(test game server headless tools HOW shipped WINDOWS yes X86 yes LINUX yes MACOS yes
-  LINUX_ARM64 "-- nobody downloads it yet: there is no package (https://github.com/Draiget/scfa-re/issues/1159)"
   ANDROID "-- GitHub tests it: scfa check android-sim")
 scfa_cells(test game server headless tools HOW races WINDOWS wsl LINUX yes MACOS yes
   X86 "-- clang-cl has no ThreadSanitizer" ANDROID "-- the same code is searched on Linux")
@@ -125,8 +124,7 @@ scfa_cells(play debug perf game server headless editor tools app replays scripts
 
 # ---- package ----
 
-scfa_cells(package game HOW release
-  LINUX_ARM64 "-- there is no package of it yet (https://github.com/Draiget/scfa-re/issues/1159)" ELSE yes)
+scfa_cells(package game HOW release ELSE yes)
 scfa_cells(package app HOW release ANDROID yes ELSE "-- it is for Android alone: leave --target out")
 scfa_cells(package server headless editor tools replays scripts HOW release
   ELSE "-- it has no package, and the server, the setup and the pictures come with the game's")
