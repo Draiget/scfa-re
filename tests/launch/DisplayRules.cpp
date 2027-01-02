@@ -65,7 +65,9 @@ namespace
          line,
          "a refresh rate is read from the system a second time",
          "the system can name another rate than the one that the display runs at",
-         "Take DisplayInfo::refreshHz of platform::window::ListDisplays (docs/graphics/REFRESH_RATE.md)"}
+         "Take DisplayInfo::refreshHz of platform::window::ListDisplays (docs/graphics/REFRESH_RATE.md). Why one "
+         "reader: "
+         "docs/rules/what-the-project-has-is-used-before-new-code-is-written.md"}
       );
     };
     for (const auto& [file, text] : texts) {

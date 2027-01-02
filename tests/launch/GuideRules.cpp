@@ -351,7 +351,8 @@ namespace
            LineAt(text, at),
            "it links no guard",
            "the rule would stand on paper only",
-           std::string("Link the test or check that holds it. ") + kForm}
+           std::string("Link the test or check that holds it. ") + kForm +
+             "; docs/rules/a-fault-that-can-come-back-is-refused-by-a-check.md says why"}
         );
       } else if (!named) {
         breaches.push_back(
