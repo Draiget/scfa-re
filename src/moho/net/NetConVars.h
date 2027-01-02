@@ -112,6 +112,7 @@ namespace moho
   extern scfa::TSharedSetting<int32_t> net_NativeNetRedundancy;
   extern scfa::TSharedSetting<int32_t> net_NativeNetEncrypt;
   extern scfa::TSharedSetting<int32_t> net_NativeNetConsent;
+  extern scfa::TSharedSetting<int32_t> net_NativeNetPortMapping;
   extern scfa::TSharedSetting<int32_t> net_NativeNetAlive;
   extern scfa::TSharedSetting<int32_t> net_DuplicateGapMs;
   extern scfa::TSharedSetting<int32_t> net_DuplicateLossySeconds;
