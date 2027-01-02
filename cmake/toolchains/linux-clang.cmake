@@ -15,9 +15,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/scfa-legacy-names.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/linux-clang-tools.cmake")
 
 # A build is for the processor of this computer: nothing here compiles for another one.
-cmake_host_system_information(RESULT _scfa_host_processor QUERY OS_PLATFORM)
-string(REGEX REPLACE "^(x86_64|amd64)$" "x64" _scfa_host_processor "${_scfa_host_processor}")
-string(REGEX REPLACE "^aarch64$" "arm64" _scfa_host_processor "${_scfa_host_processor}")
+include("${CMAKE_CURRENT_LIST_DIR}/../ScfaHostProcessor.cmake")
+scfa_host_processor(_scfa_host_processor)
 if(NOT _scfa_host_processor STREQUAL SCFA_LINUX_PROCESSOR)
   message(FATAL_ERROR "This preset builds for ${SCFA_LINUX_PROCESSOR}, and this computer is ${_scfa_host_processor}. Take the "
                       "preset with ${_scfa_host_processor} in its name.")

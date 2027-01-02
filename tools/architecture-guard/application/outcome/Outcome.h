@@ -23,7 +23,8 @@ namespace architecture_guard
     SameModuleName,        ///< Two modules are called alike.
     UnaskedModule,         ///< A module is there that the caller does not name, so nobody would miss it.
     MisspelledDeclaration, ///< A file is called like a declaration, but for the case of its letters.
-    UnreadFile             ///< A file of a module cannot be read, or is no text.
+    UnreadFile,            ///< A file of a module, or a file of code, cannot be read or is no text.
+    UnreadLink             ///< A link outside the modules that does not say what it shows.
   };
 
   struct Hindrance
@@ -40,12 +41,15 @@ namespace architecture_guard
   struct Counts
   {
     std::size_t listed = 0;  ///< Files that the tree names.
-    std::size_t looked = 0;  ///< Files of modules, whose state was asked for.
+    std::size_t looked = 0;  ///< Files of modules.
+    std::size_t around = 0;  ///< Files of code outside the modules.
     std::size_t read = 0;    ///< Files whose text was read.
     std::size_t modules = 0; ///< Modules that were judged.
     std::size_t rules = 0;
     std::size_t samples = 0;
     std::size_t judged = 0; ///< Things that the rules looked at.
+
+    bool operator==(const Counts&) const = default;
   };
 
   struct Outcome

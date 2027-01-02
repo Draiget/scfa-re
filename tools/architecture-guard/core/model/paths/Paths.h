@@ -31,6 +31,11 @@ namespace architecture_guard
   bool IsSameButForCase(std::string_view one, std::string_view other);
 
   /**
+   * Whether the last steps of `path` are those of `end`, large or small. All of `path` counts as its last steps, too.
+   */
+  bool EndsInSteps(std::string_view path, std::string_view end);
+
+  /**
    * `name` with small letters for the large ones, the same for all names that IsSameButForCase takes for one.
    */
   std::string InSmallLetters(std::string_view name);

@@ -138,6 +138,7 @@ public:
   void Read(
     std::string_view text,
     const FileId file,
+    FilePlace, // asked about files of modules and around them alike
     NamePool& names,
     FactShelf& facts
   ) const override
@@ -260,7 +261,14 @@ public:
     const std::string& path
   ) override
   {
-    return change_.contains(path) ? FileSight{FileKind::Plain, {}} : before_.Look(path); // no state: never kept
+    return change_.contains(path) ? FileSight{FileKind::Plain} : before_.Look(path);
+  }
+
+  std::string StateOf(
+    const std::string& path
+  ) override
+  {
+    return change_.contains(path) ? std::string{} : before_.StateOf(path); // no state: never kept
   }
 
   std::optional<std::string> Text(
@@ -277,7 +285,7 @@ private:
 };
 ```
 
-Only the changed files are read then, because the store answers for the others. `state` is the promise behind that: a file with the same state has the same text. A source that cannot promise it leaves the state empty. [Its part](#each-new-part) is made in `Main.cpp`.
+Only the changed files are read then, because the store answers for the others. `StateOf` is the promise behind that: a file with the same state has the same text. A source that cannot promise it gives an empty state. [Its part](#each-new-part) is made in `Main.cpp`.
 
 ## A store
 

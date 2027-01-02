@@ -42,7 +42,8 @@ if(NO_TESTS)
 endif()
 add_executable(scfa_architecture_guard_tests ${TESTS})
 target_include_directories(scfa_architecture_guard_tests PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
-target_link_libraries(scfa_architecture_guard_tests PRIVATE architecture_guard_parts_of_program gtest_main)
+target_link_libraries(scfa_architecture_guard_tests PRIVATE
+  architecture_guard_parts_of_program architecture_guard_language gtest_main)
 target_compile_definitions(scfa_architecture_guard_tests PRIVATE
   ARCHITECTURE_GUARD_PROJECT="${root}"
   ARCHITECTURE_GUARD_LINKS="${CMAKE_BINARY_DIR}/links.txt"
@@ -54,3 +55,8 @@ set(some_test --gtest_fail_if_no_test_linked --gtest_fail_if_no_test_selected)
 add_test(NAME architecture-guard COMMAND scfa_architecture_guard_tests ${some_test})
 add_test(NAME architecture-guard-no-case COMMAND scfa_architecture_guard_tests ${some_test} --gtest_filter=NoSuch.*)
 set_tests_properties(architecture-guard-no-case PROPERTIES WILL_FAIL TRUE)
+# A case that says that it was skipped has shown nothing. The second test plants the line that GoogleTest writes then.
+add_test(NAME architecture-guard-skipped-case COMMAND "${CMAKE_COMMAND}" -E echo "[  SKIPPED ] Suite.Case (0 ms)")
+set_tests_properties(architecture-guard architecture-guard-skipped-case PROPERTIES
+  FAIL_REGULAR_EXPRESSION "\\[  SKIPPED \\]")
+set_tests_properties(architecture-guard-skipped-case PROPERTIES WILL_FAIL TRUE)

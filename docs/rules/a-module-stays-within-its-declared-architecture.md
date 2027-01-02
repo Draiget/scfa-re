@@ -1,10 +1,10 @@
 # A module stays within its declared architecture
 
-> A module with a file `architecture.module` keeps to it: each file lies in a **declared part**, and each part uses **only what the file permits**, never something further outside.
+> A module with a file `architecture.module` keeps to it: each file lies in a **declared part**, and each part uses **only what the file permits**, never something further outside. Code outside the module takes **only what the module offers**.
 
 ## Why
 
-One include in a wrong direction still compiles, and from then on the inner part cannot be changed, tested or used without the outer one. In a review it is one line among hundreds.
+One include in a wrong direction still compiles, and from then on the inner part cannot be changed, tested or used without the outer one. One include from outside into the middle of a module does the same to the module. In a review it is one line among hundreds.
 
 ## How
 
@@ -12,7 +12,8 @@ One include in a wrong direction still compiles, and from then on the inner part
 2. Run `cmake -P` with [`tools/architecture-guard/Check.cmake`](../../tools/architecture-guard/Check.cmake). Each finding names its place, its cause and its cure.
 3. Something further outside is needed? The inner part owns a contract, and the outer one fulfils it.
 4. A permission is missing? Add it with the code that needs it, and say in the pull request why.
-5. A new module: [bring its declaration under the check](../development/architecture-guard/README.md#how-a-module-joins).
+5. Code outside needs something of a module? The module offers a header for it, with `api` at the part that has it.
+6. A new module: [bring its declaration under the check](../development/architecture-guard/README.md#how-a-module-joins).
 
 ## Example
 

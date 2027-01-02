@@ -22,10 +22,12 @@ namespace architecture_guard
     DiskTree(std::filesystem::path root, std::vector<std::string> names);
     std::vector<std::string> Names() override;
     FileSight Look(const std::string& path) override;
+    std::string StateOf(const std::string& path) override;
     std::optional<std::string> Text(const std::string& path) override;
 
   private:
     std::filesystem::path Place(const std::string& path) const;
+    std::string TargetOf(const std::filesystem::path& link) const;
 
     std::filesystem::path root_;
     std::vector<std::string> names_;

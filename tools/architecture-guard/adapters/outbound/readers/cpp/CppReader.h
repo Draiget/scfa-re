@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Reads C and C++ in one pass over the text: what a file includes, the words of its code, and where it reaches outside
-// code without a header. It follows no include and no macro.
+// code without a header. It follows no include and no macro. The words are looked for in the files of modules alone.
 #pragma once
 
 #include "application/ports/outbound/LanguageReader.h"
@@ -13,7 +13,8 @@ namespace architecture_guard
   {
   public:
     bool Reads(std::string_view path) const override;
+    bool IsHeader(std::string_view path) const override;
     void Lay(FactShelf& facts) const override;
-    void Read(std::string_view text, FileId file, NamePool& names, FactShelf& facts) const override;
+    void Read(std::string_view text, FileId file, FilePlace place, NamePool& names, FactShelf& facts) const override;
   };
 } // namespace architecture_guard

@@ -26,10 +26,15 @@ namespace architecture_guard
     int line;
     bool named = true; ///< Whether `what` tells it from every other one, so that a declaration can permit it.
     bool function = false;
+    /**
+     * `what` and `whole` are the name that the linker sees, which may say a name of C++ in the way of the compiler.
+     * Another row stands beside it for what the code writes.
+     */
+    bool linker = false;
 
     auto Fields()
     {
-      return std::tie(what, whole, line, named, function);
+      return std::tie(what, whole, line, named, function, linker);
     }
   };
 } // namespace architecture_guard

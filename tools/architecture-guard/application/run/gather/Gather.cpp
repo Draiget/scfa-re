@@ -7,9 +7,10 @@
 #include "core/model/paths/Paths.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <memory>
 #include <string>
-#include <unordered_map>
+#include <string_view>
 #include <utility>
 
 namespace architecture_guard
@@ -17,7 +18,7 @@ namespace architecture_guard
   namespace
   {
     /**
-     * Reads each file at most once, however many modules it belongs to. Made when each reader has laid its tables.
+     * Reads the files that are asked for. Made when each reader has laid its tables.
      */
     class FileFacts
     {
@@ -37,28 +38,34 @@ namespace architecture_guard
         , outcome_(outcome)
       {}
 
-      /**
-       * The file with its facts on the shelf. Without a number when it is gone.
-       */
-      std::pair<FileKind, ModuleFile> Of(
-        const std::string& path
-      )
+      bool Reads(
+        const std::string_view path
+      ) const
       {
-        if (const auto known = known_.find(path); known != known_.end()) {
-          return known->second;
-        }
-        const auto sight = tree_.Look(path);
-        const bool isRead = std::ranges::any_of(readers_, [&](const LanguageReader* each) {
+        return std::ranges::any_of(readers_, [&](const LanguageReader* each) {
           return each->Reads(path);
         });
+      }
+
+      /**
+       * The file with its facts on the shelf, when it has any. Each file is asked for once.
+       */
+      ModuleFile Of(
+        const std::string& path,
+        const FileKind kind,
+        const FilePlace place
+      )
+      {
         const FileId id{static_cast<std::uint32_t>(files_.size())};
-        const ModuleFile file{path, id, sight.kind == FileKind::Link, isRead};
-        ++outcome_.counts.looked;
-        files_.push_back({path, sight.state, file.id});
-        if (sight.kind == FileKind::Plain && file.read) {
-          Fill(files_.back(), sight);
+        files_.push_back({path, {}, id});
+        ModuleFile file{path, id, kind != FileKind::Plain, Reads(path)};
+        file.header = std::ranges::any_of(readers_, [&](const LanguageReader* each) {
+          return each->IsHeader(path);
+        });
+        if (!file.link && file.read) {
+          Fill(files_.back(), place);
         }
-        return known_.emplace(path, std::pair{sight.kind, file}).first->second;
+        return file;
       }
 
       void Keep()
@@ -72,12 +79,26 @@ namespace architecture_guard
       }
 
     private:
-      void Fill(
-        KeptFile& file,
-        const FileSight& sight
+      /**
+       * Names the place, too: a file that comes to lie in a module has to be read again for more.
+       */
+      std::string StateOf(
+        const std::string& path,
+        const FilePlace place
       )
       {
-        if (recalled_ != nullptr && !file.state.empty() && recalled_->Recall(file)) {
+        auto state = store_ == nullptr ? std::string{} : tree_.StateOf(path);
+        return state.empty() || place == FilePlace::InModule ? state : state + " around";
+      }
+
+      void Fill(
+        KeptFile& file,
+        const FilePlace place
+      )
+      {
+        const auto state = StateOf(file.path, place);
+        file.state = state;
+        if (recalled_ != nullptr && !state.empty() && recalled_->Recall(file)) {
           return;
         }
         ++outcome_.counts.read;
@@ -89,10 +110,10 @@ namespace architecture_guard
         }
         for (const auto* reader : readers_) { // each finds facts of its own kinds
           if (reader->Reads(file.path)) {
-            reader->Read(*text, file.id, gathered_.names, gathered_.facts);
+            reader->Read(*text, file.id, place, gathered_.names, gathered_.facts);
           }
         }
-        if (tree_.Look(file.path) != sight) {
+        if (!state.empty() && StateOf(file.path, place) != state) {
           file.state.clear(); // somebody wrote it meanwhile: the text may be of either state
         }
       }
@@ -104,7 +125,6 @@ namespace architecture_guard
       Gathered& gathered_;
       Outcome& outcome_;
       std::vector<KeptFile> files_; ///< Its places are the numbers of the files.
-      std::unordered_map<std::string, std::pair<FileKind, ModuleFile>> known_;
     };
 
     Declaration DeclarationOf(
@@ -119,6 +139,26 @@ namespace architecture_guard
       }
       return DeclarationFrom(path, lines);
     }
+
+    /**
+     * What lies where before anything is read: deletions that nobody has committed are left out of `listed`.
+     */
+    std::vector<FileSight> SightsOf(
+      std::vector<std::string>& listed,
+      SourceTree& tree
+    )
+    {
+      std::vector<FileSight> sights;
+      std::erase_if(listed, [&](const std::string& path) {
+        auto sight = tree.Look(path);
+        const bool isGone = sight.kind == FileKind::Gone;
+        if (!isGone) {
+          sights.push_back(std::move(sight));
+        }
+        return isGone;
+      });
+      return sights;
+    }
   } // namespace
 
   Gathered Gather(
@@ -132,28 +172,44 @@ namespace architecture_guard
     for (const auto* reader : readers) {
       reader->Lay(gathered.facts);
     }
-    const auto names = tree.Names();
-    outcome.counts.listed = names.size();
+    gathered.listed = tree.Names();
+    outcome.counts.listed = gathered.listed.size();
+    auto sights = SightsOf(gathered.listed, tree);
+    const auto& names = gathered.listed;
     FileFacts facts(tree, readers, store, gathered, outcome);
-    for (const auto& name : names) {
-      if (LastNameOf(name) != kDeclarationFile) {
-        if (IsSameButForCase(LastNameOf(name), kDeclarationFile) && tree.Look(name).kind != FileKind::Gone) {
-          outcome.hindrances.push_back({Obstacle::MisspelledDeclaration, name});
-        }
-        continue;
-      }
-      const auto [kind, file] = facts.Of(name);
-      if (kind != FileKind::Gone) {
-        gathered.modules.push_back({DeclarationOf(name, file.id, gathered), {}});
+    std::vector<ModuleFile> declarations; // in the order of the modules
+    for (std::size_t at = 0; at < names.size(); ++at) {
+      if (const auto last = LastNameOf(names[at]); last == kDeclarationFile) {
+        declarations.push_back(facts.Of(names[at], sights[at].kind, FilePlace::InModule));
+        gathered.modules.push_back({DeclarationOf(names[at], declarations.back().id, gathered), {}});
+      } else if (IsSameButForCase(last, kDeclarationFile)) {
+        outcome.hindrances.push_back({Obstacle::MisspelledDeclaration, names[at]});
       }
     }
-    for (auto& module : gathered.modules) {
-      for (const auto& name : names) {
-        if (name == module.declaration.file || !LiesBelow(name, module.declaration.root)) {
-          continue;
-        }
-        if (auto [kind, file] = facts.Of(name); kind != FileKind::Gone) {
-          module.files.push_back(std::move(file));
+    for (std::size_t at = 0; at < names.size(); ++at) {
+      const auto& name = names[at];
+      auto& [kind, target] = sights[at];
+      const auto own = std::ranges::find(declarations, name, &ModuleFile::path);
+      const bool isInModule = std::ranges::any_of(gathered.modules, [&](const GatheredModule& module) {
+        return LiesBelow(name, module.declaration.root);
+      });
+      if (kind == FileKind::Link && !target.empty()) {
+        gathered.links.push_back({name, std::move(target)});
+      } else if (kind == FileKind::Link && !isInModule) { // one in a module is refused, whatever it shows
+        outcome.hindrances.push_back({Obstacle::UnreadLink, name});
+      }
+      if (!isInModule && (kind != FileKind::Plain || !facts.Reads(name))) {
+        continue;
+      }
+      const auto file =
+        own != declarations.end() ? *own : facts.Of(name, kind, isInModule ? FilePlace::InModule : FilePlace::Around);
+      ++(isInModule ? outcome.counts.looked : outcome.counts.around);
+      if (file.read && !file.link) {
+        gathered.files.push_back({name, file.id});
+      }
+      for (auto& module : gathered.modules) {
+        if (name != module.declaration.file && LiesBelow(name, module.declaration.root)) {
+          module.files.push_back(file);
         }
       }
     }

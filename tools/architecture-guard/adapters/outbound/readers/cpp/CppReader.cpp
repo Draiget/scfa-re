@@ -7,6 +7,7 @@
 #include "adapters/outbound/readers/cpp/OutsideReach.h"
 #include "core/facts/kinds/definitions/DefinitionFact.h"
 #include "core/facts/kinds/hand-links/HandLinkFact.h"
+#include "core/facts/kinds/header-macros/HeaderMacroFact.h"
 #include "core/facts/kinds/includes/IncludeFact.h"
 #include "core/facts/kinds/language-modules/LanguageModuleFact.h"
 #include "core/facts/kinds/types/TypeFact.h"
@@ -31,13 +32,24 @@ namespace architecture_guard
   {
     constexpr auto kNowhere = std::string_view::npos;
 
-    // CMakeLists.txt of this program takes both lists from here, so that it compiles whatever is read.
-    constexpr std::array<std::string_view, 7> kHeaders{".h", ".hh", ".hpp", ".hxx", ".inl", ".inc", ".ipp"};
-    constexpr std::array<std::string_view, 7> kSources{".c", ".cc", ".cpp", ".cxx", ".cppm", ".m", ".mm"};
+    // In small letters; the files may write them large. CMakeLists.txt of this program takes both lists from here, so
+    // that it compiles whatever is read.
+    constexpr std::array<std::string_view, 11>
+      kHeaders{".h", ".hh", ".hpp", ".hxx", ".h++", ".inl", ".inc", ".ipp", ".tcc", ".tpp", ".txx"};
+    constexpr std::array<std::string_view, 12>
+      kSources{".c", ".cc", ".cpp", ".cxx", ".c++", ".cppm", ".ixx", ".ccm", ".cxxm", ".c++m", ".m", ".mm"};
     constexpr std::array<std::string_view, 5> kRaw{"R", "LR", "uR", "UR", "u8R"};
     constexpr std::array<std::string_view, 4> kIncluding{"include", "include_next", "import", "embed"};
     constexpr std::array<std::string_view, 3> kIf{"if", "ifdef", "ifndef"};
     constexpr std::array<std::string_view, 4> kElse{"else", "elif", "elifdef", "elifndef"};
+
+    std::string EndingOf(
+      const std::string_view path
+    )
+    {
+      const auto name = LastNameOf(path);
+      return InSmallLetters(name.substr(std::min(name.rfind('.'), name.size())));
+    }
 
     bool IsOfAName(
       const char c
@@ -133,12 +145,14 @@ namespace architecture_guard
       CppFile(
         const std::string_view text,
         const FileId file,
+        const FilePlace place,
         NamePool& names,
         FactShelf& facts
       )
         : lines_(text)
         , text_(lines_.Text())
         , file_(file)
+        , place_(place)
         , names_(names)
         , facts_(facts)
         , reach_(file, names, facts)
@@ -198,11 +212,10 @@ namespace architecture_guard
         first_ = false;
         at = BehindSpace(text_, at);
         directive_ = NameAt(text_, at);
+        lineOfDirective_ = lines_.LineAt(at);
         behindDirective_ = tokens_.size();
         isInDirective_ = true;
-        return std::ranges::contains(kIncluding, directive_)
-          ? Header(at + directive_.size(), directive_ == "include_next")
-          : at + directive_.size();
+        return std::ranges::contains(kIncluding, directive_) ? Header(at + directive_.size()) : at + directive_.size();
       }
 
       /**
@@ -215,7 +228,12 @@ namespace architecture_guard
         }
         isInDirective_ = false;
         const auto said = std::span<const Token>(tokens_).subspan(behindDirective_);
-        if (directive_ == "define" && !said.empty()) {
+        if (isByMacro_) {
+          const bool isOneName = said.size() == 1 && said.front().kind == TokenKind::Name;
+          const auto macro = isOneName ? said.front().text : std::string_view{};
+          Include({.path = names_.Keep(macro), .line = lineOfDirective_, .byMacro = true});
+          isByMacro_ = false;
+        } else if (directive_ == "define" && !said.empty()) {
           Macro(said);
         } else if (directive_ == "pragma" && !said.empty()) {
           const auto* const from = said.front().text.data();
@@ -246,30 +264,69 @@ namespace architecture_guard
           body = body.subspan(std::min(head.parameters.size() + 1, body.size()));
         }
         LanguageModules(body);
+        if (head.parameters.empty()) {
+          HeaderMacro(said.front(), body);
+        }
         reach_.Macro(head, body);
       }
 
       /**
-       * Takes down the header whose name begins at `at`, and returns the place behind it.
+       * What an include of the macro may take in: `"a.h"`, `<a.h>` or what another macro says. Any other macro is taken
+       * down without a path, an empty one and a number too: as a piece of `<a/M/b.h>` it changes what is taken in.
+       */
+      void HeaderMacro(
+        const Token& macro,
+        const std::span<const Token> body
+      )
+      {
+        const auto& first = body.empty() ? macro : body.front();
+        const auto closing = std::ranges::find_if(body, [](const Token& token) {
+          return token.Is(">");
+        });
+        const bool isAngled = body.size() > 2 && first.Is("<") && closing == body.end() - 1;
+        const bool isQuoted = body.size() == 1 && first.text.size() > 2 && first.text.starts_with('"');
+        const bool isThrough = body.size() == 1 && first.kind == TokenKind::Name;
+        std::string_view path;
+        if (isThrough) {
+          path = first.text;
+        } else if (isAngled || isQuoted) {
+          const auto& last = body.back().text;
+          const auto* const from = first.text.data() + 1;
+          path = {from, static_cast<std::size_t>(last.data() + last.size() - 1 - from)};
+        }
+        facts_.Table<HeaderMacroFact>().Add(
+          file_, {names_.Keep(macro.text), names_.Keep(path), first.line, isAngled, isThrough}
+        );
+      }
+
+      /**
+       * Takes down the header whose name begins at `at`, and returns the place behind it. What stands there instead of
+       * a name is read like any code, until the directive ends.
        */
       std::size_t Header(
-        std::size_t at,
-        const bool isNext ///< `#include_next`: which file it is depends on the folders that the compiler searches.
+        std::size_t at
       )
       {
         at = BehindSpace(text_, at);
-        std::string_view path;
-        const auto line = lines_.LineAt(at);
         const bool isAngled = at < text_.size() && text_[at] == '<';
         if (isAngled || (at < text_.size() && text_[at] == '"')) {
           const auto end = std::min(text_.find_first_of(isAngled ? ">\n" : "\"\n", at + 1), text_.size());
           if (end < text_.size() && text_[end] != '\n') {
-            path = text_.substr(at + 1, end - at - 1);
-            at = end + 1;
+            const auto path = text_.substr(at + 1, end - at - 1);
+            Include({.path = names_.Keep(path), .line = lines_.LineAt(at), .angled = isAngled});
+            return end + 1;
           }
         }
-        facts_.Table<IncludeFact>().Add(file_, {names_.Keep(isNext ? "" : path), line, isAngled});
+        isByMacro_ = true;
         return at;
+      }
+
+      void Include(
+        IncludeFact include
+      )
+      {
+        include.next = directive_ == "include_next";
+        facts_.Table<IncludeFact>().Add(file_, include);
       }
 
       std::size_t NameOrNumber(
@@ -319,7 +376,7 @@ namespace architecture_guard
         const bool text
       )
       {
-        if (isInDirective_ && directive_ == "pragma") {
+        if (place_ == FilePlace::Around || (isInDirective_ && directive_ == "pragma")) {
           return;
         }
         const auto [known, isNew] = words_.try_emplace(word, WordFact{Name{}, line, text});
@@ -382,6 +439,7 @@ namespace architecture_guard
       JoinedLines lines_;
       std::string_view text_;
       FileId file_;
+      FilePlace place_;
       NamePool& names_;
       FactShelf& facts_;
       OutsideReach reach_;
@@ -389,6 +447,8 @@ namespace architecture_guard
       std::string_view directive_;
       std::size_t behindDirective_ = 0; ///< Where in `tokens_` its own ones begin.
       bool isInDirective_ = false;
+      bool isByMacro_ = false; ///< Whether the directive includes what a macro says.
+      int lineOfDirective_ = 0;
       bool first_ = true; ///< Whether nothing stands before on this line.
       std::unordered_map<std::string_view, WordFact> words_;
     };
@@ -398,10 +458,15 @@ namespace architecture_guard
     const std::string_view path
   ) const
   {
-    const auto name = LastNameOf(path);
-    const auto dot = name.rfind('.');
-    const auto ending = name.substr(std::min(dot, name.size()));
+    const auto ending = EndingOf(path);
     return std::ranges::contains(kHeaders, ending) || std::ranges::contains(kSources, ending);
+  }
+
+  bool CppReader::IsHeader(
+    const std::string_view path
+  ) const
+  {
+    return std::ranges::contains(kHeaders, EndingOf(path));
   }
 
   void CppReader::Lay(
@@ -409,6 +474,7 @@ namespace architecture_guard
   ) const
   {
     facts.Table<IncludeFact>();
+    facts.Table<HeaderMacroFact>();
     facts.Table<WordFact>();
     facts.Table<HandLinkFact>();
     facts.Table<DefinitionFact>();
@@ -419,10 +485,11 @@ namespace architecture_guard
   void CppReader::Read(
     const std::string_view text,
     const FileId file,
+    const FilePlace place,
     NamePool& names,
     FactShelf& facts
   ) const
   {
-    CppFile(text, file, names, facts).Read();
+    CppFile(text, file, place, names, facts).Read();
   }
 } // namespace architecture_guard

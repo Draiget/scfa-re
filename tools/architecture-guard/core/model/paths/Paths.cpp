@@ -47,6 +47,15 @@ namespace architecture_guard
     return std::ranges::equal(one, other, {}, SmallLetter, SmallLetter);
   }
 
+  bool EndsInSteps(
+    const std::string_view path,
+    const std::string_view end
+  )
+  {
+    return path.size() >= end.size() && (path.size() == end.size() || path[path.size() - end.size() - 1] == '/') &&
+      IsSameButForCase(path.substr(path.size() - end.size()), end);
+  }
+
   std::string InSmallLetters(
     const std::string_view name
   )

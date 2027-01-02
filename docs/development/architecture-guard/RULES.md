@@ -21,6 +21,8 @@ For a worked declaration, see [one batch of unit motion](EXAMPLE.md).
 | part | `public` | A header of this part that parts with `use` for it may include. |
 | part | `header` | A header from outside the module that this part may include, as its includes write it. |
 | layer | `header` | The same for each part of the layer. |
+| part | `api` | A header of this part that all code outside the module may include. |
+| module | `tests` | A folder outside the module, from the project's root and below the project's folder for tests. The code in and below it tests the module, and may take in every header. |
 | part | `extern` | Something outside the module that it declares itself, because no header does: a name with its namespaces, only the last one for what C sees; `asm`; or the words of a pragma for the linker, without space. |
 | layer | `extern` | The same for each part of the layer. |
 | part | `collects` | A folder. This part includes a public header of each part below it, and its code says the name of that header. |
@@ -61,6 +63,7 @@ What the declaration permits or names is there and is used.
 |---|---|---|
 | **unused**: `{subject}` is permitted `{object}` and does not use it | The next dependency on it would come in without anybody deciding it. | Delete the permission. |
 | **absent**: `{subject}` names the file `{object}`, which is not there | The declaration would describe a module that does not exist. | Correct the name, or delete it. |
+| **no-header**: `{subject}` offers `{object}`, which is no header | Whoever takes in a source gets all that it defines a second time, and its inside with it. | Offer the header that declares it. |
 | **empty-part**: the part `{subject}` has no file | It promises something that is not there. | Delete the part until it has a file. |
 
 ### file-lies-in-a-part
@@ -94,6 +97,26 @@ A header from outside the module is one that the part declares.
 | Refused | Why | What to do |
 |---|---|---|
 | **undeclared-header**: `{subject}` includes `{object}` from outside the module without declaring it | A library, a system or another module becomes a need of this part without anybody deciding it. | Do without it, or reach it through a contract that an outer part fulfils. When the duty of this part needs it, declare `header` for it. |
+| **project-header-in-core**: `{subject}` lies in the core and includes `{object}`, a header of this project from outside the module | The core would change with code that it does not know, and could not be built or tested without it. | Let the core own a contract for what it needs, and fulfil it in an outer part. No `header` permits this one. |
+
+### outside-takes-the-api
+
+Code outside a module takes of it only what the module offers.
+
+| Refused | Why | What to do |
+|---|---|---|
+| **inner-header**: code outside the module `{subject}` takes in `{object}`, which the module keeps to itself | The module could no longer change its inside without breaking code that it does not know. | Include a header of the module's `api`. When it offers nothing for this, let the module offer it: declare `api` for the header that says it. |
+| **perhaps-inner-header**: code outside the module `{subject}` may take in `{object}`, which the module keeps to itself, and another file fits too | Which one is taken depends on the options of the compiler. | Write a longer path, which only one file ends with. When both end alike, rename one of the two. |
+| **inner-header-macro**: an `#include` of a macro takes in, or may take in, `{object}`, which the module `{subject}` keeps to itself | Nobody who reads the line sees that it reaches the inside of the module. | Write the header into the `#include` itself, and let it be one of the module's `api`. |
+| **unfollowed-include**: an `#include` puts its header together by macros, and may take in `{object}` of the module `{subject}` | Nobody can tell which file it is, so nobody would notice when it is an inner one. | Write the header into the `#include`, or into a macro whose whole text it is. |
+| **test-header**: code that is no test of the module `{subject}` takes in, or may take in, `{object}`, which belongs to its tests | The tests may take in every header of the module, so whoever takes in one of theirs reaches its inside too, and the module itself would no longer build without its tests. | Move what both need out of the folder of the tests. |
+| **source-in-a-test**: a test of the module `{subject}` takes in, or declares or names without a header, what lies in `{object}`, which is no header | `tests` opens the headers alone. A source that is taken in stands in the program a second time, and what no header declares can change without the test noticing. | Include the header that declares it. When there is none, test it through what a header declares, or move it into a header of its own. |
+| **tests-overlap**: the module `{subject}` names a folder of tests that is, holds or lies in `{object}` | `tests` opens the whole module to a folder. It would open it to another module, or to itself, or one of two such lines would be needless. | Name a folder that holds the tests of this module and nothing else, and name it once. |
+| **tests-elsewhere**: the module `{subject}` names a folder for its tests that does not lie below `{object}`, the project's folder for tests | `tests` opens every header of the module to that folder. Code of the game or of another tool would reach the inside of the module as its test. | Move the tests of the module into a folder of their own below `{object}`, and name that one. |
+| **inner-code**: code outside the module `{subject}` declares by hand what `{object}` defines | It calls into the module past its headers, and nobody notices when the two no longer agree. | Include the header of the module's `api` that declares it. When there is none, let the module offer one. |
+| **perhaps-inner-name**: code outside the module `{subject}` declares by hand or names what `{object}` defines, and a file outside defines one of that name too | Which one is meant is known to the linker alone, or to the compiler in the files that see both. | Include the header that defines the one that is meant, or give one of the two a name or a namespace of its own. |
+| **inner-type**: code outside the module `{subject}` names a type of `{object}`, which the module keeps to itself | The module could no longer rename or remove it without breaking code that it does not know. | Use a type that the module's `api` defines, or let the module offer the header of this one. |
+| **inner-link**: a link outside the module `{subject}` shows, or may show, `{object}` | An include by way of the link would not tell that it reaches the inside of the module. | Delete the link, and name the file where it lies. |
 
 ### outside-code-comes-by-its-header
 

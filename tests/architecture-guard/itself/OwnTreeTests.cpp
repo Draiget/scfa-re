@@ -110,7 +110,7 @@ namespace
       }
       return words;
     };
-    reader.Read(tree.TextOf(kOwnRoot + "assembly/rules/AllRules.cpp"), FileId{0}, names, facts);
+    reader.Read(tree.TextOf(kOwnRoot + "assembly/rules/AllRules.cpp"), FileId{0}, FilePlace::InModule, names, facts);
     const auto collected = wordsOf(FileId{0});
     std::set<std::string> leftOut;
     std::uint32_t files = 0;
@@ -119,7 +119,7 @@ namespace
         continue;
       }
       const FileId file{++files};
-      reader.Read(tree.TextOf(path), file, names, facts);
+      reader.Read(tree.TextOf(path), file, FilePlace::InModule, names, facts);
       // A header there says a rule and nothing else, so each of its words stands in the collection too.
       auto declared = path.ends_with(".h") ? wordsOf(file) : std::set<std::string>{};
       for (const auto& fact : facts.Of<DefinitionFact>(file)) {
@@ -142,6 +142,9 @@ namespace
   {
     std::set<std::string> found;
     for (const auto& path : tree.Names()) {
+      if (!path.starts_with(kOwnRoot)) {
+        continue;
+      }
       const auto& text = tree.TextOf(path);
       for (std::sregex_iterator at(text.begin(), text.end(), form); at != std::sregex_iterator(); ++at) {
         found.insert((*at)[1]);
@@ -393,8 +396,8 @@ TEST(
     RefusedAfter([](TreeInMemory& tree) {
     tree.Write(kOwnRoot + "core/model/names/architecture.module", "module inner\nduty   Hides.\n");
   }),
-    (Refusals{"module-in-a-module", "no-part", "outside-the-parts"})
-  );
+    (Refusals{"inner-header", "module-in-a-module", "no-part", "outside-the-parts"})
+  ) << "the files of the inner module are its own";
   EXPECT_EQ(
     RefusedAfter([](TreeInMemory& tree) {
     tree.Link(kOwnRoot + "core/model/names/Else.h");
@@ -434,6 +437,33 @@ TEST(
   }),
     Refusals{"unused"}
   ) << "a permission inwards that nobody needs";
+  const auto outside = [](const std::string& path, const std::string& text) {
+    auto run = OwnTree();
+    run.tree.Write(path, text);
+    return LinesOf(run.CheckAnew(kNeeded));
+  };
+  const std::string header = "core/model/names/NamePool.h";
+  const std::string found = ":1 inner-header architecture-guard > " + header;
+  for (const std::string path : {"src/game/Play.cpp", "tools/other/Play.cpp", "tests/architecture-guards/Play.cpp"}) {
+    EXPECT_EQ(outside(path, "#include \"" + kOwnRoot + header + "\"\n"), std::vector<std::string>{path + found});
+  }
+  EXPECT_TRUE(outside(kOwnTests + "New.cpp", "#include \"" + header + "\"\n").empty()) << "its own tests";
+  EXPECT_EQ(
+    outside(kOwnTests + "New.cpp", "#include \"assembly/program/Main.cpp\"\n"),
+    std::vector<std::string>{kOwnTests + "New.cpp:1 source-in-a-test architecture-guard > assembly/program/Main.cpp"}
+  );
+  EXPECT_EQ(
+    RefusedAfter([](TreeInMemory& tree) {
+    tree.Link(kOwnTests + "in", "../../" + kOwnRoot + "core");
+  }),
+    Refusals{"inner-link"}
+  ) << "who includes by way of it is seen nowhere";
+  EXPECT_TRUE(RefusedAfter([](TreeInMemory& tree) {
+    tree.Write(kOwnRoot + "core/model/names/A.cpp", "#include \"" + kOwnTests + "itself/OwnTree.h\"\n");
+  }).contains("test-header"));
+  EXPECT_TRUE(RefusedAfter([](TreeInMemory& tree) {
+    tree.Write(kDeclared, Replaced(tree.TextOf(kDeclared), "tests  tests/", "tests  src/"));
+  }).contains("tests-elsewhere"));
 }
 
 TEST(

@@ -69,7 +69,9 @@ namespace architecture_guard
             judge(word.word, word.line);
           }
           for (const auto& include : module.facts.Of<IncludeFact>(file.id)) {
-            judge(include.path, include.line);
+            if (!include.byMacro) { // the macro is a word of the code
+              judge(include.path, include.line);
+            }
           }
         }
       }
@@ -91,6 +93,7 @@ namespace architecture_guard
         {module().With<WordFact>("engine", 2, true), refused(2, "engine")},
         {module().With<WordFact>("OurEngineRoot", 3, false), refused(3, "OurEngineRoot")},
         {module().With<IncludeFact>("engine/A.h", 1), refused(1, "engine/A.h")},
+        {module().With<IncludeFact>("engine/A.h", 1, false, true), refused(1, "engine/A.h")}, // `#include_next`
       };
     }
   } // namespace

@@ -4,6 +4,7 @@
 #include "adapters/outbound/readers/cpp/CppToken.h"
 #include "core/facts/kinds/definitions/DefinitionFact.h"
 #include "core/facts/kinds/hand-links/HandLinkFact.h"
+#include "core/facts/kinds/header-macros/HeaderMacroFact.h"
 #include "core/facts/kinds/includes/IncludeFact.h"
 #include "core/facts/kinds/language-modules/LanguageModuleFact.h"
 #include "core/facts/kinds/types/TypeFact.h"
@@ -23,8 +24,12 @@ namespace
 
   struct Read
   {
-    Lines includes; ///< `line path`, or `line <path>`
-    Lines words;    ///< `line name`, or `line "word"` for one that stands in texts alone
+    /**
+     * `line path` or `line <path>`, with `next ` before the path of an `#include_next`, or `line =MACRO` for what a
+     * macro says.
+     */
+    Lines includes;
+    Lines words; ///< `line name`, or `line "word"` for one that stands in texts alone
     /**
      * `line what`, with ` = whole` behind it where that is another one, or `line ? what` for one that nobody can name.
      */
@@ -32,10 +37,17 @@ namespace
     Lines defined; ///< `line name`, or `line name?` for one that only a variable has
     Lines types;   ///< `line name`, or `line {name}` for a definition
     Lines modules; ///< `line what`
+    /**
+     * `line MACRO path` or `line MACRO <path>`, `line MACRO =OTHER` for one that says what another one says, and
+     * `line MACRO ?` for pieces.
+     */
+    Lines headerMacros;
+    Lines linked; ///< `line name` for each name that a linker reads
   };
 
   Read ReadCpp(
-    const std::string_view text
+    const std::string_view text,
+    const FilePlace place = FilePlace::InModule
   )
   {
     constexpr FileId kFile{0};
@@ -43,20 +55,25 @@ namespace
     FactShelf facts;
     const CppReader reader;
     reader.Lay(facts);
-    reader.Read(text, kFile, names, facts);
+    reader.Read(text, kFile, place, names, facts);
     Read read;
     const auto line = [](const int at, const std::string_view what) {
       return std::to_string(at) + " " + std::string(what);
     };
     for (const auto& fact : facts.Of<IncludeFact>(kFile)) {
       const std::string path(names.Spelled(fact.path));
-      read.includes.push_back(line(fact.line, fact.angled && !path.empty() ? "<" + path + ">" : path));
+      const auto next = std::string(fact.next ? "next " : "") + (fact.byMacro ? "=" : "");
+      read.includes.push_back(line(fact.line, next + (fact.angled ? "<" + path + ">" : path)));
     }
     for (const auto& fact : facts.Of<WordFact>(kFile)) {
       const std::string word(names.Spelled(fact.word));
       read.words.push_back(line(fact.line, fact.text ? "\"" + word + "\"" : word));
     }
     for (const auto& fact : facts.Of<HandLinkFact>(kFile)) {
+      if (fact.linker) {
+        read.linked.push_back(line(fact.line, names.Spelled(fact.what)));
+        continue;
+      }
       const std::string whole(fact.whole == fact.what ? "" : " = " + std::string(names.Spelled(fact.whole)));
       read.byHand.push_back(line(fact.line, (fact.named ? "" : "? ") + std::string(names.Spelled(fact.what)) + whole));
     }
@@ -69,6 +86,12 @@ namespace
     }
     for (const auto& fact : facts.Of<LanguageModuleFact>(kFile)) {
       read.modules.push_back(line(fact.line, names.Spelled(fact.what)));
+    }
+    for (const auto& fact : facts.Of<HeaderMacroFact>(kFile)) {
+      const std::string path(names.Spelled(fact.path));
+      const auto macro = std::string(names.Spelled(fact.macro)) + " ";
+      const auto said = fact.angled ? "<" + path + ">" : path.empty() ? "?" : (fact.through ? "=" : "") + path;
+      read.headerMacros.push_back(line(fact.line, macro + said));
     }
     return read;
   }
@@ -85,10 +108,13 @@ TEST(
     {"\xef\xbb\xbf#include <a>\r\n", {"1 <a>"}},
     {"  /* why */ # /* so */ include /* it */ <a> // <b>\n", {"1 <a>"}},
     {"%:include <a>\n", {"1 <a>"}},
-    {"#include_next <a>\n#import \"b.h\"\n#embed \"c.bin\"\n", {"1 ", "2 b.h", "3 c.bin"}},
+    {"#include_next <a>\n#import \"b.h\"\n#embed \"c.bin\"\n", {"1 next <a>", "2 b.h", "3 c.bin"}},
     {"#inc\\\nlude \\\n <a>\n#include <b>\n", {"3 <a>", "4 <b>"}},
-    {"#include HEADER\n#include <a>\n", {"1 ", "2 <a>"}},
-    {"#include <a\n#include \"b\n", {"1 ", "2 "}},
+    {"#include HEADER\n#include <a>\n", {"1 =HEADER", "2 <a>"}},
+    {"#include_next HEADER // why\n", {"1 next =HEADER"}},
+    {"#include \\\n HEADER(a)\n#include A B\n", {"1 =", "3 ="}},
+    {"#pragma include_alias(\"a.h\", \"b.h\")\n#pragma include_alias(<a>, <b>)\n", {"1 b.h", "2 <b>"}},
+    {"#include <a\n#include \"b\n", {"1 =", "2 ="}},
     {"#if X\n#include <a>\n#else\n#include <b>\n#endif\n", {"2 <a>", "4 <b>"}},
     {"int a;\r#include <a>\r\n#include <b>\r// why\r#include <c>", {"2 <a>", "3 <b>", "5 <c>"}},
     {"#inc\\\rlude <a>\r", {"2 <a>"}},
@@ -106,6 +132,72 @@ TEST(
   for (const auto& [text, includes] : cases) {
     EXPECT_EQ(ReadCpp(text).includes, includes) << text;
   }
+}
+
+TEST(
+  ArchitectureGuardCppReader,
+  FindsEachMacroThatAnIncludeCouldName
+)
+{
+  const std::pair<std::string_view, Lines> cases[]{
+    {"#define A \"b/c.h\"\n#define B <b/c.h>\n", {"1 A b/c.h", "2 B <b/c.h>"}},
+    {"  # define A /* so */ <b - c.h> // why\n", {"1 A <b - c.h>"}},
+    {"#define A \\\n <b.h>\n", {"2 A <b.h>"}},
+    {"#define A B\n#define C D(b) e\n#define F b.h\n", {"1 A =B", "2 C ?", "3 F ?"}},
+    {"#define A b < c > d\n", {"1 A ?"}},          // b may stand for nothing
+    {"#define A(x) \"b.h\"\n#define B() C\n", {}}, // an include of them is one that nobody can follow
+    // As a piece of `<a/M/b.h>` each of them changes which file it is.
+    {"#define A\n#define B \"\"\n#define C <>\n#define D 1\n", {"1 A ?", "2 B ?", "3 C ?", "4 D ?"}},
+    {"#define A \"b.h\" C\n#define D <b.h> C\n#define E <b.h> <c.h>\n#define F \"b\" \".h\"\n#define G ../b.h\n",
+     {"1 A ?", "2 D ?", "3 E ?", "4 F ?", "5 G ?"}},
+    {"// #define A <b.h>\nauto a = \"\\\n#define A <b.h>\";", {}},
+  };
+  for (const auto& [text, macros] : cases) {
+    EXPECT_EQ(ReadCpp(text).headerMacros, macros) << text;
+  }
+}
+
+TEST(
+  ArchitectureGuardCppReader,
+  FindsEachNameThatALinkerReads
+)
+{
+  const std::pair<std::string_view, Lines> cases[]{
+    {"void a() __asm__(\"_b\");\nvoid c() asm(\"_ZN1d1eEv\");", {"1 _b", "2 _ZN1d1eEv"}},
+    {"asm(\".globl b\\n\" \"call c\");", {"1 .globl", "1 b", "1 call", "1 c"}},
+    {"asm(\"ca\" \"ll _ZN1d\"\n \"1eEv\\n\"\n \"\" \"nop\" : : \"m\"(a));", {"1 call", "1 _ZN1d1eEv", "3 nop", "3 m"}},
+    {"asm volatile(\"call a\");\nasm goto(\"jmp b\" :::: c);\n__asm__ __volatile__ __inline__(\"call d\");",
+     {"1 call", "1 a", "2 jmp", "2 b", "3 call", "3 d"}},
+    {"asm inline volatile(\"call a\");\n__asm__ __inline __volatile(\"call b\");\n__asm MACRO(\"call c\");",
+     {"1 call", "1 a", "2 call", "2 b", "3 call", "3 c"}},
+    {"int a() __attribute__((weakref(\"_b\"\n \"c\")));", {"1 _bc"}},
+    {"#pragma comment(linker, \"/include:\" \"_a\" \"b\")\n", {"1 linker", "1 include", "1 _ab"}},
+    // `alias` names a function of the same file: https://clang.llvm.org/docs/AttributeReference.html
+    {"void a() __attribute__((alias(\"b\")));\nint c() __attribute__((weakref(\"d\")));", {"2 d"}},
+    {"#pragma redefine_extname a b\n#pragma weak c = d\n", {"1 a", "1 b", "2 c", "2 d"}},
+    {"#pragma comment(linker, \"/alternatename:_a=?b@c@@YAXXZ\")\n",
+     {"1 linker", "1 alternatename", "1 _a", "1 ?b@c@@YAXXZ"}},
+    {"#pragma comment(lib, \"a.lib\")\nauto a = \"_b\";\nvoid c() { asm(\"\"); }", {}},
+  };
+  for (const auto& [text, linked] : cases) {
+    EXPECT_EQ(ReadCpp(text).linked, linked) << text;
+  }
+}
+
+TEST(
+  ArchitectureGuardCppReader,
+  KeepsNoWordsOfAFileOutsideTheModules
+)
+{
+  const std::string_view text = "#include <a>\nextern int b;\nint c;\nclass D;\n";
+  const auto inside = ReadCpp(text);
+  const auto around = ReadCpp(text, FilePlace::Around);
+  EXPECT_NE(inside.words, Lines{});
+  EXPECT_EQ(around.words, Lines{});
+  EXPECT_EQ(around.includes, inside.includes);
+  EXPECT_EQ(around.byHand, inside.byHand);
+  EXPECT_EQ(around.defined, inside.defined);
+  EXPECT_EQ(around.types, inside.types);
 }
 
 TEST(
@@ -342,10 +434,13 @@ TEST(
 )
 {
   const CppReader reader;
-  for (const std::string_view path : {"a/B.cpp", "B.h", "a.b/c.inl", "x.mm"}) {
+  for (const std::string_view path :
+       {"a/B.cpp", "B.h", "a.b/c.inl", "x.mm", "A.H", "A.CPP", "a.C", "a.c++", "a.ixx", "a.tcc"}) {
     EXPECT_TRUE(reader.Reads(path)) << path;
   }
   for (const std::string_view path : {"a/h", "a.h/b", "a.txt", "CMakeLists.txt", ""}) {
     EXPECT_FALSE(reader.Reads(path)) << path;
   }
+  EXPECT_TRUE(reader.IsHeader("a/B.h") && reader.IsHeader("A.HPP"));
+  EXPECT_FALSE(reader.IsHeader("a/B.cpp") || reader.IsHeader("a/h"));
 }

@@ -69,7 +69,7 @@ TEST(
   shelf.Table<IncludeFact>().Add(FileId{0}, {names.Keep("a/b.h"), -7});
   std::vector<FactCell> cells;
   shelf.At(0).Write(FileId{0}, cells);
-  ASSERT_EQ(cells.size(), 3U);
+  ASSERT_EQ(cells.size(), 5U);
 
   SameNames same;
   FactTable<IncludeFact> table;
@@ -81,8 +81,8 @@ TEST(
   EXPECT_TRUE(table.Fits(cells, names.Size()));
   EXPECT_TRUE(table.Fits({}, 0)) << "no fact at all";
   EXPECT_FALSE(table.Fits(cells, 1)) << "a name that nobody counts";
-  EXPECT_FALSE(table.Fits(std::span(cells).first(2), names.Size())) << "a fact that is cut";
-  cells.insert(cells.end(), {0, 1, 2});
+  EXPECT_FALSE(table.Fits(std::span(cells).first(4), names.Size())) << "a fact that is cut";
+  cells.insert(cells.end(), {0, 1, 2, 0, 0});
   EXPECT_FALSE(table.Fits(cells, names.Size())) << "a second fact, whose yes-or-no is neither";
 }
 

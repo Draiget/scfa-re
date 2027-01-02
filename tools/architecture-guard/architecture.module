@@ -2,6 +2,7 @@
 # The words and what they permit: https://github.com/Draiget/scfa-re/tree/master/docs/development/architecture-guard
 module architecture-guard
 duty   Refuses what a module of a C++ project does against its own declaration of parts and directions.
+tests  tests/architecture-guard
 file   CMakeLists.txt
 file   Check.cmake
 file   adapters/outbound/store/schema/KeptFacts.fbs
@@ -14,7 +15,7 @@ header algorithm compare cstddef cstdint string string_view vector
 part   core/model/names
 duty   Keeps each text once and gives a small number for it.
 public NamePool.h
-header deque unordered_map
+header deque optional unordered_map
 part   core/model/paths
 duty   Computes with paths as texts, without a disk.
 public Paths.h
@@ -53,6 +54,9 @@ public DeclarationLineFact.h
 part   core/facts/kinds/includes
 duty   A line that takes in another file.
 public IncludeFact.h
+part   core/facts/kinds/header-macros
+duty   A macro that an include could name.
+public HeaderMacroFact.h
 part   core/facts/kinds/words
 duty   A name or a word of a text in the code.
 public WordFact.h
@@ -70,15 +74,37 @@ duty   A line that takes in or begins a module of the C++ language.
 public LanguageModuleFact.h
 
 layer  core/evidence
-duty   The facts of one module, joined with its declaration.
+duty   The facts of one module, joined with its declaration and with the code around it.
 avoid  scfa moho gpg draiget
+header cstddef string string_view utility vector
+part   core/evidence/file-names
+duty   Finds the files that a written path can mean.
+public FileNames.h
+use    core/model/paths
+header algorithm functional span
+part   core/evidence/library-headers
+duty   Knows the headers that the standards of C and C++ name.
+public LibraryHeaders.h
+header algorithm array
+part   core/evidence/linker-names
+duty   Leads what a linker calls something back to what the code calls it.
+public LinkerNames.h
+header algorithm
+part   core/evidence/project
+duty   What lies in the whole project, by the names that the modules ask for.
+public Project.h
+use    core/evidence/file-names core/facts/table core/model/names core/model/paths
+use    core/facts/kinds/includes core/facts/kinds/hand-links core/facts/kinds/definitions
+use    core/facts/kinds/types core/facts/kinds/header-macros core/facts/kinds/language-modules
+header algorithm cstdint span
 part   core/evidence
 duty   Leads each file to its part, each include to its file and each declaration by hand to its other side.
 public ModuleEvidence.h
+use    core/evidence/file-names core/evidence/library-headers core/evidence/linker-names core/evidence/project
 use    core/model/names core/model/paths core/model/declaration core/facts/table
 use    core/facts/kinds/includes core/facts/kinds/hand-links core/facts/kinds/definitions
-use    core/facts/kinds/types
-header algorithm cstddef cstdint span string string_view utility vector
+use    core/facts/kinds/types core/facts/kinds/header-macros core/facts/kinds/language-modules
+header algorithm cstdint ranges span
 
 layer  core/rule
 duty   What a rule is, and how it is proven.
@@ -88,8 +114,8 @@ header cstddef span string string_view vector
 part   core/rule/sample
 duty   Makes up small modules in memory.
 public SampleModule.h
-use    core/model/names core/model/declaration-text core/facts/table
-header algorithm concepts utility
+use    core/model/names core/model/declaration-text core/facts/table core/evidence/project
+header algorithm concepts ranges utility
 part   core/rule/contract
 duty   The record that a rule fills, and the verdict that it writes.
 public Rule.h
@@ -119,7 +145,7 @@ duty   What is permitted is used, and what is named is there.
 public PermissionIsUsed.h
 use    core/facts/kinds/includes core/facts/kinds/hand-links core/facts/kinds/definitions
 use    core/facts/kinds/types
-header string
+header string utility vector
 part   core/checks/structure/place
 duty   Every file lies in a part.
 public FileLiesInAPart.h
@@ -129,10 +155,17 @@ duty   Includes between parts are permitted.
 public IncludeFollowsItsDirection.h
 use    core/facts/kinds/includes
 header string
+part   core/checks/structure/entrances
+duty   Code outside the module takes only what it offers.
+public OutsideTakesTheApi.h
+use    core/facts/kinds/includes core/facts/kinds/header-macros core/facts/kinds/language-modules
+use    core/facts/kinds/hand-links core/facts/kinds/definitions core/facts/kinds/types
+header string string_view utility
 part   core/checks/structure/outside-headers
 duty   Includes from outside are declared.
 public OutsideHeaderIsDeclared.h
 use    core/facts/kinds/includes
+header string string_view
 part   core/checks/structure/outside-code
 duty   What a file declares by hand is its part's own, or of a part that it may use, or outside code that the module names.
 public OutsideCodeComesByItsHeader.h
@@ -184,12 +217,13 @@ part   application/run/gather
 duty   Finds the modules and has their files read, or their facts recalled.
 public Gather.h
 use    core/model/names core/model/paths core/model/declaration core/model/declaration-text
-use    core/facts/table core/facts/kinds/declaration-lines
-header algorithm memory unordered_map
+use    core/evidence/project core/facts/table core/facts/kinds/declaration-lines
+header algorithm cstddef memory string_view
 part   application/run/check-project
 duty   Proves the rules, judges each module and tells the outcome.
 public CheckProject.h
-use    application/run/gather application/ports/inbound core/rule/contract core/rule/proof
+use    application/run/gather application/ports/inbound core/evidence/project core/rule/contract core/rule/proof
+use    core/model/declaration
 header algorithm string_view
 
 layer  adapters/inbound
@@ -211,7 +245,7 @@ part   adapters/outbound/readers/cpp
 duty   Reads C and C++.
 public CppReader.h
 use    application/ports/outbound core/model/names core/model/paths core/facts/table
-use    core/facts/kinds/includes core/facts/kinds/words core/facts/kinds/hand-links
+use    core/facts/kinds/includes core/facts/kinds/header-macros core/facts/kinds/words core/facts/kinds/hand-links
 use    core/facts/kinds/definitions core/facts/kinds/types core/facts/kinds/language-modules
 header array cstddef cstdint span string_view unordered_map utility vector
 part   adapters/outbound/readers/declaration
@@ -224,7 +258,7 @@ part   adapters/outbound/tree
 duty   Reads files from the disk, and tells one state of a file from another.
 public DiskTree.h FileState.h
 use    application/ports/outbound
-header chrono filesystem fstream iosfwd istream iterator optional stdexcept utility vector
+header chrono filesystem fstream iosfwd istream iterator optional stdexcept system_error utility vector
 header cstdint cstring format sys/stat.h windows.h
 part   adapters/outbound/store
 duty   Keeps facts in one file until the next run.
@@ -252,6 +286,7 @@ use    core/checks/declaration/need
 use    core/checks/declaration/whole
 use    core/checks/names/foreign-words
 use    core/checks/structure/collection
+use    core/checks/structure/entrances
 use    core/checks/structure/includes
 use    core/checks/structure/language-modules
 use    core/checks/structure/outside-code

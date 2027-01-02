@@ -27,4 +27,4 @@ table KeptFacts {
 }
 
 root_type KeptFacts;
-file_identifier "AGF1";
+file_identifier "AGF2";

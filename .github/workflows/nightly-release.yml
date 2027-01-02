@@ -630,7 +630,8 @@ jobs:
       - run: |
           if [ ! -f tools/release/check/ReleaseNotes.h ]; then
             git checkout --quiet "$GITHUB_WORKFLOW_SHA" -- tools/release/Release.cmake tools/release/check \
-              cmake/ScfaGitVariables.cmake cmake/ScfaPolicy.cmake cmake/ScfaSmallTool.cmake cmake/ScfaTools.cmake \
+              cmake/ScfaGitVariables.cmake cmake/ScfaHostProcessor.cmake \
+              cmake/ScfaPolicy.cmake cmake/ScfaSmallTool.cmake cmake/ScfaTools.cmake \
               cmake/ScfaXcode.cmake cmake/settings/tools.cmake src/online/Json.cpp src/online/Json.h
           fi
       # Nobody has played the recorded games with a package called unproved (cmake/settings/released.cmake).

@@ -175,6 +175,7 @@ TEST(
     "application/upload/UploadMotion.cpp",
     "adapters/vulkan/VulkanMotionUpload.h",
     "adapters/vulkan/VulkanMotionUpload.cpp",
+    "assembly/renderer/RendererMotionUpload.h",
     "assembly/renderer/RendererMotionUpload.cpp"
   };
   std::vector<std::string> shown;
@@ -205,6 +206,9 @@ TEST(
   }
   EXPECT_EQ(shown, files);
   EXPECT_EQ(run.tree.Names().size(), files.size());
+  run.tree.Write( // who needs the `api`
+    "src/moho/render/Frame.cpp", "#include \"moho/render/motion-upload/assembly/renderer/RendererMotionUpload.h\"\n"
+  );
   ExpectItKeepsToItsDeclaration(run, "motion-upload");
 }
 

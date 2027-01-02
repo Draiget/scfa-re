@@ -13,6 +13,6 @@ namespace architecture_guard
   public:
     bool Reads(std::string_view path) const override;
     void Lay(FactShelf& facts) const override;
-    void Read(std::string_view text, FileId file, NamePool& names, FactShelf& facts) const override;
+    void Read(std::string_view text, FileId file, FilePlace place, NamePool& names, FactShelf& facts) const override;
   };
 } // namespace architecture_guard

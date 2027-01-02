@@ -1,7 +1,8 @@
 name: Architecture guard
 
 # Holds each module that declares its architecture (a file architecture.module) to that declaration, the program that
-# does so first of all. It builds that program alone and reads the files of the modules.
+# does so first of all. It builds that program alone and reads every file of code that git
+# knows, for code outside the modules can reach into them.
 #
 # It starts for every pull request, without a list of paths: any file may be one of a module, and a merge waits for this
 # check once a maintainer names it among the required ones, which must always answer. A pull request's code runs here

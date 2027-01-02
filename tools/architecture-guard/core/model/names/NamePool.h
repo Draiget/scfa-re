@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -39,6 +40,10 @@ namespace architecture_guard
      */
     Name Refer(std::string_view text);
     std::string_view Spelled(Name name) const;
+    /**
+     * The number of `text`, when some fact has kept it.
+     */
+    std::optional<Name> Known(std::string_view text) const;
     /**
      * How many texts there are. Their numbers count from 0.
      */

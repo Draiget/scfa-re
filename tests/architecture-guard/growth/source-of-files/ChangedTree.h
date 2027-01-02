@@ -43,7 +43,14 @@ namespace architecture_guard::growth
       const std::string& path
     ) override
     {
-      return change_.contains(path) ? FileSight{FileKind::Plain, {}} : before_.Look(path); // no state: never kept
+      return change_.contains(path) ? FileSight{FileKind::Plain} : before_.Look(path);
+    }
+
+    std::string StateOf(
+      const std::string& path
+    ) override
+    {
+      return change_.contains(path) ? std::string{} : before_.StateOf(path); // no state: never kept
     }
 
     std::optional<std::string> Text(

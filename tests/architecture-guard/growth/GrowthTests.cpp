@@ -118,11 +118,12 @@ namespace
     void Read(
       const std::string_view text,
       const FileId file,
+      const FilePlace place,
       NamePool& names,
       FactShelf& facts
     ) const override
     {
-      counts_.Read(text, file, names, facts);
+      counts_.Read(text, file, place, names, facts);
     }
 
   private:

@@ -16,6 +16,7 @@ namespace architecture_guard
   {
     Gone, ///< The tree names it, and it is not there: a deletion that nobody has committed.
     Link,
+    Folder, ///< The tree names the folder alone: a project of its own inside this one.
     Plain
   };
 
@@ -23,9 +24,10 @@ namespace architecture_guard
   {
     FileKind kind = FileKind::Gone;
     /**
-     * The same as long as the content is the same. Empty when that cannot be told, so that nobody relies on it.
+     * Of a link: the place that it shows, from the project's root and with `/`, or from the disk's when it lies outside
+     * of the project. Empty when that cannot be told.
      */
-    std::string state;
+    std::string target{};
 
     bool operator==(const FileSight&) const = default;
   };
@@ -42,6 +44,11 @@ namespace architecture_guard
      * What the file is, without reading it.
      */
     virtual FileSight Look(const std::string& path) = 0;
+    /**
+     * The same as long as the content of the file is the same. Empty when that cannot be told, so that nobody relies on
+     * it.
+     */
+    virtual std::string StateOf(const std::string& path) = 0;
     /**
      * The text of the file, or nothing when it cannot be read.
      */
