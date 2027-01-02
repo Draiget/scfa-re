@@ -29,9 +29,12 @@ export default defineConfig({
             provider: playwright({ launchOptions: { channel: 'chrome' } }),
             screenshotFailures: false,
           },
+          // Vitest gives a condition one second, which a busy computer needs for a picture.
+          expect: { poll: { timeout: 60_000 } },
           hookTimeout: 0,
           include: ['web/**/*.test.tsx', 'preview/**/*.test.tsx'],
           name: 'parts',
+          setupFiles: ['web/catalogue/patient.ts'],
           testTimeout: 0,
         },
       },

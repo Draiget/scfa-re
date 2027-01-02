@@ -17,6 +17,7 @@ Joins the kit and Design Preview, and nothing else does.
 - `part-cases.tsx`: All cases of a part, made from its file in the source
 - `part-facts.ts`: What the source says about each part, in one form for all of them
 - `parts-test-model.ts`: What the parts test takes from beside the source
+- `patient.ts`: A test waits for what it waits for, on a busy computer too
 - `place.ts`: The element of a page that a program fills
 - `players.ts`: The places of a room as the samples show them
 - `sample.ts`: What a part needs beside its file in the source to be shown
