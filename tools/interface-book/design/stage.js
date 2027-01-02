@@ -2,12 +2,17 @@
 function render() {
   T = F[V.fac]; uid = 0;
   const screen = SCR[V.scr]; sbClear();
-  const drawn = screen.draw(), areas = { ...SB };
+  FIELD.seen = {}; const drawn = screen.draw(), areas = { ...SB };
   V.vb = [...screen.vb];
-  svg.innerHTML = `<defs>${stageDefs()}</defs><image href="${IMG.world}" width="1920" height="1080" preserveAspectRatio="xMidYMid slice"/>${drawn}`;
+  svg.innerHTML = `<defs>${stageDefs()}</defs>${ground()}${drawn}`;
   Object.assign(SB, areas);
   svg.setAttribute('viewBox', V.vb.join(' '));
-  fitStage(); perfDraw();
+  fitStage(); perfDraw(); typePlace();
+}
+// The world under the battle, from where the minimap's frame says.
+function ground() {
+  const [x, y] = (HUDS.has(V.scr) && B.view) || [], far = x !== undefined;
+  return `<image data-ground="world" href="${IMG.world}" ${far ? `x="${n(-960 * (x - .11) / .78)}" y="${n(-540 * (y - .07) / .86)}" width="2880" height="1620"` : 'width="1920" height="1080"'} preserveAspectRatio="xMidYMid slice"/>`;
 }
 const stageDefs = () => defs() + '<radialGradient id="ivig"><stop offset=".45" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>';
 
@@ -15,6 +20,7 @@ const stageDefs = () => defs() + '<radialGradient id="ivig"><stop offset=".45" s
 function fitStage() {
   const scale = Math.min(innerWidth / V.vb[2], innerHeight / V.vb[3]);
   svg.style.width = V.vb[2] * scale + 'px'; svg.style.height = V.vb[3] * scale + 'px';
+  typePlace();
 }
 addEventListener('resize', fitStage);
 
@@ -57,8 +63,8 @@ const valueOf = (p, v) => v === undefined ? (typeof p.is === 'string' && !p.of ?
 
 let partsMade = 0;
 const Stage = window.Stage = {
-  screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: SCREEN_STATES[id] || [], file: IN_GAME[id] })) })),
-  missing: () => NOT_DRAWN,
+  screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: SCREEN_STATES[id] || [], file: IN_GAME[id], leads: LINKS.leads[id] || {} })) })),
+  map: () => mapOf(MAP),
   // Opens a screen as it starts in the game, or as the words of the stage's address have set it. What was clicked before
   // stays in the page, so the book loads the stage again for each screen that it opens.
   show(screen, faction, words) {
@@ -80,7 +86,7 @@ const Stage = window.Stage = {
   },
   still(yes) { document.documentElement.classList.toggle('still', yes); },
   faction(faction) { V.fac = faction; render(); },
-  parts: () => PARTS.map(({ draw, ...rest }) => ({ ...rest, code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
+  parts: () => PARTS.map(({ draw, ...rest }) => ({ ...rest, screens: LINKS.parts[rest.id] || [], code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
   values: () => designValues(),
   // One part as markup that stands alone: its names are its own, so many can stand on a page.
   part(id, given, faction) {

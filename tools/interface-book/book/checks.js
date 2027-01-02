@@ -1,12 +1,12 @@
 // What the book measures on a screen that is drawn: words that are cut, lie over other words or leave the screen, words too
 // small to read and buttons too small to hit on that display, and buttons that something else covers.
 const Checks = {
-  names: { cut: 'Words are cut', over: 'Words over words', out: 'Outside the screen', small: 'Too small to read', hit: 'Too small to hit', covered: 'Covered button' },
+  names: { cut: 'Words are cut', over: 'Words over words', out: 'Outside the screen', small: 'Too small to read', hit: 'Too small to hit', covered: 'Covered button', camera: 'Behind the camera' },
   // The least that one can read and hit, in pixels of the display: a finger needs more than a pointer, and a television is
   // read from across the room.
   least: { text: 10, far: 20, pointer: 16, finger: 36 },
 
-  run(frame, { touch, far }) {
+  run(frame, { touch, far, hole }) {
     const win = frame.contentWindow, doc = win.document, svg = doc.getElementById('stage'), screen = svg.getBoundingClientRect(), found = [];
     const dialog = doc.getElementById('dlg'), root = dialog || svg; // under a window the battle's panels are only its background
     const add = (kind, rect, what) => found.push({ kind, what, box: [rect.left, rect.top, rect.width, rect.height].map(v => Math.round(v)) });
@@ -76,11 +76,16 @@ const Checks = {
 
     all.remove();
 
+    // A camera in the screen hides what is under it: words, and the middle of a button.
+    const behind = r => hole && r.left < hole[0] + hole[2] && r.right > hole[0] && r.top < hole[1] + hole[3] && r.bottom > hole[1];
+    for (const t of texts) if (behind(t)) add('camera', t.rect, t.words);
+
     const need = touch ? Checks.least.finger : Checks.least.pointer;
     for (const el of root.querySelectorAll('.b[data-id]')) {
       if (!visible(el)) continue;
       const r = win.Stage.rect(el), area = open(el.parentElement), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, name = el.querySelector('title')?.textContent || el.textContent.trim().slice(0, 60) || el.dataset.id;
       if (x < area.left || x > area.right || y < area.top || y > area.bottom) continue;
+      if (behind({ left: x, right: x, top: y, bottom: y })) add('camera', r, name);
       if (Math.min(r.width, r.height) < need) add('hit', r, `${name} (${Math.round(r.width)} x ${Math.round(r.height)})`);
       const top = doc.elementFromPoint(x, y)?.closest('.b');
       if (!top || top === el || el.contains(top) || top.contains(el) || under(el, x, y, top)) continue;

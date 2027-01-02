@@ -7,6 +7,8 @@
 #endif
 #include <Windows.h>
 
+#include "platform/PlatformDefines.h"
+
 namespace scfa::diag
 {
   /**
@@ -51,6 +53,36 @@ namespace scfa::diag
     return static_cast<ULONG_PTR>(context.Fp); // in a union without a name, to which no member pointer goes
 #else
     return static_cast<ULONG_PTR>(context.*kFramePointer);
+#endif
+  }
+
+  /**
+   * A return address without its signature. Windows for ARM64 signs those of its own functions in the bits that no
+   * address of a program uses, and StackWalk64 gives them out as they lie on the stack.
+   */
+  [[nodiscard]] constexpr DWORD64 WithoutSignature(
+    const DWORD64 address
+  ) noexcept
+  {
+#if SCFA_ARCH_ARM64
+    return address & 0x7FFF'FFFF'FFFFULL;
+#else
+    return address;
+#endif
+  }
+
+  /**
+   * For behind each step of StackWalk64: with a signed address the next step would find no function, and the walk would
+   * end there. `place` is the step's AddrPC.
+   */
+  inline void TakeSignatureOff(
+    [[maybe_unused]] DWORD64& place,
+    [[maybe_unused]] CONTEXT& context
+  ) noexcept
+  {
+#if SCFA_ARCH_ARM64
+    place = WithoutSignature(place);
+    context.Pc = WithoutSignature(context.Pc);
 #endif
   }
 } // namespace scfa::diag

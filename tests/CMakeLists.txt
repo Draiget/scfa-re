@@ -1875,8 +1875,8 @@ add_executable(
   ui/UiQuietFramesTests.cpp
   ui/UiLazyVarTests.cpp
 )
-if(SCFA_PLATFORM_WINDOWS) # both are parts of the client, which only this system's test programs link
-  target_sources(scfa_ui_shape_tests PRIVATE ui/SafeAreaTests.cpp ui/TouchPlacesTests.cpp)
+if(SCFA_PLATFORM_WINDOWS) # all three are parts of the client, which only this system's test programs link
+  target_sources(scfa_ui_shape_tests PRIVATE ui/SafeAreaTests.cpp ui/TouchPlacesTests.cpp ui/DragPlacesTests.cpp)
 endif()
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 target_compile_definitions(scfa_ui_shape_tests PRIVATE SCFA_DRAWINGS_DIR="${PROJECT_SOURCE_DIR}/data/scfa/svg")

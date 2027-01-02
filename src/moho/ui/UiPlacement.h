@@ -196,12 +196,19 @@ namespace moho
 
   private:
     UiPlacement mBefore;
+    std::optional<UiPlacement> mScriptsBefore;
   };
 
   /**
    * A drag starts (func_PostDragger).
    */
   void UI_DragStarts() noexcept;
+
+  /**
+   * It is a script's (PostDragger): its points are in the layout of the control that got the event, also while the
+   * engine's own code for a 3D view counts in pixels, and outside an event in the interface's units.
+   */
+  void UI_ScriptDragStarts() noexcept;
 
   /**
    * `event` as the drag gets it.

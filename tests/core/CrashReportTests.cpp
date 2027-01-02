@@ -38,8 +38,14 @@
 #include "scfa/core/utils/Global.h"
 
 #if SCFA_PLATFORM_WINDOWS
+#include <algorithm>
+#include <vector>
+
 #include <Windows.h>
 #include <dbghelp.h>
+
+#include "moho/app/WinApp.h"
+#include "scfa/core/diagnostics/CpuContext.h"
 #else
 #include <csignal>
 #include <cstdlib>
@@ -719,6 +725,55 @@ TEST(
   EXPECT_TRUE(text.contains(std::filesystem::path(program.data()).filename().string())) << text;
   EXPECT_TRUE(text.contains("ntdll.dll")) << text;
 #endif
+}
+
+/**
+ * The stacks of Windows on ARM64 ended at the first of its own functions, whose return addresses are signed.
+ */
+TEST(
+  CrashReport,
+  FollowsAReturnAddressThatIsSigned
+)
+{
+  constexpr DWORD64 place = 0x7FF6'C850'4374ULL;
+  constexpr DWORD64 stacked = SCFA_ARCH_ARM64 ? 0x3E5A'FFF6'C850'4374ULL : place;
+  EXPECT_EQ(scfa::diag::WithoutSignature(stacked), place);
+  EXPECT_EQ(scfa::diag::WithoutSignature(place), place);
+}
+
+/**
+ * The engine's own list of calls, from a function that Windows called back: ours stands again behind Windows' one.
+ */
+TEST(
+  CrashReport,
+  TheListOfCallsGoesThroughAFunctionOfWindows
+)
+{
+  (void)::SymCleanup(::GetCurrentProcess()); // PLAT_Init wants to be the one who loads the symbols
+  moho::PLAT_Init();
+  std::vector<std::uintptr_t> calls(64);
+  INIT_ONCE once = INIT_ONCE_STATIC_INIT;
+  const BOOL called = ::InitOnceExecuteOnce(&once, [](PINIT_ONCE, PVOID list, PVOID*) -> BOOL {
+    auto& into = *static_cast<std::vector<std::uintptr_t>*>(list);
+    into.resize(moho::PLAT_GetCallStack(nullptr, static_cast<std::uint32_t>(into.size()), into.data()));
+    return TRUE;
+  }, &calls, nullptr);
+  moho::PLAT_Exit();
+  ASSERT_NE(called, FALSE);
+
+  const auto ours = [](const std::uintptr_t address) {
+    HMODULE module = nullptr;
+    (void)::GetModuleHandleExA(
+      GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+      reinterpret_cast<LPCSTR>(address),
+      &module
+    );
+    return module == ::GetModuleHandleA(nullptr);
+  };
+  const auto callback = std::find_if(calls.begin(), calls.end(), ours);
+  const auto windows = std::find_if_not(callback, calls.end(), ours);
+  EXPECT_NE(windows, calls.end()) << calls.size() << " calls, and none of Windows";
+  EXPECT_NE(std::find_if(windows, calls.end(), ours), calls.end()) << calls.size() << " calls, ending at Windows' own";
 }
 
 /**

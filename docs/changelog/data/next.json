@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "db991f657e9d4855bd6ed06bf2368db22cab9298",
+  "commit": "b4ee261ba487290b40a56c5b32f790a22e026830",
   "areas": [
     {
       "name": "Interface",
@@ -138,6 +138,20 @@
           "text": "The Remastered UI look and its fonts are on by default; turn them off in Options > Interface. Games started by FAF's client keep FAF's look unless you turn it on.",
           "commits": [
             "1a035e644"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With an enlarged interface, a click to attack the ground no longer spreads the attack over an area, and the circle you draw has the right size.",
+          "commits": [
+            "f12a7c66d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Among several moving units, a click picks the one that is under the pointer.",
+          "commits": [
+            "fb7bca0d7"
           ]
         }
       ]
@@ -284,6 +298,20 @@
           "commits": [
             "4a46eba85"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Crash reports from Windows on ARM now show the whole way to the fault",
+          "commits": [
+            "9bf0c391d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "FSR 3.1 no longer crashes the game on a computer without a graphics card",
+          "commits": [
+            "279666d8a"
+          ]
         }
       ]
     }
@@ -302,6 +330,9 @@
     "cf75ab75f",
     "4364957f0",
     "00d06770b",
-    "db991f657"
+    "db991f657",
+    "cb9c45b8c",
+    "cfd56267e",
+    "b4ee261ba"
   ]
 }

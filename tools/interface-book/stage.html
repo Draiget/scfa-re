@@ -11,10 +11,13 @@
   body { display: grid; place-items: center; }
   #stage { display: block; touch-action: none; user-select: none; }
   #press { position: absolute; left: -9999px; top: 0; width: 1920px; height: 1080px; visibility: hidden; }
+  #type { position: fixed; margin: 0; border: 0; background: none; color: #f1f6f7; outline: 0; box-sizing: border-box; }
+  #type::selection { background: #ffffff38; }
 </style>
 </head>
 <body>
 <svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+<input id="type" hidden autocomplete="off" spellcheck="false" aria-label="The field that is typed in">
 <svg id="press" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
 <!-- The design is plain scripts that share their names, loaded in this order. check.js reads the order from here. -->
 <script src="design/state.js"></script>
@@ -26,6 +29,7 @@
 <script src="design/keymaps.js"></script>
 <script src="design/kit.js"></script>
 <script src="design/scroll.js"></script>
+<script src="design/fields.js"></script>
 <script src="design/metal.js"></script>
 <script src="design/screens.js"></script>
 <script src="design/replay.js"></script>
@@ -33,6 +37,7 @@
 <script src="design/dialogs.js"></script>
 <script src="design/hotbuild.js"></script>
 <script src="design/social.js"></script>
+<script src="design/battle.js"></script>
 <script src="design/anim.js"></script>
 <script src="design/confirm.js"></script>
 <script src="design/transmission.js"></script>
@@ -41,9 +46,11 @@
 <script src="design/netgraph.js"></script>
 <script src="design/launcher.js"></script>
 <script src="design/launcher_more.js"></script>
+<script src="design/launcher_live.js"></script>
 <script src="design/windows.js"></script>
 <script src="design/restrict.js"></script>
 <script src="design/camp.js"></script>
+<script src="design/map.js"></script>
 <script src="design/stage.js"></script>
 <script src="design/screens-table.js"></script>
 <script src="design/input.js"></script>
@@ -54,6 +61,7 @@
 <script src="design/states.js"></script>
 <script src="design/in-game.js"></script>
 <script src="design/parts.js"></script>
+<script src="design/links.js"></script>
 <script src="design/start.js"></script>
 </body>
 </html>

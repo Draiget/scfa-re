@@ -581,8 +581,7 @@ namespace
   )
   {
     upscaler.Prepare(device, window);
-    constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureManyTextures | scfa::gal::kGpuFeatureTextureWrites;
-    if ((device.GetGpuDrivenFeatures() & kNeeded) != kNeeded) {
+    if (!scfa::gal::Fsr3Upscaler::RunsOn(device)) {
       EXPECT_FALSE(upscaler.Usable());
       return false;
     }

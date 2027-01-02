@@ -88,9 +88,15 @@ const LBCOLS = { full: [[['num', 34], ['flag', 30], ['rating', 56], ['games', 52
   compact: [[['num', 30], ['flag', 28], ['rating', 48], ['name', 0], ['colour', 62], ['faction', 124], ['team', 56], ['cpu', 56], ['ping', 26], ['ready', 36]], 8, 34],
   tablet: [[['num', 44], ['flag', 30], ['rating', 54], ['name', 0], ['colour', 64], ['faction', 140], ['team', 64], ['ping', 28], ['ready', 48]], 10, 52],
   phone: [[['num', 40], ['flag', 28], ['name', 0], ['colour', 48], ['faction', 52], ['team', 52], ['ready', 44]], 6, 56] };
+// How high a row is, and how much of the list shows at once: a room with more than eight places has lower rows for a
+// pointer (24 is the least the game has, too). Where they still don't fit, and for fingers, the list scrolls.
+const lbMany = () => LBP.length > 8, lbRowH = lay => lbMany() ? { full: 28, compact: 24 }[lay] ?? LBCOLS[lay][2] : LBCOLS[lay][2];
+const lbSlotsH = lay => lbMany() ? (lay === 'full' ? 16 * 28 : lay === 'compact' ? Math.min(16 * 24, lbL().H - 396) : lay === 'tablet' ? 8 * 52 : 4 * 56) : (lay === 'phone' ? 4 : 8) * LBCOLS[lay][2];
+// Where a menu or an explanation of a row opens: the row can have been scrolled.
+const lbAt = k => { const a = LB.anch[k]; return a && SB.lbslots && /\d$/.test(k) ? [a[0], a[1] - (SBS.lbslots ?? 0)] : a; };
 const lbCols = ([spec, gap], w) => { const fixed = spec.reduce((a, [, c]) => a + c, 0) + gap * (spec.length - 1); return spec.map(([k, c]) => [k, c || w - fixed]); };
 function lbCell(k, i, x, w, y, rh, cols) {
-  const p = LBP[i], me = i === LB.me, cy = y + rh / 2, t = lbT(), dh = t ? Math.min(44, rh - 8) : Math.min(26, rh - 8), ai = p && p[10];
+  const p = LBP[i], me = i === LB.me, cy = y + rh / 2, t = lbT(), dh = t ? Math.min(44, rh - 8) : Math.min(26, rh - (rh < 27 ? 4 : 8)), ai = p && p[10];
   const edit = p && (me || LB.host && ai), ro = !edit ? 'ro' : me && !LB.host && LB.ready.has(i) ? 'lock' : '';
   switch (k) {
     case 'num': { const on = LB.swap === i, d = box(x, n(cy - dh / 2), w, dh, 4);
@@ -119,24 +125,26 @@ function lbCell(k, i, x, w, y, rh, cols) {
       return me ? `<g class="b" data-id="lb_ms">${g}</g>` : g; }
     case 'ping': if (!p || ai) return ''; return me ? txt(x, cy + 5, '–', { s: 13, f: T.soft }) : lbPing(x, cy + 6, p[8], w >= 70) + lbTipA('p' + i, x, cy - 11, w, 22);
     case 'ready': { if (!p) return ''; if (p[0] === LB.hostName) return txt(x + w / 2, cy + 5, 'Host', { s: 12.5, w: 700, a: 'middle', f: T.soft }); if (ai) return '';
-      const r = LB.ready.has(i), bs = t ? 26 : 18, hh = t ? 44 : 24, g = `<rect x="${x}" y="${n(cy - hh / 2)}" width="${w}" height="${hh}" fill="transparent"/><path class="rim" d="${box(x + (w - bs) / 2, cy - bs / 2, bs, bs, 3)}" fill="${r ? T.glow : '#04080a'}" fill-opacity="${r ? .9 : .6}" stroke="${r ? T.core : T.dim}"/>` +
+      const r = LB.ready.has(i), bs = t ? 26 : Math.min(18, rh - 6), hh = t ? 44 : Math.min(24, rh), g = `<rect x="${x}" y="${n(cy - hh / 2)}" width="${w}" height="${hh}" fill="transparent"/><path class="rim" d="${box(x + (w - bs) / 2, cy - bs / 2, bs, bs, 3)}" fill="${r ? T.glow : '#04080a'}" fill-opacity="${r ? .9 : .6}" stroke="${r ? T.core : T.dim}"/>` +
         (r ? `<path d="M${x + w / 2 - bs * .28} ${cy}l${n(bs * .22)} ${n(bs * .22)}l${n(bs * .38)} ${n(-bs * .48)}" fill="none" stroke="#04090b" stroke-width="2.400"/>` : '');
       return me ? btn('lb_r' + i, r ? 'Ready: untick to change your settings' : 'Tick when you are ready', g) : `<g>${title(p[0] + (r ? ' is ready' : ' is not ready'))}${g}</g>`; }
   }
   return '';
 }
 function lbRow(i, x, y, w, rh, cols, gap) {
-  const p = LBP[i], me = i === LB.me, d = box(x - 8, y + 2, w + 16, rh - 4, 6), free = !p && !LB.closed.has(i);
+  const p = LBP[i], me = i === LB.me, air = rh < 30 ? 1 : 2, d = box(x - 8, y + air, w + 16, rh - 2 * air, 6), free = !p && !LB.closed.has(i);
   let s = `<g class="lbrow${LB.hot === i ? ' lbhot' : ''}" data-slot="${i}" ${free ? `data-open="${i}"` : ''}><path d="${d}" fill="${me ? T.glow : '#04080a'}" fill-opacity="${me ? .1 : LB.closed.has(i) ? .25 : .5}" stroke="${me ? T.glow : T.dim}" stroke-opacity="${me ? .65 : .3}"/>` +
     `<path class="lbhl" d="${d}" fill="${T.glow}" fill-opacity=".14" stroke="${T.core}" stroke-width="1.500"/>` + (p ? `<rect x="${x - 8}" y="${y + 7}" width="3" height="${rh - 14}" fill="${p[4]}"/>` : '');
-  let cx = x; for (const [k, cw] of cols) { s += lbCell(k, i, cx, cw, y + 2, rh - 4, cols); cx += cw + gap; }
+  let cx = x; for (const [k, cw] of cols) { s += lbCell(k, i, cx, cw, y + air, rh - 2 * air, cols); cx += cw + gap; }
   return s + '</g>';
 }
-function lbSlots(x, y, w, lay, from = 0, to = 8) {
-  const [, gap, rh] = LBCOLS[lay], cols = lbCols(LBCOLS[lay], w);
+function lbSlots(x, y, w, lay, from = 0, to = LBP.length, rows = true) {
+  const [, gap] = LBCOLS[lay], rh = lbRowH(lay), cols = lbCols(LBCOLS[lay], w);
   let cx = x, s = cols.map(([k, cw]) => { const a = k === 'rating' || k === 'games' ? 'end' : k === 'num' || k === 'ready' ? 'middle' : 'start', tx = a === 'end' ? cx + cw : a === 'middle' ? cx + cw / 2 : cx; cx += cw + gap; return (LBHEAD[k] ? txt(tx, y + 14, k === 'cpu' && cw < 70 ? 'Speed' : LBHEAD[k], { s: 12.5, w: 700, a, f: T.soft }) : '') + (k === 'name' && from === 0 ? lbLegBtn(tx + 70, y + 2) + (LN.lobby?.local || lay === 'phone' ? '' : lbSteamBtn(tx + (lay === 'full' ? 102 : 94), y + 2)) : ''); }).join('') + hair(x - 8, y + 22, x + w + 8, y + 22, .5);
-  for (let i = from; i < to; i++) s += lbRow(i, x, y + 26 + (i - from) * rh, w, rh, cols, gap);
-  return s;
+  if (!rows) return s;
+  let all = ''; for (let i = from; i < to; i++) all += lbRow(i, x, y + 26 + (i - from) * rh, w, rh, cols, gap);
+  const h = lbSlotsH(lay), full = (to - from) * rh;
+  return s + (full > h ? sbox('lbslots', x - 10, y + 26, w + 28, h, full, all) : all);
 }
 
 // what carries the links between the players, and how many of them there are; nothing when playing alone
@@ -148,7 +156,7 @@ function lbNet(xe, y, s0 = 12.5) {
 const LBSF = [['Mireille', 1], ['Okonkwo', 1], ['Brynja', 0], ['Ptero', 0], ['tank_kid', 0]], LBNOCP = new Set(['Tuskhorn', 'Petrichor']); // friends, and who plays now; players whose build has no crash protection
 function lbSteamBtn(x, y) { const t = lbT(), s0 = t ? 11 : 12.5, w = mw('Invite from Steam', s0, 700) + 20, hh = t ? 44 : 22; LB.anch.steam = [x - 8, y + 18];
   return btn('lb_steam', 'Invite a Steam friend to this game, without having to type its password', `<rect x="${x - 4}" y="${y + 7 - hh / 2}" width="${n(w + 8)}" height="${hh}" fill="transparent"/><g class="ic">${lic('users', x, y, 14, T.glow, 2.4)}${txt(x + 19, y + 12, 'Invite from Steam', { s: s0, w: 700, f: T.glow })}</g>`); }
-function lbSteamMenu() { const a = LB.anch[LB.steam]; if (!a) return ''; const t = lbT(), ih = t ? 44 : 30, w = t ? 300 : 260, [x, y, g] = lbPop(a[0], a[1] + 4, w, 44 + LBSF.length * ih);
+function lbSteamMenu() { const a = lbAt(LB.steam); if (!a) return ''; const t = lbT(), ih = t ? 44 : 30, w = t ? 300 : 260, [x, y, g] = lbPop(a[0], a[1] + 4, w, 44 + LBSF.length * ih);
   return lbCatch() + g + txt(x + 14, y + 24, 'Invite a Steam friend', { s: 14, w: 700, f: T.glow }) + hair(x + 8, y + 34, x + w - 8, y + 34, .4) + LBSF.map(([nm, on], j) => { const yy = y + 38 + j * ih; return btn('lb_sf' + j, '', `<rect x="${x + 6}" y="${yy}" width="${w - 12}" height="${ih}" fill="transparent"/><path class="lit" d="${box(x + 6, yy, w - 12, ih, 4)}" fill="${T.glow}"/>` + txt(x + 16, yy + ih / 2 + 5, on ? nm + '  -  in the game' : nm, { s: 15, w: 600, f: on ? '#8fe06a' : '#eef4f5' })); }).join(''); }
 function lbSteamAsk(j) { const nm = LBSF[j][0]; lbSay(LN.lobby?.host && LN.hd.vis === 2 ? `Invited ${nm} over Steam. The invite brings the password along.` : `Invited ${nm} over Steam.`); lbSay(`${nm} needs scfa-re running to accept it: the original game ignores the invite.`); }
 
@@ -202,16 +210,17 @@ function lbTools(x, y, w) {
   const t = lbT(), s0 = t ? 44 : 30, gap = 6, tools = [['lb_bal', 'Autobalance: two teams of equal rating', LBI.bal], ['lb_cpu', 'Measure this PC\u2019s sim speed again', LBI.cpu], ['lb_rnd', 'A random map', LBI.dice], ['lb_shut', 'Close the empty slots', LBI.shut], ['lb_def', 'Back to the default (rated) options', LBI.reset]];
   return tools.map(([id, tip, ic], i) => lbIco(id, n(x + w - (tools.length - i) * (s0 + gap) + gap), y, s0, tip, ic)).join('');
 }
+const lbObsWords = () => LB.me < 0 ? 'Take a slot' : 'Go Observer'; // as the game calls them
 function lbObservers(x, y, w, h) {
   const t = lbT(), d = box(x, y, w, h, 8), rh = t ? 44 : 34, s0 = t ? 44 : 30;
   let s = `<path d="${d}" fill="#04080a" fill-opacity=".6" stroke="${T.dim}" stroke-opacity=".45"/>` + txt(x + 16, y + 26, 'Observers', { s: 17, t: 1, w: 400, f: '#f4fbfc' }) + txt(x + w - 16, y + 26, LBO.length, { s: 15, w: 700, a: 'end', f: T.glow });
   LBO.forEach(([nm, r, ping, cc, clan, rel], i) => { const yy = y + 40 + i * rh + rh / 2, [ng, nw] = lbNameTxt(x + 48, yy + 5, nm, clan, lbRoleOf(nm, rel, -9), 15, w - 190); s += cflag(cc, x + 16, yy - 8) + ng + txt(x + 56 + nw, yy + 5, r, { s: 13, f: T.soft }) + lbPing(x + w - 86, yy + 6, ping); });
   let yy = y + 48 + LBO.length * rh;
-  if (h > 300) { s += secHead(x + 16, x + w - 16, yy + 10, 'Mods') + txt(x + 16, yy + 36, 'Advanced Target Priorities', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 56, 'sim mod: every player runs it', { s: 13, f: T.soft });
+  if (h >= 290 + LBO.length * rh) { s += secHead(x + 16, x + w - 16, yy + 10, 'Mods') + txt(x + 16, yy + 36, 'Advanced Target Priorities', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 56, 'sim mod: every player runs it', { s: 13, f: T.soft });
     s += secHead(x + 16, x + w - 16, yy + 94, 'Unit restrictions') + txt(x + 16, yy + 120, 'No experimentals, no nukes', { s: 14.5, w: 700, f: '#eef4f5' }) + txt(x + 16, yy + 140, '2 build restrictions: see Unit Manager', { s: 13, f: T.soft }); }
   // Go Observer on its own row, the host's tools under it
   const by = y + h - (t ? 56 : 42) - (LB.host ? s0 + 10 : 0);
-  s += hbtn('lb_obs', x + 14, by, w - 28, t ? 48 : 36, 'Go Observer', { s: 16, in: 5, c: 8, f: '#eef8fa' });
+  s += hbtn('lb_obs', x + 14, by, w - 28, t ? 48 : 36, lbObsWords(), { s: 16, in: 5, c: 8, f: '#eef8fa' });
   return s + (LB.host ? lbTools(x + 14, y + h - s0 - 10, w - 28) : '');
 }
 function lbOptions(x, y, w, h, cols = 1) {
@@ -231,6 +240,7 @@ function lbStatus() {
 }
 function lbGoButton(x, y, w, h) {
   if (LB.host) return hbtn('lb_go', x, y, w, h, 'Launch Game', { s: h < 48 ? 18 : 20, in: 6, c: 9, f: '#eef8fa' });
+  if (LB.me < 0) return ''; // who watches has nothing to be ready for
   const r = LB.ready.has(LB.me);
   return hbtn('lb_ready', x, y, w, h, r ? 'Ready  ✓' : 'Ready', { s: h < 48 ? 18 : 20, in: 6, c: 9, f: r ? '#fff' : '#eef8fa', glass: r });
 }
@@ -242,14 +252,14 @@ function lbBar(x, y, w, h, exit = true) {
   const [nr, np, line] = lbStatus(), cx = x + w / 2, gw = Math.min(300, w * .26);
   let s = exit ? hbtn('lb_exit', x, y, Math.min(200, w * .16), h, 'Exit', { s: h < 48 ? 17 : 19, in: 6, c: 9, f: '#ffd2cb', rim: '#ff5a4a' }) : '';
   if (exit) s += hbtn('lb_ln', x + Math.min(200, w * .16) + 12, y, 190, h, 'Launcher', { s: h < 48 ? 17 : 19, in: 6, c: 9, f: '#d8f4ff' }); // the lobby stays open
-  s += txt(cx, y + h / 2 - 2, line, { s: h < 48 ? 14 : 16, w: 700, a: 'middle', f: nr === np ? '#d8f4d0' : '#ffd98a' }) + txt(cx, y + h / 2 + 18, LB.host ? (nr === np ? 'Everyone is ready.' : 'Launch Game starts the match when every player has ticked Ready.') : LB.ready.has(LB.me) ? 'Your colour, faction and team are locked while you are ready.' : 'Tick Ready when your settings are right.', { s: 13, a: 'middle', f: T.soft });
+  s += txt(cx, y + h / 2 - 2, line, { s: h < 48 ? 14 : 16, w: 700, a: 'middle', f: nr === np ? '#d8f4d0' : '#ffd98a' }) + txt(cx, y + h / 2 + 18, LB.host ? (nr === np ? 'Everyone is ready.' : 'Launch Game starts the match when every player has ticked Ready.') : LB.me < 0 ? 'You watch this game. Take a slot to play in it.' : LB.ready.has(LB.me) ? 'Your colour, faction and team are locked while you are ready.' : 'Tick Ready when your settings are right.', { s: 13, a: 'middle', f: T.soft });
   return s + lbGoButton(x + w - gw, y, gw, h);
 }
 function lobbyFull(W, H) {
   const X = WM, Y = WM, cx = W / 2, L = X + 44, PW = 1190, RX = W - L, bot = H - Y - 104;
   let s = lbFrame(W, H, WM, 330) + holoTitle(cx, Y + 50, 1100, LBTITLE, 30) + txt(cx, Y + 82, LBSUB, { s: 15, a: 'middle', f: T.soft }) + lbIco('lb_set', W - X - 84, Y + 34, 32, 'Lobby settings: background, chat size', LBI.gear) + lbNet(W - X - 98, Y + 55);
   s += lbSlots(L, Y + 108, PW, 'full');
-  const py = Y + 108 + 26 + 8 * 44 + 14, ph = bot - py;
+  const py = Y + 108 + 26 + lbSlotsH('full') + 14, ph = bot - py;
   s += lbChat(L - 8, py, 850, ph) + lbObservers(L + 858, py, PW - 842, ph);
   const mx = RX - 600, ms = 380, fx0 = mx + ms + 18;
   s += lbMap(mx, Y + 110, ms) + txt(fx0, Y + 132, 'Seton’s Clutch', { s: 19, t: 1, w: 400, f: '#f4fbfc' }) + txt(fx0, Y + 156, '20 x 20 km  ·  8 players  ·  v4', { s: 13.5, f: T.soft }) + lbMapButtons(fx0, Y + 176, RX - fx0, 50, 1, 12);
@@ -261,7 +271,7 @@ function lobbyCompact(W, H) {
   const m = WM, L = 38, rw = 408, rx = W - 32 - rw, lw = rx - 22 - L, cx = W / 2;
   let s = lbFrame(W, H, m, 220) + holoTitle(cx, 46, Math.min(620, W - 300), LBTITLE, 24) + txt(cx, 68, LBSUB, { s: 13, a: 'middle', f: T.soft }) + lbIco('lb_set', W - 32 - 30, 28, 30, 'Lobby settings', LBI.gear) + lbNet(W - 32 - 42, 48);
   s += lbSlots(L, 80, lw, 'compact');
-  const py = 80 + 26 + 8 * 34 + 10, ph = H - 80 - py, chw = Math.round(lw * .6);
+  const py = 80 + 26 + lbSlotsH('compact') + 10, ph = H - 80 - py, chw = Math.round(lw * .6);
   s += lbChat(L - 8, py, chw, ph) + lbObservers(L - 8 + chw + 10, py, lw + 16 - chw - 10, ph);
   const ms = 262; s += lbMap(rx, 84, ms) + lbMapButtons(rx + ms + 12, 84, rw - ms - 12, 34, 1, 9);
   s += lbOptions(rx, 84 + ms + 12, rw, H - 80 - (84 + ms + 12));
@@ -272,7 +282,7 @@ function lobbyTablet(W, H) {
   const m = WM, L = 40, lw = 758, rx = L + lw + 30, rw = W - 34 - rx, cx = W / 2, t0 = 96;
   let s = lbFrame(W, H, m, 230) + holoTitle(cx, 50, 660, LBTITLE, 26) + txt(cx, 76, LBSUB, { s: 13.5, a: 'middle', f: T.soft }) + lbIco('lb_set', W - 34 - 44, 24, 44, 'Lobby settings', LBI.gear) + lbNet(W - 34 - 56, 51);
   s += lbSlots(L, t0, lw, 'tablet');
-  const py = t0 + 26 + 8 * 52 + 10; s += lbChat(L - 8, py, lw + 16, H - 84 - py);
+  const py = t0 + 26 + lbSlotsH('tablet') + 10; s += lbChat(L - 8, py, lw + 16, H - 84 - py);
   s += chips('lb_rt', rx, t0, rw, 44, ['Map', 'Options', 'Observers'], LB.rtab, 15);
   const cy0 = t0 + 56, ch = H - 84 - cy0;
   if (LB.rtab === 0) { const ms = Math.min(rw, ch - 3 * 54 + 8 - 8); s += lbMap(rx + (rw - ms) / 2, cy0, ms) + lbMapButtons(rx, cy0 + ms + 12, rw, 44, 2, 10); }
@@ -292,9 +302,14 @@ function lobbyPhone(W, H) {
     s += btn('lb_tab' + i, t, `<path class="rim" d="${d}" fill="${on ? T.glow : '#04080a'}" fill-opacity="${on ? .22 : .55}" stroke="${on ? T.core : T.dim}" stroke-opacity="${on ? .95 : .5}"/><path class="lit" d="${d}" fill="${T.glow}"/>` + (on ? `<rect x="26" y="${y + 10}" width="3" height="42" fill="${T.core}"/>` : '') +
       `<g class="ic" transform="translate(${26 + rail / 2 - 13} ${y + 8}) scale(1.45)" fill="none" stroke="${on ? T.core : T.arrow}" stroke-width="1.400" color="${on ? T.core : T.arrow}" stroke-linejoin="round">${ic}</g>` + txt(26 + rail / 2, y + 54, t, { s: 12.5, w: 700, a: 'middle', f: on ? '#fff' : T.text }) +
       (i === 3 ? `<circle cx="${26 + rail - 14}" cy="${y + 13}" r="9" fill="${T.glow}"/>${txt(26 + rail - 14, y + 17.5, 2, { s: 12, w: 800, a: 'middle', f: '#04090b' })}` : '')); });
-  if (LB.tab === 0) { const colw = (cw - 24) / 2; s += lbSlots(cx0 + 8, cy0, colw - 8, 'phone', 0, 4) + lbSlots(cx0 + colw + 24, cy0, colw - 8, 'phone', 4, 8);
+  if (LB.tab === 0) { const colw = (cw - 24) / 2, half = LBP.length / 2, xr = cx0 + colw + 24, rw = colw - (lbMany() ? 20 : 8);
+    if (!lbMany()) s += lbSlots(cx0 + 8, cy0, rw, 'phone', 0, half) + lbSlots(xr, cy0, rw, 'phone', half);
+    else { // both columns in one list, so that one finger moves them together
+      const [spec, gap, rh] = LBCOLS.phone, cols = lbCols([spec, gap], rw); let all = ''; for (const i of LBP.keys()) all += lbRow(i, i < half ? cx0 + 8 : xr, cy0 + 26 + (i % half) * rh, rw, rh, cols, gap);
+      s += lbSlots(cx0 + 8, cy0, rw, 'phone', 0, half, false) + lbSlots(xr, cy0, rw, 'phone', half, 16, false) + sbox('lbslots', cx0 - 2, cy0 + 26, cw + 8, lbSlotsH('phone'), half * rh, all, { bar: 8 });
+    }
     const oy = cy0 + 26 + 4 * 56 + 8; s += `<path d="${box(cx0, oy, cw, ch - (oy - cy0), 6)}" fill="#04080a" fill-opacity=".5" stroke="${T.dim}" stroke-opacity=".4"/>` + txt(cx0 + 14, oy + 30, 'Observers', { s: 14, w: 700, f: T.glow }) +
-      LBO.map(([nm, r, , cc, clan, rel], i) => cflag(cc, cx0 + 104 + i * 190, oy + 18) + lbNameTxt(cx0 + 134 + i * 190, oy + 31, nm, clan, lbRoleOf(nm, rel, -9), 14, 150)[0]).join('') + hbtn('lb_obs', cx0 + cw - 190, oy + 12, 180, 44, 'Go Observer', { s: 15, in: 5, c: 7, f: '#eef8fa' }) + (LB.host ? lbTools(cx0 + cw - 200 - 250, oy + 12, 244) : ''); }
+      LBO.map(([nm, r, , cc, clan, rel], i) => cflag(cc, cx0 + 104 + i * 190, oy + 18) + lbNameTxt(cx0 + 134 + i * 190, oy + 31, nm, clan, lbRoleOf(nm, rel, -9), 14, 150)[0]).join('') + hbtn('lb_obs', cx0 + cw - 190, oy + 12, 180, 44, lbObsWords(), { s: 15, in: 5, c: 7, f: '#eef8fa' }) + (LB.host ? lbTools(cx0 + cw - 200 - 250, oy + 12, 244) : ''); }
   else if (LB.tab === 1) { const ms = ch; s += lbMap(cx0, cy0, ms); const bx = cx0 + ms + 16, bw = cw - ms - 16;
     s += txt(bx, cy0 + 22, 'Seton’s Clutch', { s: 18, t: 1, w: 400, f: '#f4fbfc' }) + txt(bx, cy0 + 44, '20 x 20 km  ·  8 players. Tap a free start place to', { s: 13, f: T.soft }) + txt(bx, cy0 + 62, 'take it; as host, tap two players to swap them.', { s: 13, f: T.soft });
     s += lbMapButtons(bx, cy0 + 82, bw, 44, 2, 10) + (LB.host ? lbTools(bx, cy0 + ch - 44, bw) : ''); }
@@ -302,7 +317,7 @@ function lobbyPhone(W, H) {
   else s += lbChat(cx0, cy0, cw, ch);
   // the bottom: the status, Ready or Launch
   const [nr, np, line] = lbStatus(), by = H - 70;
-  s += txt(cx0, by + 22, line, { s: 14, w: 700, f: nr === np ? '#d8f4d0' : '#ffd98a' }) + txt(cx0, by + 42, LB.host ? 'Launch starts the match when every player is ready.' : 'Tap Ready when your settings are right.', { s: 12.5, f: T.soft });
+  s += txt(cx0, by + 22, line, { s: 14, w: 700, f: nr === np ? '#d8f4d0' : '#ffd98a' }) + txt(cx0, by + 42, LB.host ? 'Launch starts the match when every player is ready.' : LB.me < 0 ? 'You watch this game. Take a slot to play in it.' : 'Tap Ready when your settings are right.', { s: 12.5, f: T.soft });
   return s + lbGoButton(W - 26 - 240, by, 240, 52);
 }
 // ---- what opens over the lobby: the slot menu, the colour choice, an explanation ----
@@ -317,9 +332,9 @@ function lbMenuItems(i) {
 const lbCatch = () => { const { W, H } = lbL(); return `<g class="b" data-id="lb_x" style="cursor:default"><rect width="${W}" height="${H}" fill="#000" opacity=".001"/></g>`; };
 function lbPop(x, y, w, h) { const { W, H } = lbL(); x = Math.min(x, W - w - 14); if (y + h > H - 10) y = Math.max(10, y - h - 40); const d = box(x, y, w, h, 7); return [x, y, glass(d, { a: .96 }) + `${coat(d, .6)}` + tube(d, 1.1, .85)]; }
 function lbMenu(i) {
-  const a = LB.anch['n' + i]; if (!a) return '';
-  const t = lbT(), ih = t ? 44 : 30, w = t ? 300 : 260, it = LB.items = lbMenuItems(i), others = [...Array(8).keys()].filter(k => k !== i);
-  const hh = it.reduce((s2, e) => s2 + (e[0] === '-' ? 9 : e[0] === 'move' ? 22 + (t ? 2 : 1) * (ih + 6) : ih), 0) + 42, vh = Math.min(hh, lbL().H - 20);
+  const a = lbAt('n' + i); if (!a) return '';
+  const t = lbT(), ih = t ? 44 : 30, w = t ? 300 : 260, it = LB.items = lbMenuItems(i), others = [...LBP.keys()].filter(k => k !== i), lines = Math.ceil(others.length / (t ? 4 : 7));
+  const hh = it.reduce((s2, e) => s2 + (e[0] === '-' ? 9 : e[0] === 'move' ? 22 + lines * (ih + 6) : ih), 0) + 42, vh = Math.min(hh, lbL().H - 20);
   const [x, y, g] = lbPop(a[0], a[1] + 4, w, vh); let s = lbCatch() + g + txt(x + 14, y + 24, LBP[i] ? LBP[i][0] : `Slot ${i + 1}`, { s: 14, w: 700, f: T.glow }) + txt(x + w - 14, y + 24, `slot ${i + 1}`, { s: 12, a: 'end', f: T.soft }) + hair(x + 8, y + 34, x + w - 8, y + 34, .4);
   let yy = y + 38; const s0 = s; s = '';
   it.forEach(([label, act, red], j) => {
@@ -327,7 +342,7 @@ function lbMenu(i) {
     if (label === 'move') { s += txt(x + 14, yy + 15, 'Move Player to slot', { s: 12.5, f: T.soft }); yy += 22; const per = t ? 4 : 7, cwid = (w - 28 - (per - 1) * 6) / per;
       others.forEach((k, q) => { const bx = n(x + 14 + (q % per) * (cwid + 6)), by = yy + Math.floor(q / per) * (ih + 6), d = box(bx, by, n(cwid), ih, 4);
         s += btn('lb_mv' + k, LBP[k] ? `Swap with ${LBP[k][0]}` : `Move to the free slot ${k + 1}`, `<path class="rim" d="${d}" fill="${LBP[k] ? LBP[k][4] : '#04080a'}" fill-opacity="${LBP[k] ? .3 : .6}" stroke="${T.dim}"/><path class="lit" d="${d}" fill="${T.glow}"/>` + txt(n(bx + cwid / 2), by + ih / 2 + 5, k + 1, { s: 14, w: 700, a: 'middle', f: '#fff' })); });
-      yy += (t ? 2 : 1) * (ih + 6); return; }
+      yy += lines * (ih + 6); return; }
     s += btn('lb_mi' + j, '', `<rect x="${x + 6}" y="${yy}" width="${w - 12}" height="${ih}" fill="transparent"/><path class="lit" d="${box(x + 6, yy, w - 12, ih, 4)}" fill="${red === 1 ? '#ff5a4a' : T.glow}"/>` + txt(x + 16, yy + ih / 2 + 5, label, { s: 15, w: 600, f: red === 2 ? '#8fe06a' : red ? '#ff9a8c' : '#eef4f5' }));
     yy += ih; });
   return s0 + (hh > vh ? sbox('lbmenu', x + 2, y + 36, w - 6, vh - 42, hh - 40, s) : s);
@@ -389,7 +404,7 @@ function lbMeasure() { // the probe runs in the background; here it counts up in
   setTimeout(() => { LB.meas = 0; if (V.scr === 'lobby') render(); }, steps.length * 700);
 }
 function lbTipBox(k) {
-  const i = +k.slice(1), p = LBP[i], a = LB.anch[k]; if (!p || !a) return '';
+  const i = +k.slice(1), p = LBP[i], a = lbAt(k); if (!p || !a) return '';
   const T3 = { r: ['Rating', [`${p[0]}’s TrueSkill Rating is ${p[2] + 3 * p[9]} +/- ${3 * p[9]}`, `Shown: ${p[2]}  ·  ${p[3]} rated games`]], g: ['Games', [`${p[3]} rated games played`]], c: ['Country', [CNAME[p[1]] || p[1]]],
     u: ['Sim speed', lbSSTip(p)], p: ['Ping', [`${p[8]} ms between ${p[0]} and you${LN.lobby?.kind === 2 ? ', through Steam' : ''}`, `Sim speed ${lbSSShort(lbSS(p))}`]] }[k[0]];
   if (!T3) return ''; const w = Math.max(...[T3[0], ...T3[1]].map(l => l.length)) * 7.4 + 10, { W, H } = lbL(), h = 29 + T3[1].length * 18;
@@ -400,7 +415,7 @@ function lobby() {
   let s = LB.lay === 'full' ? lobbyFull(W, H) : LB.lay === 'tablet' ? lobbyTablet(W, H) : LB.lay === 'phone' ? lobbyPhone(W, H) : lobbyCompact(W, H);
   if (LB.leg) s += lbLegend(); if (LB.steam) s += lbSteamMenu();
   if (LB.menu != null) s += lbMenu(LB.menu);
-  if (LB.pick != null) { LB.cpos = LB.anch['col' + LB.pick] || LB.anch['n' + LB.pick]; s += lbPick(LB.pick); }
+  if (LB.pick != null) { LB.cpos = lbAt('col' + LB.pick) || lbAt('n' + LB.pick); s += lbPick(LB.pick); }
   return s + `<g id="lbtip" pointer-events="none">${LB.tip ? lbTipBox(LB.tip) : ''}</g>`;
 }
 
@@ -414,14 +429,18 @@ function lbTipShow(k) { const g = document.querySelector('#lbtip'); if (!g || k 
   css.textContent = '.lbhl{opacity:0;transition:opacity .12s}.lbhot .lbhl{opacity:1}.lbhot .lbbeacon{animation:lbb 1.1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes lbb{from{transform:scale(.7);opacity:1}to{transform:scale(1.45);opacity:0}}@media(prefers-reduced-motion:reduce){.lbhot .lbbeacon{animation:none}}';
   document.head.appendChild(css); }
 const lbSay = t => LBCHAT.push([-1, t]);
-function lbTake(k) { const me = LB.me; if (me < 0 || LBP[k] || LB.closed.has(k)) return; LBP[k] = LBP[me]; LBP[me] = null; if (LB.ready.delete(me)) LB.ready.add(k); LB.me = k; lbSay(`${LBP[k][0]} moved to slot ${k + 1}.`); }
+function lbTake(k) { const me = LB.me; if (LBP[k] || LB.closed.has(k)) return;
+  if (me < 0) { // from the observers' row into the game
+    if (!LB.away) return; const seat = LBO.findIndex(o => o[0] === LB.away[0]); if (seat >= 0) LBO.splice(seat, 1);
+    LBP[k] = LB.away; LB.away = null; LB.me = k; lbSay(`${LBP[k][0]} moved to slot ${k + 1}.`); return; }
+  LBP[k] = LBP[me]; LBP[me] = null; if (LB.ready.delete(me)) LB.ready.add(k); LB.me = k; lbSay(`${LBP[k][0]} moved to slot ${k + 1}.`); }
 function lbSwap(a, b) { if (a === b) return; [LBP[a], LBP[b]] = [LBP[b], LBP[a]]; const ra = LB.ready.has(a), rb = LB.ready.has(b); LB.ready.delete(a); LB.ready.delete(b); if (ra) LB.ready.add(b); if (rb) LB.ready.add(a); if (LB.me === a) LB.me = b; else if (LB.me === b) LB.me = a; lbSay(`Slots ${a + 1} and ${b + 1} swapped.`); }
 function lbAct(i, a) {
   const p = LBP[i];
   if (a === 'occupy') lbTake(i); else if (a === 'close') LB.closed.add(i); else if (a === 'open') LB.closed.delete(i);
   else if (/^ai:/.test(a)) { const free = LBCOL.find(c => !LBP.some(q => q && q[4] === c)); LBP[i] = [a.slice(3), '', 0, 0, free, 'random', i % 2 ? 2 : 1, 0, 0, 0, 1]; }
   else if (a === 'kick') { lbSay(`${p[0]} ${p[10] ? 'was removed' : 'was kicked'}.`); LBP[i] = null; LB.ready.delete(i); }
-  else if (a === 'toobs' || a === 'obs') { LBO.push([p[0], p[2], p[8] || 40, p[1]]); lbSay(`${p[0]} moved to the observers.`); LBP[i] = null; LB.ready.delete(i); if (a === 'obs') LB.me = -1; }
+  else if (a === 'toobs' || a === 'obs') { LBO.push([p[0], p[2], p[8] || 40, p[1]]); lbSay(`${p[0]} moved to the observers.`); LBP[i] = null; LB.ready.delete(i); if (a === 'obs') { LB.me = -1; LB.away = p; } }
   else if (a === 'steam') LB.steam = 'n' + i;
   else if (a === 'pm') LB.draft = `/w ${p[0]} `;
 }
@@ -439,6 +458,7 @@ function lobbyClick(id) {
   else if (/^lb_s\d/.test(id)) { if (!LBP[k]) lbTake(k); else if (LB.host && k !== LB.me) { if (LB.swap == null) LB.swap = k; else { lbSwap(LB.swap, k); LB.swap = null; } } }
   else if (/^lb_r\d/.test(id) || id === 'lb_ready') { const i = LB.me; if (i >= 0) LB.ready.has(i) ? LB.ready.delete(i) : LB.ready.add(i); }
   else if (/^lb_tab/.test(id)) LB.tab = k; else if (/^lb_rt/.test(id)) LB.rtab = k;
+  else if (id === 'lb_obs') { const k = LBP.findIndex((p, i) => !p && !LB.closed.has(i)); if (LB.me >= 0) lbAct(LB.me, 'obs'); else if (k >= 0) lbTake(k); }
   else if (id === 'lb_ms' || id === 'lb_cpu') lbMeasure();
   else if (id === 'lb_hide') S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id);
   else if (id === 'lb_ln') { go('launcher'); return true; }
@@ -447,7 +467,16 @@ function lobbyClick(id) {
   else return false;
   LB.tip = null; render(); return true;
 }
-// Words of the address: s720 s768 tablet phone (layout), guest (as a player, not the host), observer, empty (a new room), hot<n> (pointer on slot n), menu<n>,
+// A room for sixteen, fifteen of them here: eight against eight on a map from the vault.
+function lbSixteen() {
+  const more = [['Mireille', 'FR', 1180, 640, 'uef'], ['Okonkwo', 'GB', 1344, 980, 'cybran', 'KZ'], ['Brynja', 'SE', 905, 88, 'aeon'], ['tank_kid', 'US', 760, 52, 'random'], ['Ptero', 'PL', 1266, 1104, 'seraphim', 'SNF'], ['Halvard', 'NL', 1490, 1750, 'uef'], ['Zdenka', 'CZ', 1051, 310, 'aeon'], ['Long_Nickname_2007', 'DE', 1398, 2044, 'cybran']];
+  const all = [...LBP.filter(Boolean), ...more.map(([name, cc, rating, games, faction, clan]) => [name, cc, rating, games, '', faction, 1, 160, 58, 50, 0, clan])];
+  all.forEach((p, i) => { p[4] = LBCOL[i]; p[6] = 1 + i % 2; LBP[i] = p; }); LBP[15] = null;
+  [8, 9, 11, 12, 14].forEach(i => LB.ready.add(i));
+  LNMAP.vault16 = ['Long Coast', 20]; LNPLY.vault16 = 16;
+  LN.lobby = { t: '8v8, everyone is welcome', m: 'vault16', kind: 1, seats: 16, host: LB.host, joined: [], ready: 0, q: [] }; syncRoom();
+}
+// Words of the address: s720 s768 tablet phone (layout), guest (as a player, not the host), observer, empty (a new room), sixteen (places), hot<n> (pointer on slot n), menu<n>,
 // pick<n> (colour choice), swap<n>, tip<key> (r rating, g games, c country, u cpu, p ping + slot), tab<n> (phone), rt<n> (tablet), bare,
 // steam (the friends' list), viasteam (a room linked over Steam)
 function lbHash(r) {
@@ -455,6 +484,7 @@ function lbHash(r) {
   if (r.includes('guest')) { LB.host = false; LB.me = 2; LB.ready.delete(2); }
   if (r.includes('observer')) { LB.host = false; LB.hostName = 'Kazbek_77'; lbAct(0, 'obs'); }
   if (r.includes('empty')) enterRoom(true, { empty: 1 });
+  if (r.includes('sixteen')) lbSixteen();
   if (r.includes('rdy')) LB.ready.add(LB.me);
   LB.leg = r.includes('legend'); LB.steam = r.includes('steam') ? 'steam' : null; if (r.includes('viasteam')) LN.lobby = { t: LBTITLE, m: 'scmp_009', kind: 2, seats: 8, host: LB.host, joined: [], ready: 0, q: [] };
   const num = pre => { const q = r.find(q => new RegExp(`^${pre}\\d+$`).test(q)); return q ? +q.slice(pre.length) : null; };

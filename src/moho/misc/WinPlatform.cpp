@@ -413,6 +413,7 @@ std::uint32_t moho::PLAT_GetCallStack(
       break;
     }
 
+    scfa::diag::TakeSignatureOff(stackFrame.AddrPC.Offset, context);
     DWORD64 frameAddress = stackFrame.AddrPC.Offset;
     if (frameAddress == 0) {
       break;

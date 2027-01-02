@@ -431,9 +431,12 @@ namespace scfa::sampler
               &::SymFunctionTableAccess64,
               &::SymGetModuleBase64,
               nullptr
-            ) == FALSE ||
-            frame.AddrPC.Offset == 0
+            ) == FALSE
           ) {
+            break;
+          }
+          diag::TakeSignatureOff(frame.AddrPC.Offset, context);
+          if (frame.AddrPC.Offset == 0) {
             break;
           }
           // A return address may already belong to the function behind the call.

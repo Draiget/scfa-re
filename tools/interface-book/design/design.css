@@ -5,6 +5,7 @@ svg .ttl { font-family: Zeroes, "Exo 2", sans-serif; }
 svg text { pointer-events: none; }
 
 .b { cursor: pointer; }
+.fld { cursor: text; }
 .b:hover .ic, .b:hover .ui, .as-hover .b .ic, .as-hover .b .ui { filter: brightness(1.45); }
 .b:hover .rim, .b.on .rim, .as-hover .b .rim { stroke: #fff; }
 .b:active, .as-press .b { transform: translateY(1px); }

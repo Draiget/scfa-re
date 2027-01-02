@@ -16,6 +16,7 @@ namespace moho
   namespace
   {
     UiPlacement sHandling;               // of the control that handles an event now
+    std::optional<UiPlacement> sScripts; // the same for its scripts, which never count in pixels; none: no event
     UiPlacement sDragged;                // of the one whose drag runs
     std::optional<float> sPixelsPerUnit; // of the window; none: a unit is a pixel of the picture
     float sEnlargement = 1.0f;           // of the picture in the window
@@ -291,16 +292,27 @@ namespace moho
     const CMauiControl* const control
   ) noexcept
     : mBefore(std::exchange(sHandling, UI_PlacementOf(control)))
-  {}
+    , mScriptsBefore(sScripts)
+  {
+    if (control != nullptr) {
+      sScripts = sHandling;
+    }
+  }
 
   UiEventPlacement::~UiEventPlacement()
   {
     sHandling = mBefore;
+    sScripts = mScriptsBefore;
   }
 
   void UI_DragStarts() noexcept
   {
     sDragged = sHandling;
+  }
+
+  void UI_ScriptDragStarts() noexcept
+  {
+    sDragged = sScripts.value_or(UI_InterfacePlacement());
   }
 
   SMauiEventData UI_EventForDrag(

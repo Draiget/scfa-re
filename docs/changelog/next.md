@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`db991f6`](https://github.com/Draiget/scfa-re/commit/db991f657e9d4855bd6ed06bf2368db22cab9298) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-02 · up to [`b4ee261`](https://github.com/Draiget/scfa-re/commit/b4ee261ba487290b40a56c5b32f790a22e026830) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 22
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 14 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 26
 
 ## Interface
 
@@ -27,6 +27,8 @@ On master, in no release yet. Last change 2027-01-02 · up to [`db991f6`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Opening the options no longer darkens the rest of the screen. <a href="https://github.com/Draiget/scfa-re/commit/e6a94dd50" title="Commit e6a94dd"><img src="badges/commit.svg" alt="commit e6a94dd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Lag Test button of the classic lobby no longer floats over the new lobby's player list. <a href="https://github.com/Draiget/scfa-re/commit/8af67faed" title="Commit 8af67fa"><img src="badges/commit.svg" alt="commit 8af67fa" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In the Russian lobby the network column reads clearly and the team's number is no longer cut off. <a href="https://github.com/Draiget/scfa-re/commit/b10fdfb53" title="Commit b10fdfb"><img src="badges/commit.svg" alt="commit b10fdfb" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With an enlarged interface, a click to attack the ground no longer spreads the attack over an area, and the circle you draw has the right size. <a href="https://github.com/Draiget/scfa-re/commit/f12a7c66d" title="Commit f12a7c6"><img src="badges/commit.svg" alt="commit f12a7c6" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Among several moving units, a click picks the one that is under the pointer. <a href="https://github.com/Draiget/scfa-re/commit/fb7bca0d7" title="Commit fb7bca0"><img src="badges/commit.svg" alt="commit fb7bca0" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -59,5 +61,7 @@ On master, in no release yet. Last change 2027-01-02 · up to [`db991f6`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> There is a download for Windows on ARM64: run setup with --arm64, or take the -windows-arm64 zip. <a href="https://github.com/Draiget/scfa-re/commit/057f2af31" title="Commit 057f2af"><img src="badges/commit.svg" alt="commit 057f2af" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After an update, graphics settings you never changed now move to the new version's, as in a new install. <a href="https://github.com/Draiget/scfa-re/commit/91885d324" title="Commit 91885d3"><img src="badges/commit.svg" alt="commit 91885d3" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Changing a setting in the console during a game can no longer crash it. <a href="https://github.com/Draiget/scfa-re/commit/4a46eba85" title="Commit 4a46eba"><img src="badges/commit.svg" alt="commit 4a46eba" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Crash reports from Windows on ARM now show the whole way to the fault <a href="https://github.com/Draiget/scfa-re/commit/9bf0c391d" title="Commit 9bf0c39"><img src="badges/commit.svg" alt="commit 9bf0c39" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> FSR 3.1 no longer crashes the game on a computer without a graphics card <a href="https://github.com/Draiget/scfa-re/commit/279666d8a" title="Commit 279666d"><img src="badges/commit.svg" alt="commit 279666d" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

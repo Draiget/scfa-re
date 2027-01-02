@@ -2794,9 +2794,8 @@ void moho::CUIWorldView::UpdateSelection(
           }
         }
 
-        // Interpolation alpha reads the still-zero (from entry) `mIsDragger`
-        // scratch slot - i.e. always 0.0f (last-known/non-interpolated pose).
-        moho::math::Vector3f seenPosition = candidate->GetInterpolatedPosition(0.0f);
+        // Where the unit is drawn in this frame: a moving one is not measured at its place of the tick before.
+        moho::math::Vector3f seenPosition = candidate->GetInterpolatedPosition(mWldSession->mTimeSinceLastTick);
         // Changed in our engine implementation (`ui_StrategicIconsOnBody`): the nearest is the one whose icon the
         // cursor is on, not whose feet, which a large unit has further from its icon than a small one beside it.
         seenPosition.y += ShownIconLift(*candidate, *mCamera);

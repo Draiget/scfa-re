@@ -11,8 +11,9 @@ const GSTAT = [['Total Units Built', 1.1e3], ['Units Still Alive', 260, 'live'],
   ['Experimentals Built', 3, 'few'], ['Experimentals Killed', 2, 'few'], ['Experimentals Lost', 2, 'few'], ['Structures Built', 300], ['Structures Killed', 120], ['Structures Lost', 110], ['ACUs Killed', 2, 'few'], ['ACUs Lost', 1, 'few']];
 const QUICK = [['Score', 4], ['Mass in', 3], ['Energy in', 2], ['Total built', 0], ['Total kills', 5]];
 const SKILL = [1.04, .97, .74, .66, 1.08, .8, 1.16, .58];
-// One series per statistic and player, sampled every 30 s like the game's history.
-const SER = GSTAT.map(([, top, kind], s) => ARMY1.map((_, p) => {
+// One series per statistic and player, sampled every 30 s like the game's history. Worked out when it is first
+// shown, as the other screens don't need it.
+const SER = {}, series = ([, top, kind], s) => ARMY1.map((_, p) => {
   const out = []; let v = 0;
   for (let i = 0; i < NPT; i++) { const t = Math.min(END, i * STEP), up = alive(p, t);
     const shape = (t / END) ** 1.45 * (1 + .07 * noise(t, p * 3 + s)) * SKILL[p];
@@ -21,7 +22,8 @@ const SER = GSTAT.map(([, top, kind], s) => ARMY1.map((_, p) => {
     else if (kind === 'few') v = Math.min(top, Math.floor(top * SKILL[p] * Math.max(0, t - 900) / 1400 + (p % 3) * .4));
     else if (up) v = Math.max(v, top * shape);
     out.push(v); }
-  return out; }));
+  return out; });
+GSTAT.forEach((stat, s) => { let made; Object.defineProperty(SER, s, { get: () => made ??= series(stat, s) }); });
 const val = (s, p, t) => { const a = SER[s][p], f = Math.min(NPT - 1, t / STEP), i = Math.floor(f), k = f - i; return a[i] + ((a[i + 1] ?? a[i]) - a[i]) * k; };
 const fmtK = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(Math.round(v));
 // who destroyed each commander: the icon goes on the killer's line, as the game's graph does

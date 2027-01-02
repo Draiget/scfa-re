@@ -100,13 +100,13 @@ namespace
 
   /**
    * Posts the global Lua `OnMouseButtonPress` callback by importing `/lua/ui/uimain.lua` and invoking its
-   * `OnMouseButtonPress` field with a fresh `{Type, x, y}` table.
+   * `OnMouseButtonPress` field with a fresh `{Type, x, y}` table. The place is in the layout of the control under the
+   * mouse, as the event that follows has it: FAF's open lists compare it with their own edges.
    */
   void RunGlobalOnMouseButtonPressLuaCallback(
     LuaPlus::LuaState* const luaState,
     const bool isPress,
-    const std::int32_t mouseX,
-    const std::int32_t mouseY
+    const moho::math::Vector2f& place
   )
   {
     if (luaState == nullptr) {
@@ -116,8 +116,8 @@ namespace
     LuaPlus::LuaObject payloadTable;
     payloadTable.AssignNewTable(luaState, 0, 0);
     payloadTable.SetString("Type", isPress ? "ButtonPress" : "ButtonDClick");
-    payloadTable.SetNumber("x", static_cast<float>(mouseX));
-    payloadTable.SetNumber("y", static_cast<float>(mouseY));
+    payloadTable.SetNumber("x", place.x);
+    payloadTable.SetNumber("y", place.y);
 
     try {
       LuaPlus::LuaObject uiMainModule = moho::SCR_Import(luaState, "/lua/ui/uimain.lua");
@@ -275,7 +275,12 @@ void moho::CMauiEventMapper::OnMouseMove(
   // Run the global `/lua/ui/uimain.lua:OnMouseButtonPress` callback so script
   // code observes the press before the typed event reaches the topmost control.
   LuaPlus::LuaState* const luaState = moho::g_UIManager != nullptr ? moho::g_UIManager->mLuaState : nullptr;
-  RunGlobalOnMouseButtonPressLuaCallback(luaState, isPress, mouseEvent.m_x, mouseEvent.m_y);
+  const moho::CMauiControl* const pressed = hitControl.GetObjectPtr();
+  const moho::UiPlacement placement =
+    pressed != nullptr ? moho::UI_PlacementOf(pressed) : moho::UI_InterfacePlacement();
+  RunGlobalOnMouseButtonPressLuaCallback(
+    luaState, isPress, placement.ToLayout(eventPayload.mMousePos.x, eventPayload.mMousePos.y)
+  );
 
   // Both the focus notification above and the Lua callback just run can tear
   // down the control this press was aimed at, so ask the weak link for it again

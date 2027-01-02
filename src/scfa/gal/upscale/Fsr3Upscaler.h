@@ -33,6 +33,11 @@ namespace scfa::gal
     ~Fsr3Upscaler() override;
 
     /**
+     * @brief The renderer and the graphics card can run its programs.
+     */
+    [[nodiscard]] static bool RunsOn(Device& device);
+
+    /**
      * @brief Begins to compile the programs for a device that they are not made for yet. That takes seconds the first
      * time, on other threads (Device::RunInBackground).
      */

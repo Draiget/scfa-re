@@ -2,8 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "DxgiFactory.h"
 
+#include <cstdlib>
 #include <Windows.h>
 
+#include "platform/EnvNames.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/backends/common/AdapterPick.h"
@@ -11,6 +13,38 @@
 namespace scfa::gal::dxgi
 {
   using Microsoft::WRL::ComPtr;
+
+  namespace
+  {
+    /**
+     * Diagnostics: SCFA_GAL_SOFTWARE=1 draws as a computer without a graphics card does, with Windows' own software
+     * renderer. The full path of a d3d10warp.dll does it with that one; it has to be there before the first device.
+     */
+    bool SoftwareAsked()
+    {
+      static const bool asked = [] {
+        const char* const value = std::getenv(SCFA_ENV("GAL_SOFTWARE"));
+        if (value == nullptr || value[0] == '\0' || value[0] == '0') {
+          return false;
+        }
+        if (value[1] != '\0') {
+          // Direct3D takes the one of this name that came first: the texture decoder's device may have brought
+          // Windows'.
+          const HMODULE before = ::GetModuleHandleA("d3d10warp.dll");
+          const HMODULE asked = ::LoadLibraryA(value);
+          if (asked == nullptr) {
+            scfa::Warnf(
+              "dxgi: %s was not loaded (error %lu): Windows' own software renderer draws", value, ::GetLastError()
+            );
+          } else if (before != nullptr && before != asked) {
+            scfa::Warnf("dxgi: %s came too late: Windows' own software renderer was loaded before it", value);
+          }
+        }
+        return true;
+      }();
+      return asked;
+    }
+  } // namespace
 
   std::string AdapterInfo::Name() const
   {
@@ -35,6 +69,7 @@ namespace scfa::gal::dxgi
   HRESULT Factory::Create()
   {
     Release();
+    (void)SoftwareAsked();
 
     HRESULT result = ::CreateDXGIFactory1(IID_PPV_ARGS(&mFactory));
     if (FAILED(result)) {
@@ -119,7 +154,14 @@ namespace scfa::gal::dxgi
       }
     }
 
-    if (mAdapters.empty()) {
+    if (SoftwareAsked()) {
+      if (software.empty()) {
+        scfa::Warnf("dxgi: no software renderer in Windows' list: the graphics card draws (SCFA_GAL_SOFTWARE)");
+      } else {
+        scfa::Logf("dxgi: %s draws, as asked for (SCFA_GAL_SOFTWARE)", software.front().Name().c_str());
+      }
+    }
+    if (mAdapters.empty() || (!software.empty() && SoftwareAsked())) {
       mAdapters = std::move(software);
     }
   }
