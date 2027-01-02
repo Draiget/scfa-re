@@ -21,6 +21,7 @@ local SteamInvites = import('/scfa/modules/lua/ui/launcher/steaminvites.lua')
 local MapMarks = import('/scfa/modules/lua/ui/room/mapmarks.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
+local OptionValue = import('/scfa/modules/lua/ui/lobby/optionvalue.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
@@ -2358,15 +2359,12 @@ function LobbyView:OptionRows()
     local function Add(definitions)
         for _, option in definitions or {} do
             if not (option.mponly and api.IsSinglePlayer()) and option.values and table.getn(option.values) > 1 then
-                local currentValue = info.GameOptions[option.key]
+                local index, isDefault = OptionValue.Current(option, info.GameOptions)
                 local text = ''
-                local isDefault = false
-                for index, value in option.values do
-                    local key = ValueKey(value)
-                    if key == currentValue or tostring(key) == tostring(currentValue) then
-                        text = ValueText(value.text or option.value_text, key)
-                        isDefault = index == option.default or LobbyWeather.Idle(option.key, info.GameOptions)
-                    end
+                if index then
+                    local value = option.values[index]
+                    text = ValueText(value.text or option.value_text, ValueKey(value))
+                    isDefault = isDefault or LobbyWeather.Idle(option.key, info.GameOptions)
                 end
                 if not isDefault then
                     changed = changed + 1

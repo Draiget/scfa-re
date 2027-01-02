@@ -12,6 +12,7 @@ local Group = import('/lua/maui/group.lua').Group
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local OptionValue = import('/scfa/modules/lua/ui/lobby/optionvalue.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
@@ -176,15 +177,9 @@ local function OptionItems(view)
     local function Add(section, definitions)
         for _, option in definitions or {} do
             if not (option.mponly and api.IsSinglePlayer()) and option.values and table.getn(option.values) > 1 then
-                local current = info.GameOptions[option.key]
-                local text, isDefault = '', false
-                for index, value in option.values do
-                    local key = ValueKey(value)
-                    if key == current or tostring(key) == tostring(current) then
-                        text = ValueText(value.text or option.value_text, key)
-                        isDefault = index == option.default
-                    end
-                end
+                local index, isDefault = OptionValue.Current(option, info.GameOptions)
+                local value = index and option.values[index]
+                local text = index and ValueText(value.text or option.value_text, ValueKey(value)) or ''
                 table.insert(items, { section = section, key = option.key, label = Strip(option.label),
                     help = Strip(option.help), value = text, isDefault = isDefault, option = option })
             end
@@ -301,8 +296,8 @@ function OpenOptions(view)
     --- Every option the host changed back to its default (one SetOption each, as FAF's lobby sends them).
     function page:Defaults()
         for _, item in OptionItems(view) do
-            if not item.isDefault and item.option.default and item.option.values[item.option.default] then
-                api.SetOption(item.key, ValueKey(item.option.values[item.option.default]))
+            if not item.isDefault then
+                api.SetOption(item.key, ValueKey(item.option.values[OptionValue.DefaultIndex(item.option)]))
             end
         end
         self:Refresh()
