@@ -163,16 +163,17 @@ Drops a finished request once shown.
 ## FafOnline_GameListReady
 
 ```lua
-boolean FafOnline_GameListReady()
+boolean, boolean FafOnline_GameListReady()
 ```
 
 *Interface · since 2026.12.005 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Whether FAF's lobby has supplied the first game list, even an empty one.
+Whether FAF's lobby has supplied the first game list, even an empty one; and whether the list is whole, so that a game that isn't in it is over.
 
 **Returns**
 
-1. `boolean`: true once the first list has come
+1. `boolean` **ready**: true once the first list has come
+2. `boolean` **whole**: true once the lobby has listed all its games: one that isn't in the list is over
 
 ## FafOnline_Games
 

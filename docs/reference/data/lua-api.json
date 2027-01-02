@@ -17445,14 +17445,20 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_GameListReady",
-   "help": "bool FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty one.",
+   "help": "ready, whole FafOnline_GameListReady() - whether FAF's lobby has supplied the first game list, even an empty one; and whether the list is whole, so that a game that isn't in it is over.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [],
    "returns": [
     {
+     "name": "ready",
      "type": "boolean",
      "text": "true once the first list has come"
+    },
+    {
+     "name": "whole",
+     "type": "boolean",
+     "text": "true once the lobby has listed all its games: one that isn't in the list is over"
     }
    ],
    "signature": "notes",

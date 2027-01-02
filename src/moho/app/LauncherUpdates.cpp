@@ -1037,7 +1037,7 @@ namespace
       if (task.stop.load()) {
         return std::unexpected(std::string("the game is closing"));
       }
-      if (FileMd5(fafData / file.group / file.name) == file.md5) {
+      if (scfa::update::RememberedFileMd5(fafData / file.group / file.name) == file.md5) {
         continue;
       }
       const std::filesystem::path target = staging / file.group / file.name;
@@ -1163,7 +1163,7 @@ namespace
         return std::unexpected(std::string("the game is closing"));
       }
       const std::filesystem::path installed = fafData / file.group / file.name;
-      if (FileMd5(installed) == file.md5) {
+      if (scfa::update::RememberedFileMd5(installed) == file.md5) {
         if (Lower(file.group) == "bin" && FileMd5(startBin / file.name) != file.md5) {
           if (const std::string why = moho::GAMEFILES_CopyBinFileToStart(initScript, installed); !why.empty()) {
             return std::unexpected(why);

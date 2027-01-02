@@ -3413,7 +3413,7 @@ end
 function Launcher:InstallModAndRestart(mod, action)
     if self.modInstall then
         if self.modInstall.mod == mod then
-            self.modInstall.action = action
+            self.modInstall.action, self.modInstall.over = action, nil
             return true
         end
         return false, T("Already downloading %s's game files.", ModName(self.modInstall.mod))
@@ -3443,6 +3443,12 @@ function Launcher:InstallModAndRestart(mod, action)
         while state and state.state == 'working' and state.key == key do
             if self.left or (current and current ~= self) then
                 return
+            end
+            -- The game to join started: the download goes on for the next time, and nothing follows it.
+            local join = self.modInstall.action
+            if join and join.kind == 'join' and self:JoinIsLate({ uid = join.uid, source = join.source }) then
+                self.modInstall.action, self.modInstall.over = nil, true
+                self:Refresh()
             end
             local pct = nil
             if state.total and state.total > 0 then
@@ -3485,6 +3491,10 @@ function Launcher:InstallModAndRestart(mod, action)
         end
         if GameCards.ForgetModFiles then
             GameCards.ForgetModFiles(mod)
+        end
+        if install.over then
+            self:Refresh()
+            return
         end
         local nowStatus = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
         if nowStatus.match == 'preparing' or nowStatus.match == 'running' then
@@ -3909,8 +3919,36 @@ function Launcher:SearchQueue(name)
     end
 end
 
+--- Whether FAF's game `game`, which the player joins, has started or closed since they chose it, by FAF's list as it is
+--- now: says so, and the join is over. The way to it can take a minute (another featured mod's files, the check of the
+--- game files), and FAF only refuses a join that comes too late. False while the list isn't here.
+function Launcher:JoinIsLate(game)
+    local ready = rawget(_G, 'FafOnline_GameListReady')
+    if not ready or game.source == 'server' then
+        return false
+    end
+    local here, whole = ready()
+    local listed = here and FindListedGame(game.uid)
+    local why = listed and listed.state ~= 'open' and T('The game has started.') or
+        here and whole and not listed and T('The game is no longer open.')
+    if not why then
+        return false
+    end
+    LOG('LAUNCHER: joining game ' .. tostring(game.uid) .. ' given up: ' .. why)
+    JoinObserve.Clear()
+    self.lastError = why
+    if self.notify then
+        self.notify:Add('game', T('Join game'), why)
+    end
+    return true
+end
+
 --- `modsAsked`: the player has answered about the sim mods this computer lacks (AskForMods).
 function Launcher:Join(game, password, modsAsked)
+    if self:JoinIsLate(game) then
+        self:Refresh()
+        return
+    end
     if Battle.Leave('Join', { game, password, modsAsked }) then
         return true
     end
@@ -5172,6 +5210,13 @@ function Launcher:AskForMods(game, password)
         JoinObserve.Clear()
         dialog:Close()
     end
+    -- Whether the mods are still wanted: a game that starts while they come closes the dialog.
+    local function Wanted()
+        if Open() and self:JoinIsLate(game) then
+            dialog:Close()
+        end
+        return Open()
+    end
     local function Get()
         local text, list = dialog.nodes.text, dialog.nodes.mods
         dialog.nodes.get:SetEnabled(false)
@@ -5184,7 +5229,7 @@ function Launcher:AskForMods(game, password)
                 end
                 text:SetText(T('Getting the sim mods from FAF (%d of %d)...', index, count))
                 State('...')
-                local got, why = self:FetchMod(mod.uid, Open, false, function(state)
+                local got, why = self:FetchMod(mod.uid, Wanted, false, function(state)
                     local percent = Open() and Downloads.Percent(state.received, state.total)
                     if percent then
                         State(percent .. ' %')
