@@ -34,6 +34,30 @@ namespace moho::groundmarks
   constexpr std::size_t kContacts = 16;
   using Sole = std::array<std::bitset<kResolution>, kResolution>;
 
+  // Only a view with a larger output budget can use a longer history.
+  // Leave room for out-of-view and fading marks without widening lane slots.
+  constexpr std::size_t kBaseHistory = 32768;
+  constexpr std::size_t kMaxHistory = 65536;
+  constexpr std::size_t HistoryLimit(
+    std::size_t outputLimit
+  )
+  {
+    return outputLimit > kBaseHistory ? kMaxHistory : kBaseHistory;
+  }
+
+  // Keep the newest records on a tier change. At insertion, reclaim a
+  // batch instead of shifting the entire vector for every new contact.
+  constexpr std::size_t HistoryDrop(
+    std::size_t count,
+    std::size_t limit,
+    bool inserting
+  )
+  {
+    if (count < limit)
+      return 0;
+    return count - limit + (inserting ? limit / 16 : 0);
+  }
+
   /** Only movement textures. Weapon burns and ordinary terrain decals stay in their own passes. */
   inline bool MovementTexture(
     std::string_view path

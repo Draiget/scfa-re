@@ -37,7 +37,6 @@ namespace moho::groundmarks
       &enabled
     );
 
-    constexpr std::size_t kHistory = 32768;
     constexpr std::size_t kModels = 512;
     constexpr std::size_t kUnits = 4096;
     constexpr int kMeshesPerTick = 6;
@@ -441,6 +440,19 @@ namespace moho::groundmarks
     // invalidates all of them. The next segment still starts at sample.last.
     std::uint32_t epoch = 1;
     int lastPrune = -1;
+    std::size_t historyLimit = kBaseHistory;
+
+    void TrimHistory(
+      bool inserting
+    )
+    {
+      const auto drop = HistoryDrop(marks.size(), historyLimit, inserting);
+      if (!drop)
+        return;
+      marks.erase(marks.begin(), marks.begin() + drop);
+      ++epoch;
+      batch.vertices.clear();
+    }
 
     Brush* SelectBrush(
       const Contact& pad,
@@ -664,14 +676,10 @@ namespace moho::groundmarks
       if (!Project(mark))
         return;
       --remaining;
-      // Keep a contiguous newest-first traversal. Reclaim the oldest batch
-      // together so that hitting the limit never shifts the array per stamp.
-      if (marks.size() == kHistory) {
-        marks.erase(marks.begin(), marks.begin() + kHistory / 16);
-        ++epoch;
-      }
+      if (marks.size() >= historyLimit)
+        TrimHistory(true);
       if (lane) {
-        static_assert(kHistory <= 65536);
+        static_assert(kMaxHistory - 1 <= std::numeric_limits<decltype(lane->slot)>::max());
         lane->slot = static_cast<std::uint16_t>(marks.size());
         lane->epoch = epoch;
         lane->extensions = 0;
@@ -902,7 +910,8 @@ namespace moho::groundmarks
   void Prepare(
     CDecalManager& manager,
     const GeomCamera3& camera,
-    scfa::fastvector<CWldTerrainDecal*>& visible
+    scfa::fastvector<CWldTerrainDecal*>& visible,
+    std::size_t outputLimit
   )
   {
     auto& state = manager.mGroundMarks;
@@ -926,6 +935,11 @@ namespace moho::groundmarks
       state->map = map;
       state->focus = session->GetFocusArmy();
       ReadMovementNames(*session, state->authored);
+    }
+    const auto limit = HistoryLimit(outputLimit);
+    if (state->historyLimit != limit) {
+      state->historyLimit = limit;
+      state->TrimHistory(false);
     }
     state->Update(camera);
     visible.erase(

@@ -849,7 +849,7 @@ namespace moho
 
         scfa::fastvector<CWldTerrainDecal*> visibleSplats;
         (void)decalManager->PropsInView(mCamera, visibleSplats, ren_IgnoreDecalLOD);
-        groundmarks::Prepare(*decalManager, *mCamera, visibleSplats);
+        groundmarks::Prepare(*decalManager, *mCamera, visibleSplats, splatOutputBudget.limit);
 
         auto& splatVertices = mSplatVertices;
 

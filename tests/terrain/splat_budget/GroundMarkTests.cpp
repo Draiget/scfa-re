@@ -688,6 +688,31 @@ namespace moho::groundmarks
 
     TEST(
       GroundMarks,
+      OnlyTheLargestViewBudgetNeedsMoreHistory
+    )
+    {
+      for (auto limit : {249, 1000, 2499, 2500, 5000, 10000, 25000})
+        EXPECT_EQ(HistoryLimit(limit), 32768u);
+      EXPECT_EQ(HistoryLimit(50000), 65536u);
+      EXPECT_GE(HistoryLimit(50000) - HistoryDrop(65536, 65536, true), 50000u);
+    }
+
+    TEST(
+      GroundMarks,
+      HistoryShrinksBeforeInsertingAndNeverWrapsASlot
+    )
+    {
+      EXPECT_EQ(HistoryDrop(32768, 65536, false), 0u);
+      EXPECT_EQ(HistoryDrop(65535, 65536, true), 0u);
+      EXPECT_EQ(HistoryDrop(65536, 65536, true), 4096u);
+      EXPECT_EQ(HistoryDrop(65536, 32768, false), 32768u);
+      EXPECT_EQ(HistoryDrop(32768, 32768, false), 0u);
+      EXPECT_EQ(HistoryDrop(32768, 32768, true), 2048u);
+      EXPECT_EQ(HistoryDrop(64000, 32768, true), 64000u - 30720u);
+    }
+
+    TEST(
+      GroundMarks,
       StripFeatherIsSymmetricAndKeepsTheGrooves
     )
     {

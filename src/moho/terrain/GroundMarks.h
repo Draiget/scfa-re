@@ -8,7 +8,12 @@ namespace moho::groundmarks
 {
   /** Sample visible units once per game tick and camera, before collecting the
    * terrain atlas. The decal manager owns the resulting client history. */
-  void Prepare(CDecalManager& manager, const GeomCamera3& camera, scfa::fastvector<CWldTerrainDecal*>& visible);
+  void Prepare(
+    CDecalManager& manager,
+    const GeomCamera3& camera,
+    scfa::fastvector<CWldTerrainDecal*>& visible,
+    std::size_t outputLimit
+  );
 
   /** Use the slots left by ordinary splats. Only the atlas UVs live for one view. */
   template <std::size_t N>

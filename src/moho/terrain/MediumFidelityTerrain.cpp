@@ -1422,7 +1422,7 @@ namespace moho
 
         scfa::fastvector<CWldTerrainDecal*> visibleSplats;
         (void)decalManager->PropsInView(mCamera, visibleSplats, ren_IgnoreDecalLOD);
-        groundmarks::Prepare(*decalManager, *mCamera, visibleSplats);
+        groundmarks::Prepare(*decalManager, *mCamera, visibleSplats, splatOutputBudget.limit);
 
         // Fixed in our engine implementation (ren_SplatAtlasFix): when the atlas has no room for a
         // splat, it is cleared and the walk runs once more, so only this frame's textures hold
