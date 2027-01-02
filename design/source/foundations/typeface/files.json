@@ -7,26 +7,22 @@
   "files": [
     {
       "name": "Exo2-SemiBold.ttf",
-      "digest": "20a233e8c4b109c1203d9de6b126afff8b383eff0ccbc2bcfd7f5fde48b917f7",
       "role": "The running words",
       "weight": 600
     },
     {
       "name": "Exo2-SemiBoldItalic.ttf",
-      "digest": "c7b90c521361924b374a58bb380952f8e07ea12f44344c7c890fbf365f6630bf",
       "role": "The running words, leaning",
       "weight": 600,
       "style": "italic"
     },
     {
       "name": "Exo2-Bold.ttf",
-      "digest": "0bae8c900d1c84abfb5264c6867ec2113fd0507680861f79b206093ebe0ce374",
       "role": "Names and titles",
       "weight": 700
     },
     {
       "name": "OFL.txt",
-      "digest": "cecc43de8bf5449d88fb03a6d33b0b569df304545d3b57760863e833a6434d45",
       "role": "The licence"
     }
   ]

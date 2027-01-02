@@ -51,6 +51,7 @@ const declarations: readonly (readonly [kind: string, declaration: string])[] = 
   ['a transform', 'transform: scale(1.1)'],
   ['a proportion', 'aspect-ratio: 1'],
   ['a width of a line in a drawing', 'stroke-width: 2'],
+  ['a light of a gradient in a drawing', 'stop-color: red'],
   ['a number inside a calculation', 'inline-size: calc(var(--space-small) * 2)'],
   ['a size inside a calculation', 'inline-size: calc(var(--space-small) + 1px)'],
   ['a missing token', 'color: var(--no-token)'],

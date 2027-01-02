@@ -48,6 +48,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/SignalRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SkipRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/TypefaceRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ServerGameTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SyncRulesTests.cpp"
@@ -93,6 +94,11 @@ target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJEC
   "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"" "SCFA_TEST_BUILD=\"${CMAKE_BINARY_DIR}\""
   "SCFA_TEST_HEADLESS=\"$<TARGET_FILE:scfa_test_headless>\""
   "SCFA_SYNC_POLICY_DIR=\"${PROJECT_SOURCE_DIR}/tools/sync-routing/policy\"")
+# TypefaceRules.cpp: the files of the typeface that the game packs, and where its library stands
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiFonts.cmake")
+string(REPLACE ";" ":" ui_fonts "${SCFA_UI_FONTS}") # a definition takes no list
+target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_TEST_FONTS=\"${ui_fonts}\""
+  "SCFA_TEST_FONT_LIBRARY=\"${SCFA_DEPENDENCIES_DIR}/exo2\"")
 
 # What ReplayToolTests.cpp and ReplayRunnerTests.cpp start in place of headless.
 add_executable(scfa_test_headless EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/StandInHeadless.cpp")

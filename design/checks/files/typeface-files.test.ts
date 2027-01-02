@@ -1,5 +1,5 @@
-// The typeface files as they stand: each digest agrees, and each file draws the letters of the words and of the
-// Fixed line. Planted: one byte changed, and the old cut file in place of a whole one.
+// The typeface files as they stand: each listed file is there, and each draws the letters of the words and of the
+// Fixed line. Planted: a file that is not there, and the old cut file in place of a whole one.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,15 +10,10 @@ import { FIXED_LINE, checkFonts, checkFontsIn } from './typeface-files.ts';
 const FOLDER = path.join(process.cwd(), 'source/foundations/typeface');
 const BOLD = 'Exo2-Bold.ttf';
 
-/** The most a byte holds. */
-const BYTE_TOP = 255;
-/** Where the changed byte stands in the planted file. */
-const CHANGED_AT = 100;
 /** How long the cut file is, past the four letters of its header. */
 const CUT_LENGTH = 2000;
 
 interface ManifestRow {
-  readonly digest: string;
   readonly name: string;
 }
 
@@ -30,7 +25,7 @@ interface Manifest {
 const manifestFrom = (value: unknown): Manifest => ({
   files: asList(asRecord(value)['files']).map((given) => {
     const row = asRecord(given);
-    return { digest: asText(row['digest']), name: asText(row['name']) };
+    return { name: asText(row['name']) };
   }),
 });
 
@@ -54,11 +49,11 @@ const withBold = async (bytes: Readonly<Uint8Array>): Promise<ReadonlyMap<string
   ]);
 };
 
-/** The bytes with one byte changed, so no digest can agree. */
-const flipped = (bytes: Readonly<Uint8Array>): Uint8Array => {
-  const copy = new Uint8Array(bytes);
-  copy[CHANGED_AT] = BYTE_TOP - (copy[CHANGED_AT] ?? 0);
-  return copy;
+/** The files as they stand, without the bold one. */
+const withoutBold = async (): Promise<ReadonlyMap<string, Readonly<Uint8Array>>> => {
+  const bytes = new Map(await withBold(await bytesOf(BOLD)));
+  bytes.delete(BOLD);
+  return bytes;
 };
 
 /** The old cut file: the letters of its header over nothing else. */
@@ -68,19 +63,11 @@ const cutFile = (): Uint8Array => {
   return cut;
 };
 
-interface ManifestRows {
-  readonly files: readonly ManifestRow[];
-}
-
 /** A finding expected at a place, its words standing anywhere in what the finding says. */
 const expectedAt = (place: string, says: string): { readonly place: string; readonly says: unknown } => ({
   place,
   says: expect.stringContaining(says),
 });
-
-/** The digest a manifest row stands for; none when the manifest lists no such row. */
-const digestOfRow = (manifest: ManifestRows, name: string): string =>
-  manifest.files.find((row) => row.name === name)?.digest ?? '';
 
 describe('checkFonts', () => {
   it('lets the files as they stand pass', async () => {
@@ -91,13 +78,13 @@ describe('checkFonts', () => {
     expect(found).toStrictEqual([]);
   });
 
-  it('refuses a file with one byte changed', async () => {
+  it('refuses a file that is not there', async () => {
     expect.hasAssertions();
 
-    const bytes = await withBold(flipped(await bytesOf(BOLD)));
+    const bytes = await withoutBold();
     const found = checkFonts({ bytesOf: bytes, letters: new Set(FIXED_LINE), manifest: MANIFEST });
 
-    expect(found).toContainEqual(expectedAt(`source/foundations/typeface/${BOLD}`, 'has another digest'));
+    expect(found).toContainEqual(expectedAt(`source/foundations/typeface/${BOLD}`, 'is not there'));
   });
 
   it('refuses the old cut file in place of a whole one', async () => {
@@ -134,7 +121,7 @@ describe('checkFonts', () => {
     expect.hasAssertions();
 
     const manifest = structuredClone(MANIFEST);
-    manifest.files.push({ digest: digestOfRow(manifest, BOLD), name: 'Exo2-BoldAgain.ttf' });
+    manifest.files.push({ name: 'Exo2-BoldAgain.ttf' });
     const bold = await bytesOf(BOLD);
     const withAgain = new Map<string, Readonly<Uint8Array>>([...(await withBold(bold)), ['Exo2-BoldAgain.ttf', bold]]);
     const found = checkFonts({ bytesOf: withAgain, letters: new Set(FIXED_LINE), manifest });

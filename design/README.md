@@ -19,7 +19,7 @@ What the game's screens look like, and the program that shows it.
 `npm ci --ignore-scripts` installs everything else. Then:
 
 - `npm start` opens the catalogue on this computer alone.
-- `npm run build` builds both pages of the catalogue, with everything they need, into `web/catalogue/dist/`.
+- `npm run build` builds both pages of the catalogue, with everything they need, into `dist/`.
   Each page has a file of its own there, so any server that only hands out files shows it, in any folder. The stage needs a
   server that lets other origins read, as GitHub Pages does. With `-- --base /folder/` the page for an unknown address,
   `404.html`, finds its way in that folder too.

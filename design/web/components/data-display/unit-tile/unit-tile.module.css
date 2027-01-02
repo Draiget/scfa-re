@@ -96,11 +96,11 @@
 
   /* The light of the sky, where it is brightest and where it ends. */
   .near {
-    color: var(--unit-wave);
+    stop-color: var(--unit-wave);
   }
 
   .far {
-    color: var(--unit-dark);
+    stop-color: var(--unit-dark);
   }
 
   .letters {

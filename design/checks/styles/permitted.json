@@ -21,7 +21,8 @@
         "caret-color",
         "accent-color",
         "fill",
-        "stroke"
+        "stroke",
+        "stop-color"
       ],
       "tokens": ["color"],
       "words": ["currentColor", "transparent", "none"]

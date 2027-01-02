@@ -6,6 +6,10 @@ import { pageFiles } from './page-files.ts';
 export default defineConfig({
   base: './',
   build: {
+    // At the root of the design, the one place of built files that the checks leave out.
+    // A folder that the caller names keeps what stands in it, unless the caller says --emptyOutDir.
+    emptyOutDir: !process.argv.includes('--outDir'),
+    outDir: `${import.meta.dirname}/../../dist`,
     rolldownOptions: {
       input: {
         index: `${import.meta.dirname}/index.html`,

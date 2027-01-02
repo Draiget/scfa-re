@@ -8,8 +8,8 @@ const GroundSky = (): JSX.Element => {
   return (
     <>
       <radialGradient cx="0.5" cy="0" gradientTransform="translate(-0.1 0) scale(1.2 0.85)" id={id} r="1">
-        <stop class={styles['near']} offset="0" stop-color="currentColor" />
-        <stop class={styles['far']} offset="1" stop-color="currentColor" />
+        <stop class={styles['near']} offset="0" />
+        <stop class={styles['far']} offset="1" />
       </radialGradient>
       <rect fill={`url(#${id})`} height="100%" width="100%" />
     </>

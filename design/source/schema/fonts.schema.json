@@ -15,11 +15,10 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["name", "digest", "role"],
+        "required": ["name", "role"],
         "additionalProperties": false,
         "properties": {
           "name": { "type": "string", "pattern": "^[A-Za-z0-9.-]+$" },
-          "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "role": { "type": "string", "minLength": 1 },
           "weight": { "type": "number" },
           "style": { "type": "string", "enum": ["italic"] }

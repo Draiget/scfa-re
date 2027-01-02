@@ -12,7 +12,7 @@ groups.json            the levels of the structure and the group of each of them
 foundations/tokens/    palette/ raw values, one file a family; purpose/ values by what they are for
 foundations/themes/    values that change with a choice: themes/<choice>/<answer>.json
 foundations/icons/     the signs, each drawn once as paths, in the colour of whoever shows it
-foundations/typeface/  the whole font files, and files.json: their origin, licence, digests and roles
+foundations/typeface/  the whole font files, and files.json: their origin, licence and roles
 foundations/words/     the words, with their place and the most letters that fit there
 foundations/limits/    what a number may be, which values rise, and how well writing can be read
 <level>/<group>/<part>/  what a part is (anatomy, properties, states, events) and, where it has own values, tokens.json beside it
@@ -53,12 +53,13 @@ straight from the palette; a meaning (`text-main`) from the palette (`base-frost
 
 Exo 2 lies whole in [`design/source/foundations/typeface/`](../../../design/source/foundations/typeface/OFL.txt):
 `Exo2-SemiBold.ttf`, `Exo2-SemiBoldItalic.ttf`, `Exo2-Bold.ttf` and `OFL.txt`, beside `files.json` with the family,
-version, origin, licence, the digest of each file and the role of each file. The files are taken as they are from the
+version, origin, licence and the role of each file. The files are taken as they are from the
 `exo2` archive that the dependency cache pins; nothing cuts them down, so a player's name in Cyrillic, Polish or German
 letters is drawn by this face and not by another. The generator writes one `@font-face` for each file that `files.json`
-gives a weight, naming the TTF file. The check compares each digest with `files.json` and reads each file's cmap table
+gives a weight, naming the TTF file. The check reads each file's cmap table
 for every letter of the source's own words and of one fixed line of Cyrillic, Polish and German letters; a browser test
-loads each face and looks for every letter that the texts need.
+loads each face and looks for every letter that the texts need. Whether each file is byte for byte the one of the
+`exo2` release, in `dependencies/exo2`, the launch tests refuse (`tests/launch/TypefaceRules.cpp`).
 
 The game does not take these files from here yet, and that change is not approved: `cmake/ScfaUiFonts.cmake` today lists
 the same names by hand and `cmake/ScfaUiArchive.cmake` copies them from the dependency cache. When it is approved, those

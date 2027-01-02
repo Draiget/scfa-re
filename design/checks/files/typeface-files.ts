@@ -1,7 +1,7 @@
-// The files of the typeface: each digest in files.json is the digest of its file, and each file draws every letter
-// Of the source's own words and of one fixed line of Cyrillic, Polish and German letters. A cut file that lacks
-// Letters, or one byte changed, is refused here, where nobody has to open a browser to see it.
-import { createHash } from 'node:crypto';
+// The files of the typeface: each listed file is there whole, and each font file draws every letter of the
+// Source's own words and of one fixed line of Cyrillic, Polish and German letters. A missing file, or one that
+// Lacks letters, is refused here, where nobody has to open a browser to see it. Whether each file is byte for byte
+// The one of the library, tests/launch/TypefaceRules.cpp asks.
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { finding } from '#checks/finding.ts';
@@ -16,17 +16,14 @@ const FIXED_LINE = 'ЙЁёж Łł ÄÖÜäöüß';
 /** The radix the hexadecimal of a code point is shown in. */
 const HEX_BASE = 16;
 
-const digestOf = (bytes: Readonly<Uint8Array>): string => createHash('sha256').update(bytes).digest('hex');
-
 interface ManifestFile {
-  readonly digest: string;
   readonly name: string;
 }
 
 const manifestOf = (manifest: unknown): readonly ManifestFile[] =>
   asList(asRecord(manifest)['files']).map((given) => {
     const file = asRecord(given);
-    return { digest: asText(file['digest']), name: asText(file['name']) };
+    return { name: asText(file['name']) };
   });
 
 /** The cmap of a file that can be read; nothing when it cannot. */
@@ -38,40 +35,40 @@ const cmapOrUndefined = (bytes: Readonly<Uint8Array>): Cmap | undefined => {
   }
 };
 
-/** What one file of the manifest is refused for: its digest, its form, and the letters it does not draw. */
+/**
+ * What one file of the manifest is refused for: that it is not there, its
+ * form, and the letters it does not draw.
+ */
 const fileFindings = (
   file: ManifestFile,
   bytesOf: ReadonlyMap<string, Readonly<Uint8Array>>,
   letters: ReadonlySet<string>,
 ): readonly Finding[] => {
-  const { digest, name } = file;
+  const { name } = file;
   const place = `${FOLDER}/${name}`;
   const bytes = bytesOf.get(name);
-  if (bytes === undefined) {
-    return [finding(place, `is not there; allowed: ${digest} from files.json`)];
+  if (bytes === undefined || bytes.length === 0) {
+    return [finding(place, 'is not there; allowed: the whole file that files.json lists')];
   }
-  const wrongDigest =
-    digestOf(bytes) === digest ? [] : [finding(place, `has another digest; allowed: ${digest} from files.json`)];
   if (!name.endsWith('.ttf')) {
-    return wrongDigest;
+    return [];
   }
   if (!isTrueType(bytes)) {
-    return [...wrongDigest, finding(place, 'is no TrueType file; allowed: a whole font file')];
+    return [finding(place, 'is no TrueType file; allowed: a whole font file')];
   }
   const draws = cmapOrUndefined(bytes);
   if (draws === undefined) {
-    return [...wrongDigest, finding(place, 'has no cmap table that can be read; allowed: a whole font file')];
+    return [finding(place, 'has no cmap table that can be read; allowed: a whole font file')];
   }
   const missing = [...letters].filter((letter) => !draws(letter.codePointAt(0) ?? 0));
-  return [
-    ...wrongDigest,
-    ...missing.map((letter) =>
-      finding(
-        place,
-        `has no drawing for ${letter} (U+${(letter.codePointAt(0) ?? 0).toString(HEX_BASE).toUpperCase()}); allowed: a drawing in every file of the typeface`,
-      ),
+  return missing.map((letter) =>
+    finding(
+      place,
+      `has no drawing for ${letter} (U+${(letter.codePointAt(0) ?? 0)
+        .toString(HEX_BASE)
+        .toUpperCase()}); allowed: a drawing in every file of the typeface`,
     ),
-  ];
+  );
 };
 
 interface CheckFonts {
@@ -210,5 +207,5 @@ const checkFontsIn = async (root: string, given: readonly GivenFile[] = []): Pro
   return checkFonts({ bytesOf, letters, manifest, present });
 };
 
-export { FIXED_LINE, checkFonts, checkFontsIn, digestOf };
+export { FIXED_LINE, checkFonts, checkFontsIn };
 export { cmapOf } from './typeface-cmap.ts';
