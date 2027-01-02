@@ -711,4 +711,67 @@ namespace
     EXPECT_EQ(Num("return menu"), 2.0);
     EXPECT_EQ(Tips(), "");
   }
+
+  /**
+   * The main menu over a lobby (room/hostbrowser.lua) has cards above its own cover and dialogs of its own: the
+   * question about leaving lies over all of them, and a confirmed one closes the menu before the lobby's Escape handler
+   * goes.
+   */
+  TEST_F(
+    LuaCountryTip,
+    TheQuestionAboutLeavingALobbyLiesOverTheMenuOpenedOverIt
+  )
+  {
+    Module("core/ui.lua");
+    Module("room/roomview.lua", "function SetCurrent(view) current = view end");
+    Run(R"(
+      Room = modules['/scfa/modules/lua/ui/room/roomview.lua']
+      order = {}
+      local function Note(what) return function() table.insert(order, what) end end
+      modules['/lua/ui/dialogs/eschandler.lua'] = { PopEscapeHandler = Note('pop'), SafeQuit = Note('quit') }
+      view = { root = screen, api = { IsHost = function() return false end } }
+      Room.SetCurrent(view)
+      function OpenMenu()
+        browser = Place(Control(screen), 0, 0, 1920, 1080)
+        browser.Depth:Set(function() return screen.Depth() + 500 end)
+        function browser.Back()
+          table.insert(order, 'back')
+          view.browser = nil
+          browser:Destroy()
+        end
+        view.browser = browser
+      end
+      OpenMenu()
+      card = Place(Control(browser), 700, 400, 500, 300)
+      card.Depth:Set(function() return browser.Depth() + 200 end)
+      menu = Place(Control(browser), 0, 0, 1920, 1080)
+      older = Widgets.Modal(menu, 600, 400)
+      shown = Room.ConfirmExit(function() Room.LeaveLobby(function() table.insert(order, 'menu') end) end)
+      question = view.exitDialog
+    )");
+    EXPECT_TRUE(Bool("return shown and question ~= nil"));
+    EXPECT_TRUE(Bool("return question.Depth() > card.Depth()"));
+    EXPECT_TRUE(Bool("return question.Depth() > older.panel.Depth() + 200")) << "a dialog the menu had open";
+    Run("Room.LeaveLobby(function() table.insert(order, 'menu') end)");
+    EXPECT_EQ(Str("return table.concat(order, ' ')"), "back pop menu");
+
+    // Without the menu the question is the room's, as before.
+    Run(R"(
+      order, view.exitDialog = {}, nil
+      shown = Room.ConfirmExit(function() end)
+      root = view.exitDialog.root
+      Room.LeaveLobby(function() table.insert(order, 'menu') end)
+    )");
+    EXPECT_TRUE(Bool("return shown and root == screen"));
+    EXPECT_EQ(Str("return table.concat(order, ' ')"), "pop menu");
+
+    // In a game FAF's client started, leaving ends the game: the menu goes first there too.
+    Run(R"(
+      order = {}
+      function HasCommandLineArg(arg) return arg == '/gpgnet' end
+      OpenMenu()
+      Room.LeaveLobby()
+    )");
+    EXPECT_EQ(Str("return table.concat(order, ' ')"), "back quit");
+  }
 } // namespace

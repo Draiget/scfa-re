@@ -4516,7 +4516,8 @@ function ConfirmExit(onYes, onCancel)
             run()
         end
     end
-    cover = UI.Dialog(view.root, { width = 440, height = 160, children = {
+    local parent = (view.browser and not IsDestroyed(view.browser)) and view.browser or view.root
+    cover = UI.Dialog(parent, { width = 440, height = 160, children = {
         { 'title', text = title, size = 16, at = { left = 24, top = 22 } },
         { 'text', text = note, size = 13, color = C.muted,
             at = { left = 24, top = 56, right = 24 } },
@@ -4534,6 +4535,10 @@ end
 --- Shared lobby exit action: quits under /gpgnet, otherwise pops the lobby escape handler and calls ReturnToMenu(false).
 function LeaveLobby(returnToMenu)
     local EscapeHandler = import('/lua/ui/dialogs/eschandler.lua')
+    -- The main menu over the room goes first: its Escape handler lies over the room's.
+    if current and current.browser and not IsDestroyed(current.browser) and current.browser.Back then
+        current.browser.Back()
+    end
     if HasCommandLineArg('/gpgnet') then
         EscapeHandler.SafeQuit()
         return
