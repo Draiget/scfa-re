@@ -43,6 +43,15 @@ namespace moho::movementdust
     std::size_t held
   )
   {
+    // Extra world buffers absorb bursts of ordinary effects. Keep the same dust budget at the same occupancy.
+    constexpr std::size_t kDustPool = 16384;
+    if (capacity > kDustPool) {
+      const auto extra = capacity - kDustPool;
+      if (freeBuffers <= extra)
+        return 0;
+      freeBuffers -= extra;
+      capacity = kDustPool;
+    }
     const auto reserve = capacity / 16;
     const auto cap = std::min<std::size_t>(2048, capacity / 4);
     if (freeBuffers <= reserve + kLanes || held + kLanes >= cap)

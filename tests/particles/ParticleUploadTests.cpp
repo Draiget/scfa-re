@@ -1276,6 +1276,32 @@ namespace
 
   TEST_F(
     ParticleDraw,
+    TwoLargeBeatsShareOneGatherAllocation
+  )
+  {
+    constexpr int first = 1050000;
+    constexpr int more = 100000;
+    Pool pool((first + more) / kBufferSize);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    unsigned allocations = 0;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count >= first)
+        ++allocations;
+      return true;
+    };
+    for (int i = 0; i < first; i += 25000) {
+      AddPending(bucket, 25000, i + 1);
+      ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+    }
+    Prepare({&bucket}, 1, 0.0f);
+    AddPending(bucket, more, first + 1);
+    Prepare({&bucket}, 1, 1.0f);
+    EXPECT_EQ(allocations, 1U);
+    EXPECT_EQ(ParticleBucketCount(bucket), first + more);
+  }
+
+  TEST_F(
+    ParticleDraw,
     AFullPoolFitsAndAnExtraBufferStillDraws
   )
   {
