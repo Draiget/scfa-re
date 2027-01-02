@@ -80,7 +80,7 @@ namespace
   /**
    * table = ScfaNet_Links(): { mode = 'server'|'peer', links = 'native'|'adapter'|'none', steam, peers = { {id, login,
    * state, connected, path, localType, remoteType, rtt, lane, sent, resends, copies, received, lost, loss}, ... },
-   * announced = { [client] = bool }, native = { [client] = bool } } (clients 1-based, as GetSessionClients).
+   * waits = { [client] = wait metrics }, announced = { [client] = bool }, native = { [client] = bool } } (clients 1-based, as GetSessionClients).
    */
   int LinksBody(
     lua_State* const L
@@ -125,6 +125,9 @@ namespace
     }
     lua_settable(L, -3);
 
+    // Session indices, not peer IDs. Only command stalls are measured, never inferred from RTT.
+    lua_pushstring(L, "waits");
+    lua_newtable(L);
     lua_pushstring(L, "announced");
     lua_newtable(L);
     lua_pushstring(L, "native");
@@ -132,12 +135,27 @@ namespace
     if (moho::ISTIDriver* const driver = moho::WLD_GetDriver()) {
       if (moho::CClientManagerImpl* const manager = driver->GetClientManager()) {
         std::scoped_lock lock(manager->mLock);
+        const auto waits = manager->GetNetworkWaitMetrics();
         const moho::IClient* const local = manager->GetLocalClient();
         const int count = static_cast<int>(manager->NumberOfClients());
         for (int i = 0; i < count; ++i) {
           const moho::IClient* const client = manager->GetClient(i);
           if (client == nullptr) {
             continue;
+          }
+          if (static_cast<std::size_t>(i) < waits.size()) {
+            const auto& w = waits[i];
+            lua_pushnumber(L, static_cast<lua_Number>(i + 1));
+            lua_newtable(L);
+            SetNumber(L, "waitVersion", 1);
+            SetNumber(L, "waitObservedSeconds", w.observedSeconds);
+            SetNumber(L, "waitPercent", w.observedSeconds > 0 ? w.waitingMs / (10.0 * w.observedSeconds) : 0.0);
+            SetNumber(L, "longestWaitMs", w.longestMs);
+            SetNumber(L, "gameWaitSeconds", w.gameSeconds);
+            SetNumber(L, "gameWaitPercent", w.gameWaitPercent);
+            SetNumber(L, "gameWaitEpisodes", static_cast<double>(w.gameWaitEpisodes));
+            SetNumber(L, "gameAverageWaitMs", w.gameAverageWaitMs);
+            lua_settable(L, -7); // waits below announced and native
           }
           const bool own = client == local;
           const bool announced = own || (manager->mPeerFeatures && manager->mPeerFeatures->PeerAnnounced(i));
@@ -155,6 +173,7 @@ namespace
     }
     lua_settable(L, -5); // native into the result
     lua_settable(L, -3); // announced into the result
+    lua_settable(L, -3); // waits into the result
     return 1;
   }
 
