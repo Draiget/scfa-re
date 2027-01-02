@@ -32,11 +32,12 @@ namespace moho::movementdust
 
   /**
    * A frame may need all ordinary buffers for guns and impacts. Beyond
-   * the reserve taper the intake, nearest units first, before running dry.
+   * the reserve taper the intake before running dry.
    * Each material / icon-distance bin can leave one partially filled tail.
    */
   constexpr std::size_t kLanes = 32;
   constexpr std::size_t kSlots = 200;
+  constexpr std::size_t kDustLimit = 2048;
   constexpr int Budget(
     std::size_t freeBuffers,
     std::size_t capacity,
@@ -44,16 +45,55 @@ namespace moho::movementdust
   )
   {
     const auto reserve = capacity / 16;
-    const auto cap = std::min<std::size_t>(2048, capacity / 4);
+    const auto cap = std::min(kDustLimit, capacity / 4);
     if (freeBuffers <= reserve + kLanes || held + kLanes >= cap)
       return 0;
     const auto room = std::min(freeBuffers - reserve - kLanes, cap - held - kLanes);
     // Packed feet can all lift on the same beat. With the full dust allowance and half the world pool free,
     // let a beat use a third of the remaining dust room. Keep the same reserve and world limit.
-    const std::size_t beats = cap == 2048 && freeBuffers >= capacity / 2 ? 3 : 6;
+    const std::size_t beats = cap == kDustLimit && freeBuffers >= capacity / 2 ? 3 : 6;
     return static_cast<int>(
       std::min({64 * kSlots, room * kSlots / beats, (freeBuffers - reserve - kLanes) * kSlots / 32})
     );
+  }
+
+  /**
+   * Give a single busy stride the full budget. When the previous beat
+   * reached the pace, replace the buffers that expired and spend up to
+   * 1/16 of the remaining headroom. Otherwise a burst can leave almost
+   * nothing to emit until the first particles of that burst expire.
+   */
+  struct DustIntake
+  {
+    int offered = 0;
+    int pace = 0;
+
+    constexpr int Next(
+      int left,
+      int budget,
+      std::size_t held,
+      std::size_t retired
+    )
+    {
+      const bool busy = pace > 0 && offered - left >= pace;
+      const auto room = kDustLimit - std::min(kDustLimit, held + kLanes);
+      pace = static_cast<int>(retired * kSlots + room * kSlots / 16);
+      offered = busy ? std::min(budget, pace) : budget;
+      return offered;
+    }
+  };
+
+  /**
+   * Try the trails with the most missed beats first. Distance breaks ties.
+   */
+  constexpr bool TrailFirst(
+    int missed,
+    float distance,
+    int otherMissed,
+    float otherDistance
+  )
+  {
+    return missed != otherMissed ? missed > otherMissed : distance < otherDistance;
   }
 
   constexpr bool StartOver(
@@ -73,10 +113,11 @@ namespace moho::movementdust
    * neither draw a line across the missed poses nor pay back the gap.
    */
   constexpr int ContactTicks(
-    int elapsed
+    int elapsed,
+    bool skipped = false
   )
   {
-    return elapsed > 3 ? 1 : elapsed;
+    return skipped || elapsed > 3 ? 1 : elapsed;
   }
 
   constexpr bool ContinuesTravel(

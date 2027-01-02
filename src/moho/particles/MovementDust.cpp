@@ -103,16 +103,18 @@ namespace moho::movementdust
       float fraction = 0, fragments = 0;
       Point position{};
       unsigned char state = 0;
+      bool skipped = false;
 
       void Resume(
         const Point& p,
         int& elapsed
       )
       {
-        const int ticks = ContactTicks(elapsed);
-        if (ticks != elapsed) {
+        const int ticks = ContactTicks(elapsed, skipped);
+        if (ticks != elapsed || skipped) {
           position = p;
           elapsed = ticks;
+          skipped = false;
         }
       }
     };
@@ -126,6 +128,7 @@ namespace moho::movementdust
       int stride = 0;
       std::array<Contact, 4> hull{};
       int seen = -1;
+      int missed = 0;
       const RUnitBlueprint* owner = nullptr;
 
       std::uint32_t seed = 1;
@@ -159,6 +162,7 @@ namespace moho::movementdust
       UserUnit* unit;
       const RUnitBlueprint* bp;
       const Rig* rig;
+      Trail* trail;
       float distance;
       float icons;
     };
@@ -179,6 +183,7 @@ namespace moho::movementdust
       std::array<CountedPtr_CParticleTexture, 24> textures;
       std::vector<Candidate> candidates;
       std::vector<std::unique_ptr<Lane>> lanes;
+      DustIntake intake;
       int remaining = 0;
       int level = -1;
       bool rendering = false;
@@ -1144,9 +1149,8 @@ namespace moho::movementdust
       const auto& bp = *candidate.bp;
       const auto& rig = *candidate.rig;
       const auto id = unit.mParams.mEntityId;
-      auto [it, added] = s.moving.try_emplace(id);
-      auto& trail = it->second;
-      if (!added && trail.seen == s.tick && trail.owner == &bp)
+      auto& trail = *candidate.trail;
+      if (trail.seen == s.tick && trail.owner == &bp)
         return;
       // These are the interpolated fields used to fill the GPU bone palette,
       // including client prediction. Never connect different visibility intervals.
@@ -1155,7 +1159,7 @@ namespace moho::movementdust
       const float dx = trail.centre.x - centre.x, dz = trail.centre.z - centre.z;
       const float step = dx * dx + dz * dz;
       const int elapsed = s.tick - trail.seen;
-      const bool fresh = added || trail.owner != &bp;
+      const bool fresh = trail.owner != &bp;
       const bool turns = std::abs(forward.x - trail.forward.x) + std::abs(forward.z - trail.forward.z) > .0005f;
       // An opponent in plain sight need not expose its unit-state bits. Demand two
       // consistent drawn steps before following it. Ignore single corrections and
@@ -1184,11 +1188,25 @@ namespace moho::movementdust
         trail.contacts = {};
         trail.hull = {};
         trail.settle = 0;
+        trail.missed = 0;
         if (fresh)
           trail.seed = (id + 1U) * 151163U;
         return;
       }
       trail.settle = walking ? (rig.walking ? 5 : 0) : std::max(0, trail.settle - elapsed);
+      // A budget miss is not a break in visibility. Keep following the centre
+      // but skip the bone and terrain queries. Resume at the next pose without
+      // interpolating across the gap or losing low-rate contacts' fractions.
+      if (s.remaining <= 0) {
+        if (++trail.missed == 1) {
+          for (auto& c : trail.contacts)
+            c.skipped = true;
+          for (auto& c : trail.hull)
+            c.skipped = true;
+        }
+        return;
+      }
+      trail.missed = 0;
       Point drift{-forward.x, 0, -forward.z};
       const bool hover = bp.Physics.MotionType == RULEUMT_Hover;
       if ((rig.walking || hover) && step > .0004f) {
@@ -1447,17 +1465,24 @@ namespace moho::movementdust
       });
       s.views.clear();
       s.tick = tick;
-      for (auto& lane : s.lanes)
+      std::size_t previous = 0;
+      for (auto& lane : s.lanes) {
+        previous += lane->bucket.activeWorkItems.size();
         PruneExpiredParticleBucketWorkItems(lane->bucket, static_cast<float>(tick));
+      }
       std::erase_if(s.lanes, [](const auto& lane) {
         return lane->bucket.activeWorkItems.empty() && lane->bucket.pendingParticles.empty();
       });
       std::size_t used = 0;
       for (const auto& lane : s.lanes)
         used += lane->bucket.activeWorkItems.size();
-      s.remaining = Budget(freeBuffers, capacity, used);
+      const int budget = Budget(freeBuffers, capacity, used);
+      s.remaining = s.intake.Next(s.remaining, budget, used, previous - used);
     }
-    if (s.remaining > 0 && zoom < fade && std::find(s.views.begin(), s.views.end(), &camera) == s.views.end()) {
+    if (
+      (s.remaining > 0 || !s.moving.empty()) && zoom < fade &&
+      std::find(s.views.begin(), s.views.end(), &camera) == s.views.end()
+    ) {
       s.views.push_back(&camera);
       Prepare(s);
       s.visible.clear();
@@ -1468,7 +1493,7 @@ namespace moho::movementdust
       session->GetEntitySpatialDbStorage()->CollectInVolume(s.visible, ENTITYTYPE_Unit, &volume);
       for (auto* entity : s.visible) {
         auto* unit = Visible(entity);
-        if (!unit)
+        if (!unit || (s.remaining <= 0 && !s.moving.contains(unit->mParams.mEntityId)))
           continue;
         const auto* mesh = unit->mVariableData.mMeshBlueprint;
         if (!mesh || AtIcons(zoom, mesh->mIconFadeInZoom, fade))
@@ -1484,16 +1509,17 @@ namespace moho::movementdust
           model.UpdateInterpolatedFields();
         const Point ray = model.interpolatedPosition - camera.tranform.pos_;
         const float distance = ray.x * ray.x + ray.y * ray.y + ray.z * ray.z;
-        s.candidates.push_back({unit, bp, rig, distance, mesh->mIconFadeInZoom});
+        // References to the map's elements survive later insertions.
+        auto& trail = s.moving[unit->mParams.mEntityId];
+        s.candidates.push_back({unit, bp, rig, &trail, distance, mesh->mIconFadeInZoom});
       }
-      std::sort(s.candidates.begin(), s.candidates.end(), [](const auto& a, const auto& b) {
-        return a.distance < b.distance;
-      });
-      for (const auto& c : s.candidates) {
-        if (s.remaining <= 0)
-          break;
+      if (s.remaining > 0) {
+        std::sort(s.candidates.begin(), s.candidates.end(), [](const auto& a, const auto& b) {
+          return TrailFirst(a.trail->missed, a.distance, b.trail->missed, b.distance);
+        });
+      }
+      for (const auto& c : s.candidates)
         Move(s, c);
-      }
     }
     // All ordinary particle buckets have been given their buffers first.
     // A second camera can be at icon zoom while the first shows the tracks.
