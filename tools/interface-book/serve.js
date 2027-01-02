@@ -8,7 +8,8 @@ const port = Number(given('--port') || 8490), art = given('--art') && path.resol
 const kinds = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', ttf: 'font/ttf', woff2: 'font/woff2' };
 if (art && !fs.existsSync(art)) { console.error(`There is no folder ${art}`); process.exit(1); }
 
-const pictures = () => Object.fromEntries(fs.readdirSync(art).filter(f => /\.(png|jpe?g|webp|svg)$/i.test(f)).map(f => [f.replace(/\.\w+$/, ''), encodeURIComponent(f)]));
+const logo = path.join(__dirname, '../../docs/images/logo.png'); // the project's, and the game's launcher has the same
+const pictures = () => Object.fromEntries([...fs.readdirSync(art).filter(f => /\.(png|jpe?g|webp|svg)$/i.test(f)).map(f => [f.replace(/\.\w+$/, ''), encodeURIComponent(f)]), ['repo_logo', 'repo_logo.png']]);
 const fonts = () => fs.readdirSync(art).filter(f => /^font_\w+\.(ttf|woff2)$/.test(f)).map(f => `\n@font-face { font-family: ${/^font_(\w+)/.exec(f)[1]}; src: url("../art/${f}"); }`).join('');
 
 http.createServer((request, response) => {
@@ -20,7 +21,7 @@ http.createServer((request, response) => {
   if (art && name === '/art/index.js') return send('js', `const ART_FILES = ${JSON.stringify(pictures())};`);
   // The name is joined to its folder first and has to still be inside it, so `..` leads nowhere.
   const inside = (folder, rest) => { const file = path.join(folder, rest); return file.startsWith(folder + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile() ? file : null; };
-  const file = (art && name.startsWith('/art/') && inside(art, name.slice(5))) || inside(__dirname, name);
+  const file = (name === '/art/repo_logo.png' && logo) || (art && name.startsWith('/art/') && inside(art, name.slice(5))) || inside(__dirname, name);
   if (!file) return missing();
   send(path.extname(file).slice(1).toLowerCase(), name === '/design/fonts.css' && art ? fs.readFileSync(file, 'utf8') + fonts() : fs.readFileSync(file));
 }).listen(port, '127.0.0.1', () => console.log(`The interface book: http://127.0.0.1:${port}/`));

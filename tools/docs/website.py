@@ -907,6 +907,7 @@ class Site:
             for file in sorted(inside) or [source]:
                 name = os.path.relpath(file, os.path.join(ROOT, BOOK)).replace(os.sep, "/")
                 shutil.copyfile(file, self.place("interface-book/" + name))
+        shutil.copyfile(os.path.join(ROOT, "docs", "images", "logo.png"), self.place("interface-book/art/repo_logo.png"))
 
     def build(self):
         rich = {HOME, CHANGELOG, SWITCHES, GRAPHICS}

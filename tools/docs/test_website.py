@@ -91,6 +91,7 @@ class Links(unittest.TestCase):
             self.site.book()
             self.assertIn("interface-book/stage.html", self.site.made)
             self.assertIn("interface-book/design/kit.js", self.site.made)
+            self.assertIn("interface-book/art/repo_logo.png", self.site.made)
             self.assertNotIn("interface-book/serve.js", self.site.made)
             self.assertEqual(website.broken(out, self.site.made), [])
 
