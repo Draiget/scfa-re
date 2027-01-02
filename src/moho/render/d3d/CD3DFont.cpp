@@ -2488,12 +2488,13 @@ namespace moho
       }
     }
 
-    // Added in our engine implementation (ren_TextPixelSnap): glyph corners are whole pixels from the pen, so a whole
-    // starting pixel puts each glyph texel on one screen pixel.
-    if (
-      ren_TextPixelSnap && xAxis.x == 1.0f && xAxis.y == 0.0f && xAxis.z == 0.0f && yAxis.x == 0.0f &&
-      yAxis.y == -1.0f && yAxis.z == 0.0f
-    ) {
+    // Added in our engine implementation (ren_TextPixelSnap): glyph corners are whole pixels from the pen, so a pen on
+    // a whole pixel puts each glyph texel on one screen pixel. The pen itself moves on by widths that may be fractions
+    // (Courier New's), so each glyph is drawn at the whole pixel nearest to it: between pixels a glyph is blurred and
+    // shows the edge of the one beside it in the atlas.
+    const bool snap = ren_TextPixelSnap && xAxis.x == 1.0f && xAxis.y == 0.0f && xAxis.z == 0.0f && yAxis.x == 0.0f &&
+      yAxis.y == -1.0f && yAxis.z == 0.0f;
+    if (snap) {
       cursor.x = std::floor(cursor.x + 0.5f);
       cursor.y = std::floor(cursor.y + 0.5f);
     }
@@ -2509,7 +2510,11 @@ namespace moho
         break;
       }
 
-      primBatcher->DrawChar(xAxis, yAxis, charInfo, cursor, color);
+      Vector3f pen = cursor;
+      if (snap) {
+        pen.x = std::floor(pen.x + 0.5f);
+      }
+      primBatcher->DrawChar(xAxis, yAxis, charInfo, pen, color);
 
       cursor.x += xAxis.x * charInfo.mAdvance;
       cursor.y += xAxis.y * charInfo.mAdvance;
