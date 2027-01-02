@@ -29,6 +29,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimStartupRegistrations.h"
 #include "moho/task/CTaskThread.h"
+#include "scfa/core/utils/SharedSetting.h"
 
 namespace
 {
@@ -207,7 +208,7 @@ namespace
   {
   public:
     WithSwitch(
-      bool& which,
+      scfa::TSharedSetting<bool>& which,
       const bool value
     )
       : mValue(which)
@@ -223,7 +224,7 @@ namespace
     WithSwitch& operator=(const WithSwitch&) = delete;
 
   private:
-    bool& mValue;
+    scfa::TSharedSetting<bool>& mValue;
     bool mBefore;
   };
 
