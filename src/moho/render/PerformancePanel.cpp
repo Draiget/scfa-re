@@ -43,6 +43,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/ISessionListener.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/ui/TextCut.h"
 #include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
@@ -659,16 +660,9 @@ namespace moho::perfpanel
         const float room
       ) const
       {
-        if (Width(text) <= room) {
-          return text;
-        }
-        while (!text.empty() && Width(text + "...") > room) {
-          // A letter of several bytes goes as a whole.
-          do {
-            text.pop_back();
-          } while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0u) == 0x80u);
-        }
-        return text + "...";
+        return CutToFit(std::move(text), room, [this](const std::string& part) {
+          return Width(part);
+        });
       }
 
       void Write(

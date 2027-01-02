@@ -171,7 +171,7 @@ else()
 endif()
 list(APPEND _scfa_client_files ${_scfa_speed_files})
 # The XACT engine on FAudio's FACT (issue #258).
-list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
+list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/fact/XactOverFact.cpp")
 # The POSIX half of the SDL3 window layer (src/platform/sdl, platform/Window.h, issues #256 and #407);
 # the shell and the shared half come with the engine's sources.
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/WindowSdlPosix.cpp")
@@ -305,6 +305,7 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/TextCutTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp"
@@ -666,6 +667,7 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings scfa_zlib scfa_m
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaFsr3.cmake")
 target_link_libraries(scfa_client_objs PRIVATE scfa_fsr3_shaders)
 target_include_directories(scfa_client_objs PRIVATE
+  "${PROJECT_SOURCE_DIR}/src/platform/fact/include" # <xact3.h>
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/backends/vulkan/VulkanSurface.cpp)

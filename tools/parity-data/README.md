@@ -35,7 +35,7 @@ A cancelled run is resumed with `after_run` set to it, `resume` ticked, `set=all
 | `plan` | The commit (the pull request's head, or `ref`), the core set one replay a shard (`scfa_replays plan --slots 1`), and the program itself for the other jobs, and the matrix of builds, flag sets and shards |
 | `data` | Restores the caches and gathers the core set's replays, maps and M28AI versions with the game files and the encrypted retail file into one artifact (`scfa_replays stage`): a cache saved on a Linux runner does not restore on a Windows one |
 | `build-linux`, `build-windows` | Build `headless` from the commit: Linux and Windows with the clang of [`cmake/settings/tools.cmake`](../../cmake/settings/tools.cmake). They only restore caches; `windows-downloads`, which runs the workflow's own commit, saves the Windows dependency downloads and the LLVM installer |
-| `replays-windows`, `replays-linux-arm64` | Build `scfa_replays` for the jobs on Windows and on ARM64, from the workflow's own commit |
+| `replays-windows`, `replays-linux-arm64`, `replays-windows-arm64` | Build `scfa_replays` for the jobs on Windows and on ARM64, from the workflow's own commit |
 | `play` | One job per build, flag set and replay: decrypts the retail file and plays with `scfa_replays shard` (`--simworkers`, `--engine-args`) |
 | `report` | One per build and flag set, failing on any new desync, crash, early stop or error |
 

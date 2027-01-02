@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "357214aa5c60e9a0af99d00b71805ba4d922077d",
+  "commit": "b687bdcaf375be8d674a2186732a10314f5df52b",
   "areas": [
     {
       "name": "Interface",
@@ -61,6 +61,13 @@
           "text": "On phones, no button or text of the game lies under the camera hole any more.",
           "commits": [
             "96d5461de"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A long name in the performance and network panels is cut between letters, not through the middle of one.",
+          "commits": [
+            "b687bdcaf"
           ]
         }
       ]

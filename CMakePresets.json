@@ -31,6 +31,19 @@
       "cacheVariables": { "SCFA_MODE": "PLAIN" }
     },
     {
+      "name": "clang-arm64-release",
+      "displayName": "clang-cl arm64 Release (main_arm64.exe)",
+      "inherits": "clang-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-arm64.cmake",
+      "cacheVariables": { "SCFA_MODE": "RELEASE" }
+    },
+    {
+      "name": "clang-arm64-release-plain",
+      "displayName": "clang-cl arm64 Release without ThinLTO, for comparing",
+      "inherits": "clang-arm64-release",
+      "cacheVariables": { "SCFA_MODE": "PLAIN" }
+    },
+    {
       "name": "clang-x64-profile",
       "displayName": "clang-cl x64 Profile with Tracy (main_x64.exe)",
       "inherits": "clang-x64-release",
@@ -47,6 +60,13 @@
       "displayName": "clang-cl x64 Debug",
       "inherits": "clang-base",
       "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-x64.cmake",
+      "cacheVariables": { "SCFA_MODE": "DEBUG" }
+    },
+    {
+      "name": "clang-arm64-debug",
+      "displayName": "clang-cl arm64 Debug",
+      "inherits": "clang-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/clang-cl-arm64.cmake",
       "cacheVariables": { "SCFA_MODE": "DEBUG" }
     },
     {
@@ -322,6 +342,41 @@
       "name": "windows-x64-coverage",
       "displayName": "Windows x64 with llvm-cov coverage counters (scfa)",
       "inherits": ["launch-base", "clang-x64-release-coverage"]
+    },
+    {
+      "name": "windows-arm64-play",
+      "displayName": "Windows ARM64: the release build (scfa)",
+      "inherits": ["launch-base", "clang-arm64-release"],
+      "cacheVariables": { "SCFA_MODE": "PLAY" }
+    },
+    {
+      "name": "windows-arm64-profile",
+      "displayName": "Windows ARM64: headless that counts what the code does, for `scfa profile`",
+      "inherits": "windows-arm64-play",
+      "cacheVariables": { "SCFA_MODE": "RECORD" }
+    },
+    {
+      "name": "windows-arm64-test",
+      "displayName": "Windows ARM64: the tests, with the release settings but without ThinLTO (scfa)",
+      "inherits": "windows-arm64-play",
+      "cacheVariables": { "SCFA_MODE": "TEST" }
+    },
+    {
+      "name": "windows-arm64-shipped",
+      "displayName": "Windows ARM64: the tests, built as the game that people download (scfa)",
+      "inherits": "windows-arm64-play",
+      "cacheVariables": { "SCFA_MODE": "SHIPPED" }
+    },
+    {
+      "name": "windows-arm64-dev",
+      "displayName": "Windows ARM64: optimized, without optimization across files and without the recorded profile (scfa)",
+      "inherits": ["launch-base", "clang-arm64-release-plain"],
+      "cacheVariables": { "SCFA_MODE": "DEV" }
+    },
+    {
+      "name": "windows-arm64-debug",
+      "displayName": "Windows ARM64: the debug build (scfa)",
+      "inherits": ["launch-base", "clang-arm64-debug"]
     },
     {
       "name": "macos-arm64-play",
@@ -600,6 +655,14 @@
     { "name": "windows-x64-debug", "configurePreset": "windows-x64-debug", "targets": ["scfa_main", "server"] },
     { "name": "windows-x64-debug-tests", "configurePreset": "windows-x64-debug", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "windows-x64-coverage", "configurePreset": "windows-x64-coverage", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "windows-arm64-play", "configurePreset": "windows-arm64-play", "targets": ["scfa_main", "server"] },
+    { "name": "windows-arm64-profile", "configurePreset": "windows-arm64-profile", "targets": ["headless"] },
+    { "name": "windows-arm64-test", "configurePreset": "windows-arm64-test", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "windows-arm64-shipped", "configurePreset": "windows-arm64-shipped", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "windows-arm64-dev", "configurePreset": "windows-arm64-dev", "targets": ["scfa_main", "server"] },
+    { "name": "windows-arm64-dev-tests", "configurePreset": "windows-arm64-dev", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
+    { "name": "windows-arm64-debug", "configurePreset": "windows-arm64-debug", "targets": ["scfa_main", "server"] },
+    { "name": "windows-arm64-debug-tests", "configurePreset": "windows-arm64-debug", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
     { "name": "macos-arm64-play", "configurePreset": "macos-arm64-play", "targets": ["scfa_client", "server"] },
     { "name": "macos-arm64-profile", "configurePreset": "macos-arm64-profile", "targets": ["headless"] },
     { "name": "macos-arm64-test", "configurePreset": "macos-arm64-test", "targets": ["scfa_tests"], "nativeToolOptions": ["-k", "0"] },
@@ -682,6 +745,27 @@
       "inherits": "windows-x64-test",
       "configurePreset": "windows-x64-coverage",
       "environment": { "LLVM_PROFILE_FILE": "${sourceDir}/tmp/coverage/raw/%p-%m.profraw" }
+    },
+    {
+      "name": "windows-arm64-test",
+      "configurePreset": "windows-arm64-test",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "timeout": 1000000000 }
+    },
+    {
+      "name": "windows-arm64-shipped",
+      "inherits": "windows-arm64-test",
+      "configurePreset": "windows-arm64-shipped"
+    },
+    {
+      "name": "windows-arm64-dev-tests",
+      "inherits": "windows-arm64-test",
+      "configurePreset": "windows-arm64-dev"
+    },
+    {
+      "name": "windows-arm64-debug-tests",
+      "inherits": "windows-arm64-test",
+      "configurePreset": "windows-arm64-debug"
     },
     {
       "name": "macos-arm64-test",

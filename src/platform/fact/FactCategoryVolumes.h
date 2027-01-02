@@ -21,7 +21,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace platform::posix
+namespace platform::fact
 {
   class FactCategoryVolumes
   {
@@ -153,4 +153,4 @@ namespace platform::posix
     std::vector<std::int16_t> mParents; // -1 for none
     std::vector<float> mValues;         // what was set on each category, 1 until then
   };
-} // namespace platform::posix
+} // namespace platform::fact

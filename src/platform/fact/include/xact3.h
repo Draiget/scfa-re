@@ -2,17 +2,17 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation (issue #258): <xact3.h> for the Linux client, from FAudio's
+// Added in our engine implementation (issue #258): <xact3.h> where there is no XACT of Microsoft's, from FAudio's
 // FACT (FAudio, LIBRARY FAudio of cmake/settings/tools.cmake), the XACT reimplementation Wine's XACT
 // engines use. FACT keeps XACT's structures field for field, so the XACT names are aliases of
-// FACT's; the engine object itself is platform/posix/XactOverFact.cpp, created where Windows
-// calls CoCreateInstance.
+// FACT's; the engine object itself is platform/fact/XactOverFact.cpp, created where XACT
+// takes CoCreateInstance.
 //
-// Only the Linux client puts FAudio's headers on its include path; the simulation never includes
+// Only a client without XACT puts FAudio's headers on its include path; the simulation never includes
 // this header.
 
-#if SCFA_PLATFORM_WINDOWS
-#error "platform/posix/win32/xact3.h is for builds without the Windows SDK"
+#if SCFA_SOUND_XACT
+#error "platform/fact/include/xact3.h is for builds without the DirectX SDK's XACT"
 #endif
 
 #include <cstdint>
@@ -22,7 +22,7 @@
 
 #include <Windows.h>
 
-namespace platform::posix::xact_detail
+namespace platform::fact::xact_detail
 {
   /**
    * The pointee of a two-argument C function's second parameter.
@@ -34,7 +34,7 @@ namespace platform::posix::xact_detail
   {
     using type = std::remove_cv_t<std::remove_pointer_t<Second>>;
   };
-} // namespace platform::posix::xact_detail
+} // namespace platform::fact::xact_detail
 
 using XACT_FILEIO_CALLBACKS = FACTFileIOCallbacks;
 using XACT_NOTIFICATION_CALLBACK = FACTNotificationCallback;
@@ -42,7 +42,7 @@ using XACT_NOTIFICATION_CALLBACK = FACTNotificationCallback;
  * The structure FACTAudioEngine_Initialize takes (XACT's own name for it is the alias).
  */
 using XACT_RUNTIME_PARAMETERS =
-  platform::posix::xact_detail::SecondParameter<decltype(&FACTAudioEngine_Initialize)>::type;
+  platform::fact::xact_detail::SecondParameter<decltype(&FACTAudioEngine_Initialize)>::type;
 using XACT_STREAMING_PARAMETERS = FACTStreamingParameters;
 using XACT_NOTIFICATION_DESCRIPTION = FACTNotificationDescription;
 using XACT_NOTIFICATION = FACTNotification;

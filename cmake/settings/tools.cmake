@@ -38,9 +38,14 @@ scfa_tool(WINDOWS llvm RELEASE 23.1.7
   # The workflows, and who has the program zstd, take the small archive: CMake cannot unpack its window of 1 GB.
   URL windows-x64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/clang+llvm-<release>-x86_64-pc-windows-msvc.tar.xz
   URL zst-windows-x64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/clang+llvm-<release>-x86_64-pc-windows-msvc.tar.zst
+  URL windows-arm64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/clang+llvm-<release>-aarch64-pc-windows-msvc.tar.xz
+  URL zst-windows-arm64 https://github.com/llvm/llvm-project/releases/download/llvmorg-<release>/clang+llvm-<release>-aarch64-pc-windows-msvc.tar.zst
   FOLDER windows-x64 clang+llvm-<release>-x86_64-pc-windows-msvc/bin
+  FOLDER windows-arm64 clang+llvm-<release>-aarch64-pc-windows-msvc/bin
   SHA256 windows-x64 3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0
-  SHA256 zst-windows-x64 525654af41500b4ead89a02f1657d23fc1351ffb3950a936155fd19bf77c5322)
+  SHA256 zst-windows-x64 525654af41500b4ead89a02f1657d23fc1351ffb3950a936155fd19bf77c5322
+  SHA256 windows-arm64 68c706884a3f12f1946affcb70f1b35563324a35c0a1c4b8daf1d50f2cb8fd9c
+  SHA256 zst-windows-arm64 2e4f02678e1c895e9fcc86b2da544fb35b3622d8b2dc46a591b54980ed462d7b)
 
 scfa_tool(LINUX llvm RELEASE 23.1.7
   PROOF "it compiles the simulation: recorded games on every system, bit for bit"
@@ -123,14 +128,17 @@ scfa_tool(ALL cmake RELEASE 4.5.2
   URL linux-arm64 https://github.com/Kitware/CMake/releases/download/v<release>/cmake-<release>-linux-aarch64.tar.gz
   URL macos-arm64 https://github.com/Kitware/CMake/releases/download/v<release>/cmake-<release>-macos-universal.tar.gz
   URL windows-x64 https://github.com/Kitware/CMake/releases/download/v<release>/cmake-<release>-windows-x86_64.zip
+  URL windows-arm64 https://github.com/Kitware/CMake/releases/download/v<release>/cmake-<release>-windows-arm64.zip
   FOLDER linux-x64 cmake-<release>-linux-x86_64/bin
   FOLDER linux-arm64 cmake-<release>-linux-aarch64/bin
   FOLDER macos-arm64 cmake-<release>-macos-universal/CMake.app/Contents/bin
   FOLDER windows-x64 cmake-<release>-windows-x86_64/bin
+  FOLDER windows-arm64 cmake-<release>-windows-arm64/bin
   SHA256 linux-x64 0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a
   SHA256 linux-arm64 293b43e1be5c99147cdbe5eac3b217991df9da70657f45f04bf017d809faf553
   SHA256 macos-arm64 55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778
-  SHA256 windows-x64 146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d)
+  SHA256 windows-x64 146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d
+  SHA256 windows-arm64 696fd67ef8458fa2884e2f04062045d042be4cd6eff7340bb1103dda5cdeca81)
 scfa_tool(ALL ninja RELEASE 1.13.2
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:ninja-build/ninja
@@ -138,10 +146,12 @@ scfa_tool(ALL ninja RELEASE 1.13.2
   URL linux-arm64 https://github.com/ninja-build/ninja/releases/download/v<release>/ninja-linux-aarch64.zip
   URL macos-arm64 https://github.com/ninja-build/ninja/releases/download/v<release>/ninja-mac.zip
   URL windows-x64 https://github.com/ninja-build/ninja/releases/download/v<release>/ninja-win.zip
+  URL windows-arm64 https://github.com/ninja-build/ninja/releases/download/v<release>/ninja-winarm64.zip
   SHA256 linux-x64 5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6
   SHA256 linux-arm64 fd2cacc8050a7f12a16a2e48f9e06fca5c14fc4c2bee2babb67b58be17a607fc
   SHA256 macos-arm64 c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b
-  SHA256 windows-x64 07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65)
+  SHA256 windows-x64 07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65
+  SHA256 windows-arm64 e52f0bdef9dfb1003229dbd6508a508c4073fd017247002adc66e5e806cb0391)
 # An older ccache ignores a setting that it does not know, and says nothing. Before RELEASE is lowered, its source has to
 # show that it knows all that cmake/ScfaCompilerCache.cmake, cmake/ScfaCompile.sh and cmake/ScfaCompile.h set.
 scfa_tool(ALL ccache RELEASE 4.14.4
@@ -151,14 +161,17 @@ scfa_tool(ALL ccache RELEASE 4.14.4
   URL linux-arm64 https://github.com/ccache/ccache/releases/download/v<release>/ccache-<release>-linux-aarch64-musl-static.tar.xz
   URL macos-arm64 https://github.com/ccache/ccache/releases/download/v<release>/ccache-<release>-darwin.tar.gz
   URL windows-x64 https://github.com/ccache/ccache/releases/download/v<release>/ccache-<release>-windows-x86_64.zip
+  URL windows-arm64 https://github.com/ccache/ccache/releases/download/v<release>/ccache-<release>-windows-aarch64.zip
   FOLDER linux-x64 ccache-<release>-linux-x86_64-musl-static
   FOLDER linux-arm64 ccache-<release>-linux-aarch64-musl-static
   FOLDER macos-arm64 ccache-<release>-darwin
   FOLDER windows-x64 ccache-<release>-windows-x86_64
+  FOLDER windows-arm64 ccache-<release>-windows-aarch64
   SHA256 linux-x64 fd8e69ccb112308b60e4d2af96dab4f862f92118d115a10510bd6bfd8f52285b
   SHA256 linux-arm64 d8b20d0a43eba8c22b83c6a22ab5f752493f9daf510fc5c1439231ec622b36fb
   SHA256 macos-arm64 de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
-  SHA256 windows-x64 e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e)
+  SHA256 windows-x64 e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e
+  SHA256 windows-arm64 e69a95ddc9772eb14dda60fd1e0cbb7b4b16f8a92f130654139f7f3edebc2b15)
 scfa_tool(ALL python RELEASE 3.15.3
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST python-standalone
@@ -174,14 +187,17 @@ scfa_tool(ALL python RELEASE 3.15.3
   URL linux-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
   URL macos-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
   URL windows-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
+  URL windows-arm64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-aarch64-pc-windows-msvc-install_only_stripped.tar.gz
   FOLDER linux-x64 python/bin
   FOLDER linux-arm64 python/bin
   FOLDER macos-arm64 python/bin
   FOLDER windows-x64 python
+  FOLDER windows-arm64 python
   SHA256 linux-x64 8b24d2ebd7326059c68fabc9101526523421fc54b3a56e89e77b113111677da5
   SHA256 linux-arm64 f3cc37a6c2bc9e6e7b1dbae6c4b831a9c40721e06030b8421d0dc1669057e46d
   SHA256 macos-arm64 84b278fa787bc1df60ca98b94e717170ac663718e63e0babaa5777d152578646
-  SHA256 windows-x64 54093039080d089b12c3f769ce81cbe7f5b1508de1b228acd9f336d5d41d01ae)
+  SHA256 windows-x64 54093039080d089b12c3f769ce81cbe7f5b1508de1b228acd9f336d5d41d01ae
+  SHA256 windows-arm64 a42d463c7183f29fcdcacae8ffec343afd54d2479e0e756e60dae9b54e223254)
 # Runs the checks of .github/scripts.
 scfa_tool(ALL node RELEASE 26.15.1
   FREE "builds or checks, and is in nothing that a player gets"
@@ -197,7 +213,8 @@ scfa_tool(ALL clang-format RELEASE 23.1.8
   NEWEST pypi:clang-format
   SHA256 pypi-linux-x64 c19d177badee30701cdfc7d943102a806bf8455bd5061efda2082f68752ef843
   SHA256 pypi-macos-arm64 d2cf4a9b154dbd47f7524b534e2886a1e4b51f098257aac90a6e859155f08e83
-  SHA256 pypi-windows-x64 3d78c191de383c77c5e43d7405e15a2851220a1e2b99fb8626033612556d35f7)
+  SHA256 pypi-windows-x64 3d78c191de383c77c5e43d7405e15a2851220a1e2b99fb8626033612556d35f7
+  SHA256 pypi-windows-arm64 ebd4830a8c4c635ba2393be94d0c2dfe0e37865244489ca3e6d358c49dd8c95d)
 scfa_tool(ALL actionlint RELEASE 1.7.12
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:rhysd/actionlint
@@ -306,6 +323,11 @@ scfa_tool(WINDOWS runner RELEASE windows-2025
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST runner:windows
   NOTES https://github.com/actions/runner-images/releases
+  UNASKED "GitHub's own computer, which GitHub brings up to date"
+  UNCHECKED "GitHub starts its own computer by this name")
+scfa_tool(WINDOWS runner-arm64 RELEASE windows-11-arm
+  FREE "builds or checks, and is in nothing that a player gets"
+  HELD "GitHub has this one Windows for the processor, and no list of it to ask"
   UNASKED "GitHub's own computer, which GitHub brings up to date"
   UNCHECKED "GitHub starts its own computer by this name")
 scfa_tool(LINUX runner RELEASE ubuntu-26.04
@@ -634,8 +656,8 @@ scfa_library(FAudio RELEASE 26.12
   PROOF "each sound bank of the original game has to play as before"
   NEWEST github:FNA-XNA/FAudio
   LICENSE "zlib"
-  TEXT linux,macos,android FAudio/LICENSE
-  FOR "XACT3 and X3DAudio, the game's sound, outside Windows"
+  TEXT linux,macos,android,windows-arm64 FAudio/LICENSE
+  FOR "XACT3 and X3DAudio, the game's sound, outside Windows and on Windows for ARM64"
   PATCH faudio_scfa_instance_count
   URL https://github.com/FNA-XNA/FAudio/archive/refs/tags/<release>.tar.gz
   FOLDER FAudio-<release>

@@ -28,6 +28,7 @@
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfFontRegistry.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
+#include "scfa/core/utils/Utf8.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
 
@@ -122,7 +123,7 @@ namespace moho
       float mouseX = -1.0f;
       float mouseY = -1.0f;
       std::optional<Box> panel; // as last drawn
-      std::vector<Hit> hits; // as last drawn
+      std::vector<Hit> hits;    // as last drawn
       std::optional<Hit> pressed;
       bool leftDown = false;  // a left press the panel took: it takes the release too
       bool otherDown = false; // likewise for the right and middle buttons
@@ -199,15 +200,19 @@ namespace moho
       return p.login + " (" + std::to_string(p.id) + ")";
     }
 
+    /**
+     * `text` in at most `columns` letters, each of which takes one column.
+     */
     [[nodiscard]] std::string Cut(
       const std::string& text,
       const int columns
     )
     {
-      if (static_cast<int>(text.size()) <= columns) {
+      const auto room = static_cast<std::size_t>(std::max(columns, 0));
+      if (scfa::Utf8OffsetOfLetter(text, room) == text.size()) {
         return text;
       }
-      return columns > 3 ? text.substr(0, static_cast<std::size_t>(columns - 3)) + "..." : text.substr(0, 0);
+      return room > 3 ? text.substr(0, scfa::Utf8OffsetOfLetter(text, room - 3)) + "..." : std::string();
     }
 
     /**
