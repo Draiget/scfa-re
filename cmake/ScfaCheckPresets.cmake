@@ -32,8 +32,11 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
   set(names "^(clang|(release-)?windows)-")
 elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
   set(names "^(release-)?macos-")
-else()
-  set(names "^(release-)?linux-")
+else() # a build there is for this computer's processor alone: cmake/toolchains/linux-clang.cmake
+  cmake_host_system_information(RESULT processor QUERY OS_PLATFORM)
+  string(REGEX REPLACE "^(x86_64|amd64)$" "x64" processor "${processor}")
+  string(REGEX REPLACE "^aarch64$" "arm64" processor "${processor}")
+  set(names "^(release-)?linux-(clang-)?${processor}(-|$)")
 endif()
 
 file(READ "${ROOT}/CMakePresets.json" json)
