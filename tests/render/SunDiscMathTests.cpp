@@ -13,10 +13,14 @@
 namespace
 {
   using moho::sundisc::AirTint;
+  using moho::sundisc::Body;
+  using moho::sundisc::BodyOf;
   using moho::sundisc::InView;
   using moho::sundisc::kRadians;
+  using moho::sundisc::kSet;
   using moho::sundisc::Look;
   using moho::sundisc::LookOf;
+  using moho::sundisc::LowSunShare;
   using moho::sundisc::Lowered;
   using moho::sundisc::Source;
   using moho::sundisc::Triple;
@@ -214,6 +218,57 @@ TEST(
   EXPECT_GT(moon.light[2], moon.light[0]);
   EXPECT_FLOAT_EQ(LookOf({.sine = 0.05f, .strength = 0.0f}, {}).disc, 0.0f);
   EXPECT_FLOAT_EQ(LookOf({.sine = 0.05f, .strength = 0.0f, .moon = true}, {}).halo, 0.0f);
+}
+
+TEST(
+  SunDiscMath,
+  TheSunGoesDownBehindTheHorizonAndThenTheMoonPalesInOpposite
+)
+{
+  const auto at = [](const float degrees) {
+    return Triple{std::cos(degrees * kRadians), std::sin(degrees * kRadians), 0.0f};
+  };
+  for (const float degrees : {40.0f, 5.0f, 0.0f, -1.0f}) {
+    const Body sun = BodyOf(at(degrees));
+    EXPECT_FALSE(sun.moon) << degrees;
+    EXPECT_FLOAT_EQ(sun.shown, 1.0f) << degrees;
+    EXPECT_FLOAT_EQ(sun.towards[1], at(degrees)[1]) << degrees;
+    EXPECT_GT(Lowered(sun.towards, 8.0f)[0], 0.0f) << degrees;
+  }
+  // under the horizon it is drawn where it is, so it sinks without a jump
+  EXPECT_NEAR(Lowered(at(0.1f), 8.0f)[1], at(0.1f)[1], 1.0e-4f);
+  EXPECT_FLOAT_EQ(Lowered(at(-1.0f), 8.0f)[1], at(-1.0f)[1]);
+
+  // its disc and its glow are gone before the moon takes over, so nothing goes out at once
+  const auto lookAt = [&](const float degrees) {
+    const Body body = BodyOf(at(degrees));
+    return LookOf({.sine = body.towards[1], .strength = body.shown, .moon = body.moon}, {});
+  };
+  EXPECT_GT(lookAt(-1.0f).disc, 0.9f);
+  EXPECT_LT(lookAt(-2.5f).disc, 0.05f);
+  EXPECT_LT(lookAt(-2.5f).halo, 0.005f);
+  EXPECT_LT(lookAt(-1.0f).halo, 0.5f * lookAt(3.0f).halo);
+  // a map whose sun never climbs: 0.05 under the horizon at midnight, where the moon is out, not the sun
+  const Body low = BodyOf({std::sqrt(1.0f - 0.05f * 0.05f), -0.05f, 0.0f});
+  EXPECT_TRUE(low.moon);
+
+  const Body first = BodyOf({std::sqrt(1.0f - kSet * kSet), kSet, 0.0f});
+  EXPECT_TRUE(first.moon);
+  EXPECT_LT(first.towards[0], 0.0f);
+  EXPECT_NEAR(first.shown, 0.0f, 1.0e-4f);
+  EXPECT_FLOAT_EQ(BodyOf(at(-30.0f)).shown, 1.0f);
+}
+
+TEST(
+  SunDiscMath,
+  ALowSunIsDimmerAndOrange
+)
+{
+  EXPECT_LT(LowSunShare(0.0f), 0.5f);
+  EXPECT_FLOAT_EQ(LowSunShare(0.5f), 1.0f);
+  const Triple low = AirTint(0.0f);
+  EXPECT_GT(8.0f * LowSunShare(0.0f) * low[0], 1.0f);
+  EXPECT_LT(8.0f * LowSunShare(0.0f) * std::pow(low[2], 2.2f), 0.5f); // not white
 }
 
 TEST(

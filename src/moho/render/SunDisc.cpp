@@ -54,7 +54,8 @@ namespace moho
     float ren_SunDiscGap = 1.0f;
     TConVar<float> gTConVar_ren_SunDiscGap(
       "ren_SunDiscGap",
-      "ren_SunDisc: how far the computed sky's clouds open round the disc, 0 (they may cover it) to 1 (1 the default)",
+      "ren_SunDisc: how much the computed sky's clouds let through towards the disc, 0 (they may hide it) to 1 "
+      "(1 the default)",
       &ren_SunDiscGap
     );
 
@@ -144,19 +145,23 @@ namespace moho
     }
     math::Vector3f towards = terrain.GetSunDirection();
     towards.Normalize();
-    const sundisc::Triple light{towards.x, towards.y, towards.z};
+    const environment::Sky* const hour = Environment::SkyNow(&terrain);
+    // by day and night the disc stands where the sun is, not where its light is held over the horizon
+    const sundisc::Body body = hour != nullptr ? sundisc::BodyOf({hour->sun[0], hour->sun[1], hour->sun[2]})
+                                               : sundisc::Body{.towards = {towards.x, towards.y, towards.z}};
+    const sundisc::Triple& light = body.towards;
     if (!(std::hypot(light[0], light[2]) > 1.0e-4f)) {
       return; // no light, or straight overhead, which no camera of the game can see
     }
-    const environment::Sky* const hour = Environment::SkyNow(&terrain);
     const math::Vector3f colour = terrain.GetSunColor();
     const float brightest = std::max({colour.x, colour.y, colour.z, 1.0e-4f});
     const Weather& weather = Weather::Get();
     const sundisc::Source source{
       .sine = light[1],
-      .colour = {colour.x / brightest, colour.y / brightest, colour.z / brightest},
-      .strength = hour != nullptr ? hour->strength : 1.0f,
-      .moon = hour != nullptr && hour->moon > 0.5f
+      .colour = hour != nullptr ? sundisc::Triple{hour->sunColour[0], hour->sunColour[1], hour->sunColour[2]}
+                                : sundisc::Triple{colour.x / brightest, colour.y / brightest, colour.z / brightest},
+      .strength = body.shown,
+      .moon = body.moon
     };
     const sundisc::Look look =
       sundisc::LookOf(source, {.overcast = weather.Overcast(), .gloom = weather.Gloom(), .storm = weather.Storm()});
@@ -167,6 +172,8 @@ namespace moho
     mPlaced.slope = light[1] - mPlaced.direction[1];
     mPlaced.shown = look.disc;
     mPlaced.moon = source.moon;
+    mPlaced.bright = source.moon ? 1.0f : sundisc::LowSunShare(light[1]);
+    mPlaced.colour = source.colour;
     mOn = true;
 
     const float glow = std::clamp(ren_SunDiscGlow, 0.0f, 2.0f);
@@ -179,7 +186,12 @@ namespace moho
     };
     mConstants.disc = {mPlaced.direction[0], mPlaced.direction[1], mPlaced.direction[2], mPlaced.radius};
     mConstants.discLook = {HdrRenderer::Get().InView() ? 1.0f : 0.0f, source.moon ? 1.0f : 0.0f, look.disc, 0.0f};
-    mConstants.discLight = {linear(look.light[0]), linear(look.light[1]), linear(look.light[2]), 0.0f};
+    mConstants.discLight = {
+      mPlaced.bright * linear(look.light[0]),
+      mPlaced.bright * linear(look.light[1]),
+      mPlaced.bright * linear(look.light[2]),
+      0.0f
+    };
     mConstants.corona = {look.coronaTint[0], look.coronaTint[1], look.coronaTint[2], look.corona * glow};
     mConstants.halo = {look.haloTint[0], look.haloTint[1], look.haloTint[2], look.halo * glow};
     mConstants.reach = {look.fall, look.reach, 1.0f, 0.0f};

@@ -172,8 +172,9 @@ namespace moho
       float eye[4];
       float disc[4];
       float discLook[4];
+      float discTint[4];
     };
-    static_assert(sizeof(SkySimConstants) == 464, "SkySimConstants matches the shader's cbuffer");
+    static_assert(sizeof(SkySimConstants) == 480, "SkySimConstants matches the shader's cbuffer");
 
     /**
      * Table sizes, as in SkySimShader.h.
@@ -550,6 +551,12 @@ namespace moho
       constants.discLook[0] = placed->slope;
       constants.discLook[1] = placed->moon ? 2.0f : 1.0f;
       constants.discLook[2] = SunDisc::CloudGap() * placed->shown;
+      for (std::size_t k = 0U; k < 3U; ++k) {
+        constants.discTint[k] = placed->bright * placed->colour[k];
+      }
+    }
+    if (const environment::Sky* const now = Environment::SkyNow(terrain); now != nullptr) {
+      constants.discTint[3] = now->otherSide;
     }
     // A world unit is about 20 m (a 5 km map is 256 units across).
     constants.world[0] = camera.inverseView.r[3].x * kKilometresPerUnit;
@@ -639,6 +646,7 @@ namespace moho
     look.sun[3] = 0.0f; // the horizon is the sky's without the disc
     std::fill(std::begin(look.disc), std::end(look.disc), 0.0f);
     std::fill(std::begin(look.discLook), std::end(look.discLook), 0.0f);
+    std::fill_n(look.discTint, 3, 0.0f);
     std::fill_n(look.world, 3, 0.0f);
     const auto* const lookBytes = reinterpret_cast<const std::uint8_t*>(&look);
     const bool sameLook = std::ranges::equal(mHorizonFor, std::span(lookBytes, sizeof(look)));
@@ -790,8 +798,8 @@ namespace moho
     }
     const float longest = std::min(15.0f, kFarthest - enter);
     const float through = std::exp(-CloudAlong(last.world[0], last.world[1], direction.data(), 8, longest, last));
-    // the disc is what this is asked for, and the clouds open round it (ren_SunDiscGap)
-    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f) * (1.0f - std::min(1.3f * last.discLook[2], 1.0f));
+    // the disc is what this is asked for, and the clouds let more through there (ren_SunDiscGap)
+    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f) * (1.0f - 0.9f * last.discLook[2]);
   }
 
   void SkySim::PrepareCloudShadows(

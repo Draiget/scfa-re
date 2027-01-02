@@ -67,6 +67,44 @@ namespace moho::sundisc
   }
 
   /**
+   * The body whose disc is drawn for a sun at `sun` (length 1, y up, also under the horizon), and how much it shows.
+   */
+  struct Body
+  {
+    Triple towards{0.0f, 1.0f, 0.0f};
+    float shown = 1.0f;
+    bool moon = false;
+  };
+
+  /**
+   * The sine of the height where the last of a setting sun's glow is gone; its disc is under the horizon before that.
+   */
+  inline constexpr float kSet = -0.045f;
+
+  /**
+   * The sun until it has sunk under the horizon, then the moon opposite it, which pales in as it climbs.
+   */
+  [[nodiscard]] inline Body BodyOf(
+    const Triple& sun
+  ) noexcept
+  {
+    if (sun[1] > kSet) {
+      return {.towards = sun, .shown = Smooth(kSet, -0.02f, sun[1])};
+    }
+    return {.towards = {-sun[0], -sun[1], -sun[2]}, .shown = Smooth(-kSet, 0.16f, -sun[1]), .moon = true};
+  }
+
+  /**
+   * How much of the disc's brightness the air leaves near the horizon, so a rising sun shows its colour.
+   */
+  [[nodiscard]] inline float LowSunShare(
+    const float sine
+  ) noexcept
+  {
+    return Mix(0.25f, 1.0f, Smooth(0.0f, 0.22f, sine));
+  }
+
+  /**
    * What the air leaves of white light from a height (its sine), as display values with red at 1: orange at the
    * horizon, a little warm high up.
    */
@@ -128,6 +166,9 @@ namespace moho::sundisc
       const float low = 1.0f - Smooth(0.1f, 0.5f, source.sine);
       look.corona = Mix(0.5f, 0.55f, low) * look.disc;
       look.halo = Mix(0.18f, 0.3f, low) * look.disc;
+      const float over = Smooth(kSet, 0.03f, source.sine);
+      look.corona *= over;
+      look.halo *= over;
       look.reach = Mix(11.0f, 16.0f, low) * kRadians;
       const Triple air = AirTint(source.sine);
       for (std::size_t k = 0U; k < 3U; ++k) {

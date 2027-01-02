@@ -15,6 +15,10 @@ namespace moho::environment
      */
     constexpr float kHorizonBand = 0.3f;
     /**
+     * And within this height the sky is lit from both sides, as sun and moon change places.
+     */
+    constexpr float kChangeBand = 0.12f;
+    /**
      * The lowest the light's direction goes, as a sine: lower and shadows run across the whole map.
      */
     constexpr float kLowestLight = 0.17f;
@@ -261,6 +265,7 @@ namespace moho::environment
     // back exactly, however low the map put its sun.
     const float height = sun[1] / noon[1];
     sky.sunHeight = height;
+    std::copy(sun, sun + 3, sky.sun);
     sky.daylight = Smooth(-0.25f, 0.35f, height);
     const bool night = height < 0.0f;
     sky.moon = night ? 1.0f : 0.0f;
@@ -279,11 +284,19 @@ namespace moho::environment
 
     // Its strength falls to nothing at the horizon, where sun and moon change places.
     const float strength = Smooth(0.0f, kHorizonBand, std::fabs(height));
+    sky.otherSide = 0.5f * (1.0f - Smooth(0.0f, kChangeBand, std::fabs(height)));
     const float nightLight = std::clamp(spec.nightLight, 0.05f, 1.0f);
     const float mapSun = Luminance(map.colour);
     // A low sun is warm: the dusk colour comes in under about half of the way up.
-    const float warm = Smooth(0.6f, 0.1f, height) * (1.0f - sky.moon);
+    const float low = Smooth(0.6f, 0.1f, height);
+    const float warm = low * (1.0f - sky.moon);
+    float brightest = 1.0e-4f;
     for (int k = 0; k < 3; ++k) {
+      sky.sunColour[k] = std::max(map.colour[k] * Mix(1.0f, spec.duskColour[k], low), 0.0f);
+      brightest = std::max(brightest, sky.sunColour[k]);
+    }
+    for (int k = 0; k < 3; ++k) {
+      sky.sunColour[k] /= brightest;
       const float day = map.colour[k] * Mix(1.0f, spec.duskColour[k], warm);
       const float moonlight = mapSun * spec.nightColour[k] * nightLight;
       sky.light.colour[k] = (night ? moonlight : day) * strength;

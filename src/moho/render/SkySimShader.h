@@ -45,7 +45,9 @@ cbuffer SkySimConstants : register(b0)
     float4 Eye;                      // the camera's world position, then unused
     float4 Disc;     // where the sun's disc is drawn (ren_SunDisc: lower than the sun stands), how much of it shows
     float4 DiscLook; // what to add to a direction's height for the air the disc's light came through; 0 the plain disc,
-                     // 1 ren_SunDisc's sun, 2 its moon; how far the clouds open round it (0..1); unused
+                     // 1 ren_SunDisc's sun, 2 its moon; how much the clouds let through there (0..1); unused
+    float4 DiscTint; // ren_SunDisc's sun: its colour times what a low one keeps of its brightness; how much of the sky
+                     // is lit from the other side while sun and moon change places (0..0.5)
 };
 
 RWStructuredBuffer<float4> Out0 : register(u0);
@@ -470,9 +472,6 @@ bool CloudIsNone(float most, float height)
     return most * CloudProfile(height) * 1.0001 <= 1.0 - saturate(Output.w);
 }
 
-// How much thinner the clouds are along the ray being marched, for the opening round the sun.
-static float gOpening = 0.0;
-
 // Cloud density per km at a point; the detail erodes only where the shape has density.
 float CloudDensity(float3 p, bool detail)
 {
@@ -485,7 +484,7 @@ float CloudDensity(float3 p, bool detail)
             return 0.0;
         }
     }
-    float shape = saturate(CloudShape(p) - gOpening);
+    float shape = saturate(CloudShape(p));
     if (detail) {
         if (shape > 0.0) {
             const float4 fine = NoiseAt(mul(kTurn, p + CloudWind() * 1.6) / 3.0);
@@ -500,6 +499,8 @@ float HenyeyGreenstein(float c, float g)
     return (1.0 - g * g) / (4.0 * kPi * pow(max(1.0 + g * g - 2.0 * g * c, 1.0e-4), 1.5));
 }
 
+static float gThin = 1.0; // 0 where the clouds are whole: the haze's sky
+
 // The clouds along `dir` from the camera: rgb the light scattered towards the camera, w the light let through.
 float4 MarchClouds(float3 dir, float3 sun, float3 sunLight, float3 ambient, float2 pixel)
 {
@@ -512,9 +513,6 @@ float4 MarchClouds(float3 dir, float3 sun, float3 sunLight, float3 ambient, floa
         return float4(0.0, 0.0, 0.0, 1.0);
     }
     const float tExit = min((Clouds.w - kCameraHeight) / dir.y, min(tEnter + 15.0, reach));
-    // ren_SunDiscGap: the clouds wear thin towards the disc, whole again 14 degrees from it.
-    const float fromDisc = length(dir - normalize(Disc.xyz));
-    gOpening = 1.3 * DiscLook.z * (1.0 - smoothstep(0.05, 0.25, fromDisc));
     const int steps = clamp((int)Clouds.x, 4, 64);
     const float dt = (tExit - tEnter) / steps;
     // A 4x4 ordered offset per pixel: even steps show as stripes along the layer, random ones as grain.
@@ -549,7 +547,10 @@ float4 MarchClouds(float3 dir, float3 sun, float3 sunLight, float3 ambient, floa
         }
     }
     // Far clouds fade into the sky's haze.
-    const float haze = exp(-tEnter / 35.0);
+    // ren_SunDiscGap: towards the disc they let more and more through, with no edge: half of it 2.5 degrees away.
+    const float3 fromDisc = dir - normalize(Disc.xyz);
+    const float thin = 0.9 * DiscLook.z * gThin * exp(-dot(fromDisc, fromDisc) / 0.0028);
+    const float haze = exp(-tEnter / 35.0) * (1.0 - thin);
     return float4(light * haze, lerp(1.0, transmittance, haze));
 }
 
@@ -589,7 +590,12 @@ SkyLook LookAlong(float3 dir)
     look.dir = dir;
     look.sun = normalize(Sun.xyz);
 
-    const float3 sky = TableBilinear(SkyViewTable, kSkyViewSize, SkyViewUv(look.dir, look.sun)).rgb;
+    float3 sky = TableBilinear(SkyViewTable, kSkyViewSize, SkyViewUv(look.dir, look.sun)).rgb;
+    if (DiscTint.w > 0.0) {
+        // Both stand equally high then, so the other's sky is the same table seen the other way round.
+        const float3 back = float3(-look.dir.x, look.dir.y, -look.dir.z);
+        sky = lerp(sky, TableBilinear(SkyViewTable, kSkyViewSize, SkyViewUv(back, look.sun)).rgb, DiscTint.w);
+    }
     const float3 zenith = TableBilinear(SkyViewTable, kSkyViewSize, SkyViewUv(float3(0.0, 1.0, 0.0), look.sun)).rgb;
 
     // Brightness: 20 degrees over the horizon, at right angles to the sun (where a low camera mostly looks), the
@@ -605,7 +611,8 @@ SkyLook LookAlong(float3 dir)
     const float3 chroma = gradient / max(Luma(gradient), 1.0e-4);
     look.light = lerp(sky * scale, Luma(sky * scale) * chroma, saturate(SkyColor.w));
 
-    look.sunLight = Transmittance(kBottom + Clouds.z, look.sun.y) * SunTint.rgb * scale * 2.5;
+    const float lit = 1.0 - 2.0 * DiscTint.w; // neither of the two lights the clouds as they change places
+    look.sunLight = Transmittance(kBottom + Clouds.z, look.sun.y) * SunTint.rgb * (scale * 2.5 * lit);
     const float3 zenithLight = zenith * scale;
     look.ambient = lerp(zenithLight, Luma(zenithLight) * mapSky / max(Luma(mapSky), 1.0e-4), saturate(SkyColor.w)) * 2.0;
     return look;
@@ -640,7 +647,8 @@ void HorizonCS(uint3 id : SV_DispatchThreadID)
     const SkyLook look = LookAlong(dir);
     float3 colour = Encode(look.light);
     if (Output.y > 0.5) {
-        // The clouds over it, blended as the cloud pass blends them.
+        // The clouds over it, blended as the cloud pass blends them, without the thin place round the disc.
+        gThin = 0.0;
         const float4 clouds = MarchClouds(look.dir, look.sun, look.sunLight, look.ambient, float2(id.x, 0.0));
         const float opacity = 1.0 - clouds.w;
         if (opacity > 1.0e-3) {
@@ -660,7 +668,8 @@ float4 SkyPS(float4 position : SV_Position) : SV_Target
     const float3 discAt = normalize(Disc.xyz);
     const float angle = acos(clamp(dot(look.dir, discAt), -1.0, 1.0));
     float glow = 0.0;
-    if (angle < Sun.w && look.dir.y > -0.02) {
+    const float overHorizon = saturate(1.0 + look.dir.y / 0.05);
+    if (angle < Sun.w && overHorizon > 0.0) {
         const float rim = angle / Sun.w;
         const float limb = SunLimb(rim);
         // The clouds drawn next cover the disc's colour; its glow (alpha, which they leave) is dimmed here by the
@@ -677,15 +686,17 @@ float4 SkyPS(float4 position : SV_Position) : SV_Target
             if (DiscLook.y > 1.5) {
                 light += MoonFace(look.dir - discAt, discAt, Sun.w) * cover; // it doesn't glow
             } else {
+                // A low sun has the colour of its air and hides the sky behind it, or it would be as white as that.
                 const float3 air = Transmittance(kBottom + kCameraHeight, saturate(look.dir.y + DiscLook.x));
-                light += air * SunTint.rgb * (limb * 8.0 * cover);
-                glow = limb * cover * through;
+                const float3 face = air / max(max(air.r, air.g), 1.0e-3) * DiscTint.rgb * (limb * 8.0);
+                light = lerp(light, face, cover);
+                glow = limb * cover * through * overHorizon;
             }
         }
     }
 
     // Below the horizon is the void past the map's edge: dark, as the sky dome leaves it.
-    light *= saturate(1.0 + look.dir.y / 0.05);
+    light *= overHorizon;
     // Alpha is the glow amount the bloom reads: the sun's disc glows, the rest of the sky does not (as the dome,
     // which leaves alpha at the clear's 0).
     return float4(Encode(light), glow);
