@@ -107,12 +107,16 @@ namespace moho
       }
     }
 
-    // Calls without a newly presented frame after which the device is taken to have stopped reporting (another
-    // device took over, one that does not measure): a view asks once a frame, a few views a few times.
+    /**
+     * Calls without a newly presented frame after which the device is taken to have stopped reporting (another
+     * device took over, one that does not measure): a view asks once a frame, a few views a few times.
+     */
     constexpr std::uint32_t kStaleCalls = 16U;
 
     scfa::gal::AdaptiveResolution gAdaptive;
-    // The settings and the game that what it learned is about.
+    /**
+     * The settings and the game that what it learned is about.
+     */
     float gAdaptiveFps = 0.0f;
     float gAdaptiveHighest = 0.0f;
     const void* gAdaptiveMap = nullptr;
@@ -134,7 +138,9 @@ namespace moho
     };
     Shares gShares;
 
-    // What a game starts with, kept in the profile for the last card, window size and frame rate.
+    /**
+     * What a game starts with, kept in the profile for the last card, window size and frame rate.
+     */
     constexpr const char* kStartPicturePreference = "scfa_adaptive_start.picture";
     constexpr const char* kStartSharePreference = "scfa_adaptive_start.share";
     constexpr int kStartTicks = 300; // a game that is further along when it comes into view is no start
@@ -143,7 +149,9 @@ namespace moho
     int gStartWidth = 0;       // the window it began in
     int gStartHeight = 0;
 
-    /** The card and its API, the window's size and the frame rate, by which a start is told from another one. */
+    /**
+     * The card and its API, the window's size and the frame rate, by which a start is told from another one.
+     */
     [[nodiscard]] std::string StartPicture(
       const int windowWidth,
       const int windowHeight,
@@ -160,7 +168,9 @@ namespace moho
       return std::string(info.adapter.c_str()) + ", " + info.api.c_str() + text;
     }
 
-    /** Adaptive starts anew: at what the last game's start came to where that is known, else at the ceiling. */
+    /**
+     * Adaptive starts anew: at what the last game's start came to where that is known, else at the ceiling.
+     */
     void Restart(
       const int tick,
       const int windowWidth,
@@ -189,7 +199,8 @@ namespace moho
       }
     }
 
-    /** The start has come to rest: the next save of the preferences writes the share for the next one, 0 the ceiling.
+    /**
+     * The start has come to rest: the next save of the preferences writes the share for the next one, 0 the ceiling.
      */
     void KeepStart(
       const float share
@@ -210,7 +221,9 @@ namespace moho
 
   namespace
   {
-    // The frame rate that Adaptive holds now; 0: none.
+    /**
+     * The frame rate that Adaptive holds now; 0: none.
+     */
     [[nodiscard]] float HeldFps()
     {
       ApplyCommandLine();
@@ -312,7 +325,8 @@ namespace moho
       settings.limitFps = FrameLimitFps();
       settings.floor = floor;
       settings.ceiling = ceiling;
-      settings.highest = ren_RenderScaleHighest;
+      settings.highest =
+        TemporalAA::Get().TakesNoLargerWorld() ? std::min(ren_RenderScaleHighest, 1.0f) : ren_RenderScaleHighest;
       gShare = gAdaptive.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
       gCeiling = ceiling;
       if (windowWidth != gStartWidth || windowHeight != gStartHeight) {

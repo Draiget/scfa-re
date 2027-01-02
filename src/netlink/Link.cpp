@@ -27,8 +27,10 @@ namespace scfa::netlink
   {
     using namespace std::chrono_literals;
 
-    // PeerIceModule / PeerConnectivityCheckerModule constants.
-    // What every link in this process has sent, with the lane's copies and echoes: GetWireTotals.
+    /**
+     * PeerIceModule / PeerConnectivityCheckerModule constants.
+     * What every link in this process has sent, with the lane's copies and echoes: GetWireTotals.
+     */
     std::atomic<std::uint64_t> sWirePackets{0};
     std::atomic<std::uint64_t> sWireBytes{0};
 
@@ -45,7 +47,9 @@ namespace scfa::netlink
     constexpr std::uint32_t kForceSrflxCount = 1;
     constexpr std::uint32_t kForceRelayCount = 2;
 
-    // Steam: how long the game waits for it before it goes on over ICE. Longer once the peer wants it too.
+    /**
+     * Steam: how long the game waits for it before it goes on over ICE. Longer once the peer wants it too.
+     */
     constexpr auto kSteamHoldUnknown = 4000ms;
     constexpr auto kSteamHoldCapable = 20000ms;
     constexpr auto kSteamRetryFirst = 5000ms;
@@ -65,9 +69,11 @@ namespace scfa::netlink
       return text.str();
     }
 
-    // The link that gathers its candidates on this thread, if any: libjuice then calls back from inside
-    // juice_gather_candidates, with the link's lock held, on a thread that is not its own. Such a call neither places
-    // the caller nor uses up the one placement its thread has.
+    /**
+     * The link that gathers its candidates on this thread, if any: libjuice then calls back from inside
+     * juice_gather_candidates, with the link's lock held, on a thread that is not its own. Such a call neither places
+     * the caller nor uses up the one placement its thread has.
+     */
     thread_local const Link* sGatheringLink = nullptr;
 
     std::int64_t SteadyMs()
@@ -75,8 +81,10 @@ namespace scfa::netlink
       return std::chrono::duration_cast<std::chrono::milliseconds>(Link::Clock::now().time_since_epoch()).count();
     }
 
-    // Issue #240: whether a marked ufrag offers `tag` after the prefix (and an
-    // optional "w+").
+    /**
+     * Issue #240: whether a marked ufrag offers `tag` after the prefix (and an
+     * optional "w+").
+     */
     bool OffersAfterPrefix(
       const std::string& ufrag,
       const std::string& prefix,
@@ -136,7 +144,9 @@ namespace scfa::netlink
       return {};
     }
 
-    // Issue #322: the word after " typ " in an SDP candidate line, empty when there is none.
+    /**
+     * Issue #322: the word after " typ " in an SDP candidate line, empty when there is none.
+     */
     std::string CandidateTypeOf(
       const std::string_view line
     )
@@ -162,27 +172,35 @@ namespace scfa::netlink
 
   struct Link::Internals
   {
-    // Written by libjuice's thread, read by Tick. This mutex is never held
-    // while calling into libjuice, so a callback (which runs under libjuice's
-    // registry lock) can always take it.
+    /**
+     * Written by libjuice's thread, read by Tick. This mutex is never held
+     * while calling into libjuice, so a callback (which runs under libjuice's
+     * registry lock) can always take it.
+     */
     std::mutex cbMutex;
     std::vector<Candidate> candidates;
     bool gatheringDone = false;
     int juiceState = JUICE_STATE_DISCONNECTED;
     bool juiceStateChanged = false;
 
-    // Send (shared) against destroying the agent (exclusive).
+    /**
+     * Send (shared) against destroying the agent (exclusive).
+     */
     std::shared_mutex agentMutex;
 
     DelayedSender::Owner delayed;
 
-    // Strings the current agent's configuration points into.
+    /**
+     * Strings the current agent's configuration points into.
+     */
     std::vector<std::string> turnHosts, turnUsers, turnPasswords;
     std::vector<juice_turn_server_t> turnServers;
     std::string stunHost;
     std::string bindAddress;
 
-    // libjuice callbacks; user_ptr is the Link.
+    /**
+     * libjuice callbacks; user_ptr is the Link.
+     */
     static void OnState(juice_agent_t* agent, juice_state_t state, void* user);
     static void OnCandidate(juice_agent_t* agent, const char* sdp, void* user);
     static void OnGatheringDone(juice_agent_t* agent, void* user);
@@ -191,7 +209,9 @@ namespace scfa::netlink
 
   namespace
   {
-    // The one for every link of the program.
+    /**
+     * The one for every link of the program.
+     */
     DelayedSender& Delayed()
     {
       // Stopped before the end by `StopDelayedSends`.
@@ -199,14 +219,16 @@ namespace scfa::netlink
       return instance;
     }
 
-    // Tests only (issue #242): when SCFA_NETLINK_TEST_SHAPING names a file, every
-    // link delays, drops or holds back what it sends as the file's one line
-    // says: "<latency us> <jitter us> <loss 0-1> <blocked 0|1> [<burst> [<only>]]".
-    // Burst: losses come in runs of this many sends, loss stays the long-run share.
-    // Only: a player id; just the links to or from that player are shaped.
-    // mpemu rewrites it when a scenario changes the link. Shaping each sender covers every
-    // path a link may take (ICE through TURN or host to host, WebRTC), which a
-    // TURN server alone cannot do when both players are on one machine.
+    /**
+     * Tests only (issue #242): when SCFA_NETLINK_TEST_SHAPING names a file, every
+     * link delays, drops or holds back what it sends as the file's one line
+     * says: "<latency us> <jitter us> <loss 0-1> <blocked 0|1> [<burst> [<only>]]".
+     * Burst: losses come in runs of this many sends, loss stays the long-run share.
+     * Only: a player id; just the links to or from that player are shaped.
+     * mpemu rewrites it when a scenario changes the link. Shaping each sender covers every
+     * path a link may take (ICE through TURN or host to host, WebRTC), which a
+     * TURN server alone cannot do when both players are on one machine.
+     */
     class TestShaping
     {
     public:
@@ -221,7 +243,9 @@ namespace scfa::netlink
         return !mPath.empty();
       }
 
-      // False: lost on the way. Else `delay` is how long it stays in flight.
+      /**
+       * False: lost on the way. Else `delay` is how long it stays in flight.
+       */
       bool Roll(
         Link::Clock::duration& delay,
         const std::int64_t localId,
@@ -257,8 +281,10 @@ namespace scfa::netlink
         return true;
       }
 
-      // The setting just read, once after each change, for one link to log so
-      // a run shows what every process applied.
+      /**
+       * The setting just read, once after each change, for one link to log so
+       * a run shows what every process applied.
+       */
       bool TakeChange(
         std::string& text
       )
@@ -547,8 +573,10 @@ namespace scfa::netlink
     }
   }
 
-  // Every message after a peer's first offer names its link. Another name, or none in an offer after one was known, is
-  // a player who came back in a new game: nothing the two links agreed on about Steam is known there any more.
+  /**
+   * Every message after a peer's first offer names its link. Another name, or none in an offer after one was known, is
+   * a player who came back in a new game: nothing the two links agreed on about Steam is known there any more.
+   */
   void Link::NotePeerLinkLocked(
     Pending& out,
     const std::string& id
@@ -952,11 +980,13 @@ namespace scfa::netlink
   LinkStats Link::GetStats() const
   {
     remote::net::ChannelStats lane;
+    remote::net::DatagramCounts laneReceived;
     bool haveLane = false;
     {
       std::lock_guard laneLock(mLaneMutex);
       if (mLane) {
         lane = mLane->Stats();
+        laneReceived = mLaneReceived;
         haveLane = true;
       }
     }
@@ -968,9 +998,9 @@ namespace scfa::netlink
       s.laneUnacked = lane.redundantUnacked;
       s.laneDuplicates = lane.redundantDuplicates;
       s.laneLost = lane.datagramsLost;
-      s.laneUnauthenticated = lane.unauthenticatedDropped;
-      if (lane.rttSamples > 0) {
-        s.laneRttMs = static_cast<double>(lane.rttSmoothedUs) / 1000.0;
+      s.laneReceived = laneReceived;
+      if (const auto measured = lane.RoundTrip()) {
+        s.laneRttMs = static_cast<double>(measured->smoothedUs) / 1000.0;
       }
     }
     s.laneEncrypted = s.onLane && mLaneKeyed;
@@ -1013,7 +1043,9 @@ namespace scfa::netlink
     return n;
   }
 
-  // CandidateUtil.isAllowedCandidate with PeerIceModule's flags.
+  /**
+   * CandidateUtil.isAllowedCandidate with PeerIceModule's flags.
+   */
   bool Link::AllowedLocked(
     const CandidateType type,
     const Clock::time_point now
@@ -1064,7 +1096,9 @@ namespace scfa::netlink
     }
   }
 
-  void Link::DestroyAgentLocked()
+  void Link::DestroyAgentLocked(
+    Pending& out
+  )
   {
     mLaneActive = false;
     juice_agent* agent = nullptr;
@@ -1082,7 +1116,14 @@ namespace scfa::netlink
     // next connection's lane before its keys are known (#289).
     {
       std::lock_guard laneLock(mLaneMutex);
-      mLaneReset = true;
+      if (!mLaneReset.exchange(true) && mLane) {
+        // Issue #805: once per lane, after its last datagram.
+        Log(
+          out,
+          "redundant lane ends: " + mLaneReceived.Text() + "; " + std::to_string(mLane->Stats().redundantUnacked) +
+            " whose copies ran out before an acknowledgement"
+        );
+      }
       if (mLaneKeys) {
         remote::net::WipeKey(mLaneKeys->send);
         remote::net::WipeKey(mLaneKeys->receive);
@@ -1095,8 +1136,10 @@ namespace scfa::netlink
     mRemoteType.clear();
   }
 
-  // Issue #322: our peer's player picked a path; follow it on this attempt. "auto"
-  // starts the attempt policy afresh, as the pick did on the peer's side.
+  /**
+   * Issue #322: our peer's player picked a path; follow it on this attempt. "auto"
+   * starts the attempt policy afresh, as the pick did on the peer's side.
+   */
   void Link::NotePeerPathLocked(
     Pending& out,
     const std::string& path
@@ -1165,7 +1208,7 @@ namespace scfa::netlink
     if (mClosed || (mState != LinkState::New && mState != LinkState::Disconnected)) {
       return;
     }
-    DestroyAgentLocked();
+    DestroyAgentLocked(out);
     mPeerMode = PathChoice::Mode::Auto;
     if (remote != nullptr && !remote->fafPath.empty()) {
       NotePeerPathLocked(out, remote->fafPath); // before any candidate is filtered
@@ -1308,8 +1351,10 @@ namespace scfa::netlink
     Log(out, log.str());
   }
 
-  // CandidateUtil.unpackCandidates: same generation, an address, an allowed type;
-  // libjuice relays and connects over UDP only.
+  /**
+   * CandidateUtil.unpackCandidates: same generation, an address, an allowed type;
+   * libjuice relays and connects over UDP only.
+   */
   bool Link::UsableRemoteLocked(
     const Candidate& c,
     const Clock::time_point now
@@ -1466,7 +1511,7 @@ namespace scfa::netlink
     SetStateLocked(out, LinkState::Disconnected);
     DropWebRtcLocked(out);
     mWebRtcGaveUp = false; // the next connection may try again
-    DestroyAgentLocked();
+    DestroyAgentLocked(out);
     mGatherDeadline.reset();
     mAwaitDeadline.reset();
     mCheckDeadline.reset();
@@ -1809,13 +1854,16 @@ namespace scfa::netlink
 
   remote::net::NetChannel& Link::LaneLocked()
   {
-    if (!mLane || mLaneReset.exchange(false)) {
+    // The flag goes down with the link's first lane too: left up, the next use made another, which numbered its
+    // datagrams from 1 again under the same key.
+    if (mLaneReset.exchange(false) || !mLane) {
       remote::net::ChannelConfig config;
       config.redundancy = static_cast<std::uint32_t>(mOptions.redundancy);
       // The link has its own liveness check (echoes); the lane never times out.
       config.timeoutUs = 24ull * 3600 * 1000 * 1000;
       config.keepaliveIntervalUs = 1'000'000;
       mLane = std::make_unique<remote::net::NetChannel>(config);
+      mLaneReceived = {};
       // Issue #289: sealed from its first datagram, with this connection's keys.
       if (mLaneKeys) {
         (void)mLane->SetKeys(*mLaneKeys);
@@ -1839,7 +1887,7 @@ namespace scfa::netlink
       std::lock_guard laneLock(mLaneMutex);
       remote::net::NetChannel& lane = LaneLocked();
       const auto now = static_cast<std::uint64_t>(SteadyMicros());
-      lane.Receive(data, size, now);
+      mLaneReceived.Count(remote::net::FateOf(lane.Receive(data, size, now)));
       std::vector<std::uint8_t> m;
       while (lane.TakeUnreliable(m)) {
         messages.push_back(std::move(m));
@@ -1992,26 +2040,30 @@ namespace scfa::netlink
       DropSteamLocked(steam);
     }
     Run(steam); // outside the lock: it waits for a callback that may want it
-    std::lock_guard lock(mMutex);
-    mConnected = false;
-    mLaneActive = false;
+    Pending ended;
     {
-      std::lock_guard laneLock(mLaneMutex);
-      if (mSteamChannelKeys) {
-        remote::net::WipeKey(mSteamChannelKeys->send);
-        remote::net::WipeKey(mSteamChannelKeys->receive);
-        mSteamChannelKeys.reset();
-      }
-    }
-    if (mRtc) {
+      std::lock_guard lock(mMutex);
+      mConnected = false;
+      mLaneActive = false;
       {
-        std::lock_guard lock(mLaneRtcMutex);
-        mLaneRtc.reset();
+        std::lock_guard laneLock(mLaneMutex);
+        if (mSteamChannelKeys) {
+          remote::net::WipeKey(mSteamChannelKeys->send);
+          remote::net::WipeKey(mSteamChannelKeys->receive);
+          mSteamChannelKeys.reset();
+        }
       }
-      mRtc->Close();
-      mRtc.reset();
+      if (mRtc) {
+        {
+          std::lock_guard lock(mLaneRtcMutex);
+          mLaneRtc.reset();
+        }
+        mRtc->Close();
+        mRtc.reset();
+      }
+      DestroyAgentLocked(ended);
     }
-    DestroyAgentLocked();
+    Run(ended);
   }
 
   void Link::Internals::OnState(

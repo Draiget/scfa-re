@@ -90,7 +90,9 @@ namespace moho
       motion->mPrepassSlot = static_cast<std::uint32_t>(index);
     }
 
-    /// Field by field, floats by their bits: the padding inside a hit holds whatever the stack held.
+    /**
+     * Field by field, floats by their bits: the padding inside a hit holds whatever the stack held.
+     */
     [[nodiscard]] bool SameHit(
       const CollisionResult& a,
       const CollisionResult& b

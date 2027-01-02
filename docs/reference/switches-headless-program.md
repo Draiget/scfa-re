@@ -61,7 +61,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--sync-allies <file>` | Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change |
 | `--sync-dump <file>` | Each beat's Lua `Sync` bytes |
 | `--sync-keys file` | Writes every top-level key of the sim's Lua `Sync` table seen during the replay, with the number of beats it was present and its first and last beat |
-| `--sync-policy <file>` | Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncRouting.cpp`, so a generated policy (`tools/sync-routing/policy_gen.py generate`) ...<br><sub>Default: the compiled table</sub> |
+| `--sync-policy <file>` | Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncPolicy.cpp`, so a generated policy (`scfa_replays sync-rules generate`) runs ...<br><sub>Default: the compiled table</sub> |
 | `--sync-writers file` | Attributes every write to the sim's Lua `Sync` table to the Lua line that made it and writes `key, writes, call site` lines (`lua/sim/score.lua:287`; "C++ (no Lua caller)" for the engine's own keys) |
 | `--target-audit` | With `--seats-listen`, Linux: every entity target a recorded player named is looked up as a server's view would (`src/headless/ReplayTargetAudit.h`), counted by kind of entity, with the first few that wouldn't have gone ...<br><sub>Default: off</sub> |
 | `--tick-times file` | Writes each beat's time on the sim thread in microseconds, one per line, and prints the mean, p50, p95, p99 and maximum beat time |

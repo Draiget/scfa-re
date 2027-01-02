@@ -53,11 +53,15 @@ namespace scfa::remote
 {
   namespace
   {
-    // The token is opaque to the client: the server checks it. These limits only keep a
-    // malformed launch line from reaching the network.
+    /**
+     * The token is opaque to the client: the server checks it. These limits only keep a
+     * malformed launch line from reaching the network.
+     */
     constexpr std::size_t kMaxTokenLength = 1024;
 
-    // `/gpgnet` isn't one (plan WP12.2): with a server session it is only the launcher's channel.
+    /**
+     * `/gpgnet` isn't one (plan WP12.2): with a server session it is only the launcher's channel.
+     */
     constexpr std::array<const char*, 7> kLockstepStartupFlags{
       "/hostgame",
       "/joingame",
@@ -207,15 +211,19 @@ namespace scfa::remote
       );
     }
 
-    /** Issue #721: a carried player's two hosts, and what a link of its own to the second one takes. */
+    /**
+     * Issue #721: a carried player's two hosts, and what a link of its own to the second one takes.
+     */
     struct STwoHosts
     {
       net::SEndpoint host;   // this player's
       net::SEndpoint second; // serves this player too
       std::string hostName;
       std::string secondName;
-      // A carried player's game takes the second host's checks. A simulating player's has none to take: the others
-      // build no views for it while its own program plays.
+      /**
+       * A carried player's game takes the second host's checks. A simulating player's has none to take: the others
+       * build no views for it while its own program plays.
+       */
       bool watchSecond = false;
       std::int32_t uid = 0;
       net::Token token{};
@@ -223,7 +231,9 @@ namespace scfa::remote
       net::SEndpoint local; // the socket's address; unset: every address
     };
 
-    /** A host for the log: its player's name and address, or the address alone. */
+    /**
+     * A host for the log: its player's name and address, or the address alone.
+     */
     [[nodiscard]] std::string HostText(
       const std::string& name,
       const net::SEndpoint& host
@@ -246,8 +256,10 @@ namespace scfa::remote
         : mLink(link)
       {}
 
-      /** Issue #721: this player's host is `host`, and `second` serves it too: the game goes on there if `host` falls
-       * silent. */
+      /**
+       * Issue #721: this player's host is `host`, and `second` serves it too: the game goes on there if `host` falls
+       * silent.
+       */
       void SetSecondHost(
         STwoHosts hosts
       )
@@ -257,7 +269,9 @@ namespace scfa::remote
         mHasSecondHost = true;
       }
 
-      /** Issue #721: what the player holds after a checked beat's view (`NoteServerViewHeld`). */
+      /**
+       * Issue #721: what the player holds after a checked beat's view (`NoteServerViewHeld`).
+       */
       void NoteViewHeld(
         const SViewCheck& held,
         const bool settled
@@ -326,7 +340,9 @@ namespace scfa::remote
         mGone.clear(); // the old lobby's; a new one's connections start whole
       }
 
-      /** One connector at a time: false while the last one handed out is alive. */
+      /**
+       * One connector at a time: false while the last one handed out is alive.
+       */
       [[nodiscard]] bool TakeConnectorSlot()
       {
         return !std::exchange(mConnectorLive, true);
@@ -348,7 +364,9 @@ namespace scfa::remote
         mGone.push_back(uid);
       }
 
-      /** The next message for the game's session (not a lobby frame), in arrival order. */
+      /**
+       * The next message for the game's session (not a lobby frame), in arrival order.
+       */
       [[nodiscard]] bool TakeGameMessage(
         std::vector<std::uint8_t>& message,
         SMessageArrival* const arrival
@@ -380,14 +398,18 @@ namespace scfa::remote
         (void)mLink.SendReliable(message.data(), message.size());
       }
 
-      /** Issue #720: the server was told that this player leaves for good. */
+      /**
+       * Issue #720: the server was told that this player leaves for good.
+       */
       [[nodiscard]] bool SaidLeaving() const
       {
         const std::scoped_lock lock(mLock);
         return mSaidLeaving;
       }
 
-      /** Issue #721: an order, only over session `session` of the link. */
+      /**
+       * Issue #721: an order, only over session `session` of the link.
+       */
       [[nodiscard]] bool SendOrder(
         const std::span<const std::uint8_t> message,
         const std::uint32_t session
@@ -397,7 +419,9 @@ namespace scfa::remote
         return mLink.SendReliableIn(session, message.data(), message.size());
       }
 
-      /** Issue #190: how long nothing has come from the server, keepalives included. */
+      /**
+       * Issue #190: how long nothing has come from the server, keepalives included.
+       */
       [[nodiscard]] std::uint64_t QuietUs() const
       {
         const std::scoped_lock lock(mLock);
@@ -421,7 +445,9 @@ namespace scfa::remote
           : EServerGameEnd::None;
       }
 
-      /** The link moves (keepalives, acknowledgements); what arrives waits in order for its taker. */
+      /**
+       * The link moves (keepalives, acknowledgements); what arrives waits in order for its taker.
+       */
       void KeepAlive()
       {
         const std::scoped_lock lock(mLock);
@@ -452,7 +478,9 @@ namespace scfa::remote
         PumpWatch(now);
       }
 
-      /** Issue #529: the link reads and acknowledges on its own thread; the game's thread only takes what came. */
+      /**
+       * Issue #529: the link reads and acknowledges on its own thread; the game's thread only takes what came.
+       */
       void StartLinkThread()
       {
         const std::scoped_lock lock(mLock);
@@ -475,14 +503,7 @@ namespace scfa::remote
         if (!stats || mLink.State() != net::CClientLink::EState::Connected) {
           return std::nullopt;
         }
-        SServerLinkView view;
-        view.rttMs = static_cast<double>(stats->rttSmoothedUs) / 1000.0;
-        view.rttMinMs = static_cast<double>(stats->rttMinUs) / 1000.0;
-        view.lossPercent = stats->lossRecent * 100.0;
-        view.reconnects = mLink.Reconnects();
-        view.queueing = mQueueing;
-        view.queueMs = view.rttMs > view.rttMinMs ? view.rttMs - view.rttMinMs : 0.0;
-        return view;
+        return ViewOfServerLink(*stats, mLink.Reconnects(), mQueue);
       }
 
       static constexpr int kStallCheckMs = 100;
@@ -491,7 +512,9 @@ namespace scfa::remote
       static constexpr std::uint64_t kStallStartUs = 250'000;
       static constexpr std::uint64_t kStallCoverUs = 30'000'000;
 
-      // The lobby pulls every frame, and the session's task too: the link moves here. The caller holds `mLock`.
+      /**
+       * The lobby pulls every frame, and the session's task too: the link moves here. The caller holds `mLock`.
+       */
       void Pump()
       {
         const std::uint64_t now = NowUs();
@@ -504,7 +527,9 @@ namespace scfa::remote
         NoteQueueing(now);
       }
 
-      // Issue #529: once a second.
+      /**
+       * Issue #529: once a second.
+       */
       void NoteQueueing(
         const std::uint64_t now
       )
@@ -514,29 +539,24 @@ namespace scfa::remote
         }
         mNextQueueCheckUs = now + 1'000'000u;
         const std::optional<net::ChannelStats> stats = mLink.LiveChannelStats();
-        if (!stats || stats->rttMinUs == 0u || stats->rttSmoothedUs <= stats->rttMinUs) {
-          mQueueSeconds = 0;
+        const std::optional<net::SRoundTrip> measured = stats ? stats->RoundTrip() : std::nullopt;
+        if (!mQueue.Note(measured, mLink.Reconnects())) {
           return;
         }
-        const std::uint64_t queueUs = stats->rttSmoothedUs - stats->rttMinUs;
-        const bool over = mQueueing ? queueUs >= kQueueOffUs : queueUs >= kQueueOnUs;
-        mQueueSeconds = over == mQueueing ? 0 : mQueueSeconds + 1;
-        if (mQueueSeconds < kQueueSeconds) {
-          return;
-        }
-        mQueueing = !mQueueing;
-        mQueueSeconds = 0;
+        const double lowestMs = static_cast<double>(measured->lowestUs) / 1000.0;
         scfa::Logf(
-          mQueueing
+          mQueue.Queueing(mLink.Reconnects())
             ? "Server session: the round trip stays %.0f ms over its lowest (%.0f ms): a queue on the line, "
               "most often another download or upload filling the home router's buffer"
             : "Server session: the queue on the line is gone (the round trip is %.0f ms over its lowest, %.0f ms)",
-          static_cast<double>(queueUs) / 1000.0,
-          static_cast<double>(stats->rttMinUs) / 1000.0
+          std::max(0.0, static_cast<double>(measured->smoothedUs) / 1000.0 - lowestMs),
+          lowestMs
         );
       }
 
-      // Issue #721: a carried player whose host is silent goes on with the other simulating player that serves it.
+      /**
+       * Issue #721: a carried player whose host is silent goes on with the other simulating player that serves it.
+       */
       void ChangeHostIfSilent(
         const std::uint64_t now
       )
@@ -583,8 +603,10 @@ namespace scfa::remote
         mComparison.Reset(); // from here on the old host is the second one, if it comes back
       }
 
-      // Issue #721: both hosts send a player the same views, so the new one can go on after the last one held, unless
-      // the two differ or what is held isn't what the old one sent. Without the request its view comes whole.
+      /**
+       * Issue #721: both hosts send a player the same views, so the new one can go on after the last one held, unless
+       * the two differ or what is held isn't what the old one sent. Without the request its view comes whole.
+       */
       void AskToGoOn()
       {
         mResumeOwed = false;
@@ -613,8 +635,10 @@ namespace scfa::remote
         mResumeOwed = !mLink.SendReliable(resume.data(), resume.size());
       }
 
-      // Issue #721: a message for the game's session, for what is held of the host's views; the first view after a
-      // host change tells whether the new host went on from there.
+      /**
+       * Issue #721: a message for the game's session, for what is held of the host's views; the first view after a
+       * host change tells whether the new host went on from there.
+       */
       void NoteHeld(
         const std::vector<std::uint8_t>& message
       )
@@ -640,14 +664,18 @@ namespace scfa::remote
         mWentOnAfter.reset();
       }
 
-      // Issue #721: whether the second host's checks are taken. One address for both hosts has one link for a player.
+      /**
+       * Issue #721: whether the second host's checks are taken. One address for both hosts has one link for a player.
+       */
       [[nodiscard]] bool WatchWanted() const
       {
         return mHasSecondHost && mHosts.watchSecond && !mClosed && moho::net_CarryWatchOtherHost != 0 &&
           !(mHosts.host == mHosts.second);
       }
 
-      // Issue #721: the second host's link, on this side's pumps: the checks need no thread of their own.
+      /**
+       * Issue #721: the second host's link, on this side's pumps: the checks need no thread of their own.
+       */
       void PumpWatch(
         const std::uint64_t now
       )
@@ -697,7 +725,9 @@ namespace scfa::remote
         }
       }
 
-      // Issue #721: one beat that both this player's view and the second host's check came for.
+      /**
+       * Issue #721: one beat that both this player's view and the second host's check came for.
+       */
       void NoteCompared(
         const std::uint64_t beat,
         const client::CHostComparison::EResult result
@@ -736,7 +766,9 @@ namespace scfa::remote
         }
       }
 
-      // Issue #529: the log says when the link connects again on its own, why, and when it's back or lost for good.
+      /**
+       * Issue #529: the log says when the link connects again on its own, why, and when it's back or lost for good.
+       */
       void NoteReconnects(
         const std::uint64_t now
       )
@@ -821,20 +853,16 @@ namespace scfa::remote
       std::size_t mForGameNext = 0;
       bool mConnectorLive = false;
       std::uint32_t mReconnectsSaid = 0;
-      // Replayed over the lab's server games, 100 / 50 ms for 5 s marked the busy line (from 15 s, 294 of 308 s) and a
-      // 3-minute RTT episode, and no other player of any condition (the next highest, `worst`, peaked at 92 ms).
-      static constexpr std::uint64_t kQueueOnUs = 100'000;
-      static constexpr std::uint64_t kQueueOffUs = 50'000;
-      static constexpr int kQueueSeconds = 5;
       std::uint64_t mNextQueueCheckUs = 0;
-      int mQueueSeconds = 0;
-      bool mQueueing = false;
+      CQueueWatch mQueue;
       bool mLinkThread = false;
       bool mReconnecting = false;
       std::uint64_t mReconnectFromUs = 0;
       client::CSaidToHost mSaid; // issue #720
       bool mSaidLeaving = false;
-      // Issue #721.
+      /**
+       * Issue #721.
+       */
       STwoHosts mHosts;
       bool mHasSecondHost = false;
       std::unique_ptr<client::COtherHostWatch> mWatch;
@@ -856,7 +884,9 @@ namespace scfa::remote
       std::uint64_t mSilenceCountsFromUs = 0; // after this side's own stall: the host's silence counts from here
     };
 
-    /** One server session: the link, the channel the lobby uses over it, the thread that covers the game's stalls. */
+    /**
+     * One server session: the link, the channel the lobby uses over it, the thread that covers the game's stalls.
+     */
     struct SServerSession
     {
       SServerSession(
@@ -909,7 +939,9 @@ namespace scfa::remote
         link.StopPumpThread();
       }
 
-      /** Once connected: from here on the link is only touched through `channel`. */
+      /**
+       * Once connected: from here on the link is only touched through `channel`.
+       */
       void StartStallCover()
       {
         stallCover = std::thread([this] {
@@ -929,11 +961,15 @@ namespace scfa::remote
       std::thread stallCover;
     };
 
-    // Stopped before the end by `StopServerSessionThreads`.
+    /**
+     * Stopped before the end by `StopServerSessionThreads`.
+     */
     std::unique_ptr<SServerSession> sSession;
     std::string sSessionPlayerName; // the session's request's `playerName` (empty from the command line)
 
-    // How long startup waits for the server's answer before telling the player.
+    /**
+     * How long startup waits for the server's answer before telling the player.
+     */
     constexpr double kConnectSeconds = 15.0;
 
     /**
@@ -947,15 +983,21 @@ namespace scfa::remote
       std::expected<net::SEndpoint, std::string> result = std::unexpected(std::string("not looked up yet"));
     };
 
-    // Added in our engine implementation (in-game launcher): the stepped start's request, when it began, and its name
-    // lookup until done.
+    /**
+     * Added in our engine implementation (in-game launcher): the stepped start's request, when it began, and its name
+     * lookup until done.
+     */
     SServerConnectRequest sConnectRequest;
     std::chrono::steady_clock::time_point sConnectStart;
     bool sConnecting = false;
     bool sMeeting = false; // issue #802: the server is one a player hosts, met through both routers
+    bool sMoving = false;  // issue #854: this start is `MoveServerSession`'s
+    std::string sMoveFailure; // and why the last one came to nothing
     std::shared_ptr<SNameLookup> sLookup;
 
-    /** The endpoint `request` names, or why not; logs the address a host name stands for. */
+    /**
+     * The endpoint `request` names, or why not; logs the address a host name stands for.
+     */
     std::expected<net::SEndpoint, std::string> FindServer(
       const SServerConnectRequest& request,
       const std::expected<net::SEndpoint, std::string>& server
@@ -970,7 +1012,9 @@ namespace scfa::remote
       return *server;
     }
 
-    /** Opens the channel to `request`'s server at `server`; why not, or empty. */
+    /**
+     * Opens the channel to `request`'s server at `server`; why not, or empty.
+     */
     std::string OpenSession(
       const SServerConnectRequest& request,
       const net::SEndpoint& server
@@ -1012,7 +1056,9 @@ namespace scfa::remote
       return {};
     }
 
-    /** With the server's answer in: why it refused, or empty and the session's lobby UI started. */
+    /**
+     * With the server's answer in: why it refused, or empty and the session's lobby UI started.
+     */
     std::string FinishSessionStart(
       const std::string& endpoint,
       bool (*const startLobbyUi)()
@@ -1135,7 +1181,9 @@ namespace scfa::remote
 
   namespace
   {
-    /** A lobby message for the server itself, not for another participant. */
+    /**
+     * A lobby message for the server itself, not for another participant.
+     */
     bool SendLobbyToServer(
       const std::vector<std::uint8_t>& message
     )
@@ -1165,6 +1213,11 @@ namespace scfa::remote
   )
   {
     return SendLobbyToServer(net::EncodeMapPick(scenario));
+  }
+
+  bool SendServerSetupChange()
+  {
+    return SendLobbyToServer(net::EncodeSetupChange());
   }
 
   bool TakeServerGameMessage(
@@ -1203,17 +1256,17 @@ namespace scfa::remote
 
   std::int32_t ServerSessionUid()
   {
-    return sSession != nullptr ? sSession->uid : 0;
+    return sMoving ? sConnectRequest.uid : sSession != nullptr ? sSession->uid : 0;
   }
 
   std::string ServerSessionPlayerName()
   {
-    return sSession != nullptr ? sSessionPlayerName : std::string();
+    return sMoving ? sConnectRequest.playerName : sSession != nullptr ? sSessionPlayerName : std::string();
   }
 
   bool ServerSessionUp()
   {
-    return sSession != nullptr && sSession->channel.Up();
+    return sMoving || (sSession != nullptr && sSession->channel.Up());
   }
 
   std::uint64_t ServerSessionQuietUs()
@@ -1281,7 +1334,7 @@ namespace scfa::remote
 
   bool ServerSessionStarted()
   {
-    return sSession != nullptr;
+    return sMoving || sSession != nullptr;
   }
 
   void StopServerSessionThreads()
@@ -1309,6 +1362,7 @@ namespace scfa::remote
   )
   {
     sConnecting = false; // a stepped start still looking up its server's name is given up
+    sMoving = false;
     sLookup.reset();
     if (sSession == nullptr) {
       client::ClearServerLaunch();
@@ -1402,6 +1456,27 @@ namespace scfa::remote
     return true;
   }
 
+  bool MoveServerSession(
+    SServerConnectRequest request,
+    std::string& error
+  )
+  {
+    if (sSession == nullptr || sConnecting) {
+      error = "there is no server session to move";
+      return false;
+    }
+    request.playerName = sSessionPlayerName;
+    EndServerSession(100); // the lobby's server frees the seat at once
+    sMoving = BeginServerSession(request, error);
+    sMoveFailure = sMoving ? std::string() : error;
+    return sMoving;
+  }
+
+  std::string TakeServerMoveFailure()
+  {
+    return std::exchange(sMoveFailure, {});
+  }
+
   std::vector<net::SEndpoint> MeetServerSession(
     const std::vector<net::SEndpoint>& stunServers,
     const std::vector<net::SEndpoint>& host
@@ -1429,12 +1504,16 @@ namespace scfa::remote
   {
     if (!sConnecting || (sSession == nullptr && sLookup == nullptr)) {
       sConnecting = false;
+      sMoving = false;
       error = "no server session is starting";
       return EServerSessionStart::Failed;
     }
     const auto fail = [&](std::string text) {
       scfa::Logf("Server session: %s", text.c_str());
       error = std::move(text);
+      if (std::exchange(sMoving, false)) {
+        sMoveFailure = error;
+      }
       sSession.reset();
       sLookup.reset();
       sConnecting = false;
@@ -1493,6 +1572,7 @@ namespace scfa::remote
     if (std::string why = FinishSessionStart(sConnectRequest.endpoint, startLobbyUi); !why.empty()) {
       return fail(std::move(why));
     }
+    sMoving = false;
     return EServerSessionStart::Started;
   }
 } // namespace scfa::remote

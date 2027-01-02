@@ -14,13 +14,19 @@
 
 namespace scfa::gal
 {
-  /** How many frames in a row fit the last scene before it is built anew; 0: every changed scene is built. */
+  /**
+   * How many frames in a row fit the last scene before it is built anew; 0: every changed scene is built.
+   */
   inline int gRayRefits = 15;
 
-  /** A piece that moved further than this since the last frame, along one axis, has the scene built anew. */
+  /**
+   * A piece that moved further than this since the last frame, along one axis, has the scene built anew.
+   */
   inline constexpr float kRayRefitFarthest = 2.0f;
 
-  /** One placed piece as the graphics card takes it, the same 64 bytes in Direct3D 12 and Vulkan. */
+  /**
+   * One placed piece as the graphics card takes it, the same 64 bytes in Direct3D 12 and Vulkan.
+   */
   struct RayPlacedPiece
   {
     float transform[3][4];
@@ -28,7 +34,9 @@ namespace scfa::gal
   };
   static_assert(sizeof(RayPlacedPiece) == 64U);
 
-  /** Whether `now` places the pieces of `before`, in the same order, each no further than a small step away. */
+  /**
+   * Whether `now` places the pieces of `before`, in the same order, each no further than a small step away.
+   */
   template <class Instance>
   [[nodiscard]] bool RayPiecesOnlyMoved(
     const Instance* const before,
@@ -55,13 +63,17 @@ namespace scfa::gal
     return true;
   }
 
-  /** How the scene of the last frames was made: built, or fitted `fitted` times since. */
+  /**
+   * How the scene of the last frames was made: built, or fitted `fitted` times since.
+   */
   struct RaySceneAge
   {
     bool takesFits = false; // the last build left room for them
     int fitted = 0;
 
-    /** Whether one more frame may fit it. */
+    /**
+     * Whether one more frame may fit it.
+     */
     [[nodiscard]] bool MayFit() const noexcept
     {
       return takesFits && fitted < gRayRefits;

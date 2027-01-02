@@ -10,16 +10,24 @@ namespace moho::environment
   namespace
   {
     constexpr float kPi = 3.14159265358979f;
-    /** A light is fading out under this height, taken against the sun's height at noon. */
+    /**
+     * A light is fading out under this height, taken against the sun's height at noon.
+     */
     constexpr float kHorizonBand = 0.3f;
-    /** The lowest the light's direction goes, as a sine: lower and shadows run across the whole map. */
+    /**
+     * The lowest the light's direction goes, as a sine: lower and shadows run across the whole map.
+     */
     constexpr float kLowestLight = 0.17f;
-    // How bright level ground stays against noon, as the eye sees it: with the sun at the horizon, and with the
-    // sun a good way up. The sky makes up what the sun loses down to these.
+    /**
+     * How bright level ground stays against noon, as the eye sees it: with the sun at the horizon, and with the
+     * sun a good way up. The sky makes up what the sun loses down to these.
+     */
     constexpr float kDuskLight = 0.6f;
     constexpr float kLowSunLight = 0.85f;
-    // How much of the hour's colour that made-up sky light carries: the rest is white, as a sky's light is paler
-    // than the low sun's or the moon's.
+    /**
+     * How much of the hour's colour that made-up sky light carries: the rest is white, as a sky's light is paler
+     * than the low sun's or the moon's.
+     */
     constexpr float kSkyTint = 0.6f;
 
     [[nodiscard]] float Smooth(
@@ -60,7 +68,9 @@ namespace moho::environment
       return x;
     }
 
-    /** 0 to 1 from a hash. */
+    /**
+     * 0 to 1 from a hash.
+     */
     [[nodiscard]] float Unit(
       const std::uint32_t x
     ) noexcept
@@ -85,15 +95,17 @@ namespace moho::environment
 
   namespace
   {
-    // The film curve of the HDR pass and the modern lighting, and the level its shares are worked out at: the
-    // brightness automatic exposure brings a frame to.
-    constexpr float kFilmLevel = 0.1f;
+    /**
+     * The film curve of the HDR pass (HdrShader.h), and the level its shares are worked out at: the brightness
+     * automatic exposure brings a frame to (ren_HdrAutoKey).
+     */
+    constexpr float kFilmLevel = 0.065f;
 
     [[nodiscard]] float Film(
       const float x
     ) noexcept
     {
-      return std::min((x * (2.51f * x + 0.03f)) / (x * (2.43f * x + 0.59f) + 0.14f), 1.0f);
+      return std::min(x * (8.7364f * x + 0.6491f) / (x * (8.4619f * x + 2.0395f) + 1.0f), 1.0f);
     }
   } // namespace
 
@@ -109,9 +121,9 @@ namespace moho::environment
     if (film) {
       // the level the curve maps to that part of what it makes of the reference level: one root of a quadratic
       const float target = std::min(Film(kFilmLevel) * linear, 0.98f);
-      const float a = 2.51f - 2.43f * target;
-      const float b = 0.03f - 0.59f * target;
-      const float c = -0.14f * target;
+      const float a = 8.7364f - 8.4619f * target;
+      const float b = 0.6491f - 2.0395f * target;
+      const float c = -target;
       linear = (-b + std::sqrt(std::max(b * b - 4.0f * a * c, 0.0f))) / (2.0f * a) / kFilmLevel;
     }
     return std::pow(linear, power / 2.2f);

@@ -53,7 +53,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_Grass): see GrassCover.h.
+  /**
+   * Added in our engine implementation (ren_Grass): see GrassCover.h.
+   */
   int ren_Grass = 0;
   float ren_GrassHeight = 0.3f;
   int ren_GrassDebug = 0;
@@ -172,22 +174,34 @@ namespace moho
     );
 
     constexpr std::uint32_t kMaxRings = 8U;
-    // A ring reaches this many of its cells out from the eye (its square is twice that and one across).
+    /**
+     * A ring reaches this many of its cells out from the eye (its square is twice that and one across).
+     */
     constexpr std::uint32_t kRingCellsOut = 256U;
-    // The most tufts in the list (32 bytes each), and the stones behind them (the shader's two STONE_ capacities).
+    /**
+     * The most tufts in the list (32 bytes each), and the stones behind them (the shader's two STONE_ capacities).
+     */
     constexpr std::uint32_t kMaxTufts = 1U << 19U;
     constexpr std::uint32_t kMaxStones = 65536U;
-    // and the plants behind those (twice the shader's PLANT_CAPACITY)
+    /**
+     * and the plants behind those (twice the shader's PLANT_CAPACITY)
+     */
     constexpr std::uint32_t kMaxPlants = 32768U;
-    // and what the cells of the nearest rings remember of their ground, two cells an element (GrassRemember)
+    /**
+     * and what the cells of the nearest rings remember of their ground, two cells an element (GrassRemember)
+     */
     constexpr std::uint32_t kMemoryRings = 5U;
     constexpr std::uint32_t kMemoryElements = kMemoryRings * kRingCellsOut * 2U * kRingCellsOut;
-    // A cell's memory follows its ground with this time constant, seconds, but by no more than this share a frame: what
-    // it evens out, the anti-aliasing's offset, changes every frame however long a frame takes.
+    /**
+     * A cell's memory follows its ground with this time constant, seconds, but by no more than this share a frame: what
+     * it evens out, the anti-aliasing's offset, changes every frame however long a frame takes.
+     */
     constexpr double kMemorySeconds = 0.16;
     constexpr double kMemoryMostAFrame = 0.08;
-    // The draws in the argument buffer, after one free place: the stones and their shadows, small on screen and near,
-    // then the plants and theirs, leaves and stalks, then the tufts, with room for the numbers of an indexed draw.
+    /**
+     * The draws in the argument buffer, after one free place: the stones and their shadows, small on screen and near,
+     * then the plants and theirs, leaves and stalks, then the tufts, with room for the numbers of an indexed draw.
+     */
     constexpr std::uint32_t kDrawArgs = 11U;
     constexpr std::uint32_t kDrawArgsBytes = 16U;
     constexpr std::uint32_t kTuftArgs = 9U * kDrawArgsBytes; // the shader's GRASS_TUFT_ARGS
@@ -216,7 +230,9 @@ namespace moho
     };
     static_assert(sizeof(GrassConstants) == 704, "GrassConstants matches the shader's cbuffer");
 
-    // Whether the mounted folders and archives have a file at the game path.
+    /**
+     * Whether the mounted folders and archives have a file at the game path.
+     */
     bool FileIsThere(
       const char* const path
     )
@@ -228,7 +244,9 @@ namespace moho
       return !found.empty();
     }
 
-    // Whether a terrain layer is snow or ice, by its file's name.
+    /**
+     * Whether a terrain layer is snow or ice, by its file's name.
+     */
     bool IsSnowLayer(
       const fa::string& path
     )
@@ -242,7 +260,9 @@ namespace moho
         name.find("_ice") != std::string::npos;
     }
 
-    // What a terrain layer's texture looks like by itself, without the light and the weather on it.
+    /**
+     * What a terrain layer's texture looks like by itself, without the light and the weather on it.
+     */
     struct LayerColour
     {
       float rgb[3] = {0.5f, 0.5f, 0.5f};
@@ -685,7 +705,9 @@ namespace moho
 
   namespace
   {
-    // How far a tuft still covers ren_GrassMinPixels, and how high the eye is over the ground or water below it.
+    /**
+     * How far a tuft still covers ren_GrassMinPixels, and how high the eye is over the ground or water below it.
+     */
     struct TuftReach
     {
       float reach;
@@ -715,7 +737,9 @@ namespace moho
 
   namespace
   {
-    // The carpet begins at this share of the tufts' reach (the shader's CARPET_FROM): nearer, the tufts are the grass.
+    /**
+     * The carpet begins at this share of the tufts' reach (the shader's CARPET_FROM): nearer, the tufts are the grass.
+     */
     constexpr float kCarpetFrom = 0.2f;
 
     /**

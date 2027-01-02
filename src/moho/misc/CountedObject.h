@@ -115,10 +115,14 @@ namespace moho
      */
     void AddReferenceAtomic() noexcept;
 
-    /** Decrements intrusive reference count and deletes this object when it reaches zero. */
+    /**
+     * Decrements intrusive reference count and deletes this object when it reaches zero.
+     */
     [[nodiscard]] bool ReleaseReference() noexcept;
 
-    /** Atomically decrements intrusive reference count and deletes this object when it reaches zero. */
+    /**
+     * Atomically decrements intrusive reference count and deletes this object when it reaches zero.
+     */
     [[nodiscard]] bool ReleaseReferenceAtomic() noexcept;
 
   protected:
@@ -128,7 +132,9 @@ namespace moho
     CountedObject() noexcept;
 
   public:
-    // Intrusive reference counter used by `CountedPtr<T>`-style ownership paths.
+    /**
+     * Intrusive reference counter used by `CountedPtr<T>`-style ownership paths.
+     */
     std::int32_t mRefCount;
   };
 } // namespace moho

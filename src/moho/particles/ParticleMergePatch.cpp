@@ -9,8 +9,10 @@
 
 #include "scfa/gal/effects/EffectText.h"
 
-// Added in our engine implementation (`ren_ParticleMerge`): the shaders and techniques of ParticleMerge.h, written from
-// the effect's own.
+/**
+ * Added in our engine implementation (`ren_ParticleMerge`): the shaders and techniques of ParticleMerge.h, written from
+ * the effect's own.
+ */
 namespace moho::particlemerge
 {
   namespace
@@ -60,6 +62,22 @@ float4 ScfaMergeRampAt(float2 uv)
 }
 )HLSL";
 
+    /**
+     * Added in our engine implementation (`ren_ParticleCoarse`): the shading rate of a particle, by the sizes that
+     * particletrim::WriteShape gives for its texture; 5 is one colour for 2x2 pixels, 0 one for each.
+     */
+    constexpr std::string_view kCoarse = R"HLSL(
+uint ScfaMergeRate(float4 ramp)
+{
+	float2 sizes = ScfaTrimHulls[scfaTrimRun * 5 + 4].zw;
+	float colour = max(ramp.r, max(ramp.g, ramp.b));
+	float strength = sizes.x >= 0 ? max(ramp.a, colour) : (sizes.y >= 0 ? ramp.a : ramp.a * colour);
+	uint two = (uint)(strength > 0.25 ? abs(sizes.x) : abs(sizes.y));
+	uint least = strength > (strength > 0.25 ? 0.5 : 0.125) ? (two & 4095) : (two >> 12);
+	return least > 0 && least < 4095 && scfaTrimSide >= (float)least ? 5 : 0;
+}
+)HLSL";
+
     constexpr std::string_view kVertexShader = R"HLSL(
 SCFA_MERGED_OUTPUT ScfaMergedVS(
 	float2 inCorner : POSITION0,
@@ -70,7 +88,7 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 	float4 inTime : TEXCOORD3,
 	float3 inTexOffset : TEXCOORD4,
 	float3 inDrag : TEXCOORD5,
-	uint inInstance : SV_InstanceID
+	uint inInstance : SV_InstanceID@RATE_OUT@
 )
 {
 	// The last run that begins at or before the instance.
@@ -98,11 +116,13 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 
 	SCFA_MERGED_OUTPUT Out;
 @TO_MERGED@	Out.mScfaMerge = packed;
-	return Out;
+@RATE@	return Out;
 }
 )HLSL";
 
-    /** A function definition of the effect. */
+    /**
+     * A function definition of the effect.
+     */
     struct Function
     {
       std::string returns;
@@ -126,7 +146,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       std::size_t pixelCall = 0U; // where the pixel shader goes
     };
 
-    /** The identifier that ends at `end` in `from`. */
+    /**
+     * The identifier that ends at `end` in `from`.
+     */
     [[nodiscard]] std::string_view WordBefore(
       const std::string_view from,
       std::size_t end
@@ -142,7 +164,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return from.substr(begin, end - begin);
     }
 
-    /** `WorldVS( false , true )` in the squeezed text behind `<stage> = compile <profile>`. */
+    /**
+     * `WorldVS( false , true )` in the squeezed text behind `<stage> = compile <profile>`.
+     */
     [[nodiscard]] ShaderCall FindShaderCall(
       const std::string_view pass,
       const std::string_view stage
@@ -171,7 +195,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return call;
     }
 
-    /** `body` with `tex2D( <sampler> , <coordinates> )` replaced by `with`, whatever its spacing. */
+    /**
+     * `body` with `tex2D( <sampler> , <coordinates> )` replaced by `with`, whatever its spacing.
+     */
     [[nodiscard]] std::string ReplaceLookup(
       std::string body,
       const std::string_view sampler,
@@ -201,10 +227,12 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
     public:
       Writer(
         std::string& source,
-        Techniques& techniques
+        Techniques& techniques,
+        const bool coarse
       )
         : mSource(source)
         , mTechniques(techniques)
+        , mCoarse(coarse)
         , mPlain(text::WithoutComments(source))
       {}
 
@@ -213,7 +241,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
     private:
       void ReadItems();
       [[nodiscard]] const Function* Find(std::string_view name) const;
-      /** Whether the vertex shaders read the ramps and take a third argument for it (ParticleRamp.h). */
+      /**
+       * Whether the vertex shaders read the ramps and take a third argument for it (ParticleRamp.h).
+       */
       [[nodiscard]] bool Fades() const
       {
         return text::ContainsIdentifier(mPlain, "ScfaRampAt");
@@ -227,6 +257,7 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 
       std::string& mSource;
       Techniques& mTechniques;
+      bool mCoarse; // the vertex shader gives the rates
       std::string mPlain;
       std::vector<text::Item> mItems;
       std::vector<Function> mFunctions;
@@ -283,7 +314,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return found != mFunctions.end() ? &*found : nullptr;
     }
 
-    /** Whether both vertex shaders take what ScfaMergedVS hands them, and nothing else reads the drag flag. */
+    /**
+     * Whether both vertex shaders take what ScfaMergedVS hands them, and nothing else reads the drag flag.
+     */
     bool Writer::VertexShadersKnown() const
     {
       constexpr std::string_view kKinds[] = {
@@ -358,7 +391,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       });
     }
 
-    /** Copies pixel shader `name` and those it calls with the particle, on the texels ScfaMergedPS read for it. */
+    /**
+     * Copies pixel shader `name` and those it calls with the particle, on the texels ScfaMergedPS read for it.
+     */
     bool Writer::CopyPixelShader(
       const std::string& name
     )
@@ -400,7 +435,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return true;
     }
 
-    /** Finds the technique's family, by its pass without the shaders, and makes one if it is the first of its kind. */
+    /**
+     * Finds the technique's family, by its pass without the shaders, and makes one if it is the first of its kind.
+     */
     void Writer::AddTechnique(
       const text::Item& technique
     )
@@ -490,6 +527,20 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       constexpr std::string_view kTrim = "@TRIM@"; // ParticleTrim.h: the shapes lie in the order of the runs
       const bool trims = text::ContainsIdentifier(mPlain, "scfaTrimRun");
       shader.replace(shader.find(kTrim), kTrim.size(), trims ? "\tscfaTrimRun = run;\n" : "");
+      const auto replace = [&shader](const std::string_view mark, const std::string_view with) {
+        shader.replace(shader.find(mark), mark.size(), with);
+      };
+      const bool hasRamp = std::find(mMembers.begin(), mMembers.end(), "mScfaRamp") != mMembers.end();
+      replace("@RATE_OUT@", mCoarse ? ",\n\tout uint outRate : SV_ShadingRate" : "");
+      replace(
+        "@RATE@",
+        !mCoarse    ? ""
+          : hasRamp ? "\toutRate = ScfaMergeRate(particle.mScfaRamp);\n"
+                    : "\toutRate = ScfaMergeRate(float4(1, 1, 1, 1));\n"
+      );
+      if (mCoarse) {
+        code += kCoarse;
+      }
       constexpr std::string_view kThird = "@FADES@";
       for (std::size_t at = 0U; (at = shader.find(kThird, at)) != std::string::npos;) {
         shader.replace(at, kThird.size(), Fades() ? ", fades" : "");
@@ -544,6 +595,8 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       if (mFamilies.empty()) {
         return false;
       }
+      mCoarse = mCoarse && text::ContainsIdentifier(mPlain, "scfaTrimSide");
+      mTechniques.coarse = mCoarse;
       std::string added(kDeclarations);
       added += "\nstruct SCFA_MERGED_OUTPUT\n{" + mStruct + "\n\tnointerpolation float mScfaMerge : TEXCOORD6;\n};\n";
       added += VertexCode();
@@ -564,9 +617,10 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 
   bool AddMergedParticleTechniques(
     std::string& source,
-    Techniques& techniques
+    Techniques& techniques,
+    const bool coarse
   )
   {
-    return Writer(source, techniques).Run();
+    return Writer(source, techniques, coarse).Run();
   }
 } // namespace moho::particlemerge

@@ -22,7 +22,9 @@
  */
 namespace moho::buildreach
 {
-  /// A building that is still to come, or a tree on its place that has to go first.
+  /**
+   * A building that is still to come, or a tree on its place that has to go first.
+   */
   struct Site
   {
     float x = 0.0f;
@@ -31,11 +33,17 @@ namespace moho::buildreach
     scfa::Rect2f skirt{}; ///< the ground it takes
   };
 
-  /// Orders further back than this don't move the spot.
+  /**
+   * Orders further back than this don't move the spot.
+   */
   inline constexpr std::size_t kMaxSites = 32U;
-  /// The walk ends somewhere in the spot's cell, so the spot keeps this far inside the reach.
+  /**
+   * The walk ends somewhere in the spot's cell, so the spot keeps this far inside the reach.
+   */
   inline constexpr float kReachMargin = 0.75f;
-  /// Cells between the engineer and the ground of a building: touching it counts as standing on it.
+  /**
+   * Cells between the engineer and the ground of a building: touching it counts as standing on it.
+   */
   inline constexpr float kSkirtGap = 1.0f;
 
   struct Spot

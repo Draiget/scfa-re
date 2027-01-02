@@ -31,6 +31,7 @@
 #include "moho/core/ThreadPlacement.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/SimWorkerOrder.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -38,17 +39,25 @@ namespace moho
 
   namespace
   {
-    // More workers than usable CPUs only adds contention.
+    /**
+     * More workers than usable CPUs only adds contention.
+     */
     constexpr unsigned int kMaxWorkers = 64u;
 
-    // No setting gives this count: a pool that has it asks the system again at its next dispatch.
+    /**
+     * No setting gives this count: a pool that has it asks the system again at its next dispatch.
+     */
     constexpr unsigned int kAskAgain = ~0u;
 
-    // True on a thread while it is inside CSimWorkerPool::Run as the dispatcher, so a job body that
-    // calls Run again takes the serial path instead of deadlocking on its own dispatch.
+    /**
+     * True on a thread while it is inside CSimWorkerPool::Run as the dispatcher, so a job body that
+     * calls Run again takes the serial path instead of deadlocking on its own dispatch.
+     */
     thread_local bool tIsDispatchingSimJob = false;
 
-    /// `/simworkers N` on the command line, otherwise the exe's default, leaving two CPUs for the main and sim threads.
+    /**
+     * `/simworkers N` on the command line, otherwise the exe's default, leaving two CPUs for the main and sim threads.
+     */
     [[nodiscard]] int CommandLineWorkerCount()
     {
       fa::vector<fa::string> args;
@@ -60,7 +69,9 @@ namespace moho
       return cpus > 2u ? std::min(gSimDefaultWorkers, static_cast<int>(cpus - 2u)) : 0;
     }
 
-    /// Clamps a requested worker count to [0, min(usable CPUs, kMaxWorkers)].
+    /**
+     * Clamps a requested worker count to [0, min(usable CPUs, kMaxWorkers)].
+     */
     [[nodiscard]] unsigned int ClampWorkerCount(
       const int requested
     )
@@ -71,7 +82,9 @@ namespace moho
       return std::min({static_cast<unsigned int>(requested), UsableProcessCpus(), kMaxWorkers});
     }
 
-    /// The serial path: the chunks of the parallel one, in order, on this thread.
+    /**
+     * The serial path: the chunks of the parallel one, in order, on this thread.
+     */
     void RunAlone(
       const std::size_t count,
       const std::size_t grain,
@@ -227,6 +240,7 @@ namespace moho
       std::size_t grain = 1;
       std::size_t chunkCount = 0;
       SFpuControlState fpu{};
+      scfa::RefusalRule refusal;         ///< the waiting thread's
       std::int64_t workerDelayTicks = 0; // sim_WorkerJobDelayUs in QueryPerformanceCounter ticks
       bool helpers = false;              // StartHelpers: no chunks, each worker runs `fn` once with `count` as its tag
     };
@@ -236,13 +250,17 @@ namespace moho
     std::mutex errorMutex;
     std::exception_ptr firstError;
 
-    // StartAsync's dispatch, held until FinishAsync; touched only by the dispatching thread.
+    /**
+     * StartAsync's dispatch, held until FinishAsync; touched only by the dispatching thread.
+     */
     std::unique_lock<std::mutex> asyncDispatchLock;
     std::atomic<bool> asyncPending{false}; // also read by a thread that wants the workers to end
 
 #if defined(SCFA_WORKER_ORDER_CHECK)
-    /// sim_WorkerOrderCheck: a job the dispatching thread runs alone. The workers never see it, so it is kept apart
-    /// from the fields above, which one that woke late may still read.
+    /**
+     * sim_WorkerOrderCheck: a job the dispatching thread runs alone. The workers never see it, so it is kept apart
+     * from the fields above, which one that woke late may still read.
+     */
     struct SOrderedJob
     {
       int order = 0; // the switch's value when the job was dispatched; 0: no such job
@@ -251,7 +269,9 @@ namespace moho
       std::size_t count = 0;
       std::size_t grain = 1;
 
-      /// Runs every chunk once in the switch's order and returns the first error one threw.
+      /**
+       * Runs every chunk once in the switch's order and returns the first error one threw.
+       */
       [[nodiscard]] std::exception_ptr Run(
         const worker_order::EPlace place
       ) const
@@ -276,7 +296,9 @@ namespace moho
     std::exception_ptr asyncOrderedError;
 #endif
 
-    /// Makes this the current job and wakes the workers. Only while the job before it is done.
+    /**
+     * Makes this the current job and wakes the workers. Only while the job before it is done.
+     */
     void Open(
       const std::size_t count,
       const std::size_t grain,
@@ -296,6 +318,7 @@ namespace moho
           .grain = grain,
           .chunkCount = helpers ? 0u : (count + grain - 1u) / grain,
           .fpu = SFpuControlState::Capture(),
+          .refusal = scfa::RefusalRule::Here(),
           .helpers = helpers,
         };
         if (sim_WorkerJobDelayUs > 0) {
@@ -309,7 +332,9 @@ namespace moho
       wake.notify_all();
     }
 
-    /// The dispatching thread's part: takes chunks as long as there are some, then waits for those others claimed.
+    /**
+     * The dispatching thread's part: takes chunks as long as there are some, then waits for those others claimed.
+     */
     void HelpAndWait()
     {
       RunChunks(job);
@@ -321,7 +346,9 @@ namespace moho
       }
     }
 
-    /// Runs chunks of `job` until none is left to claim.
+    /**
+     * Runs chunks of `job` until none is left to claim.
+     */
     void RunChunks(
       const SJob& job
     )
@@ -391,6 +418,7 @@ namespace moho
         }
 
         own.fpu.Apply();
+        const scfa::WithRefusalRule refusals(own.refusal);
 #if MOHO_SIM_AFFINITY_CHECKS
         if (!(SFpuControlState::Capture() == own.fpu)) {
           scfa::HandleAssertFailure(
@@ -449,7 +477,9 @@ namespace moho
       scfa::Logf("SimWorkerPool: started %u %s threads", wanted, kind);
     }
 
-    /// Starts the threads on first use. False: there are none, and the caller runs its job alone.
+    /**
+     * Starts the threads on first use. False: there are none, and the caller runs its job alone.
+     */
     [[nodiscard]] bool Ready()
     {
       if (threads.empty() && workerCount > 0u) {
@@ -458,7 +488,9 @@ namespace moho
       return workerCount > 0u;
     }
 
-    /// Takes a new count from the setting: retires the old threads, the new ones start on demand.
+    /**
+     * Takes a new count from the setting: retires the old threads, the new ones start on demand.
+     */
     void Take(
       const unsigned int wanted
     )
@@ -469,7 +501,9 @@ namespace moho
       workerCount = wanted;
     }
 
-    /// The thread count this pool should have now: `sim_Workers`, or `lua_GcWorkers` for the collectors' pool.
+    /**
+     * The thread count this pool should have now: `sim_Workers`, or `lua_GcWorkers` for the collectors' pool.
+     */
     [[nodiscard]] unsigned int Wanted() const
     {
       if (collector) {

@@ -4,6 +4,8 @@
 #include "moho/console/CConCommand.h"
 #include "moho/sim/FafGameVersion.h"
 
+#include <vector>
+
 namespace moho
 {
   class CUnitCommand;
@@ -426,8 +428,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation: a brain's search around a point goes through the list of units, category
-    /// first, when its circle spans much of the map (LOUD's AI asks with a radius of 999999).
+    /**
+     * Added in our engine implementation: a brain's search around a point goes through the list of units, category
+     * first, when its circle spans much of the map (LOUD's AI asks with a radius of 999999).
+     */
     bool sim_AroundPointUnitList = true;
     TConVar<bool> gTConVar_sim_AroundPointUnitList(
       "sim_AroundPointUnitList",
@@ -443,7 +447,9 @@ namespace moho
       &sim_AroundPointUnitListCheck
     );
 
-    /// One brain's search: the tests a unit must pass besides its place.
+    /**
+     * One brain's search: the tests a unit must pass besides its place.
+     */
     struct SAroundPointSearch
     {
       CAiBrain* mBrain;
@@ -452,11 +458,15 @@ namespace moho
       float mRadius;
       EAlliance mAlliance;
 
-      /// Measured: passing a unit of another category on the list takes about 16 cycles, a cell with units in the grid
-      /// 130 to 500, a unit that can match 500 to 800.
+      /**
+       * Measured: passing a unit of another category on the list takes about 16 cycles, a cell with units in the grid
+       * 130 to 500, a unit that can match 500 to 800.
+       */
       static constexpr std::size_t kUnitsPerCell = 8u;
       static constexpr std::size_t kCellsPerCandidate = 4u;
-      /// Most searches are smaller than this, and the grid is as fast there.
+      /**
+       * Most searches are smaller than this, and the grid is as fast there.
+       */
       static constexpr float kSmallestListRadius = 100.0f;
       static constexpr std::size_t kSmallestMapPart = 16u;
 
@@ -465,7 +475,9 @@ namespace moho
         return static_cast<int>(mAlliance) == kAiBrainAllianceAnySentinel;
       }
 
-      /// The unit when it is alive, of a wanted army and known to the brain's army; null otherwise.
+      /**
+       * The unit when it is alive, of a wanted army and known to the brain's army; null otherwise.
+       */
       [[nodiscard]] Unit* Take(
         Entity* const entity
       ) const
@@ -484,9 +496,94 @@ namespace moho
         return unit;
       }
 
-      /// The grid's units, in no particular order.
+      /**
+       * The armies whose units may be wanted, a bit each. An army past the first 63 always may.
+       */
+      [[nodiscard]] std::uint64_t WantedArmies() const
+      {
+        std::uint64_t wanted = ~0ull;
+        if (!AnyAlliance()) {
+          const auto& armies = mBrain->mSim->mArmiesList;
+          for (std::size_t index = 0; index < armies.size() && index < 63u; ++index) {
+            if (mBrain->mArmy->GetAllianceWith(static_cast<const IArmy*>(armies[index])) != mAlliance) {
+              wanted &= ~(1ull << index);
+            }
+          }
+        }
+        return wanted;
+      }
+
+      /**
+       * The grid's units, in no particular order.
+       */
       template <class TTake>
       void ThroughGrid(
+        TTake&& take
+      ) const
+      {
+#if SCFA_ARCH_64BIT
+        const EntityOccupationManager& grid = mBrain->mSim->mOGrid->mEntityOccupationManager;
+        if (mCategory != nullptr && grid.mUnitCells.IsOn()) { // sim_GridUnitCells: reads only the units that can match
+          if (sim_GridUnitCellsCheck) {
+            CheckUnitCells();
+          }
+          ThroughUnitCells(take);
+          return;
+        }
+#endif
+        ThroughGather(take);
+      }
+
+#if SCFA_ARCH_64BIT // sim_GridUnitCells
+      template <class TTake>
+      void ThroughUnitCells(
+        TTake&& take
+      ) const
+      {
+        const EntityOccupationManager& grid = mBrain->mSim->mOGrid->mEntityOccupationManager;
+        const float radiusSquared = mRadius * mRadius;
+        const auto test = [&](const CUnitCells::SUnit& found, const CUnitCells::SPlace& place) {
+          if (found.mKind != CUnitCells::kKindUnknown && !mCategory->mBits.Contains(found.mKind)) {
+            return;
+          }
+          Entity* const entity = CollisionShape<Entity>::OwnerOf(place.mShape);
+          const float deltaX = entity->mVarDat.mCurTransform.pos_.x - mCenter.x;
+          const float deltaZ = entity->mVarDat.mCurTransform.pos_.z - mCenter.z;
+          if (
+            !(radiusSquared > (deltaX * deltaX) + (deltaZ * deltaZ)) ||
+            !EntityCategory::HasBlueprint(entity->BluePrint, mCategory)
+          ) {
+            return;
+          }
+          if (Unit* const unit = Take(entity); unit != nullptr) {
+            take(unit);
+          }
+        };
+        (void)grid.ForEachUnitInRect(COGRID_AroundPointRect(mCenter, mRadius), ~WantedArmies(), test);
+      }
+
+      /**
+       * sim_GridUnitCellsCheck: the units against the gather of all armies and blueprints, where each unit itself says
+       * whether it is wanted.
+       */
+      void CheckUnitCells() const
+      {
+        std::vector<const Unit*> kept;
+        std::vector<const Unit*> gathered;
+        ThroughUnitCells([&kept](const Unit* const unit) {
+          kept.push_back(unit);
+        });
+        ThroughGather([&gathered](const Unit* const unit) {
+          gathered.push_back(unit);
+        });
+        EntityOccupationManager::NoteUnitCells(
+          kept == gathered, "a brain's units around a point", COGRID_AroundPointRect(mCenter, mRadius)
+        );
+      }
+#endif
+
+      template <class TTake>
+      void ThroughGather(
         TTake&& take
       ) const
       {
@@ -502,8 +599,10 @@ namespace moho
         }
       }
 
-      /// The same units through the list of all units, by id. False, and nothing taken, when the grid is the way: on
-      /// x86 always (COGRID_AroundPointCells).
+      /**
+       * The same units through the list of all units, by id. False, and nothing taken, when the grid is the way: on
+       * x86 always (COGRID_AroundPointCells).
+       */
       template <class TTake>
       [[nodiscard]] bool ThroughUnitList(
         TTake&& take
@@ -532,15 +631,7 @@ namespace moho
         }
 
         // A unit's id holds its army's index: the units of armies nobody asked for are left out unread.
-        std::uint64_t wantedArmies = ~0ull;
-        if (!AnyAlliance()) {
-          const auto& armies = mBrain->mSim->mArmiesList;
-          for (std::size_t index = 0; index < armies.size() && index < 64u; ++index) {
-            if (mBrain->mArmy->GetAllianceWith(static_cast<const IArmy*>(armies[index])) != mAlliance) {
-              wantedArmies &= ~(1ull << index);
-            }
-          }
-        }
+        const std::uint64_t wantedArmies = WantedArmies();
 
         // Many units that can match: the grid is the way, and the walk ends early.
         const std::size_t mostCandidates = cellsWithUnits / kCellsPerCandidate;
@@ -570,7 +661,9 @@ namespace moho
         return true;
       }
 
-      /// sim_AroundPointUnitListCheck: logs a difference between the two ways, and how many searches were compared.
+      /**
+       * sim_AroundPointUnitListCheck: logs a difference between the two ways, and how many searches were compared.
+       */
       void NoteCheck(
         const EntitySetTemplate<Unit>& listed,
         const std::size_t listedCount,
@@ -1824,8 +1917,10 @@ moho::math::Vector3f* moho::CAiBrain::CenterOfArmy(
   return outPosition;
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_BuildReserveMapTypeInfo_f3fc29,
   preregister_BuildReserveMapTypeInfo

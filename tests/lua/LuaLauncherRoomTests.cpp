@@ -94,6 +94,21 @@ namespace
     EXPECT_EQ(Str("return Can(Room('yy', { state = 'failed', error = 'full' }))"), "leave ");
   }
 
+  /**
+   * #854: the lobby is where such a room's players get ready and its game starts.
+   */
+  TEST_F(
+    LuaLauncherRoom,
+    ARoomWithALobbyIsOnlyWaitedInAndLeft
+  )
+  {
+    EXPECT_EQ(Str("return Can(Room('yy', { yours = true, lobby = true }))"), "leave ");
+    EXPECT_NE(Str("return Text(Room('y', { lobby = true }))").find("lobby is being started"), std::string::npos);
+    const std::string failed = "{ match = 'failed', matchMessage = 'the server is full' }";
+    EXPECT_EQ(Str("return Can(Room('yy', { lobby = true }), " + failed + ")"), "again leave ");
+    EXPECT_EQ(Str("return Can(Room('yy'), " + failed + ")"), "ready leave ") << "another game's failure";
+  }
+
   TEST_F(
     LuaLauncherRoom,
     TheWindowOpensOnceForEachRoom

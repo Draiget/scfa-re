@@ -66,7 +66,9 @@ void CS(uint id : SV_DispatchThreadID)
     return desc;
   }
 
-  /** A software device with what one small frame needs. */
+  /**
+   * A software device with what one small frame needs.
+   */
   struct Gpu
   {
     ComPtr<ID3D12Device> device;
@@ -263,7 +265,9 @@ void CS(uint id : SV_DispatchThreadID)
       EXPECT_HRESULT_SUCCEEDED(device->CreateQueryHeap(&queryDesc, IID_PPV_ARGS(&queries)));
     }
 
-    /** What `mesh` holds. */
+    /**
+     * What `mesh` holds.
+     */
     struct Mesh
     {
       float corners[3][3] = {{-0.9f, -0.9f, 0.3f}, {0.2f, 0.8f, 0.6f}, {0.7f, -0.7f, 0.4f}};
@@ -350,7 +354,8 @@ void CS(uint id : SV_DispatchThreadID)
     return barrier;
   }
 
-  /** The kinds of call `RecordFrame` leaves out: compute, a mesh with depth and stencil, indirect draws, buffer copies.
+  /**
+   * The kinds of call `RecordFrame` leaves out: compute, a mesh with depth and stencil, indirect draws, buffer copies.
    */
   void RecordOtherCalls(
     CommandRecorder& recorder,
@@ -431,7 +436,9 @@ void CS(uint id : SV_DispatchThreadID)
     recorder.ResourceBarrier(2U, back);
   }
 
-  /** Draws, copies and barriers of one frame, through the recorder. */
+  /**
+   * Draws, copies and barriers of one frame, through the recorder.
+   */
   void RecordFrame(
     CommandRecorder& recorder,
     const Gpu& gpu,
@@ -481,7 +488,9 @@ void CS(uint id : SV_DispatchThreadID)
     TurnedEveryFrame,
   };
 
-  /** All frames one way; the last one is left to Shutdown when `leaveLast`. */
+  /**
+   * All frames one way; the last one is left to Shutdown when `leaveLast`.
+   */
   std::vector<std::uint8_t> Play(
     const Way way,
     const bool filtering,
@@ -576,7 +585,9 @@ TEST(
 
 namespace
 {
-  /** What a call in the stream saw. */
+  /**
+   * What a call in the stream saw.
+   */
   struct Seen
   {
     ID3D12Fence* fence = nullptr;

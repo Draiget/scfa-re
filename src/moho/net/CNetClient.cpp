@@ -14,6 +14,7 @@
 #include "scfa/core/time/Timer.h"
 #include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
+#include "PeerFeatures.h"
 #include "moho/misc/DiagnosticBudget.h"
 #include "NetConVars.h"
 
@@ -208,6 +209,9 @@ void CNetClient::ReplaceConnection(
   }
 
   mConnection = connection;
+  if (mManager->mPeerFeatures->PeerAnnounced(mIndex)) {
+    mConnection->SetPeerAcksQuickly(mManager->mPeerFeatures->PeerSupports(mIndex, EPeerFeature::FastAck));
+  }
   auto* const dispatcher = static_cast<CMessageDispatcher*>(mConnection);
   dispatcher->PushReceiver(MSGTYPE_SimBase, MSGTYPE_SimEnd, this);
   dispatcher->PushReceiver(MSGTYPE_ClientBase, MSGTYPE_ClientEnd, this);

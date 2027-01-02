@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CNetUDPConnector.h"
 
+#include "moho/net/NetGameChannel.h"
 #include "moho/net/NetPeerTransport.h"
 #include "remote/net/Datagram.h"
 #include "scfa/core/profiling/Profiler.h"
@@ -27,11 +28,14 @@
 #include "moho/core/Thread.h"
 #include "NetConVars.h"
 #include "platform/OpenFile.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 using namespace moho;
 
 namespace
 {
-  // Added in our engine implementation: NET_UDPConnectorOpen's count.
+  /**
+   * Added in our engine implementation: NET_UDPConnectorOpen's count.
+   */
   std::atomic<int> gOpenConnectors{0};
 } // namespace
 
@@ -76,6 +80,7 @@ CNetUDPConnector::~CNetUDPConnector()
   // Added in our engine implementation (issue #232): before anything else, so
   // no transport delivers into a connector being destroyed.
   NET_ForgetPeerTransports(this);
+  NET_ForgetStrayGameDatagrams(this); // Added in our engine implementation (issue #805)
 
   while (mPacketList.mNext != &mPacketList) {
     delete static_cast<SNetPacket*>(mPacketList.mNext);
@@ -461,11 +466,7 @@ void CNetUDPConnector::ReceiveData()
   // batch: `recvfrom` leaves the socket event armed while data remains, and
   // `Entry` comes straight back after `SendData`.
   for (std::size_t datagrams = 0; datagrams < kMaxDatagramsPerReceive; ++datagrams) {
-    SNetPacket* packet = NewPacket();
-    if (!packet) {
-      break;
-    }
-
+    SNetPacket* const packet = &NewPacket();
     packet->ListLinkBefore(&acquiredPackets);
 
     sockaddr_in from{};
@@ -493,21 +494,23 @@ void CNetUDPConnector::ReceiveData()
       // Added in our engine implementation (net_GameChannel): a game channel datagram goes to its connection
       // whole, not through a shipped packet's 512 bytes.
       if (!d.bytes.empty() && d.bytes[0] == scfa::remote::net::kDatagramTag) {
+        CNetUDPConnection* target = nullptr; // one that is over counts it, if there is no other
         for (auto* connection : mConnections.owners()) {
-          if (
-            connection->GetAddr() == d.addrHost && connection->GetPort() == d.portHost &&
-            connection->IsBeforeErroredState()
-          ) {
-            connection->ProcessGameChannelDatagram(d.bytes.data(), d.bytes.size());
-            break;
+          if (connection->GetAddr() == d.addrHost && connection->GetPort() == d.portHost) {
+            target = connection;
+            if (connection->IsBeforeErroredState()) {
+              break;
+            }
           }
+        }
+        if (target != nullptr) {
+          target->ProcessGameChannelDatagram(d.bytes.data(), d.bytes.size());
+        } else {
+          NET_CountStrayGameDatagram(this, d.addrHost, d.portHost);
         }
         continue;
       }
-      SNetPacket* packet = NewPacket();
-      if (!packet) {
-        break;
-      }
+      SNetPacket* const packet = &NewPacket();
       packet->ListLinkBefore(&acquiredPackets);
       const int n = static_cast<int>(d.bytes.size() < 512 ? d.bytes.size() : 512);
       std::memcpy(packet->GetPayload(), d.bytes.data(), static_cast<std::size_t>(n));
@@ -754,12 +757,23 @@ void CNetUDPConnector::ProcessConnect(
     return;
   }
 
-  auto* const newConnection = new (std::nothrow) CNetUDPConnection(*this, address, port, kNetStatePending);
-  if (!newConnection) {
+  // A stranger's packet must not end the game: without memory only this request is refused, and the peer asks again.
+  const auto newConnection = scfa::AskForRefusable(scfa::RefusableRequest::PeerConnection, [&] {
+    auto connection = std::make_unique<CNetUDPConnection>(*this, address, port, kNetStatePending);
+    connection->ProcessConnect(packet);
+    return connection.release(); // it stands in mConnections
+  });
+  if (!newConnection.has_value()) {
+    const auto host = NET_GetDottedOctetFromUInt32(address); // short enough to lie in the text itself
+    scfa::Logf(
+      "CNetUDPConnector<%hu>::ProcessConnect(): ignoring CONNECT from %s:%d. %s",
+      GetLocalPort(),
+      host.c_str(),
+      port,
+      newConnection.error().what()
+    );
     return;
   }
-
-  newConnection->ProcessConnect(packet);
   if (mSelectedEvent) {
     SetEvent(mSelectedEvent);
   }
@@ -885,10 +899,7 @@ void CNetUDPConnector::ReceivePacket(
     size = kPacketMaxSize;
   }
 
-  SNetPacket* const packet = NewPacket();
-  if (!packet) {
-    return;
-  }
+  SNetPacket* const packet = &NewPacket();
   // Raw datagram blob copy into the packet header.
   memcpy(&packet->header, dat, size);
   packet->mSize = static_cast<int32_t>(size);
@@ -901,16 +912,16 @@ void CNetUDPConnector::ReceivePacket(
 /**
  * Acquires a packet from connector pool or allocates a new packet.
  */
-SNetPacket* CNetUDPConnector::NewPacket()
+SNetPacket& CNetUDPConnector::NewPacket()
 {
   if (mPacketList.empty()) {
-    return new (std::nothrow) SNetPacket{};
+    return *new SNetPacket{};
   }
 
   --mPacketPoolSize;
   SNetPacket* packet = mPacketList.ListGetNext();
   packet->ListUnlink();
-  return packet;
+  return *packet;
 }
 
 /**

@@ -7,7 +7,7 @@ function(scfa_release_pack package build folder version suffix)
   scfa_run("" bash tools/release/linux/package.sh "${build}" "${version}" "${SCFA_RELEASES}" "${suffix}")
   set(name "scfa-engine-${version}-linux-x64${suffix}.tar.gz")
   scfa_run("" cmake -E chdir "${folder}" cmake -E tar xf "../${name}")
-  scfa_release_has_licences("${folder}/licenses" linux)
+  scfa_release_has_licences("${folder}/licenses" linux-x64)
   scfa_release_has_typeface("${folder}" scfa-ui.nx2)
   scfa_release_made("${name}")
   if(suffix STREQUAL "") # both run on every computer

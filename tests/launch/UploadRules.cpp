@@ -10,7 +10,9 @@ using namespace rules;
 
 namespace
 {
-  /** The files of `.github/` with steps, in their lines. */
+  /**
+   * The files of `.github/` with steps, in their lines.
+   */
   bool HasSteps(
     const std::string& file
   )
@@ -18,7 +20,9 @@ namespace
     return file.starts_with(".github/") && file.ends_with(".yml");
   }
 
-  /** Each upload without its days and its reader behind them: `retention-days: 1 # a hand-over: <who takes it>`. */
+  /**
+   * Each upload without its days and its reader behind them: `retention-days: 1 # a hand-over: <who takes it>`.
+   */
   Breaches UploadsWithoutAReader(
     const Texts& texts
   )
@@ -72,7 +76,9 @@ namespace
     return breaches;
   }
 
-  /** The jobs of these workflows whose last step is not the one that keeps what a red job knew. */
+  /**
+   * The jobs of these workflows whose last step is not the one that keeps what a red job knew.
+   */
   Breaches JobsThatForget(
     const Texts& texts
   )

@@ -3,7 +3,7 @@
 #pragma once
 
 // Added in our engine implementation: when a Direct3D 12 frame is shown right after its last draw, from the draw thread
-// (`d3d_ShowAhead`), and when it waits for the next frame's start as before.
+// (`d3d_ShowAhead`), and when the frame thread shows it (scfa/gal/DisplayPace.h).
 
 namespace scfa::gal::d3d12
 {

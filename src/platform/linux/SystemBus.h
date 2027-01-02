@@ -25,7 +25,9 @@ namespace platform::linux_desktop
       const char* interfaceName;
     };
 
-    /** An answer, or why there is none, in the words of the bus. */
+    /**
+     * An answer, or why there is none, in the words of the bus.
+     */
     template <class Result>
     using Answer = std::expected<Result, std::string>;
 
@@ -34,12 +36,18 @@ namespace platform::linux_desktop
     SystemBus(const SystemBus&) = delete;
     SystemBus& operator=(const SystemBus&) = delete;
 
-    /** A property that is a text. */
+    /**
+     * A property that is a text.
+     */
     [[nodiscard]] Answer<std::string> Text(const Service& service, const char* property);
-    /** Calls a method that takes texts and answers with a number. */
+    /**
+     * Calls a method that takes texts and answers with a number.
+     */
     [[nodiscard]] Answer<std::uint32_t>
     Number(const Service& service, const char* method, std::initializer_list<const char*> texts);
-    /** Calls a method that takes a number and answers with nothing. */
+    /**
+     * Calls a method that takes a number and answers with nothing.
+     */
     Answer<void> Tell(const Service& service, const char* method, std::uint32_t number);
 
   private:

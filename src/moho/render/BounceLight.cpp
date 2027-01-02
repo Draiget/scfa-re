@@ -25,7 +25,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_RayBounce): see BounceLight.h.
+  /**
+   * Added in our engine implementation (ren_RayBounce): see BounceLight.h.
+   */
   int ren_RayBounce = 0;
   int ren_RayBounceRays = 4;
   float ren_RayBounceRadius = 10.0f;

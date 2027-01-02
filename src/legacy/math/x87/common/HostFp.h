@@ -34,8 +34,10 @@ namespace fa::x87::detail
   inline constexpr bool kHardwareFma = false;
 #endif
 #if SCFA_ARCH_ARM64
-  // Every ARM64 processor has it. Without this macro the results stay the same and each call takes the exact
-  // model's 60 to 260 ns instead of 1 to 12 (Apple M4).
+  /**
+   * Every ARM64 processor has it. Without this macro the results stay the same and each call takes the exact
+   * model's 60 to 260 ns instead of 1 to 12 (Apple M4).
+   */
   static_assert(
     kHardwareFma,
     "ARM64 always has a fused multiply-add: without __ARM_FEATURE_FMA the software x87 loses every fast path "
@@ -43,7 +45,9 @@ namespace fa::x87::detail
   );
 #endif
 
-  /// a * b + c rounded once. The elementwise builtin has no `errno`, so it is never a guarded call.
+  /**
+   * a * b + c rounded once. The elementwise builtin has no `errno`, so it is never a guarded call.
+   */
   [[nodiscard, gnu::always_inline]] inline double Fma(
     const double a,
     const double b,

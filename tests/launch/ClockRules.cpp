@@ -11,7 +11,9 @@ namespace
 {
   constexpr std::string_view kClock = "GetSystemTimeSecondsOnlyForProfileUse";
 
-  /** Each place where a script that we ship asks for the time of the computer. None of them measures anything. */
+  /**
+   * Each place where a script that we ship asks for the time of the computer. None of them measures anything.
+   */
   Breaches ClocksInScripts(
     const Texts& texts
   )
@@ -38,7 +40,9 @@ namespace
     return breaches;
   }
 
-  /** The scripts that the engine brings along. */
+  /**
+   * The scripts that the engine brings along.
+   */
   const Texts& Scripts()
   {
     static const Texts texts = [] {

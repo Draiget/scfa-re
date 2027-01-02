@@ -22,7 +22,9 @@ namespace
 {
   using namespace moho::particlemerge;
 
-  /** Stand-ins for textures: only their addresses count. */
+  /**
+   * Stand-ins for textures: only their addresses count.
+   */
   char gTextures[256];
 
   [[nodiscard]] Candidate Bucket(
@@ -64,7 +66,9 @@ namespace
 
   using RangeList = std::vector<std::pair<std::uint32_t, std::uint32_t>>;
 
-  /** What the vertex shader finds for one instance: the run, as its search goes. */
+  /**
+   * What the vertex shader finds for one instance: the run, as its search goes.
+   */
   [[nodiscard]] std::uint32_t RunOf(
     const Group& group,
     const std::uint32_t instance
@@ -79,7 +83,9 @@ namespace
     return run;
   }
 
-  /** Every particle of the group is drawn with its own bucket's textures and flags, in the buckets' order. */
+  /**
+   * Every particle of the group is drawn with its own bucket's textures and flags, in the buckets' order.
+   */
   void ExpectLookups(
     const std::vector<Candidate>& candidates,
     const Group& group
@@ -302,6 +308,67 @@ TEST(
   const Techniques own = patched("DepthState( Depth_Enable_Less_Write_None )", "DepthState( Depth_Always )");
   EXPECT_EQ(own.families.size(), 6U);
   EXPECT_EQ(patched("WorldVS(false,false)", "WorldVS(Flag,false)").variants.size(), 24U);
+}
+
+/**
+ * Buckets share draws while the processor holds the frames back, and keep their own while the card does.
+ */
+TEST(
+  ParticleMerge,
+  PaysOnlyWhileNothingWaitsForTheCard
+)
+{
+  Payoff payoff;
+  EXPECT_TRUE(payoff.Merges()) << "nothing measured yet";
+  const auto run = [&payoff](const int frames, const float frameMs, const float cardWaitMs) {
+    int changes = 0;
+    for (int frame = 0; frame < frames; ++frame) {
+      const bool before = payoff.Merges();
+      payoff.Frame(frameMs, cardWaitMs);
+      changes += payoff.Merges() != before ? 1 : 0;
+    }
+    return changes;
+  };
+  EXPECT_EQ(run(500, 8.0f, -1.0f), 0) << "a device that does not measure the wait";
+  EXPECT_EQ(run(1, 40.0f, 30.0f), 0) << "one slow frame";
+  EXPECT_EQ(run(1, 900.0f, 850.0f), 0) << "one long stop";
+  EXPECT_EQ(run(500, 16.0f, 12.0f), 1) << "the card is the limit";
+  EXPECT_FALSE(payoff.Merges());
+  EXPECT_EQ(run(500, 16.0f, 1.3f), 0) << "what is left of the wait at the limit once nothing is merged";
+  EXPECT_FALSE(payoff.Merges());
+  EXPECT_EQ(run(500, 5.0f, 0.1f), 1);
+  EXPECT_TRUE(payoff.Merges());
+  EXPECT_EQ(run(500, 5.0f, 1.2f), 0) << "the wait that merging itself brings";
+  EXPECT_TRUE(payoff.Merges());
+}
+
+/**
+ * A card that merging costs so much that the wait crosses both limits: ten minutes with few changes, and none missed
+ * once the fight is another.
+ */
+TEST(
+  ParticleMerge,
+  TheChoiceDoesNotSwing
+)
+{
+  Payoff payoff;
+  int changes = 0;
+  int last = 0;
+  constexpr int kFrames = 30 * 60 * 10;
+  for (int frame = 0; frame < kFrames; ++frame) {
+    const bool before = payoff.Merges();
+    payoff.Frame(33.0f, before ? 4.0f : 0.0f);
+    if (payoff.Merges() != before) {
+      ++changes;
+      last = frame;
+    }
+  }
+  EXPECT_LE(changes, 16);
+  EXPECT_GT(last, kFrames / 2);
+  for (int frame = 0; frame < 30 * 70; ++frame) {
+    payoff.Frame(33.0f, 10.0f);
+  }
+  EXPECT_FALSE(payoff.Merges());
 }
 
 TEST(

@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <iterator>
@@ -45,10 +46,14 @@ namespace
   constexpr u64 kTie = kPatterns / 2;
   constexpr u64 kSign = u64{1} << 63;
 
-  /// Kept fractions: a power of two (denser below it), odd and even last bits, a carry through every bit.
+  /**
+   * Kept fractions: a power of two (denser below it), odd and even last bits, a carry through every bit.
+   */
   constexpr u64 kHeads[] = {0, 1, 2, 0x2AAAAA, 0x555555, 0x7FFFFE, 0x7FFFFF};
 
-  /// Every interval of patterns over which a rounding is constant, by its ends, and patterns inside.
+  /**
+   * Every interval of patterns over which a rounding is constant, by its ends, and patterns inside.
+   */
   constexpr u64 kDroppedClasses[] = {0, 1, kTie / 2, kTie - 1, kTie, kTie + 1, kTie + kTie / 2, kPatterns - 1};
 
   [[nodiscard]] constexpr u64 MakeBits(
@@ -67,7 +72,9 @@ namespace
     return std::bit_cast<double>(bits);
   }
 
-  /// `value` to 24 bits in a double, by the definition.
+  /**
+   * `value` to 24 bits in a double, by the definition.
+   */
   template <int kWords>
   [[nodiscard]] u64 ExpectedRound24(
     const Dyadic<kWords>& value
@@ -100,7 +107,9 @@ namespace
     return above == below ? std::optional(above) : std::nullopt;
   }
 
-  /// `margin` units in v's last place.
+  /**
+   * `margin` units in v's last place.
+   */
   template <int kWords>
   [[nodiscard]] Dyadic<kWords> InUlps(
     const Dyadic<kWords>& v,
@@ -110,10 +119,14 @@ namespace
     return {false, v.lsb, Wide<kWords>(margin)};
   }
 
-  /// The margins the fast routines use, and the ends of the range a margin may have.
+  /**
+   * The margins the fast routines use, and the ends of the range a margin may have.
+   */
   constexpr u64 kMargins[] = {1, 2, 4, 40, 300, 1024, 2048, 8192, u64{1} << 20, (u64{1} << 27) - 1};
 
-  /// The dropped patterns on both sides of a margin's edge, on both sides of the midpoint, and far away.
+  /**
+   * The dropped patterns on both sides of a margin's edge, on both sides of the midpoint, and far away.
+   */
   [[nodiscard]] std::vector<u64> PatternsAroundMargin(
     const u64 margin
   )
@@ -162,7 +175,9 @@ TEST(
   EXPECT_EQ(std::bit_cast<u64>(fa::x87::fast::Round24Even(-0.0)), kSign);
 }
 
-/// The residual moves a tie and nothing else.
+/**
+ * The residual moves a tie and nothing else.
+ */
 TEST(
   X87Rounding,
   Round24SumRoundsTheUnroundedSum
@@ -209,8 +224,10 @@ TEST(
 
 // ---- The decisions ---------------------------------------------------------------------------------
 
-/// A decision never settles a rounding the error could change, and settles every one of a normal float that is farther
-/// than the margin.
+/**
+ * A decision never settles a rounding the error could change, and settles every one of a normal float that is farther
+ * than the margin.
+ */
 TEST(
   X87Rounding,
   MarginInUlpsIsKeptToItsEdge
@@ -341,7 +358,9 @@ TEST(
   }
 }
 
-/// Zeros, denormals, infinities and NaNs belong to the exact model.
+/**
+ * Zeros, denormals, infinities and NaNs belong to the exact model.
+ */
 TEST(
   X87Rounding,
   DecisionsDeclineWhatHasNoMargin
@@ -446,7 +465,9 @@ namespace
 {
   using fa::X87Float;
 
-  /// The register's value: the class holds one double and nothing else.
+  /**
+   * The register's value: the class holds one double and nothing else.
+   */
   [[nodiscard]] u64 Held(
     const X87Float value
   ) noexcept
@@ -461,7 +482,9 @@ namespace
     return std::bit_cast<X87Float>(bits);
   }
 
-  /// `value` to 24 bits with a register's exponents, then as a double holds it. Zero keeps its own rules.
+  /**
+   * `value` to 24 bits with a register's exponents, then as a double holds it. Zero keeps its own rules.
+   */
   template <int kWords>
   [[nodiscard]] bool IsRounded(
     const X87Float actual,
@@ -471,7 +494,9 @@ namespace
     return SameValue(Decode<kWords>(Held(actual), kBinary64), RoundTo(value, 24));
   }
 
-  /// Significands of 24 bits whose sums and products carry, cancel and tie.
+  /**
+   * Significands of 24 bits whose sums and products carry, cancel and tie.
+   */
   constexpr std::uint32_t kSignificands[] =
     {0x800000, 0x800001, 0x800002, 0x800003, 0xC00000, 0xAAAAAA, 0xAAAAAB, 0xD55555, 0xFFFFFE, 0xFFFFFF};
 } // namespace
@@ -522,7 +547,9 @@ TEST(
   EXPECT_EQ(wrong, 0u);
 }
 
-/// Six float lanes multiply and divide without leaving the register, and only the store rounds into the float range.
+/**
+ * Six float lanes multiply and divide without leaving the register, and only the store rounds into the float range.
+ */
 TEST(
   X87Rounding,
   X87FloatKeepsTheExponentUntilTheStore
@@ -605,8 +632,10 @@ namespace
     return std::bit_cast<std::uint32_t>(value);
   }
 
-  /// Finite lanes whose products and sums reach every edge: zeros, denormals, the smallest normal floats, pairs
-  /// whose product lies on either side of the smallest normal float, and pairs whose product leaves the range.
+  /**
+   * Finite lanes whose products and sums reach every edge: zeros, denormals, the smallest normal floats, pairs
+   * whose product lies on either side of the smallest normal float, and pairs whose product leaves the range.
+   */
   constexpr float kStoredMagnitudes[] = {
     0.0f,
     0x1p-149f,
@@ -624,8 +653,10 @@ namespace
   };
 } // namespace
 
-/// Each product and each sum rounded to 24 bits, the last one into a float, by exact arithmetic. With the register's
-/// own steps, NaNs and infinities too, StoredSteps.AreTheRegisters compares them (tests/sim_math).
+/**
+ * Each product and each sum rounded to 24 bits, the last one into a float, by exact arithmetic. With the register's
+ * own steps, NaNs and infinities too, StoredSteps.AreTheRegisters compares them (tests/sim_math).
+ */
 TEST(
   X87Rounding,
   StoredProductsAndSumsRoundEachStepOnce

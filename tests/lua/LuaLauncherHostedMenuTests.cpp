@@ -256,6 +256,9 @@ namespace
       said = nil
       menu:LoadMission()
       assert(said == 'In a lobby')
+      said = nil
+      menu:LoadSkirmish()
+      assert(said == 'In a lobby')
       -- A started game neither switches nor returns.
       menu:JoinGame({ uid = '3', started = true })
       assert(switched == 0 and returned == 0)
@@ -468,7 +471,9 @@ namespace
     )LUA");
   }
 
-  // The page's footer while FAF's lobby is left or lost: our servers' games stay listed, and the button reconnects.
+  /**
+   * The page's footer while FAF's lobby is left or lost: our servers' games stay listed, and the button reconnects.
+   */
   TEST_F(
     LuaLauncherHostedMenu,
     TheFooterReconnectsWhileOtherGamesAreListed
@@ -590,8 +595,10 @@ namespace
     )LUA");
   }
 
-  // Options > Launcher music: the launcher has its music and its movie's sound only when they are wanted, whatever the
-  // music volume, which is the games' too.
+  /**
+   * Options > Launcher music: the launcher has its music and its movie's sound only when they are wanted, whatever the
+   * music volume, which is the games' too.
+   */
   TEST_F(
     LuaLauncherHostedMenu,
     TheLaunchersMusicFollowsItsOption

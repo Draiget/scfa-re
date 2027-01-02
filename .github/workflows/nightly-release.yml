@@ -1,7 +1,8 @@
 name: Nightly release
 
-# Publishes master's head as the latest release unless more than 5 % of that night's Replay parity desynced anew: the x64 and
-# x86 engine, the commits since the previous nightly, and the parity run it passed. Started by hand
+# Publishes master's head as the latest release unless more than 5 % of that night's Replay parity desynced anew, or the
+# newest Shipped tests did not pass: the x64 and x86 engine, the commits since the previous nightly, and the parity run it
+# passed. Started by hand it says how those tests stand and goes on;
 # it only builds and writes the notes, unless `publish` is ticked; with `release` ticked it makes a release
 # (YYYY.MM.NNN, its read-through changelog on top of the notes) instead of a nightly. tools/release/README.md.
 on:
@@ -58,7 +59,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
-      actions: read # the parity run's report
+      actions: read # the parity run's report, and how the shipped tests ended
     outputs:
       # The tools of the commit to build. One from before cmake/settings/tools.cmake gets this workflow's.
       windows-llvm: ${{ steps.tools.outputs.windows-llvm }}
@@ -78,8 +79,18 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: $/.github/actions/python
+      - id: tests
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 3
+          script: |-
+            const { release } = require('./.github/scripts/shipped-form.js');
+            await release({ github, context, core });
       - id: plan
         env:
+          TESTS: ${{ steps.tests.outputs.line }}
+          HOLD: ${{ steps.tests.outputs.hold }}
+          TESTED: ${{ steps.tests.outputs.tested }}
           GH_TOKEN: ${{ github.token }}
           REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
           PARITY_RUN: ${{ github.event.workflow_run.id }}
@@ -129,6 +140,13 @@ jobs:
           if [ "$skip" = true ]; then
             echo "$sha already has a $kind: nothing to publish." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # All tests on the code that people download (.github/scripts/shipped-form.js, `release`).
+          echo "$TESTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$TESTED" ]; then
+            untested=$(git rev-list --count "$TESTED..$sha" 2>/dev/null || echo "an unknown number of")
+            if [ "$untested" != 0 ]; then echo "Commits of this release that they did not see: $untested" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          fi
+          if [ "$HOLD" != false ]; then skip=true; fi
           # More than 5 % of the played replays desync where they didn't before: nothing to publish
           # (tools/release/check/ParityGate.h; crashes and other failures don't count). No report at
           # all fails this step.
@@ -169,7 +187,7 @@ jobs:
             echo "$system=$jobs" | tee -a "$GITHUB_OUTPUT"
           done
 
-  # scfa-lua.nx2 made for FAF's files of tonight: tools/fa-lua/refresh.py merges the pull requests in
+  # scfa-lua.nx2 made for FAF's files of tonight: tools/fa-lua/Refresh.cmake merges the pull requests in
   # data/fa-lua/sources.txt onto FAF's deploy branches again, so a FAF release that changed one of the
   # files gets the fix rebuilt for it instead of losing it until someone runs the script. A merge that
   # conflicts leaves that file out for that FAF version. The summary lists what differs from the commit;
@@ -183,13 +201,20 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
-      - uses: $/.github/actions/python
+      - uses: $/.github/actions/tools
+      # A commit from before the refresh was in CMake gets this workflow's, and is refreshed with its own list and patches.
+      - run: |
+          if [ ! -f tools/fa-lua/Refresh.cmake ]; then
+            git fetch --quiet --depth 1 origin "$GITHUB_WORKFLOW_SHA"
+            git checkout --quiet "$GITHUB_WORKFLOW_SHA" -- tools/fa-lua/Refresh.cmake cmake/ScfaNetwork.cmake \
+              cmake/ScfaPolicy.cmake cmake/settings/tools.cmake
+          fi
       - name: Refresh data/fa-lua from FAForever/fa
         continue-on-error: true
         run: |
           git clone --quiet --filter=blob:none --no-checkout https://github.com/FAForever/fa.git "$RUNNER_TEMP/fa"
           status=0
-          python3 tools/fa-lua/refresh.py --fa "$RUNNER_TEMP/fa" > refresh.log 2>&1 || status=$?
+          cmake "-DFA=$RUNNER_TEMP/fa" -P tools/fa-lua/Refresh.cmake > refresh.log 2>&1 || status=$?
           cat refresh.log
           # 3: written, with conflicts left out. Anything else failed, maybe half-way: the commit's data.
           if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
@@ -204,12 +229,12 @@ jobs:
             case $status in
               0) ;;
               3) echo "Merge conflicts: the files named above are left out for those FAF branches." ;;
-              *) echo "refresh.py failed ($status): the builds use the commit's data/fa-lua." ;;
+              *) echo "Refresh.cmake failed ($status): the builds use the commit's data/fa-lua." ;;
             esac
             if git diff --quiet -- data/fa-lua && [ -z "$(git ls-files --others --exclude-standard data/fa-lua)" ]; then
               echo "Same as the commit's data/fa-lua."
             else
-              echo "Differs from the commit's data/fa-lua (run tools/fa-lua/refresh.py and commit it):"
+              echo "Differs from the commit's data/fa-lua (run tools/fa-lua/Refresh.cmake and commit it):"
               echo '```'
               git diff --stat -- data/fa-lua
               git ls-files --others --exclude-standard data/fa-lua
@@ -622,7 +647,7 @@ jobs:
           cmake -P tools/release/Release.cmake notes zips notes.md player-notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
       # The signature the game and setup check before they install a release by themselves. Without the key the
-      # release still goes out, and players are told an update exists instead of getting it installed.
+      # release still goes out, but the game and setup refuse to install it until sign-release.yml has signed it.
       # The signing tool is the engine's own code (src/update/ReleaseSigning.h, tools/release-sign).
       - env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }} # zizmor: ignore[secrets-outside-env] # the repository has no environments

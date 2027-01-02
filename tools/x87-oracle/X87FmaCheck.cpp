@@ -35,7 +35,9 @@ namespace fma = fa::x87::fma;
 
 namespace
 {
-  /// The x87 unit's routines (legacy/math/X87Math64.S) where X87Fma.h has one, the software elsewhere.
+  /**
+   * The x87 unit's routines (legacy/math/X87Math64.S) where X87Fma.h has one, the software elsewhere.
+   */
   [[nodiscard]] Implementation UnitImplementation() noexcept
   {
     Implementation table = kSoftware;
@@ -74,7 +76,9 @@ namespace
 
   std::mutex gPrint;
 
-  /// Prints the first cases of a block where the two give other outputs.
+  /**
+   * Prints the first cases of a block where the two give other outputs.
+   */
   void ListDifferences(
     const Implementation& first,
     const Implementation& second,
@@ -101,7 +105,9 @@ namespace
     });
   }
 
-  /// @return Whether every block of the sets gives the expected digest: the stored one, or the unit's.
+  /**
+   * @return Whether every block of the sets gives the expected digest: the stored one, or the unit's.
+   */
   bool CheckSets(
     const std::vector<const CaseSet*>& sets,
     const Part part,
@@ -158,7 +164,9 @@ namespace
     return std::memcmp(&a, &b, sizeof(T)) == 0;
   }
 
-  /// A 64-bit mixer: the inputs of the remainders.
+  /**
+   * A 64-bit mixer: the inputs of the remainders.
+   */
   [[nodiscard]] std::uint64_t Mix(
     std::uint64_t value
   ) noexcept
@@ -168,7 +176,9 @@ namespace
     return value ^ (value >> 31);
   }
 
-  /// @return Whether the routines that no set holds give what they must equal.
+  /**
+   * @return Whether the routines that no set holds give what they must equal.
+   */
   bool CheckOwn(
     const Part part
   )

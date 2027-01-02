@@ -14,7 +14,7 @@ A switch is a setting of the engine that has no row in the Options window, or th
 | [Lua](switches-lua.md) | `/nofaflua`, `lua_AllowPrecompiledChunks`, `lua_ArenaHugePages`, `lua_ArenaPrefetch` ... |
 | [Frame clock and world](switches-frame-clock-and-world.md) | `wld_BeatAhead`, `wld_EarlyCommandLineSession`, `wld_FrameClock`, `wld_FrameClockNetwork` ... |
 | [Loading and memory](switches-loading-and-memory.md) | `map_FieldRevisions`, `map_HeightErrorWide`, `mem_InlineTransformCopy`, `mem_SmallBlockIndexTable` ... |
-| [Sound](switches-sound.md) | `snd_CreateEarly`, `snd_DistantSounds`, `snd_ReadAhead`, `snd_RetailSpatial` |
+| [Sound](switches-sound.md) | `snd_CreateEarly`, `snd_DistantSounds`, `snd_GameOverFade`, `snd_ReadAhead` ... |
 | [Replays and saves](switches-replays-and-saves.md) | `replay_KeyframeEvery`, `replay_KeyframeMaxMB`, `replay_KeyframeQuietDisk`, `replay_PrepareKeyframes` ... |
 | [Diagnostics](switches-diagnostics.md) | `dbg_FrameSampler`, `dbg_RulesTraceAlways`, `log_Background`, `sys_FastCores` ... |
 | [Start-up flags and other switches](switches-start-up-flags-and-other-switches.md) | `/benchmark`, `/borderless`, `/monitor <n>`, `/movies` ... |

@@ -20,6 +20,7 @@ namespace
       LuaFixture::SetUp();
       Run(R"(
         on, skin, scale, width, height = true, 'uef', 1, 68, 60
+        pixels = 1
         files = {
           ['/scfa/svg/game/resources/energy_btn_over.svg'] = true,
           ['/scfa/svg/game/resources/mass_btn_dis.svg'] = true,
@@ -43,6 +44,7 @@ namespace
           ['/scfa/modules/lua/ui/remaster/signs.lua'] = art,
           ['/lua/ui/uiutil.lua'] = { GetCurrentSkinName = function() return skin end },
           ['/lua/maui/layouthelpers.lua'] = { GetPixelScaleFactor = function() return scale end },
+          ['/scfa/modules/lua/ui/uiscale.lua'] = { PixelsPerUnit = function() return pixels end },
           ['/scfa/modules/lua/ui/remaster/vector.lua'] = { Palette = function() return {} end, Has = function() return true end },
         }
         function import(name) return modules[name] or {} end
@@ -51,7 +53,9 @@ namespace
     }
   };
 
-  // One file for all four factions: the skin says whose colours it is drawn in.
+  /**
+   * One file for all four factions: the skin says whose colours it is drawn in.
+   */
   TEST_F(
     LuaChrome,
     AButtonIsDrawnInTheSkinsColours
@@ -70,7 +74,9 @@ namespace
     EXPECT_EQ(Str("return drawn.layer.faction"), "uef");
   }
 
-  // The game's mass and energy buttons change size from state to state; the drawn ones keep one.
+  /**
+   * The game's mass and energy buttons change size from state to state; the drawn ones keep one.
+   */
   TEST_F(
     LuaChrome,
     TheMassAndEnergyButtonsKeepOneSize
@@ -81,6 +87,28 @@ namespace
     Run("width, height = 64, 56");
     EXPECT_EQ(Str("return Chrome.Swap({}, '/textures/ui/aeon/game/resources/mass_btn_dis.dds')"), "drawn");
     EXPECT_TRUE(Bool("return drawn.lw == 72 and drawn.lh == 60"));
+  }
+
+  /**
+   * A sign is drawn once for each size of the interface, whether the engine enlarges it or Lua does.
+   */
+  TEST_F(
+    LuaChrome,
+    ASignIsDrawnAgainForAnotherSize
+  )
+  {
+    Run(R"(
+      painted = 0
+      art.Drawing = function() return '<path/>' end
+      import('/scfa/modules/lua/ui/remaster/vector.lua').Paint = function() painted = painted + 1 return 'sign ' .. painted end
+      function Sign() return Chrome.Swap({}, '/textures/ui/common/game/signs/one.dds') end
+    )");
+    EXPECT_EQ(Str("return Sign()"), "sign 1");
+    EXPECT_EQ(Str("return Sign()"), "sign 1");
+    Run("pixels = 2");
+    EXPECT_EQ(Str("return Sign()"), "sign 2");
+    Run("pixels, scale = 1, 2"); // the same size on the screen
+    EXPECT_EQ(Str("return Sign()"), "sign 2");
   }
 
   TEST_F(
@@ -94,7 +122,9 @@ namespace
     EXPECT_TRUE(Bool("return Chrome.Swap({}, '/textures/ui/uef/game/medium-btn/medium_btn_up.dds') == nil"));
   }
 
-  // The construction panel's small keys: each has a sign, dimmed while the key can't be used.
+  /**
+   * The construction panel's small keys: each has a sign, dimmed while the key can't be used.
+   */
   TEST_F(
     LuaChrome,
     TheConstructionKeysSignsAreDrawn
@@ -124,9 +154,11 @@ namespace
     }
   }
 
-  // Two boxes that touch in the layout are one plate, whoever they belong to. Once the player gave one of them a place
-  // of its own (hud/places.lua) they are drawn apart: each gets its frame, and the moved one's hangs in it and goes
-  // with it.
+  /**
+   * Two boxes that touch in the layout are one plate, whoever they belong to. Once the player gave one of them a place
+   * of its own (hud/places.lua) they are drawn apart: each gets its frame, and the moved one's hangs in it and goes
+   * with it.
+   */
   TEST_F(
     LuaChrome,
     APartWithAPlaceOfItsOwnHasItsOwnFrame
@@ -197,8 +229,10 @@ namespace
     EXPECT_NE(apart.find("100+150;"), std::string::npos) << apart;
   }
 
-  // Every picture of the game that the look had a texture for finds a drawing: a file of data/scfa/svg, a frame of
-  // chrome.lua's Parts or a sign of pingart.lua.
+  /**
+   * Every picture of the game that the look had a texture for finds a drawing: a file of data/scfa/svg, a frame of
+   * chrome.lua's Parts or a sign of pingart.lua.
+   */
   TEST_F(
     LuaChrome,
     EachPictureOfTheLookIsDrawn

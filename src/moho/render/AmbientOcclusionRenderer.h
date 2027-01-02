@@ -46,17 +46,23 @@ namespace moho
   public:
     [[nodiscard]] static AmbientOcclusionRenderer& Get();
 
-    /** The option is not Off and the device has an occlusion kernel (the compute one, or GTAO's GPU programs). */
+    /**
+     * The option is not Off and the device has an occlusion kernel (the compute one, or GTAO's GPU programs).
+     */
     [[nodiscard]] bool IsActive();
 
-    /** The first and the last thing of a drawn frame: a view's points last until the frame after (ren_AoEveryOther). */
+    /**
+     * The first and the last thing of a drawn frame: a view's points last until the frame after (ren_AoEveryOther).
+     */
     void BeginFrame();
     void EndFrame() noexcept
     {
       mFrames.End();
     }
 
-    /** What the views' last frames left is gone, as the device is. */
+    /**
+     * What the views' last frames left is gone, as the device is.
+     */
     void ForgetFrames() noexcept;
 
     /**
@@ -67,32 +73,48 @@ namespace moho
     Render(const GeomCamera3& camera, int x, int y, int width, int height, float shadowReach, const Shadow* shadow);
 
   private:
-    /** Re-bakes terrain shadows when the map's heightfield or the sun changed; false when there are none. */
+    /**
+     * Re-bakes terrain shadows when the map's heightfield or the sun changed; false when there are none.
+     */
     [[nodiscard]] bool PrepareTerrainShadows(const float sun[3]);
 
-    /** `ren_AoProbe`: the standard kernel as the measurement wants it, made when first asked for; null: as ever. */
+    /**
+     * `ren_AoProbe`: the standard kernel as the measurement wants it, made when first asked for; null: as ever.
+     */
     [[nodiscard]] scfa::gal::GpuProgram* Probe();
 
-    /** A view's last frame (ren_AoEveryOther) and the two buffers its points take turns in. */
+    /**
+     * A view's last frame (ren_AoEveryOther) and the two buffers its points take turns in.
+     */
     struct View
     {
       AoHistory history;
       RayPointBuffer points[2];
     };
 
-    /** The place `camera`'s view has, or one no view used last; null when others hold them all. */
+    /**
+     * The place `camera`'s view has, or one no view used last; null when others hold them all.
+     */
     [[nodiscard]] View* ViewOf(const void* camera) noexcept;
 
-    /** The kernel that works out every other point, made when first asked for; null when it can't be. */
+    /**
+     * The kernel that works out every other point, made when first asked for; null when it can't be.
+     */
     [[nodiscard]] scfa::gal::GpuProgram* EveryOther();
 
-    /** ren_AoOpenTiles: that kernel, or the one for all points, with the marks; null when it can't be made. */
+    /**
+     * ren_AoOpenTiles: that kernel, or the one for all points, with the marks; null when it can't be made.
+     */
     [[nodiscard]] scfa::gal::GpuProgram* Marking(bool everyOther);
 
-    /** ren_AoOpenTiles: the blur over the marked parts of a view alone; null when it can't be made. */
+    /**
+     * ren_AoOpenTiles: the blur over the marked parts of a view alone; null when it can't be made.
+     */
     [[nodiscard]] scfa::gal::GpuProgram* TileComposite(bool inQuads);
 
-    /** The pass that brings a coarser grid's points (ren_RayPoints) to the frame, made when a view first needs it. */
+    /**
+     * The pass that brings a coarser grid's points (ren_RayPoints) to the frame, made when a view first needs it.
+     */
     [[nodiscard]] bool PreparePointComposite();
 
     scfa::gal::Device* mDevice = nullptr;

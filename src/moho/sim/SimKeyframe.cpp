@@ -45,8 +45,10 @@ namespace moho
     std::unordered_map<std::uint64_t, void*> sRestoredBlocks;
     std::vector<SFormationPointer> sRestoredFormationPointers;
 
-    // An ACU upgrading when the keyframe was saved: the 'started' notify message its OnWorkBegin sent
-    // before then (lua/sim/units/ACUUnit.lua, Unit:SendNotifyMessage), in that message's fields.
+    /**
+     * An ACU upgrading when the keyframe was saved: the 'started' notify message its OnWorkBegin sent
+     * before then (lua/sim/units/ACUUnit.lua, Unit:SendNotifyMessage), in that message's fields.
+     */
     struct SRestoredEnhancement
     {
       std::string id;
@@ -298,9 +300,10 @@ namespace moho
       sim.mCommandSources[index].mTimeouts = header.timeouts[index];
     }
 
-    global_State* const lua = sim.mLuaState->m_state->l_G;
-    lua->nblocks = static_cast<lu_mem>(header.luaBlocks);
-    lua->GCthreshold = static_cast<lu_mem>(header.luaThreshold);
+    global_State* const heap = sim.mLuaState->m_state->l_G;
+    heap->nblocks = static_cast<lu_mem>(header.luaBlocks);
+    heap->GCthreshold = static_cast<lu_mem>(header.luaThreshold);
+    (void)lua::MarkLoadedHeap(sim.mLuaState); // lua_GcMarkAtLoad
 
     sFlattenLog = header.flattens;
     sRestore.reset();

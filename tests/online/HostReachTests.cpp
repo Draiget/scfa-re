@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -34,7 +35,9 @@ namespace
 
   constexpr StunTransactionId kVectorId{0xb7, 0xe7, 0xa7, 0x01, 0xbc, 0x34, 0xd6, 0x86, 0xfa, 0x87, 0xdf, 0xae};
 
-  // RFC 5769 2.2: a Binding Response with XOR-MAPPED-ADDRESS 192.0.2.1:32853.
+  /**
+   * RFC 5769 2.2: a Binding Response with XOR-MAPPED-ADDRESS 192.0.2.1:32853.
+   */
   const std::vector<std::uint8_t> kIpv4Response{
     0x01, 0x01, 0x00, 0x3c, 0x21, 0x12, 0xa4, 0x42, 0xb7, 0xe7, 0xa7, 0x01, 0xbc, 0x34, 0xd6, 0x86,
     0xfa, 0x87, 0xdf, 0xae, 0x80, 0x22, 0x00, 0x0b, 0x74, 0x65, 0x73, 0x74, 0x20, 0x76, 0x65, 0x63,
@@ -43,7 +46,9 @@ namespace
     0x2a, 0xf9, 0xba, 0x53, 0xf0, 0x6b, 0xe7, 0xd7, 0x80, 0x28, 0x00, 0x04, 0xc0, 0x7d, 0x4c, 0x96,
   };
 
-  // RFC 5769 2.3: the same with XOR-MAPPED-ADDRESS [2001:db8:1234:5678:11:2233:4455:6677]:32853.
+  /**
+   * RFC 5769 2.3: the same with XOR-MAPPED-ADDRESS [2001:db8:1234:5678:11:2233:4455:6677]:32853.
+   */
   const std::vector<std::uint8_t> kIpv6Response{
     0x01, 0x01, 0x00, 0x48, 0x21, 0x12, 0xa4, 0x42, 0xb7, 0xe7, 0xa7, 0x01, 0xbc, 0x34, 0xd6, 0x86, 0xfa, 0x87, 0xdf,
     0xae, 0x80, 0x22, 0x00, 0x0b, 0x74, 0x65, 0x73, 0x74, 0x20, 0x76, 0x65, 0x63, 0x74, 0x6f, 0x72, 0x20, 0x00, 0x20,
@@ -52,7 +57,9 @@ namespace
     0x82, 0x92, 0xc2, 0x75, 0xbf, 0xe3, 0xed, 0x41, 0x80, 0x28, 0x00, 0x04, 0xc8, 0xfb, 0x0b, 0x4c,
   };
 
-  /** a.b.c.d, made from its parts: private and shared address ranges, which the classification needs. */
+  /**
+   * a.b.c.d, made from its parts: private and shared address ranges, which the classification needs.
+   */
   std::string Ip(
     const int a,
     const int b,
@@ -419,7 +426,9 @@ TEST(
 
 namespace
 {
-  /** Waits up to 10 s for `done`. */
+  /**
+   * Waits up to 10 s for `done`.
+   */
   [[nodiscard]] bool Within10s(
     const std::function<bool()>& done
   )
@@ -607,8 +616,10 @@ TEST(
   EXPECT_EQ(answers[1].error, "found nothing");
 }
 
-// The real network, only with SCFA_TEST_NETWORK=1: the public STUN servers the launcher asks, and this computer's
-// router (a forward of UDP port 27399 that is removed again at the end).
+/**
+ * The real network, only with SCFA_TEST_NETWORK=1: the public STUN servers the launcher asks, and this computer's
+ * router (a forward of UDP port 27399 that is removed again at the end).
+ */
 TEST(
   HostReach,
   PublicStunServersAnswer

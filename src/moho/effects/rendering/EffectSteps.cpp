@@ -13,6 +13,7 @@
 #include "moho/effects/rendering/CEffectManagerImpl.h"
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/CEfxEmitter.h"
+#include "moho/effects/rendering/CEfxTrailEmitter.h"
 #include "moho/effects/rendering/IEffect.h"
 #include "moho/entity/Entity.h"
 #include "moho/render/EBeamParam.h"
@@ -46,9 +47,19 @@ namespace moho
     &sim_EffectStepsTarget
   );
 
+  bool sim_EffectStepsOnWorkers = true;
+  TConVar<bool> gTConVar_sim_EffectStepsOnWorkers(
+    "sim_EffectStepsOnWorkers",
+    "64-bit, with sim_EffectSteps and sim_ParallelEffects: the worker that ticks an effect also writes its record back "
+    "before and reads it again after, so the sim thread does not touch the effects it hands out (same effects).",
+    &sim_EffectStepsOnWorkers
+  );
+
   namespace
   {
-    /// The place of an entity's address among the 4,096 bits of CEffectSteps::mGoneBits.
+    /**
+     * The place of an entity's address among the 4,096 bits of CEffectSteps::mGoneBits.
+     */
     [[nodiscard]] std::size_t GoneBit(
       const Entity* const entity
     ) noexcept
@@ -62,11 +73,15 @@ namespace moho
       const Sim* mSim = nullptr;
       CEffectSteps* mSteps = nullptr;
     };
-    // The sim's manager, normally one; a short array, looked up by manager.
+    /**
+     * The sim's manager, normally one; a short array, looked up by manager.
+     */
     std::vector<SOwner> sOwners;
 
-    // Added in our engine implementation (issue #720): a manager with no sim (CHostedEffectManager) never has steps,
-    // and its thread may run beside a sim's, whose list it leaves alone.
+    /**
+     * Added in our engine implementation (issue #720): a manager with no sim (CHostedEffectManager) never has steps,
+     * and its thread may run beside a sim's, whose list it leaves alone.
+     */
     [[nodiscard]] bool MayOwnSteps(
       const IEffectManager* const manager
     ) noexcept
@@ -261,8 +276,31 @@ namespace moho
     }
   }
 
+  bool EFFECT_TicksOnWorkers(
+    const IEffect& effect
+  ) noexcept
+  {
+    const std::type_info& type = typeid(effect);
+    return type == typeid(CEfxEmitter) || type == typeid(CEfxTrailEmitter) || type == typeid(CEfxBeam);
+  }
+
+  bool CEffectSteps::TicksOnWorkers(
+    const SStep& step
+  ) noexcept
+  {
+    switch (step.mKind) {
+    case kUnread:
+      return EFFECT_TicksOnWorkers(*step.mEffect);
+    case kOther:
+      return (step.mFlags & kWorkerClass) != 0u;
+    default:
+      return true; // read from an emitter or a beam
+    }
+  }
+
   void CEffectSteps::LoadAhead(
-    const std::size_t index
+    const std::size_t index,
+    const bool effectsElsewhere
   ) const noexcept
   {
     const SStep& step = mSteps[index];
@@ -273,6 +311,9 @@ namespace moho
     const bool ends = emitter && step.mLifetime >= 0.0f &&
       (static_cast<float>(static_cast<int>(step.mLife)) + step.mTickCount) >= step.mLifetime;
     if (ends || step.mKind == kUnread || step.mKind == kOther) {
+      if (effectsElsewhere && step.mKind != kUnread) {
+        return;
+      }
       // An emitter's type and list link, its parameters, its attachment and its life.
       static constexpr std::size_t kLines[] = {0u, 64u, 128u, 192u, 384u, 448u};
       CWalkMemo::Load(step.mEffect, kLines);
@@ -349,12 +390,14 @@ namespace moho
       const float* const params = emitter->mParams.start_;
       if (params[EFFECT_CREATEIFVISIBLE] > 0.0f) {
         step.mKind = kOther;
+        step.mFlags = kWorkerClass;
         return;
       }
       if (emitter->mNewAttachment != 0u) {
         // sim_EffectStepsAttached: ProcessLifetime's attachment test is made on the record step (StepOnRecord).
         if (!sim_EffectStepsAttached) {
           step.mKind = kOther;
+          step.mFlags = kWorkerClass;
           return;
         }
         step.mKind = kEmitterAttached;
@@ -367,6 +410,7 @@ namespace moho
       // Only what OnTick does without a camera for an unattached emitter that neither ends nor emits: see StepOnRecord.
       if (emitter->mEntityInfo.mAttachTargetWeak.GetObjectPtr() != nullptr) {
         step.mKind = kOther;
+        step.mFlags = kWorkerClass;
         return;
       }
       // The full OnTick refreshed mPos if this was a third step (not in the lifetime-only tick, which returns first).
@@ -387,7 +431,7 @@ namespace moho
       if (beam->mIsNew) {
         // sim_EffectStepsAttached: a new beam on an entity re-reads its endpoints every step (CEfxBeam::Update).
         step.mKind = sim_EffectStepsAttached && beam->mNewAttachment != 0u ? kBeamFollow : kOther;
-        step.mFlags = 0u;
+        step.mFlags = step.mKind == kOther ? kWorkerClass : 0u;
         return;
       }
       step.mKind = kBeam;
@@ -396,6 +440,7 @@ namespace moho
       return;
     }
     step.mKind = kOther;
+    step.mFlags = type == typeid(CEfxTrailEmitter) ? kWorkerClass : 0u;
   }
 
   bool sim_EffectStepsBeamsLifetimeOnly = true;

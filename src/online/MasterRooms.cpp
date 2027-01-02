@@ -17,7 +17,9 @@ namespace scfa::online
     constexpr const char* kRooms = "/api/v1/rooms";
     constexpr int kMostPlayers = 16; ///< in one game; the room's window has a row for each place
 
-    /** How long until the next question: soon in a room, seldom while the master doesn't answer. */
+    /**
+     * How long until the next question: soon in a room, seldom while the master doesn't answer.
+     */
     std::chrono::milliseconds PauseAfter(
       const MasterRooms::View& view
     )
@@ -28,7 +30,9 @@ namespace scfa::online
       return view.own ? std::chrono::milliseconds(1500) : std::chrono::seconds(6);
     }
 
-    /** A room id goes into a path: letters, digits and '-' only. */
+    /**
+     * A room id goes into a path: letters, digits and '-' only.
+     */
     bool IsRoomId(
       const std::string& id
     )
@@ -38,7 +42,9 @@ namespace scfa::online
       });
     }
 
-    /** A count from the network, clamped before the cast, which a huge or negative number would make undefined. */
+    /**
+     * A count from the network, clamped before the cast, which a huge or negative number would make undefined.
+     */
     int Count(
       const JsonNode& node,
       const char* const key
@@ -71,6 +77,7 @@ namespace scfa::online
     room.gameVersion = Count(node, "game_version");
     room.maxPlayers = std::min(Count(node, "max_players"), kMostPlayers);
     room.needsCode = node.Bool("has_code");
+    room.lobby = node.Bool("lobby");
     room.member = node.Bool("member");
     room.yours = node.Bool("yours");
     const std::string owner = node.String("owner");
@@ -161,6 +168,7 @@ namespace scfa::online
       {"region", JsonString(room.region)},
       {"game_version", JsonNumber(room.gameVersion)},
       {"max_players", JsonNumber(room.maxPlayers)},
+      {"handoff", JsonBool(true)}, // this game can go from the lobby's server to the game's (#854)
     };
     if (!room.code.empty()) {
       body.emplace_back("code", JsonString(room.code));
@@ -179,7 +187,8 @@ namespace scfa::online
       mView.refusal = "not a room id: " + id;
       return;
     }
-    const JsonNode body = JsonObject({{"code", JsonString(code)}, {"game_version", JsonNumber(gameVersion)}});
+    const JsonNode body =
+      JsonObject({{"code", JsonString(code)}, {"game_version", JsonNumber(gameVersion)}, {"handoff", JsonBool(true)}});
     Ask({Wish::Kind::Enter, "POST", std::string(kRooms) + "/" + id + "/join", ToJson(body), code});
   }
 

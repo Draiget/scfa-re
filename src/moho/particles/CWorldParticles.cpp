@@ -35,6 +35,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -144,8 +145,10 @@ namespace
   constexpr int kPooledTrailSegmentBufferCount = 100;
   constexpr std::uint32_t kTrailSegmentCapacity = 100U;
 
-  // FAF FA-Binary-Patches #165 (Increase particle and segment render-buffer pool capacities):
-  // the pools `Init` fills, 4096 particle buffers (was 400) and 400 trail-segment buffers (was 100).
+  /**
+   * FAF FA-Binary-Patches #165 (Increase particle and segment render-buffer pool capacities):
+   * the pools `Init` fills, 4096 particle buffers (was 400) and 400 trail-segment buffers (was 100).
+   */
   constexpr int kLargePooledTrailSegmentBufferCount = 400;
 
   constexpr int kTrailVertexFormatToken = 12;
@@ -348,7 +351,9 @@ namespace
 
 namespace moho
 {
-  /// FAF FA-Binary-Patches #165 switch: 0 brings back the original pool sizes. Read when the pools are filled.
+  /**
+   * FAF FA-Binary-Patches #165 switch: 0 brings back the original pool sizes. Read when the pools are filled.
+   */
   int ren_RefractionCopyRect = 1;
   TConVar<int> gTConVar_ren_RefractionCopyRect(
     "ren_RefractionCopyRect",
@@ -367,8 +372,10 @@ namespace moho
     &ren_LargeParticlePools
   );
 
-  /// Added in our engine implementation: the particles of one beat added per frame at most (0: all at
-  /// once, as the original).
+  /**
+   * Added in our engine implementation: the particles of one beat added per frame at most (0: all at
+   * once, as the original).
+   */
   int ren_ParticlesPerFrame = 6000;
   TConVar<int> gTConVar_ren_ParticlesPerFrame(
     "ren_ParticlesPerFrame",
@@ -380,7 +387,9 @@ namespace moho
 
   namespace
   {
-    /** What AddParticlesOverFrames left. Client only, main thread. */
+    /**
+     * What AddParticlesOverFrames left. Client only, main thread.
+     */
     struct WaitingParticles
     {
       std::shared_ptr<const SParticleBuffer> batch;
@@ -391,8 +400,10 @@ namespace moho
     WaitingParticles sWaitingParticles;
   } // namespace
 
-  /// Added in our engine implementation: switch for AddWorldParticle's cached-bucket shortcut
-  /// (ParticleMatchesBucketKey). Live.
+  /**
+   * Added in our engine implementation: switch for AddWorldParticle's cached-bucket shortcut
+   * (ParticleMatchesBucketKey). Live.
+   */
   bool ren_ParticleKeyShortcut = true;
   TConVar<bool> gTConVar_ren_ParticleKeyShortcut(
     "ren_ParticleKeyShortcut",
@@ -403,8 +414,10 @@ namespace moho
 
 namespace
 {
-  /// Added in our engine implementation: whether `texture`'s already resolved resource is the handle `keyHandle` holds
-  /// (the raw pointer `AreParticleBucketKeysEquivalent` compares).
+  /**
+   * Added in our engine implementation: whether `texture`'s already resolved resource is the handle `keyHandle` holds
+   * (the raw pointer `AreParticleBucketKeysEquivalent` compares).
+   */
   [[nodiscard]] bool ParticleTextureMatchesKey(
     const moho::CParticleTexture* const texture,
     const moho::TextureSheetHandle& keyHandle
@@ -577,6 +590,7 @@ namespace moho
       const auto count = mParticleBuffers.size();
       if (count >= kLargePooledParticleBufferCount && count < kMaxPooledParticleBufferCount) {
         try {
+          const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
           auto buffer = mParticleBuffers.back()->MakeSibling();
           mParticleBuffers.push_back(buffer.get());
           return buffer.release();
@@ -959,7 +973,7 @@ namespace moho
     };
     // Added in our engine implementation (`ren_ParticleBatch`): the buckets this call draws take their new particles
     // and send their gathered copies to the card first, all uploads before all draws. Not those the two-resolution
-    // path may take: it draws them buffer by buffer.
+    // path takes: it draws them buffer by buffer.
     if (moho::ParticleBatchActive()) {
       // `ren_ParticleMerge`: what may share a draw with the bucket before it. The layer at the surface is drawn below
       // it and above it, so it stays apart from the layers that are drawn once; a bucket left to the two-resolution
@@ -976,7 +990,10 @@ namespace moho
         }
         const float layer = bucketKey.sortScalar;
         const bool soft = particlePass && ParticleLowResEligible(*bucket);
-        if (particlePass && moho::particlelowres::MayTakeBucket(*bucket)) {
+        if (
+          particlePass && moho::particlelowres::MayTakeBucket(*bucket) &&
+          moho::particlelowres::TakesBucket(*bucket, static_cast<float>(tick), frameAlpha)
+        ) {
           joins = false;
         } else if (
           const bool alike = (layer == waterSurface) == (lastLayer == waterSurface) && (lastSoft || !soft);

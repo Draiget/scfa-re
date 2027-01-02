@@ -45,7 +45,9 @@ namespace moho
     float mAverageDensity;
     float mInertiaTensorX;
     SFootprint mFootprint;
-    /** The reflected "Categories" field, registered with an explicit `vector<string>` type. */
+    /**
+     * The reflected "Categories" field, registered with an explicit `vector<string>` type.
+     */
     fa::vector<fa::string> mCategories;
     fa::string mScriptModule;
     fa::string mScriptClass;

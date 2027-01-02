@@ -63,8 +63,10 @@ namespace
     }
   };
 
-  // Exact source location cited by every `HandleAssertFailure` call this file's
-  // real double-registration guards raise (lines 84/87/231).
+  /**
+   * Exact source location cited by every `HandleAssertFailure` call this file's
+   * real double-registration guards raise (lines 84/87/231).
+   */
   [[maybe_unused]] constexpr const char* kSerializationSourcePath = __FILE__;
   [[maybe_unused]] constexpr const char* kLoadAssertText = "!type->mSerLoadFunc";
   [[maybe_unused]] constexpr const char* kSaveAssertText = "!type->mSerSaveFunc";
@@ -194,16 +196,22 @@ namespace moho
 
   namespace
   {
-    /// The two resource lanes.
+    /**
+     * The two resource lanes.
+     */
     constexpr std::size_t kEnergyLane = 0u;
     constexpr std::size_t kMassLane = 1u;
     constexpr std::size_t kLaneCount = 2u;
 
-    /// The sim runs ten ticks a second; `Economy_Trend_*` turns the per-tick
-    /// figure into a per-second one with it.
+    /**
+     * The sim runs ten ticks a second; `Economy_Trend_*` turns the per-tick
+     * figure into a per-second one with it.
+     */
     constexpr float kTicksPerSecond = 10.0f;
 
-    /// `mRequested - mGranted`, clamped at zero per lane, as.
+    /**
+     * `mRequested - mGranted`, clamped at zero per lane, as.
+     */
     [[nodiscard]] SEconValue OutstandingRequest(
       const CEconRequest& request
     ) noexcept
@@ -257,7 +265,9 @@ namespace moho
       return static_cast<float>(lane == kEnergyLane ? totals.mMaxStorage.ENERGY : totals.mMaxStorage.MASS);
     }
 
-    /// `sim.mArmiesList[index]`, or null when out of range.
+    /**
+     * `sim.mArmiesList[index]`, or null when out of range.
+     */
     [[nodiscard]] CArmyImpl* ArmyAtEconomyIndex(
       const Sim& sim,
       const std::int32_t index
@@ -269,8 +279,10 @@ namespace moho
       return sim.mArmiesList[static_cast<std::size_t>(index)];
     }
 
-    /// `SimArmy::GetEconomy()` (vtable slot 9) hands out the `CEconomy` that
-    /// `CArmyImpl`'s constructor allocates.
+    /**
+     * `SimArmy::GetEconomy()` (vtable slot 9) hands out the `CEconomy` that
+     * `CArmyImpl`'s constructor allocates.
+     */
     [[nodiscard]] CEconomy* EconomyOf(
       CArmyImpl& army
     )
@@ -278,8 +290,10 @@ namespace moho
       return army.GetEconomy();
     }
 
-    /// True while either lane of `economy` stores less than its cap: the test
-    /// an ally has to pass to be offered overflow.
+    /**
+     * True while either lane of `economy` stores less than its cap: the test
+     * an ally has to pass to be offered overflow.
+     */
     [[nodiscard]] bool HasStorageRoom(
       const CEconomy& economy
     ) noexcept
@@ -292,8 +306,10 @@ namespace moho
       return false;
     }
 
-    /// Stores `value` into one float army stat. Each "set" publish inlines this: resolve the item through
-    /// `func_GetArmyStat2`, mark it float, then swap the new bits into the primary slot with a compare-exchange loop.
+    /**
+     * Stores `value` into one float army stat. Each "set" publish inlines this: resolve the item through
+     * `func_GetArmyStat2`, mark it float, then swap the new bits into the primary slot with a compare-exchange loop.
+     */
     void SetFloatStat(
       CArmyStats& stats,
       const char* const statPath,
@@ -306,8 +322,10 @@ namespace moho
       (void)item->SetInt(&bits);
     }
 
-    /// Adds `value` into one float army stat. The "accumulate" publishes inline the same resolve and mark, then the
-    /// compare-exchange add that `StatItem::AddFloat` is.
+    /**
+     * Adds `value` into one float army stat. The "accumulate" publishes inline the same resolve and mark, then the
+     * compare-exchange add that `StatItem::AddFloat` is.
+     */
     void AddFloatStat(
       CArmyStats& stats,
       const char* const statPath,

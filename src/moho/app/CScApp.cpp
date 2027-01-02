@@ -35,6 +35,7 @@
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/LongFrameLog.h"
 #if SCFA_PLATFORM_WINDOWS // the Direct3D 12 backend: Windows only (issue #255)
@@ -109,6 +110,7 @@
 #include "moho/app/ServerRoomUi.h"
 #endif
 #include "moho/app/SimulateStart.h"
+#include "moho/app/ScreenMode.h"
 
 namespace scfa
 {
@@ -139,7 +141,9 @@ namespace
   bool sAddressSpaceMonitorInitialized = false;
   bool sAddressSpaceMonitorEnabled = false;
 
-  // Added in our engine implementation: why no graphics device could be made, a line for each renderer tried.
+  /**
+   * Added in our engine implementation: why no graphics device could be made, a line for each renderer tried.
+   */
   std::string sDeviceFailures;
   scfa::time::Timer sAddressSpaceMonitorTimer{};
 
@@ -375,8 +379,10 @@ namespace
     return moho::USER_GetSaveGameDir() + loadPath + "." + moho::USER_GetSaveGameExt();
   }
 
-  // Added in our engine implementation: the device builds its shaders before the options are applied. The profile's
-  // choices that patch them are read first, so each is built once (mesh.fx takes half a minute on Direct3D 11).
+  /**
+   * Added in our engine implementation: the device builds its shaders before the options are applied. The profile's
+   * choices that patch them are read first, so each is built once (mesh.fx takes half a minute on Direct3D 11).
+   */
   void ApplyProfileShaderOptions(
     const scfa::gal::DeviceApi api
   )
@@ -468,7 +474,9 @@ namespace
 
   bool wld_EarlyCommandLineSession = true;
 
-  // A game on one of our servers was started in this process; never in a build without server mode.
+  /**
+   * A game on one of our servers was started in this process; never in a build without server mode.
+   */
   [[nodiscard]] bool ServerSessionStarted()
   {
 #if SCFA_SERVER_MODE
@@ -493,7 +501,9 @@ namespace
   std::unique_ptr<scfa::Stream> sLiveReplay;
   fa::string sLiveReplayWaits;
 
-  /// Opens a live game's stream when it isn't open yet. False: its first bytes aren't here after `wait`.
+  /**
+   * Opens a live game's stream when it isn't open yet. False: its first bytes aren't here after `wait`.
+   */
   [[nodiscard]] bool LiveReplayReady(
     const fa::string& line,
     const std::chrono::milliseconds wait
@@ -519,8 +529,10 @@ namespace
     return true;
   }
 
-  /// Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
-  /// the launcher's Replays page decodes it; its map and mods must already be installed).
+  /**
+   * Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
+   * the launcher's Replays page decodes it; its map and mods must already be installed).
+   */
   [[nodiscard]] fa::auto_ptr<moho::SWldSessionInfo> SetupCommandLineReplay(
     const fa::string& given,
     fa::string* const failureReason
@@ -624,7 +636,9 @@ namespace
     (void)moho::UI_StartSplashScreens();
   }
 
-  /// The session of the replay `given` begins; one that is refused leaves the player at the main menu, told why.
+  /**
+   * The session of the replay `given` begins; one that is refused leaves the player at the main menu, told why.
+   */
   void BeginCommandLineReplay(
     const fa::string& given
   )
@@ -671,7 +685,9 @@ namespace
     BeginCommandLineReplay(args[0]);
   }
 
-  /// Added in our engine implementation: a frame of the wait StartReplayFromCommandLine began, if it did.
+  /**
+   * Added in our engine implementation: a frame of the wait StartReplayFromCommandLine began, if it did.
+   */
   void WaitForLiveReplay()
   {
     if (sLiveReplayWaits.empty()) {
@@ -973,7 +989,7 @@ namespace
     }
 
     fa::string splashPathUtf8;
-    splashPathUtf8.assign_owned(splashPath.generic_string());
+    splashPathUtf8.assign_owned(moho::DISK_GenericPathText(splashPath));
     return splashPathUtf8;
   }
 
@@ -1057,28 +1073,19 @@ namespace
     return value.equals_no_case("disabled");
   }
 
-  [[nodiscard]] bool IsWindowedAdapterToken(
-    const fa::string& value
-  )
-  {
-    return value.equals_no_case("windowed");
-  }
-
   /**
-   * Added in our engine implementation (issue #566): the `primary_adapter` value for
-   * borderless full screen.
+   * Issue #566: the frame starts in full screen at its display's own resolution (SetUpBorderlessHead).
    */
-  [[nodiscard]] bool IsBorderlessAdapterToken(
-    const fa::string& value
-  )
-  {
-    return value.equals_no_case("borderless");
-  }
-
-  // Issue #566: the frame starts borderless full screen at its display's own mode (SetUpBorderlessHead).
   bool sStartBorderless = false;
 
-  // Issue #566: the display `/monitor N` or `/display N` names, from 1; 0 without one.
+  /**
+   * Issue #1113: that is Borderless window, which stays in sight when another program takes the keyboard.
+   */
+  bool sStartStaysInSight = false;
+
+  /**
+   * Issue #566: the display `/monitor N` or `/display N` names, from 1; 0 without one.
+   */
   [[nodiscard]] int CommandLineDisplay()
   {
     fa::vector<fa::string> args;
@@ -1091,14 +1098,17 @@ namespace
     return 0;
   }
 
-  // Issue #566: the chosen display's entry, or the primary display's when none is chosen. False before the window
-  // system knows a display.
+  /**
+   * Issue #566: the chosen display's entry, or the primary display's when none is chosen. False before the window
+   * system knows a display.
+   */
   [[nodiscard]] bool ChosenDisplayInfo(
-    platform::window::DisplayInfo* const outInfo
+    platform::window::DisplayInfo* const outInfo,
+    const int chosen = moho::APP_ChosenDisplay()
   )
   {
     const std::vector<platform::window::DisplayInfo> displays = platform::window::ListDisplays();
-    const int number = platform::window::ResolveDisplay(moho::APP_ChosenDisplay());
+    const int number = platform::window::ResolveDisplay(chosen);
     if (number < 1 || number > static_cast<int>(displays.size())) {
       return false;
     }
@@ -1107,16 +1117,17 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (issue #566): borderless full screen (`primary_adapter` `borderless`,
-   * `/borderless`): a full-screen head at the chosen display's own size and refresh rate.
+   * Added in our engine implementation (issue #566): full screen at the chosen display's own size and refresh rate (the
+   * option Resolution, `/borderless`). `chosen` 0 is the main display.
    */
   void SetUpBorderlessHead(
-    scfa::gal::Head& head
+    scfa::gal::Head& head,
+    const int chosen = moho::APP_ChosenDisplay()
   )
   {
     head.mWindowed = true;
     platform::window::DisplayInfo display;
-    if (ChosenDisplayInfo(&display) && display.pixelWidth > 0 && display.pixelHeight > 0) {
+    if (ChosenDisplayInfo(&display, chosen) && display.pixelWidth > 0 && display.pixelHeight > 0) {
       head.mWidth = static_cast<std::uint32_t>(display.pixelWidth);
       head.mHeight = static_cast<std::uint32_t>(display.pixelHeight);
       head.framesPerSecond = platform::window::WholeHz(display.refreshHz);
@@ -1145,7 +1156,9 @@ namespace
     return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
   }
 
-  /** @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start. */
+  /**
+   * @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start.
+   */
   [[nodiscard]] moho::ScreenExtent SizeOfNewWindow(
     moho::IUserPrefs* const preferences
   )
@@ -1163,7 +1176,7 @@ namespace
   }
 
   /**
-   * @brief Full screen at a size the player chose (`primary_adapter`, `/fullscreen`).
+   * @brief Full screen at a size the player chose (the option Resolution, `/fullscreen`).
    *
    * The display switches to it, or keeps its mode and only the 3D picture has that size
    * (`platform::window::ChangesDisplayMode`).
@@ -1286,7 +1299,9 @@ namespace moho
 {
   namespace
   {
-    // Issue #566: the Display option as SC_Display set it in this session; -1 until then.
+    /**
+     * Issue #566: the Display option as SC_Display set it in this session; -1 until then.
+     */
     int sChosenDisplay = -1;
   } // namespace
 
@@ -1512,7 +1527,9 @@ namespace
     &wld_FrameClockOpening
   );
 
-  // Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
+  /**
+   * Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
+   */
   moho::TConVar<int> gTConVar_dbg_FrameSampler(
     "dbg_FrameSampler",
     "A frame of this many milliseconds and more is looked into: the log says which functions the main thread was in, "
@@ -1542,8 +1559,10 @@ namespace
   }();
 #endif
 
-  // Added in our engine implementation, debugging aid: tags the frame sampler's stack
-  // dump (FrameSampler.h).
+  /**
+   * Added in our engine implementation, debugging aid: tags the frame sampler's stack
+   * dump (FrameSampler.h).
+   */
   moho::TConVar<int> gTConVar_dbg_FrameSamplerPhase(
     "dbg_FrameSamplerPhase",
     "With SCFA_FRAME_SAMPLER and SCFA_FRAME_SAMPLER_DUMP set: samples taken while this is not 0 are counted by whole "
@@ -1552,7 +1571,9 @@ namespace
     &scfa::diag::dbg_FrameSamplerPhase
   );
 
-  // Added in our engine implementation (FreezeWatch.h).
+  /**
+   * Added in our engine implementation (FreezeWatch.h).
+   */
   moho::TConVar<int> gTConVar_dbg_FreezeReportSeconds(
     "dbg_FreezeReportSeconds",
     "Windows: when the window doesn't respond for so many seconds in a match, what every thread does is written to "
@@ -1748,7 +1769,9 @@ namespace
     &sc_AskForSpeed
   );
 
-  /** Added in our engine implementation: what the game and its launcher have under way now. */
+  /**
+   * Added in our engine implementation: what the game and its launcher have under way now.
+   */
   [[nodiscard]] moho::UnderWay WhatIsUnderWay()
   {
     using moho::EWldFrameAction;
@@ -1775,7 +1798,9 @@ namespace
     return underWay;
   }
 
-  /** Added in our engine implementation (issue #931): asks the system for speed, stopped by CScApp::Destroy. */
+  /**
+   * Added in our engine implementation (issue #931): asks the system for speed, stopped by CScApp::Destroy.
+   */
   [[nodiscard]] platform::speed::Keeper& SpeedKeeper()
   {
     [[clang::no_destroy]] static platform::speed::Keeper keeper(
@@ -1806,12 +1831,16 @@ namespace
       moment.playing = underWay.playing;
       moment.here = underWay.here;
       moment.others = underWay.network;
+      // The fixed limit only, and only where a request takes a rate.
+      moment.frameRate = SpeedKeeper().TakesFrameRate() ? moho::FixedFrameLimitFps() : 0.0f;
     }
     SpeedKeeper().Set(moment);
   }
 
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
-  /** Added in our engine implementation: says what would have to go on if the player left the app now. */
+  /**
+   * Added in our engine implementation: says what would have to go on if the player left the app now.
+   */
   void TellWhatGoesOn(
     const moho::UnderWay& underWay
   )
@@ -1874,6 +1903,12 @@ void CScApp::Main()
     curTime.Reset();
   }
 
+  // Added in our engine implementation (issue #1413); a battle behind the launcher is a menu's picture.
+  const double displayHz = moho::APP_DisplayRate();
+  scfa::gal::gShownScene = {
+    moho::WLD_GetFrameAction() == moho::EWldFrameAction::Playing && !moho::REN_BackdropActive(),
+    displayHz > 0.0 ? 1000.0 / displayHz : 0.0
+  };
   // Added in our engine implementation
   moho::REN_BenchmarkFrame(moho::WLD_GetActiveSession() != nullptr, isMinimized != 0, frameSeconds);
 
@@ -2101,7 +2136,9 @@ namespace
     EndWithoutTheRest();
   }
 
-  /** The same for a simulation. The player closed the program, so no error window comes. */
+  /**
+   * The same for a simulation. The player closed the program, so no error window comes.
+   */
   void EndWithoutTheSim()
   {
     scfa::Warnf("The simulation doesn't stop, the program ends without it.");
@@ -2208,7 +2245,9 @@ namespace
     }
   }
 
-  /** Added in our engine implementation: a gal device API's name for the log. */
+  /**
+   * Added in our engine implementation: a gal device API's name for the log.
+   */
   [[nodiscard]] const char* DeviceApiLogName(
     const scfa::gal::DeviceApi api
   ) noexcept
@@ -2367,8 +2406,8 @@ namespace
     // again after AddHead.
     scfa::gal::Head* primaryHead = &context.GetHead(0);
 #if SCFA_PLATFORM_ANDROID // an app's one window is the whole screen of one display
-    // Added in our engine implementation (the Android client): borderless full screen, whatever `primary_adapter`
-    // holds (a desktop's resolution, `windowed`): an app changes no display mode.
+    // Added in our engine implementation (the Android client): borderless full screen, whatever the options hold (a
+    // desktop's resolution, `windowed`): an app changes no display mode.
     SetUpBorderlessHead(*primaryHead);
     return;
 #endif
@@ -2415,64 +2454,52 @@ namespace
       // Added in our engine implementation (issue #566): borderless full screen from the command line,
       // as /fullscreen is.
       SetUpBorderlessHead(*primaryHead);
+      sStartStaysInSight = true;
       moho::sAdapterNotCLOverridden = 0;
     } else {
       secondarySetupMode = true;
 
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
-      const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
-      // How many heads this start makes (moho::HeadsMadeAtStartup): the one count startup, SC_PrimaryAdapter and
-      // the options list all read as "one head" — the kept second adapter and the displays there decide it only here,
-      // where the heads are made; afterwards the live head count is that same number.
-      const bool secondAdapterKept = !IsDisabledAdapterToken(secondaryAdapter);
-      const bool secondDisplayThere = platform::window::ListDisplays().size() >= 2;
-      // Where the display keeps its mode with one head, the kept old default (`1024,768,60`) is borderless at
-      // the display's own size (moho::EffectivePrimaryAdapter, as in SC_PrimaryAdapter); the profile keeps
-      // holding the key. With two heads it stands as that size, as it always did.
-      fa::string effectivePrimaryAdapter = configuredPrimaryAdapter;
-      if (
-        moho::EffectivePrimaryAdapter(
-          configuredPrimaryAdapter.view(),
-          moho::OneHeadAtStartup(
-            moho::ClassifyPrimaryAdapter(configuredPrimaryAdapter.view()), secondAdapterKept, secondDisplayThere
-          ),
-          !platform::window::ChangesDisplayMode()
-        ) == moho::kBorderlessModeKey
-      ) {
-        effectivePrimaryAdapter.assign_owned(moho::kBorderlessModeKey);
-      }
-      // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
-      // head, which SC_PrimaryAdapter can't add back when the match starts.
+      const std::string saved = moho::APP_SavedScreenMode(); // Display mode and Resolution
+      const moho::ScreenMode mode = moho::ReadScreenMode(saved);
+      // The kept second adapter and the displays there decide the number of heads only here, where they are made.
       const bool secondHead =
         moho::HeadsMadeAtStartup(
-          moho::ClassifyPrimaryAdapter(effectivePrimaryAdapter.view()), secondAdapterKept, secondDisplayThere
+          mode, !IsDisabledAdapterToken(secondaryAdapter), platform::window::ListDisplays().size() >= 2
         ) > 1;
-      const bool startWindowedForMenu = effectivePrimaryAdapter != "overridden" &&
-        !IsWindowedAdapterToken(effectivePrimaryAdapter) && !secondHead &&
-        !moho::CFG_GetArgOption("/load", 0, nullptr) && !moho::CFG_GetArgOption("/replay", 0, nullptr) &&
-        moho::OPTIONS_GetInt("windowed_menu") == 1;
-      const fa::string primaryAdapter = startWindowedForMenu ? fa::string("windowed") : effectivePrimaryAdapter;
+      // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
+      // head, which SC_PrimaryAdapter can't add back when the match starts.
+      const bool startWindowedForMenu = !mode.windowed && !secondHead && !moho::CFG_GetArgOption("/load", 0, nullptr) &&
+        !moho::CFG_GetArgOption("/replay", 0, nullptr) && moho::OPTIONS_GetInt("windowed_menu") == 1;
       if (preferences != nullptr) {
         // Tells windowedmenu.lua whether the window is in the menu's window already, so it doesn't switch again.
         preferences->SetBoolean(fa::string("scfa_windowed_menu_active"), startWindowedForMenu);
       }
 
-      if (IsBorderlessAdapterToken(primaryAdapter)) {
-        // Added in our engine implementation (issue #566): one head; the second adapter needs a
-        // full-screen mode of its own.
-        SetUpBorderlessHead(*primaryHead);
-      } else if (secondHead && !IsWindowedAdapterToken(primaryAdapter)) {
+      moho::ResolutionTriple resolution{};
+      const bool hasResolution =
+        !mode.resolution.empty() && moho::CFG_ParseResolutionTriple(std::string(mode.resolution).c_str(), &resolution);
+      sStartStaysInSight = mode.staysInSight;
+      if (mode.windowed || startWindowedForMenu) {
+        primaryHead->mWindowed = false;
+        const moho::ScreenExtent size = SizeOfNewWindow(preferences);
+        primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
+        primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
+      } else if (secondHead) {
         context.AddHead(scfa::gal::Head{});
         primaryHead = &context.GetHead(0); // AddHead may move the heads
         scfa::gal::Head& secondaryHead = context.GetHead(1);
         primaryHead->mWindowed = true;
         secondaryHead.mWindowed = true;
 
-        moho::ResolutionTriple primaryResolution{};
-        if (moho::CFG_ParseResolutionTriple(primaryAdapter.c_str(), &primaryResolution)) {
-          primaryHead->mWidth = static_cast<std::uint32_t>(primaryResolution.width);
-          primaryHead->mHeight = static_cast<std::uint32_t>(primaryResolution.height);
-          primaryHead->framesPerSecond = static_cast<std::uint32_t>(primaryResolution.framesPerSecond);
+        if (hasResolution) {
+          primaryHead->mWidth = static_cast<std::uint32_t>(resolution.width);
+          primaryHead->mHeight = static_cast<std::uint32_t>(resolution.height);
+          primaryHead->framesPerSecond = static_cast<std::uint32_t>(resolution.framesPerSecond);
+        } else {
+          SetUpBorderlessHead(
+            *primaryHead, 0
+          ); // the first of two windows opens on the main display, whatever is chosen
         }
 
         moho::ResolutionTriple secondaryResolution{};
@@ -2481,21 +2508,10 @@ namespace
           secondaryHead.mHeight = static_cast<std::uint32_t>(secondaryResolution.height);
           secondaryHead.framesPerSecond = static_cast<std::uint32_t>(secondaryResolution.framesPerSecond);
         }
-      } else if (!IsWindowedAdapterToken(primaryAdapter)) {
-        moho::ResolutionTriple primaryResolution{};
-        if (moho::CFG_ParseResolutionTriple(primaryAdapter.c_str(), &primaryResolution)) {
-          SetUpFullscreenHead(
-            *primaryHead, primaryResolution.width, primaryResolution.height, primaryResolution.framesPerSecond
-          );
-        } else {
-          // No size to go by, as with the `overridden` a start with /borderless leaves in a new profile: the default.
-          SetUpBorderlessHead(*primaryHead);
-        }
+      } else if (hasResolution) {
+        SetUpFullscreenHead(*primaryHead, resolution.width, resolution.height, resolution.framesPerSecond);
       } else {
-        primaryHead->mWindowed = false;
-        const moho::ScreenExtent size = SizeOfNewWindow(preferences);
-        primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
-        primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
+        SetUpBorderlessHead(*primaryHead);
       }
     }
   }
@@ -2874,7 +2890,9 @@ bool CScApp::CreateAppFrame(
     if (primaryHead.mWindowed && !hasSecondHead) {
       const moho::ScreenExtent resolution{primarySize.x, primarySize.y};
       const bool ownMode = moho::APP_TakeResolution(
-        sStartBorderless ? moho::ScreenExtent{} : resolution, static_cast<int>(primaryHead.framesPerSecond)
+        sStartBorderless ? moho::ScreenExtent{} : resolution,
+        static_cast<int>(primaryHead.framesPerSecond),
+        !sStartStaysInSight
       );
       if (!ownMode && context.mDeviceType != scfa::gal::DeviceApi::Direct3D9) {
         const auto entered = platform::window::SetDesktopFullscreen(supcomFrame->GetPlatformWindow());
@@ -2936,15 +2954,21 @@ bool CScApp::AppDoSuppressWindowsKeys() const
   return supcomFrame->IsApplicationActive();
 }
 
-// Added in our engine implementation (the map editor, src/editor): empty in the game. CScApp.h
-// says what it does.
+/**
+ * Added in our engine implementation (the map editor, src/editor): empty in the game. CScApp.h
+ * says what it does.
+ */
 std::vector<scfa::gal::DeviceApi> moho::gAppRenderers;
 
-// Added in our engine implementation (the map editor, src/editor): false in the game. CScApp.h
-// says what it does.
+/**
+ * Added in our engine implementation (the map editor, src/editor): false in the game. CScApp.h
+ * says what it does.
+ */
 bool moho::gAppWindowed = false;
 bool moho::gAppIdleClock = false;
 
-// Added in our engine implementation (the map editor, src/editor): null in the game. CScApp.h
-// says what it does.
+/**
+ * Added in our engine implementation (the map editor, src/editor): null in the game. CScApp.h
+ * says what it does.
+ */
 void (*moho::gAppBeforeDeviceCreate)(scfa::gal::DeviceContext& context, void* frameWindow) = nullptr;

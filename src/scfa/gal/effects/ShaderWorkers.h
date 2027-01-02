@@ -28,13 +28,19 @@ namespace scfa::gal::effects
     ShaderWorkers(const ShaderWorkers&) = delete;
     ShaderWorkers& operator=(const ShaderWorkers&) = delete;
 
-    /** Queues a job. After `Stop` it is dropped. Throws when the system gives not a single thread. */
+    /**
+     * Queues a job. After `Stop` it is dropped. Throws when the system gives not a single thread.
+     */
     void Submit(ShaderTurn turn, ShaderJobQueue::Job job);
 
-    /** Whether `Stop` was called: a job with many steps ends early then. */
+    /**
+     * Whether `Stop` was called: a job with many steps ends early then.
+     */
     [[nodiscard]] bool Stopping() const;
 
-    /** Drops what waits, lets each job that runs come to its end, and joins the threads. */
+    /**
+     * Drops what waits, lets each job that runs come to its end, and joins the threads.
+     */
     void Stop();
 
   private:

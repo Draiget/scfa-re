@@ -15,13 +15,18 @@ public class SteamSignInTest {
     private static final int DONE = SteamDownload.DONE;
     private static final int WAITING = SteamDownload.WAITING;
 
-    /** Steam's answers in the order they are asked for; every kind of call says so in `told`. */
+    /**
+     * Steam's answers in the order they are asked for; every kind of call says so in `told`.
+     */
     private final Deque<Integer> answers = new ArrayDeque<>();
     private final List<String> told = new ArrayList<>();
     private String link = "https://s.team/q/1/a";
+    private boolean interacted;
     private byte[] seenPassword;
     private SteamSignIn signIn;
-    /** What the player does at each of the page's changes, one after the other. */
+    /**
+     * What the player does at each of the page's changes, one after the other.
+     */
     private final Deque<Runnable> taps = new ArrayDeque<>();
 
     private final SteamSignIn.Steam steam = new SteamSignIn.Steam() {
@@ -57,6 +62,10 @@ public class SteamSignInTest {
             return SteamDownload.GUARD_CODE;
         }
 
+        @Override public boolean hadInteraction() {
+            return interacted;
+        }
+
         @Override public long pauseMs() {
             return 0;
         }
@@ -68,6 +77,10 @@ public class SteamSignInTest {
             if (shown != null) {
                 tap();
             }
+        }
+
+        @Override public void qrScanned() {
+            told.add("qrScanned");
         }
 
         @Override public void confirm(int guard) {
@@ -113,6 +126,42 @@ public class SteamSignInTest {
         assertTrue(signIn.run());
         assertEquals(List.of("startQr", "qr https://s.team/q/1/a", "ask", "qr https://s.team/q/1/b", "ask", "ask"),
             told);
+    }
+
+    @Test(timeout = 10_000) public void remoteInteractionIsReportedOnce() {
+        taps.add(() -> interacted = true);
+        steamSays(DONE, WAITING, WAITING, DONE);
+        assertTrue(signIn.run());
+        assertEquals(List.of("startQr", "qr https://s.team/q/1/a", "ask", "qrScanned", "ask", "ask"), told);
+    }
+
+    @Test(timeout = 10_000) public void withoutAutoQrStartsAtPasswordAndReturnsThereOnFailure() {
+        List<String> events = new ArrayList<>();
+        SteamSignIn[] holder = new SteamSignIn[1];
+        SteamSignIn passwordFirst = new SteamSignIn(steam, new SteamSignIn.Page() {
+            @Override public void qr(String shown) {
+                events.add("qr " + shown);
+            }
+
+            @Override public void passwordForm() {
+                events.add("passwordForm");
+            }
+
+            @Override public void confirm(int guard) {
+                events.add("confirm " + guard);
+            }
+
+            @Override public void problem(SteamDownload.Problem problem) {
+                events.add("problem " + problem);
+                holder[0].end();
+            }
+        }, false);
+        holder[0] = passwordFirst;
+        passwordFirst.password("me".getBytes(StandardCharsets.UTF_8), "wrong".getBytes(StandardCharsets.UTF_8));
+        steamSays(SteamDownload.Problem.PASSWORD.ordinal());
+        assertFalse(passwordFirst.run());
+        assertEquals(List.of("passwordForm", "problem PASSWORD"), events);
+        assertEquals(List.of("startPassword me wrong"), told);
     }
 
     @Test(timeout = 10_000) public void aShortGapInTheNetworkEndsNothing() {

@@ -1,10 +1,11 @@
 # Touch controls
 
-On a phone the game is played with the fingers. On Android the game takes a touch screen's fingers itself, because its window layer turns off SDL's mouse of the first finger. There the touch layer (`src/moho/ui/TouchLayer.cpp`) plays them by one of two schemes, or leaves them to SDL. One scheme, Griff, has a second setting for what is new in it. Options → Gameplay → **Touch controls**, the first entry there, chooses. The entry shows only where the game takes the fingers (`Touch_Screen`). A change holds at once, and Griff's buttons come with the next game:
+Choose **Options → Gameplay → Touch controls** on devices where the game handles touch input (`Touch_Screen`). The scheme changes immediately. When switching from mouse controls, Griff's buttons appear in the next game.
 
 | Setting | The fingers in a game |
 |---|---|
 | Griff (default) | The touch scheme [Griff](#griff): a drag from the handle beside the selection gives it a route, a tap selects or orders, and the rail at the top left has Box and Plus |
+| Griff - Command wheel | [Drag directly from a selected unit](#command-wheel) and tap the selection card to see available orders. |
 | Griff Enhanced | Griff with what is still being tried out in it ([Griff Enhanced](#griff-enhanced)) |
 | A finger as the mouse | [Fingers as a mouse](#fingers-as-a-mouse): a tap clicks, a held finger is the right button, two fingers move the camera |
 | Off | SDL's mouse of the first finger, as on a desktop: the left button alone |
@@ -94,6 +95,16 @@ A finger may wander 2.5 mm and still stay. One finger:
 Two fingers zoom at their middle and move the camera with it, and the one left of them moves it on; a second finger on a pan makes two of it. A quick tap of two fingers lets the selection go. The cross above the construction panel is Griff's Esc: it drops the draft, disarms an armed order, or lets the selection go.
 
 FAF can split the screen into two map views, each with a camera of its own; a finger moves the camera of the view it is on, as a mouse's middle button and wheel move the one under the pointer (`src/moho/ui/GriffCamera.h`).
+
+### Command wheel
+
+Select one or more units. The card on the right shows their count and type. Start a route by dragging from a visible member of the selection. A short tap still selects or orders. Drag between units to move the camera. Box takes precedence when drawing a selection.
+
+Tap the card to open the wheel. With a mouse, use **Ctrl + middle click** on the map. Double-tap or right-click the card to bring an off-screen selection back into view. Tap an order or drag from the center to a sector and release. Release in the center to cancel. The page key below the wheel appears when the selection has more than eight orders. A change of selection closes the wheel.
+
+The wheel reads the current orders from FAF's command panel, including toggles and orders added by mods. It hides that panel while keeping construction tabs and production queues available. **Info** opens unit details on request.
+
+With only factories selected, the wheel also offers **Pause** or **Resume** and **Repeat** when the production panel enables them. Repeat loops the build queue. A cyan line marks an active switch. The templates tab uses the repeat button to save a template, so the wheel leaves Repeat out on that tab.
 
 ### The handle and routes
 

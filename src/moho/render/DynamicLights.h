@@ -63,16 +63,24 @@ namespace moho
      */
     [[nodiscard]] bool IsActive();
 
-    /** The lamps are on and their light can go into the light layer (ren_LightLayer). */
+    /**
+     * The lamps are on and their light can go into the light layer (ren_LightLayer).
+     */
     [[nodiscard]] bool JoinsLayer();
 
-    /** The lamps are on and the light of at least one of them reaches the view. */
+    /**
+     * The lamps are on and the light of at least one of them reaches the view.
+     */
     [[nodiscard]] bool InView(const GeomCamera3& camera, int width, int height);
 
-    /** Adds the lamps to the light layer's points; false when none of them reaches the view. */
+    /**
+     * Adds the lamps to the light layer's points; false when none of them reaches the view.
+     */
     [[nodiscard]] bool RenderInLayer(const GeomCamera3& camera, int x, int y, int width, int height);
 
-    /** How the lamps' light goes over a copy of the frame: LayerLampsOver's constants (LightLayerShader.h). */
+    /**
+     * How the lamps' light goes over a copy of the frame: LayerLampsOver's constants (LightLayerShader.h).
+     */
     static void OverLimits(float (&limits)[8]);
 
     /**
@@ -90,7 +98,9 @@ namespace moho
       scfa::gal::RenderTarget* frameCopy = nullptr
     );
 
-    /** One of this frame's lights: aged, moved and faded, colour times strength. */
+    /**
+     * One of this frame's lights: aged, moved and faded, colour times strength.
+     */
     struct LitLight
     {
       float position[3];
@@ -117,7 +127,9 @@ namespace moho
     };
 
   private:
-    /** IsActive() without the light layer's say. */
+    /**
+     * IsActive() without the light layer's say.
+     */
     [[nodiscard]] bool IsOn();
 
     struct RampColor

@@ -442,7 +442,9 @@ int moho::cfunc_LUnitMove(
   return cfunc_LUnitMoveL(moho::SCR_ResolveBindingState(luaContext));
 }
 
-/** Publishes the global Lua binder for `ScriptTask.LUnitMove(self,target)`. */
+/**
+ * Publishes the global Lua binder for `ScriptTask.LUnitMove(self,target)`.
+ */
 moho::CScrLuaInitForm* moho::func_LUnitMove_LuaFuncDef()
 {
   static CScrLuaBinder binder(

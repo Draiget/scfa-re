@@ -1,6 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "legacy/math/X87Math.h"
+#include "lua/LuaCallGate.h"
+#include "moho/sim/COGrid.h"
 #include "moho/sim/SimLuaPrivate.h"
 #include "moho/unit/UnitTickStamps.h"
 #include <utility>
@@ -575,6 +577,9 @@ namespace
 
     RPropBlueprint* const blueprint = CreateOrGetPropBlueprintFromState(state, rules);
     RegisterBlueprintCategoryMembership(blueprint, rules, nullptr);
+#if SCFA_ARCH_64BIT         // sim_PatrolCandidates
+    ++gPropPlaceGeneration; // the kept props carry what their blueprints said
+#endif
     return 0;
   }
 
@@ -1197,6 +1202,116 @@ int moho::cfunc_ParseEntityCategorySimL(
   return 1;
 }
 
+namespace moho
+{
+  /**
+   * Added in our engine implementation: `EntityCategoryContains` of a category and a unit reads both where the script
+   * put them. Large orders call it dozens of times for each unit. Everything else, errors included, goes the whole way.
+   */
+  bool sim_CategoryCallInPlace = true;
+  TConVar<bool> gTConVar_sim_CategoryCallInPlace(
+    "sim_CategoryCallInPlace",
+    "Answer EntityCategoryContains for a unit without temporary Lua references (same answers).",
+    &sim_CategoryCallInPlace
+  );
+
+  bool sim_CategoryCallInPlaceCheck = false;
+  TConVar<bool> gTConVar_sim_CategoryCallInPlaceCheck(
+    "sim_CategoryCallInPlaceCheck",
+    "Compare each answer of sim_CategoryCallInPlace with the whole call (CATEGORYCALL mismatch lines; counts every "
+    "65536 calls).",
+    &sim_CategoryCallInPlaceCheck
+  );
+} // namespace moho
+
+namespace
+{
+  /**
+   * The entity in the script object `object`, or null. A class never moves its entity, so the last class is remembered.
+   */
+  [[nodiscard]] Entity* EntityOfScriptObject(
+    CScriptObject* const object
+  )
+  {
+    thread_local struct
+    {
+      const std::type_info* info = nullptr;
+      std::ptrdiff_t offset = 0;
+    } last;
+    const std::type_info& info = typeid(*object);
+    if (last.info == &info) {
+      return reinterpret_cast<Entity*>(reinterpret_cast<std::byte*>(object) + last.offset);
+    }
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(SCR_MakeScriptObjectRef(object), scfa::RTypeOf<Entity>());
+    if (upcast.mObj != nullptr) {
+      last = {&info, static_cast<std::byte*>(upcast.mObj) - reinterpret_cast<std::byte*>(object)};
+    }
+    return static_cast<Entity*>(upcast.mObj);
+  }
+
+  /**
+   * Whether the call's category holds the call's entity: 1 or 0, or -1 when the arguments aren't a category and a table
+   * with an engine object.
+   */
+  [[nodiscard]] int CategoryHoldsInPlace(
+    lua_State* const state
+  )
+  {
+    const LuaPlus::TObject* const arguments = state->base;
+    if (state->top - arguments != 2 || arguments[0].tt != LUA_TUSERDATA || arguments[1].tt != LUA_TTABLE) {
+      return -1;
+    }
+    auto* const category = static_cast<Udata*>(arguments[0].value.p);
+    if (category->type != scfa::RTypeOf<EntityCategorySet>()) {
+      return -1;
+    }
+    const LuaPlus::TObject* const field =
+      LuaPlus::LuaObject::RawSlotByName(state, static_cast<Table*>(arguments[1].value.p), "_c_object");
+    if (field == nullptr || field->tt != LUA_TUSERDATA) {
+      return -1;
+    }
+    auto* const handle = static_cast<Udata*>(field->value.p);
+    if (handle->type != CScriptObject::GetPointerType()) {
+      return -1;
+    }
+    auto* const slot = static_cast<CScriptObject**>(handle->Payload());
+    UNIT_NoteScriptObject(slot);
+    if (*slot == nullptr) {
+      return 0;
+    }
+    const Entity* const entity = EntityOfScriptObject(*slot);
+    const REntityBlueprint* const blueprint = entity != nullptr ? entity->BluePrint : nullptr;
+    const auto* const held = static_cast<const EntityCategorySet*>(category->Payload());
+    return blueprint != nullptr && held->Bits().Contains(blueprint->mBlueprintOrdinal) ? 1 : 0;
+  }
+
+  /**
+   * Compares the answer in place with the whole call's, which is on the stack (sim_CategoryCallInPlaceCheck).
+   */
+  void CheckCategoryCall(
+    lua_State* const state,
+    const int inPlace
+  )
+  {
+    static std::atomic<std::uint64_t> calls{0u};
+    static std::atomic<std::uint64_t> answered{0u};
+    const int whole = lua_toboolean(state, -1);
+    if (inPlace >= 0) {
+      answered.fetch_add(1u, std::memory_order_relaxed);
+      if (inPlace != whole) {
+        scfa::Logf("CATEGORYCALL mismatch: %d in place, %d by the whole call", inPlace, whole);
+      }
+    }
+    if (const std::uint64_t count = calls.fetch_add(1u, std::memory_order_relaxed) + 1u; count % 65536u == 0u) {
+      scfa::Logf(
+        "CATEGORYCALL %llu calls compared, %llu answered in place",
+        static_cast<unsigned long long>(count),
+        static_cast<unsigned long long>(answered.load(std::memory_order_relaxed))
+      );
+    }
+  }
+} // namespace
+
 /**
  * Tests whether arg#1 category set contains arg#2 entity/blueprint category.
  */
@@ -1233,6 +1348,18 @@ int moho::cfunc_EntityCategoryContainsSim(
   lua_State* const luaContext
 )
 {
+  if (sim_CategoryCallInPlace && luaContext != nullptr) {
+    const int holds = CategoryHoldsInPlace(luaContext);
+    if (sim_CategoryCallInPlaceCheck) [[unlikely]] {
+      const int results = cfunc_EntityCategoryContainsSimL(moho::SCR_ResolveBindingState(luaContext));
+      CheckCategoryCall(luaContext, holds);
+      return results;
+    }
+    if (holds >= 0) {
+      lua_pushboolean(luaContext, holds);
+      return 1;
+    }
+  }
   return cfunc_EntityCategoryContainsSimL(moho::SCR_ResolveBindingState(luaContext));
 }
 
@@ -2348,6 +2475,7 @@ int moho::cfunc_EntityGetPositionL(
   }
 
   if (lua_gettop(rawState) > 1) {
+    LUA_RunCallGate(); // a unit's bone may bring its pose up to date, which jobs beside Lua read
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, false);
     const moho::math::Vector3f position = entity->GetBoneWorldTransform(boneIndex).pos_;

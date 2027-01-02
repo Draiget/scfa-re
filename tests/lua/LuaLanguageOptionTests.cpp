@@ -39,6 +39,8 @@ namespace
             return UiScale
           elseif path == '/lua/user/prefs.lua' then
             return Prefs
+          elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+            return { ApplyLook = function() lookIn = __language end } -- a look's letters depend on the language
           end
           return {}
         end
@@ -70,6 +72,7 @@ namespace
     EXPECT_EQ(Str("return Result()"), "us | loaded  | rebuilt 0"); // not before the options screen has saved
     Run("NextFrame()");
     EXPECT_EQ(Str("return Result()"), "ru | loaded ru | rebuilt 1");
+    EXPECT_EQ(Str("return lookIn"), "ru");
   }
 
   TEST_F(
@@ -162,7 +165,9 @@ namespace
     EXPECT_EQ(Str("return Result()"), "de | loaded XX,de | rebuilt 0");
   }
 
-  // On Android the app follows the game, except to the English the game shows for a language its files lack.
+  /**
+   * On Android the app follows the game, except to the English the game shows for a language its files lack.
+   */
   TEST_F(
     LuaLanguageOption,
     TheAndroidAppFollowsAnInstalledLanguageOnly
@@ -179,7 +184,9 @@ namespace
     EXPECT_EQ(Str("return app"), "us");
   }
 
-  // FAF's options dialog with the engine's hook (data/scfa/lua/ui/dialogs/options.lua): work for after it closes.
+  /**
+   * FAF's options dialog with the engine's hook (data/scfa/lua/ui/dialogs/options.lua): work for after it closes.
+   */
   class LuaOptionsDialogHook : public scfa_lua_tests::LuaFixture
   {
   protected:
@@ -310,7 +317,9 @@ namespace
     EXPECT_TRUE(Bool("return shown == listedOptions and ShownOptions() == allOptions"));
   }
 
-  // The restart offered by the options screens (data/scfa/modules/lua/ui/restart.lua) for options taken at a start.
+  /**
+   * The restart offered by the options screens (data/scfa/modules/lua/ui/restart.lua) for options taken at a start.
+   */
   class LuaRestartOffer : public scfa_lua_tests::LuaFixture
   {
   protected:

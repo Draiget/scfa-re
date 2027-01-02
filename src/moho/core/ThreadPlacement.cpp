@@ -6,8 +6,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -41,7 +43,9 @@ namespace moho
 {
   namespace
   {
-    // Placement used when neither `/threadplacement` nor the console variable says otherwise.
+    /**
+     * Placement used when neither `/threadplacement` nor the console variable says otherwise.
+     */
     constexpr int kDefaultThreadPlacement = 0;
 
     struct SLogicalCpu
@@ -50,7 +54,9 @@ namespace moho
       BYTE mNumber = 0;
     };
 
-    /// One physical core: its logical processors (SMT siblings), first one first.
+    /**
+     * One physical core: its logical processors (SMT siblings), first one first.
+     */
     struct SPhysicalCore
     {
       std::vector<SLogicalCpu> mLogical;
@@ -73,7 +79,9 @@ namespace moho
     SPlacementPlan sPlan;
     bool sProcessCpusLocked = false;
 
-    /// The `RelationProcessorCore` / `RelationNumaNode` records, or an empty buffer.
+    /**
+     * The `RelationProcessorCore` / `RelationNumaNode` records, or an empty buffer.
+     */
     [[nodiscard]] std::vector<unsigned char> QueryProcessorRelation(
       const LOGICAL_PROCESSOR_RELATIONSHIP relation
     )
@@ -124,7 +132,9 @@ namespace moho
       return text;
     }
 
-    /// Reads the topology and makes the plan; logs it once.
+    /**
+     * Reads the topology and makes the plan; logs it once.
+     */
     void BuildPlan()
     {
       // Only the processors this process may run on, in the group the process started in.
@@ -261,7 +271,9 @@ namespace moho
       );
     }
 
-    /// Several threads may ask at once: the first one to fill the setting in stores, the others take its value.
+    /**
+     * Several threads may ask at once: the first one to fill the setting in stores, the others take its value.
+     */
     [[nodiscard]] int ResolvePlacementMode()
     {
       std::atomic_ref<int> setting(sys_ThreadPlacement);
@@ -278,7 +290,9 @@ namespace moho
       return mode;
     }
 
-    /// Worker `index` of a pool: one physical core per worker while cores last, then their siblings.
+    /**
+     * Worker `index` of a pool: one physical core per worker while cores last, then their siblings.
+     */
     [[nodiscard]] SLogicalCpu WorkerCpu(
       const bool simPool,
       const unsigned int index
@@ -300,7 +314,7 @@ namespace moho
     &sys_ThreadPlacement
   );
 
-  bool AssignProcessCpus(
+  std::expected<void, std::string> AssignProcessCpus(
     const char* const cpuList
   )
   {
@@ -311,19 +325,19 @@ namespace moho
       char* end = nullptr;
       const unsigned long first = platform::ReadUnsigned(cursor, &end);
       if (end == cursor) {
-        return false;
+        return std::unexpected("not a list of CPUs");
       }
       unsigned long last = first;
       cursor = end;
       if (*cursor == '-') {
         last = platform::ReadUnsigned(cursor + 1, &end);
         if (end == cursor + 1) {
-          return false;
+          return std::unexpected("not a list of CPUs");
         }
         cursor = end;
       }
       if (last < first || last >= bitCount) {
-        return false;
+        return std::unexpected("not a list of CPUs");
       }
       for (unsigned long cpu = first; cpu <= last; ++cpu) {
         wanted |= DWORD_PTR{1} << cpu;
@@ -331,17 +345,32 @@ namespace moho
       if (*cursor == ',') {
         ++cursor;
       } else if (*cursor != '\0') {
-        return false;
+        return std::unexpected("not a list of CPUs");
       }
     }
-    if (wanted == 0 || !SetProcessCpus(wanted)) {
-      return false;
+    if (wanted == 0) {
+      return std::unexpected("not a list of CPUs");
+    }
+    if (!SetProcessCpus(wanted)) {
+#if SCFA_PLATFORM_POSIX // EAGAIN: the process has the CPUs, and a thread missing from the list may not have them
+      if (errno == EAGAIN) {
+        return std::unexpected(
+          "the list of this process's threads stayed incomplete, so a thread may not have these CPUs; start it again"
+        );
+      }
+      return std::unexpected(std::string("the system refused these CPUs: ") + std::strerror(errno));
+#else
+      return std::unexpected("not CPUs this process may run on");
+#endif
     }
     // Read back: inside a Windows job with its own CPU limit the call reports success and changes nothing,
     // and on Linux a CPU outside the container's set just drops out.
     DWORD_PTR processMask = 0;
     DWORD_PTR systemMask = 0;
-    return ::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask) && processMask == wanted;
+    if (!::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask) || processMask != wanted) {
+      return std::unexpected("not CPUs this process may run on");
+    }
+    return {};
   }
 
   void LockAssignedProcessCpus()
@@ -363,7 +392,9 @@ namespace moho
   {
     bool sys_FastCores = false; // on only once a device shows a gain; the ratings are logged either way
 
-    /// The threads that draw and simulate, by PlaceCurrentThread, while they run.
+    /**
+     * The threads that draw and simulate, by PlaceCurrentThread, while they run.
+     */
     struct GameThreads
     {
       std::mutex mutex;
@@ -376,7 +407,9 @@ namespace moho
       return *games;
     }
 
-    /// Counts the calling thread among them until it ends: the kernel gives an ended thread's id to a later one.
+    /**
+     * Counts the calling thread among them until it ends: the kernel gives an ended thread's id to a later one.
+     */
     void MarkGameThread()
     {
       struct Mark
@@ -453,8 +486,9 @@ namespace moho
     const bool lost = wanted != sWanted || found != sGiven;
     if (lost) {
       // Refused while Android leaves an app that isn't on the screen slow cores alone. The worker pools size themselves
-      // by it, so they start as many threads as the fast cores have room for.
-      if (!SetProcessCpus(wanted)) {
+      // by it, so they start as many threads as the fast cores have room for. When only another thread refused, this
+      // one has the cores, and the others are given theirs below.
+      if (!SetProcessCpus(wanted) && (platform::posix::ThreadCpuMask() & ~wanted) != 0) {
         sGiven = 0; // retry when Android lets the app use those CPUs again
         return;
       }
@@ -601,7 +635,7 @@ namespace moho
     if (!placed && !sTold.exchange(true)) {
       try {
         scfa::Warnf("The system refused a network thread the class of the frame: packets may wait behind other work");
-      } catch (...) { // without memory the line is left out: a library's C code called this
+      } catch (...) { // a library's C code called this, and no error may reach it
       }
     }
   }

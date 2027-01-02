@@ -266,6 +266,8 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPos
 if(SCFA_PLATFORM_ANDROID)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
 endif()
+# The signals of a crash, which the diagnostics below and the replay runner take.
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FatalSignals.cpp")
 # The crash diagnostics' headers on POSIX (plan WPL.5).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/posix/DiagnosticsPosix.cpp")
 # moho/misc/WinPlatform.cpp's platform services (call stacks, error text, message boxes) and
@@ -364,6 +366,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/MapGeneratorTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/MapGenerator.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/KeptReplaysTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/KeptReplays.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/NewFileTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/ProcessStartTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamInvitesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/SteamNetworkTests.cpp"
@@ -372,6 +376,9 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/ReturnPlanTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ServerReturnTests.cpp"
     "${PROJECT_SOURCE_DIR}/src/moho/app/SharedMods.cpp" "${PROJECT_SOURCE_DIR}/tests/online/QrCodeTests.cpp")
+  if(SCFA_PLATFORM_LINUX AND NOT SCFA_PLATFORM_ANDROID) # its kernel plays another file system
+    target_sources(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/tests/online/InterruptedSaveTests.cpp")
+  endif()
   target_include_directories(scfa_online_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_compile_definitions(scfa_online_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
   target_link_libraries(scfa_online_tests PRIVATE scfa_online scfa_update scfa_mbedtls gtest_main scfa_zlib scfa_zstd)
@@ -533,6 +540,10 @@ if(TARGET scfa_netlink)
     add_test(NAME netlink_${_scfa_alone} COMMAND scfa_netlink_tests --gtest_filter=*.${_scfa_alone})
     set_tests_properties(netlink_${_scfa_alone} PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
   endforeach()
+  # A join of a lobby over two links, each way a game's datagrams can take (issue #805), as Windows runs it.
+  add_executable(scfa_lobby_join_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/LobbyJoinTests.cpp")
+  target_link_libraries(scfa_lobby_join_tests PRIVATE scfa_sim scfa_netlink gtest_main)
+  add_test(NAME net_lobby_join COMMAND scfa_lobby_join_tests)
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------
@@ -551,6 +562,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/LobbyHandoff.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
@@ -585,6 +597,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/SaveVoteTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/RecoveryTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/LobbyHandoffTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/AwayTimeTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ServerViewsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/StandingGameTests.cpp"
@@ -606,6 +619,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/src/server/RoomScriptData.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RoomSignaller.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/HostedLaunch.cpp"
+  "${PROJECT_SOURCE_DIR}/src/server/LobbyHandoff.cpp"
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
 target_link_libraries(scfa_seat_tests PRIVATE scfa_sim scfa_netchannel scfa_monocypher gtest_main)
 target_compile_definitions(scfa_seat_tests PRIVATE SCFA_SERVER_MODE=1)
@@ -674,11 +688,6 @@ target_compile_definitions(scfa_remote_tests PRIVATE SCFA_SERVER_MODE=1)
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/remote/SyncPolicyTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
   SCFA_SYNC_POLICY_DIR="${PROJECT_SOURCE_DIR}/tools/sync-routing/policy")
 add_test(NAME remote_wire COMMAND scfa_remote_tests)
-# The Sync routing policy generator (tools/sync-routing/policy_gen.py) and its acceptance rule.
-find_program(SCFA_PYTHON3 NAMES python3 python)
-if(SCFA_PYTHON3)
-  add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
-endif()
 
 # One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), and the
 # Win32 shim's GetCommandLine over it: started with an argument holding a space and one holding a quote.
@@ -1005,25 +1014,30 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A path search without the cluster edges that can't change it (sim_PathSkipReached), and a queue's pass run ahead of its
-# turn (sim_PathAheadAcrossTicks).
+# A path search without the cluster edges that can't change it (sim_PathSkipReached), a search that can only run to its
+# cap (sim_PathCapEarly), and a queue's pass run ahead of its turn (sim_PathAheadAcrossTicks).
 add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathCapProofTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/PathPassAheadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/OccupancyRowsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/PathQueuePassTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp"
 )
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
-set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
+set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 600 LABELS "Sim")
 
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
-# tasks, and what wakes an idle steering (sim_SteeringSleep).
+# tasks, and what wakes an idle steering (sim_SteeringSleep), a weapon's fire task (sim_FireSleep) and a fallen tree
+# (sim_FallenTreeSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/ArmyStatsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EffectInputsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EffectStepsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/FallenTreeSleepTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/FireSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/ShieldDamageTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimConVarTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
@@ -1033,6 +1047,24 @@ target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# Paths and looks for collisions worked out on the workers while the navigators run (sim_SteeringAhead).
+add_executable(scfa_steering_ahead_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/SteeringAheadTests.cpp"
+)
+target_link_libraries(scfa_steering_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_steering_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME steering_ahead COMMAND scfa_steering_ahead_tests)
+set_tests_properties(steering_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# Questions of the navigators answered on the workers while the armies tick (sim_NavigatorsAhead).
+add_executable(scfa_navigators_ahead_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/NavigatorsAheadTests.cpp"
+)
+target_link_libraries(scfa_navigators_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_navigators_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME navigators_ahead COMMAND scfa_navigators_ahead_tests)
+set_tests_properties(navigators_ahead PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
 add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL
@@ -1056,6 +1088,13 @@ set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
 set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReconTickAheadTests.cpp")
+target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim gtest_main)
@@ -1069,6 +1108,21 @@ target_link_libraries(scfa_sync_walk_chunks_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
 set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# When memory is asked for in 2 MB pages; the heap for larger blocks in such pages, and the engine's allocator over it.
+add_executable(scfa_large_page_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/memory/LargePageAdviceTests.cpp" "${PROJECT_SOURCE_DIR}/tests/memory/LargePageRegionTests.cpp")
+target_link_libraries(scfa_large_page_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_large_page_tests PROPERTIES FOLDER "Tests/Core")
+add_test(NAME large_pages COMMAND scfa_large_page_tests)
+set_tests_properties(large_pages PROPERTIES TIMEOUT 60 LABELS "Core")
+
+# What the sim workers gather for the units that are about to search for targets (sim_TargetGatherSlots).
+add_executable(scfa_target_gathers_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TargetGathersTests.cpp")
+target_link_libraries(scfa_target_gathers_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_target_gathers_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME target_gathers COMMAND scfa_target_gathers_tests)
+set_tests_properties(target_gathers PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp"
@@ -1112,8 +1166,12 @@ _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/Adapter
 _scfa_linux_portable_test(scfa_command_line_words_tests command_line_words tests/startup/CommandLineWordsTests.cpp)
 _scfa_linux_portable_test(scfa_queue_reorder_tests queue_reorder tests/sim/QueueReorderPlanTests.cpp
   src/moho/ui/QueueReorderPlan.cpp)
+# Which engineers go along when a factory's waypoint is dragged.
+_scfa_linux_portable_test(scfa_waypoint_followers_tests waypoint_followers tests/ui/WaypointFollowersTests.cpp
+  src/moho/ui/WaypointFollowers.cpp)
 set_target_properties(scfa_command_line_words_tests PROPERTIES FOLDER "Tests/Startup")
 set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
+set_target_properties(scfa_waypoint_followers_tests PROPERTIES FOLDER "Tests/UI")
 # The share of the window the 3D picture is drawn at.
 _scfa_linux_portable_test(scfa_render_share_tests render_share tests/renderscale/RenderShareTests.cpp)
 set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")
@@ -1121,19 +1179,25 @@ set_tests_properties(render_share PROPERTIES LABELS "Render")
 # Which state calls a recording command list already holds (d3d_StateFilter).
 _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/RepeatedStateTests.cpp)
 _scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
-# Where the time of a slow frame went (d3d_SlowFrameLog).
-_scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTests.cpp)
+# Where the time of a slow frame went (d3d_SlowFrameLog), and how many pictures wait for the display (ren_FramesAhead).
+_scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTests.cpp
+  tests/gal/DisplayPaceTests.cpp)
 # What the long frame log says and how often (ren_LongFrameLog), and the thread behind ren_ReleaseThread.
 _scfa_linux_portable_test(scfa_long_frame_tests long_frame tests/gal/LongFrameTests.cpp
   src/scfa/gal/LongFrameLines.cpp)
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
+_scfa_linux_portable_test(scfa_unit_wet_tests unit_wet_math tests/render/UnitWetMathTests.cpp)
+_scfa_linux_portable_test(scfa_sun_disc_tests sun_disc_math tests/render/SunDiscMathTests.cpp)
 # Bright effects over lit ground (ren_HdrEffectCover): the text patches of particle.fx, mesh.fx and frame.fx.
 _scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/render/EffectCoverPatchTests.cpp
   src/moho/render/EffectCoverPatch.cpp src/moho/particles/ParticleEffectPatch.cpp)
 # The particle patch reads its off switch with getenv_s, which the Windows stand-in header has here.
 target_include_directories(scfa_effect_cover_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
 target_compile_options(scfa_effect_cover_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
+# The techniques of mesh.fx that write the depth before they light, and which batches are drawn with them.
+_scfa_linux_portable_test(scfa_mesh_depth_first_tests mesh_depth_first tests/mesh/MeshDepthFirstTests.cpp
+  src/moho/mesh/MeshDepthFirstPatch.cpp)
 # The modern lighting, weather and wet ground shader texts and their patches.
 _scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests/lighting/ModernLightingPatchTests.cpp
   tests/lighting/SkyIrradianceTests.cpp src/moho/render/lighting/ModernLightingPatch.cpp
@@ -1177,6 +1241,7 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   tests/particles/MovementDustTests.cpp
+  tests/particles/ParticleLowResChoiceTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
   tests/particles/ParticleRampTests.cpp src/moho/particles/ParticleRampPatch.cpp
@@ -1274,12 +1339,13 @@ _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
   tests/gal/SpirvReflectTests.cpp src/scfa/gal/effects/SpirvReflect.cpp)
 # ren_PipelineList's lines and the player's file (scfa/gal/PipelineList.h).
 _scfa_linux_portable_test(scfa_pipeline_list_tests pipeline_list
-  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp)
+  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 # What a driver did with the pipelines it was given (scfa/gal/PipelineBuildWatch.h).
 _scfa_linux_portable_test(scfa_pipeline_build_watch_tests pipeline_build_watch
-  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp)
+  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 # The order the shader workers take their jobs in (scfa/gal/effects/ShaderJobQueue.h).
-_scfa_linux_portable_test(scfa_shader_job_queue_tests shader_job_queue tests/gal/ShaderJobQueueTests.cpp)
+_scfa_linux_portable_test(scfa_shader_job_queue_tests shader_job_queue
+  tests/gal/ShaderJobQueueTests.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle
@@ -1290,11 +1356,13 @@ _scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache
 
 scfa_glob_pattern(_scfa_root_pattern "${PROJECT_SOURCE_DIR}")
 file(GLOB _scfa_core_test_sources "${_scfa_root_pattern}/tests/core/*.cpp")
-# What a bug report packs (moho/app) and the shader workers are the client's; their sources need only the zip writer
-# beside the sim.
+# What a bug report packs (moho/app), the shader workers and where a replay is saved from are the client's; their
+# sources need only the zip writer and the launcher's paths beside the sim.
 add_executable(scfa_core_tests EXCLUDE_FROM_ALL ${_scfa_core_test_sources}
   "${PROJECT_SOURCE_DIR}/src/moho/app/BugReport.cpp" "${PROJECT_SOURCE_DIR}/src/online/Zip.cpp"
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/gal/effects/ShaderWorkers.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" "${PROJECT_SOURCE_DIR}/src/scfa/gal/effects/ShaderWorkers.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/misc/ReplaySource.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/LauncherPaths.cpp"
+  "${PROJECT_SOURCE_DIR}/src/platform/NewFile.cpp" "${PROJECT_SOURCE_DIR}/src/platform/posix/NewFilePosix.cpp")
 target_compile_definitions(scfa_core_tests PRIVATE "SCFA_SAMPLES_DIR=\"${PROJECT_SOURCE_DIR}/tests/samples\"")
 target_link_libraries(scfa_core_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME core COMMAND scfa_core_tests)

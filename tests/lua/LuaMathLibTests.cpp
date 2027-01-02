@@ -38,7 +38,9 @@ namespace
     );
   }
 
-  // The engine's own rounding, to a 32-bit integer on every system.
+  /**
+   * The engine's own rounding, to a 32-bit integer on every system.
+   */
   TEST_F(
     LuaMathLib,
     IRoundGivesTheSameOnEverySystem
@@ -106,8 +108,10 @@ namespace
     EXPECT_EQ(Num("return math.deg(0)"), 0.0);
   }
 
-  // math_random: no argument gives [0,1), one gives an integer in [1,u], two give [l,u]; one
-  // sample is drawn per call whatever the form, and randomseed restarts the sequence.
+  /**
+   * math_random: no argument gives [0,1), one gives an integer in [1,u], two give [l,u]; one
+   * sample is drawn per call whatever the form, and randomseed restarts the sequence.
+   */
   TEST_F(
     LuaMathLib,
     RandomRangesAndSeeding
@@ -156,8 +160,10 @@ namespace
 #endif
   }
 
-  // luaopen_math puts __pow into the globals, not into math; nothing in the VM calls it here
-  // (`^` is xor, see LuaLanguage.BitOperatorsTruncateToThirtyTwoBits), but scripts can.
+  /**
+   * luaopen_math puts __pow into the globals, not into math; nothing in the VM calls it here
+   * (`^` is xor, see LuaLanguage.BitOperatorsTruncateToThirtyTwoBits), but scripts can.
+   */
   TEST_F(
     LuaMathLib,
     GlobalPowIsMathPow

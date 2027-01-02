@@ -23,7 +23,9 @@ namespace
 
   constexpr std::size_t kNone = CEffectSteps::kNoIndex;
 
-  /// The effects of the table in its order, without the empty records.
+  /**
+   * The effects of the table in its order, without the empty records.
+   */
   std::vector<const IEffect*> InOrder(
     CEffectSteps& steps
   )
@@ -120,7 +122,9 @@ namespace
     EXPECT_EQ(steps.IndexOf(&old), 1u);
   }
 
-  /// An address no entity is at: a step that reads it ends the test program.
+  /**
+   * An address no entity is at: a step that reads it ends the test program.
+   */
   moho::Entity* NoEntity(
     const std::uintptr_t place
   )
@@ -128,8 +132,10 @@ namespace
     return reinterpret_cast<moho::Entity*>(0x1000u + place * 16u);
   }
 
-  /// The record of an emitter that is on the entity at `target` and does not end by itself; the effect's own link is
-  /// empty, as it is once the entity is gone.
+  /**
+   * The record of an emitter that is on the entity at `target` and does not end by itself; the effect's own link is
+   * empty, as it is once the entity is gone.
+   */
   CEffectSteps::SStep& OnEntity(
     CEffectSteps& steps,
     IEffect& effect,
@@ -199,5 +205,36 @@ namespace
     EXPECT_TRUE(steps.IsGone(NoEntity(1))) << "for one walk its effects take their full steps";
     steps.BeginWalk();
     EXPECT_FALSE(steps.IsGone(NoEntity(1)));
+  }
+
+  /**
+   * sim_EffectStepsOnWorkers: the sim thread hands an effect out without reading it, so its record has to say that its
+   * class may tick on a worker.
+   */
+  TEST(
+    EffectSteps,
+    OnlyARecordOfAnEmitterABeamOrATrailGoesToAWorker
+  )
+  {
+    moho::CEffectImpl effect; // of no class that may
+    CEffectSteps::SStep step;
+    step.mEffect = &effect;
+    EXPECT_FALSE(CEffectSteps::TicksOnWorkers(step)) << "not read yet: the effect itself answers";
+
+    CEffectSteps steps;
+    steps.Append(&effect);
+    steps.Read(steps.At(0u), 1u);
+    EXPECT_EQ(steps.At(0u).mKind, CEffectSteps::kOther);
+    EXPECT_FALSE(CEffectSteps::TicksOnWorkers(steps.At(0u)));
+
+    step.mKind = CEffectSteps::kOther;
+    step.mFlags = CEffectSteps::kWorkerClass;
+    EXPECT_TRUE(CEffectSteps::TicksOnWorkers(step));
+    for (const auto kind :
+         {CEffectSteps::kEmitter, CEffectSteps::kBeam, CEffectSteps::kEmitterAttached, CEffectSteps::kBeamFollow}) {
+      step.mKind = kind;
+      step.mFlags = 0u;
+      EXPECT_TRUE(CEffectSteps::TicksOnWorkers(step));
+    }
   }
 } // namespace

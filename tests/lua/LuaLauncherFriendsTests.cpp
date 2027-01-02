@@ -111,7 +111,9 @@ namespace
       LoadModule("gamecards", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua");
     }
 
-    /** Runs the launcher's source with `checks` after it. */
+    /**
+     * Runs the launcher's source with `checks` after it.
+     */
     void RunInLauncher(
       const std::string& checks
     )
@@ -174,7 +176,9 @@ namespace
     )LUA");
   }
 
-  // The tag "Friends" says who may join, the mark who is there.
+  /**
+   * The tag "Friends" says who may join, the mark who is there.
+   */
   TEST_F(
     LuaLauncherFriends,
     AGameOnlyForFriendsHasItsTagAndNoMarkForStrangers
@@ -270,7 +274,9 @@ namespace
     )LUA");
   }
 
-  // The details say when joining starts the game again on other files.
+  /**
+   * The details say when joining starts the game again on other files.
+   */
   TEST_F(
     LuaLauncherFriends,
     ANewStartIsAnnouncedBeforeTheClick
@@ -296,8 +302,10 @@ namespace
     EXPECT_EQ(Str("return Said(nomads, 'nomads')"), "nil");
   }
 
-  // Custom games' details: friends green, foes red, the player in the accent, each player's games, and the open seats
-  // as tiles in one row. A tile takes no click, as Join gives the first free seat whichever is meant.
+  /**
+   * Custom games' details: friends green, foes red, the player in the accent, each player's games, and the open seats
+   * as tiles in one row. A tile takes no click, as Join gives the first free seat whichever is meant.
+   */
   TEST_F(
     LuaLauncherFriends,
     TheShowcaseShowsTheOpenSeatsInOneRow

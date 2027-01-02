@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/ai/NavigatorsAhead.h"
 #include "moho/unit/UnitTickAhead.h"
 
 #if SCFA_ARCH_64BIT // sim_UnitTicksAhead
@@ -30,11 +31,15 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CEconStorage.h"
 #include "moho/sim/CEconomy.h"
+#include "moho/sim/CRandomStream.h"
 #include "moho/sim/COGrid.h"
+#include "moho/sim/SPhysBody.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimConVarAccess.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
+#include "moho/sim/SimSharedField.h"
+#include "moho/sim/SimStartupRegistrations.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/CUnitMotion.h"
@@ -54,9 +59,33 @@ namespace moho
   bool sim_UnitTicksAhead = true;
   TConVar<bool> gTConVar_sim_UnitTicksAhead(
     "sim_UnitTicksAhead",
-    "64-bit: the ticks of ground units are computed on the sim workers before the units' turns (when sim_Workers > 1) "
+    "64-bit: the ticks of units are computed on the sim workers before the units' turns (when sim_Workers > 1) "
     "and written back in turn; a tick that read something changed since runs as before (same results).",
     &sim_UnitTicksAhead
+  );
+  bool sim_UnitTicksAheadAir = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadAir(
+    "sim_UnitTicksAheadAir",
+    "With sim_UnitTicksAhead: also the ticks of aircraft in the air that have no target (same results).",
+    &sim_UnitTicksAheadAir
+  );
+  bool sim_UnitTicksAheadHover = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadHover(
+    "sim_UnitTicksAheadHover",
+    "With sim_UnitTicksAhead: also the ticks of hovering units (same results).",
+    &sim_UnitTicksAheadHover
+  );
+  bool sim_UnitTicksAheadWobble = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadWobble(
+    "sim_UnitTicksAheadWobble",
+    "With sim_UnitTicksAheadHover: also in every fifth step, in which they draw random numbers (same results).",
+    &sim_UnitTicksAheadWobble
+  );
+  bool sim_UnitTicksAheadNaval = true;
+  TConVar<bool> gTConVar_sim_UnitTicksAheadNaval(
+    "sim_UnitTicksAheadNaval",
+    "With sim_UnitTicksAhead: also the ticks of ships, submarines and floating ground units (same results).",
+    &sim_UnitTicksAheadNaval
   );
   bool sim_UnitTicksAheadCheck = false;
   TConVar<bool> gTConVar_sim_UnitTicksAheadCheck(
@@ -68,8 +97,8 @@ namespace moho
   int sim_UnitTicksAheadMin = 384; // from this many on whole steps got shorter; with 192 to 256 they gained nothing
   TConVar<int> gTConVar_sim_UnitTicksAheadMin(
     "sim_UnitTicksAheadMin",
-    "With sim_UnitTicksAhead: with fewer moving ground units than this all tick as before, as handing them to the "
-    "workers costs more than it saves.",
+    "With sim_UnitTicksAhead: with fewer moving ground units and ships, hovering units and aircraft than this all "
+    "tick as before, as handing them to the workers costs more than it saves.",
     &sim_UnitTicksAheadMin
   );
 
@@ -117,7 +146,9 @@ namespace moho
       return words;
     }
 
-    /// What the end of a unit's tick, after its animation, reads of the unit.
+    /**
+     * What the end of a unit's tick, after its animation, reads of the unit.
+     */
     struct STailValues
     {
       const CEconStorage* mStorage;
@@ -143,8 +174,10 @@ namespace moho
       std::uint8_t mProductionActive;
     };
 
-    /// Every plain value of a unit and its motion that a tick reads, or that its record was compared with. Read once
-    /// when the tick is computed and again in the unit's turn: floats as their bits, no padding, so memcmp decides.
+    /**
+     * Every plain value of a unit and its motion that a tick reads, or that its record was compared with. Read once
+     * when the tick is computed and again in the unit's turn: floats as their bits, no padding, so memcmp decides.
+     */
     struct SOwnValues
     {
       STailValues mTail;
@@ -199,6 +232,138 @@ namespace moho
       std::uint8_t mUnused[2];
     };
     static_assert(std::has_unique_object_representations_v<SOwnValues>, "padding would be compared too");
+
+    /**
+     * The same of what only an aircraft's tick reads.
+     */
+    struct SFlightValues
+    {
+      std::uint64_t mHeights; // heights of the map changed since: an aircraft looks far ahead
+      std::uint64_t mConstants;
+      std::array<std::uint32_t, sizeof(SPhysBody) / sizeof(std::uint32_t)> mBody;
+      Bits3 mGravity;
+      Bits3 mPreviousVelocity;
+      Bits3 mForce;
+      Bits3 mTorque;
+      std::uint32_t mVelocityScale;
+      std::uint32_t mTargetElevation;
+      std::uint32_t mCurElevation;
+      std::uint32_t mNewElevation;
+      std::uint32_t mElevationOffset;
+      std::uint32_t mRandomElevation;
+      std::uint32_t mFuelRatio;
+      std::uint32_t mLookAheadMult;
+      std::uint32_t mLayer;
+      std::uint32_t mVertEvent;
+      std::uint32_t mCarrierEvent;
+      std::uint32_t mCombatState;
+      std::uint32_t mCombatStateTimeoutTick;
+      std::uint32_t mSustainedTurnTicks;
+      const Entity* mFocus;
+      std::uint32_t mFocusX;
+      std::uint32_t mFocusZ;
+      std::uint32_t mCirclingElevation;
+      std::uint32_t mCirclingRadius;
+      std::uint8_t mCirclingFlipped;
+      std::uint8_t mAlwaysUseTopSpeed;
+      std::uint8_t mHasDoneCallback;
+      std::uint8_t mHasTarget;
+      std::uint8_t mUnused[4];
+    };
+    static_assert(std::has_unique_object_representations_v<SFlightValues>);
+
+    void ReadFlight(
+      const Unit& unit,
+      SFlightValues& v
+    )
+    {
+      const CUnitMotion& motion = *unit.UnitMotion;
+      const SPhysConstants* const constants = unit.SimulationRef->mPhysConstants;
+      v.mHeights = HeightFieldRevision();
+      v.mConstants = reinterpret_cast<std::uintptr_t>(constants);
+      v.mBody = Words<std::tuple_size_v<decltype(v.mBody)>>(*unit.mPhysBody);
+      v.mGravity = Words<3>(constants->mGravity);
+      v.mPreviousVelocity = Words<3>(motion.mPreviousVelocity);
+      v.mForce = Words<3>(motion.mForce);
+      v.mTorque = Words<3>(motion.mTorque);
+      v.mVelocityScale = Bits(unit.mVarDat.mCurImpactValue);
+      v.mTargetElevation = Bits(motion.mTargetElevation);
+      v.mCurElevation = Bits(motion.mCurElevation);
+      v.mNewElevation = Bits(motion.mNewElevation);
+      v.mElevationOffset = Bits(unit.mUnitVarDat.mAttributes.spawnElevationOffset);
+      v.mRandomElevation = Bits(motion.mRandomElevation);
+      v.mFuelRatio = Bits(unit.mUnitVarDat.mFuelRatio);
+      v.mLookAheadMult = Bits(ReadSimConVar(unit.SimulationRef, gSimConVar_AirLookAheadMult));
+      v.mLayer = static_cast<std::uint32_t>(motion.mLayer);
+      v.mVertEvent = static_cast<std::uint32_t>(motion.mVertEvent);
+      v.mCarrierEvent = static_cast<std::uint32_t>(motion.mCarrierEvent);
+      v.mCombatState = static_cast<std::uint32_t>(motion.mCombatState);
+      v.mCombatStateTimeoutTick = motion.mCombatStateTimeoutTick;
+      v.mSustainedTurnTicks = static_cast<std::uint32_t>(motion.mSustainedTurnTicks);
+      const Entity* const focus = unit.GetFocusEntity();
+      v.mFocus = focus;
+      v.mFocusX = focus != nullptr ? Bits(focus->mVarDat.mCurTransform.pos_.x) : 0u;
+      v.mFocusZ = focus != nullptr ? Bits(focus->mVarDat.mCurTransform.pos_.z) : 0u;
+      v.mCirclingElevation = Bits(motion.mCirclingElevationOffset);
+      v.mCirclingRadius = Bits(motion.mCirclingRadiusRatio);
+      v.mCirclingFlipped = motion.mCirclingDirFlipped ? 1u : 0u;
+      v.mAlwaysUseTopSpeed = motion.mAlwaysUseTopSpeed ? 1u : 0u;
+      v.mHasDoneCallback = motion.mHasDoneCallback ? 1u : 0u;
+      v.mHasTarget = UNIT_FliesAtTarget(unit) ? 1u : 0u;
+      std::memset(v.mUnused, 0, sizeof(v.mUnused));
+    }
+
+    /**
+     * The same of what only a hovering unit's tick reads.
+     */
+    struct SHoverValues
+    {
+      std::array<Bits3, 3> mSway;
+      Bits3 mWobbleTarget;
+      std::uint32_t mElevation;
+      std::uint32_t mUnused;
+    };
+    static_assert(std::has_unique_object_representations_v<SHoverValues> && sizeof(SHoverValues) % 8u == 0u);
+
+    void ReadHover(
+      const Unit& unit,
+      SHoverValues& v
+    ) noexcept
+    {
+      const CUnitMotion& motion = *unit.UnitMotion;
+      v.mSway = {Words<3>(motion.mBodyTiltOffset), Words<3>(motion.mWobbleOffset), Words<3>(motion.mWobbleVelocity)};
+      v.mWobbleTarget = Words<3>(motion.mWobbleTarget);
+      v.mElevation = Bits(unit.mUnitVarDat.mAttributes.spawnElevationOffset);
+      v.mUnused = 0u;
+    }
+
+    /**
+     * The same of what only the tick of a unit on or under the water reads.
+     */
+    struct SWaterValues
+    {
+      Bits3 mTilt;
+      Bits3 mRecoil;
+      Bits3 mDive;
+      std::uint32_t mDepth;
+      std::uint32_t mDivingSpeed;
+      std::uint32_t mDepthLimit;
+    };
+    static_assert(std::has_unique_object_representations_v<SWaterValues> && sizeof(SWaterValues) % 8u == 0u);
+
+    void ReadWater(
+      const Unit& unit,
+      SWaterValues& v
+    ) noexcept
+    {
+      const CUnitMotion& motion = *unit.UnitMotion;
+      v.mTilt = Words<3>(motion.mBodyTiltOffset);
+      v.mRecoil = Words<3>(motion.mRecoilImpulse);
+      v.mDive = Words<3>(motion.mDiveRoll);
+      v.mDepth = Bits(motion.mSubElevation);
+      v.mDivingSpeed = Bits(motion.mDivingSpeed);
+      v.mDepthLimit = Bits(unit.mUnitVarDat.mAttributes.spawnElevationOffset);
+    }
 
     void ReadTail(
       const Unit& unit,
@@ -293,7 +458,9 @@ namespace moho
       v.mUnused[0] = v.mUnused[1] = 0u;
     }
 
-    /// What every tick reads of the map, the switches and the sim.
+    /**
+     * What every tick reads of the map, the switches and the sim.
+     */
     struct SStageValues
     {
       const void* mHeightField;
@@ -337,7 +504,9 @@ namespace moho
       std::memset(v.mUnused, 0, sizeof(v.mUnused));
     }
 
-    /// Which parts of a record a commit has to write; what stays as it was is left alone.
+    /**
+     * Which parts of a record a commit has to write; what stays as it was is left alone.
+     */
     enum : std::uint32_t
     {
       fTaskHints = 1u << 0,
@@ -360,9 +529,45 @@ namespace moho
       fRequest = 1u << 17,
       fBanks = 1u << 18,
       fNotes = 1u << 19,
+      fFlight = 1u << 20, // an aircraft: SFlight follows the record
+      fHover = 1u << 21,  // a hovering unit: SHover follows the record
+      fWater = 1u << 22,  // a unit on or under the water: SWater follows the record
     };
 
-    /// A tick that waits for its turn; its pushes, new contacts and the keys of what it read follow behind it.
+    /**
+     * What only the tick of an aircraft has.
+     */
+    struct SFlight
+    {
+      SFlightValues mValues;
+      SUnitFlightRecord mRecord;
+    };
+
+    /**
+     * What only the tick of a hovering unit has.
+     */
+    struct SHover
+    {
+      SHoverValues mValues;
+      surface_motion::SHoverSway mSway;
+      SUnitWobbleRest mWobble;
+      std::uint32_t mUnused;
+    };
+
+    /**
+     * What only the tick of a unit on or under the water has.
+     */
+    struct SWater
+    {
+      SWaterValues mValues;
+      SUnitWaterState mState;
+      std::uint32_t mUnused;
+    };
+
+    /**
+     * A tick that waits for its turn; what only its kind of unit has, its pushes, new contacts and the keys of what it
+     * read follow behind it.
+     */
     struct SPrepared
     {
       std::uint32_t mFlags;
@@ -394,9 +599,48 @@ namespace moho
       SScrollState mScroll;
     };
     static_assert(SUnitTickReads::kMax + 2u <= std::numeric_limits<std::uint8_t>::max());
+    static_assert(sizeof(SPrepared) % alignof(SFlight) == 0u && sizeof(SFlight) % alignof(void*) == 0u);
+    static_assert(sizeof(SHover) % alignof(void*) == 0u && sizeof(SHover) <= sizeof(SFlight));
+    static_assert(sizeof(SWater) % alignof(void*) == 0u && sizeof(SWater) <= sizeof(SFlight));
 
-    constexpr std::size_t kLargest = sizeof(SPrepared) + SUnitTickRecord::kMaxPushes * sizeof(SUnitTickPush) +
-      SUnitTickInput::kMaxContacts * sizeof(Entity*) + (SUnitTickReads::kMax + 2u) * sizeof(std::uint32_t) + 16u;
+    [[nodiscard]] const SFlight& FlightOf(
+      const SPrepared& p
+    ) noexcept
+    {
+      return *reinterpret_cast<const SFlight*>(&p + 1);
+    }
+
+    [[nodiscard]] const SHover& HoverOf(
+      const SPrepared& p
+    ) noexcept
+    {
+      return *reinterpret_cast<const SHover*>(&p + 1);
+    }
+
+    [[nodiscard]] const SWater& WaterOf(
+      const SPrepared& p
+    ) noexcept
+    {
+      return *reinterpret_cast<const SWater*>(&p + 1);
+    }
+
+    [[nodiscard]] const SUnitTickPush* PushesOf(
+      const SPrepared& p
+    ) noexcept
+    {
+      const auto* const behind = reinterpret_cast<const std::byte*>(&p + 1);
+      return reinterpret_cast<const SUnitTickPush*>(
+        behind +
+        ((p.mFlags & fFlight) != 0u    ? sizeof(SFlight)
+           : (p.mFlags & fHover) != 0u ? sizeof(SHover)
+           : (p.mFlags & fWater) != 0u ? sizeof(SWater)
+                                       : 0u)
+      );
+    }
+
+    constexpr std::size_t kLargest = sizeof(SPrepared) + sizeof(SFlight) +
+      SUnitTickRecord::kMaxPushes * sizeof(SUnitTickPush) + SUnitTickInput::kMaxContacts * sizeof(Entity*) +
+      (SUnitTickReads::kMax + 2u) * sizeof(std::uint32_t) + 16u;
 
     struct SSlot
     {
@@ -421,7 +665,7 @@ namespace moho
 
     struct SAhead
     {
-      std::vector<std::uint32_t> mOrder;     // ids of the ground units in the order of this tick's turns
+      std::vector<std::uint32_t> mOrder;     // ids of the units it is for, in the order of this tick's turns
       std::vector<std::uint32_t> mOrderPrev; // the last tick's: slot i
       std::size_t mMoving = 0u;              // how many of mOrder moved
       bool mNotes = false;                   // whether this tick's order is noted
@@ -439,8 +683,10 @@ namespace moho
       SUnitTicksAheadCounts mCounts{};
     } sAhead;
 
-    /// One bit for every key: set, some object with that key changed. Two objects that share a key cost an ordinary
-    /// tick, nothing else.
+    /**
+     * One bit for every key: set, some object with that key changed. Two objects that share a key cost an ordinary
+     * tick, nothing else.
+     */
     constexpr std::size_t kStampWords = (std::size_t{1} << kUnitInputKeyBits) / 64u;
     alignas(64) std::uint64_t sStamps[kStampWords];
 
@@ -470,8 +716,10 @@ namespace moho
       sPlaceStamps.Stamp(CPlaceStamps::CellsOf(minX, maxX, minZ, maxZ));
     }
 
-    /// The places whose ground and collision shapes the tick read: around where the unit is, where its step led, and
-    /// the box it looked for contacts in.
+    /**
+     * The places whose ground and collision shapes the tick read: around where the unit is, where its step led, and
+     * the box it looked for contacts in.
+     */
     [[nodiscard]] SMapBox PlaceOf(
       const SUnitTickInput& in,
       const SUnitTickRecord& out,
@@ -541,7 +789,29 @@ namespace moho
       return flags;
     }
 
-    /// Computes one unit's tick, on a worker while nothing changes.
+    /**
+     * How the unit's tick leaves it for its animation.
+     */
+    [[nodiscard]] SPosePlanMotion PoseMotionOf(
+      const Unit& unit,
+      const SUnitTickInput& in,
+      const SUnitTickRecord& out
+    )
+    {
+      const CUnitMotion& motion = *unit.UnitMotion;
+      return {
+        out.mMoves ? out.mPending : unit.mPendingTransform,
+        in.mFlies ? in.mFlight.mVelocity : out.mMotion.mVelocity,
+        in.mFlies ? out.mFlight.mForce : motion.mForce,
+        in.mFlies ? out.mFlight.mTorque.y : motion.mTorque.y,
+        out.mStunTicks != 0,
+        !(in.mHovers && out.mWobble.mDraws)
+      };
+    }
+
+    /**
+     * Computes one unit's tick, on a worker while nothing changes.
+     */
     void PrepareOne(
       const std::size_t index,
       SChunk& chunk
@@ -559,7 +829,7 @@ namespace moho
       }
       slot.mEntity = entity;
       Unit& unit = static_cast<Unit&>(*entity);
-      if (!UNIT_IsOnGround(unit)) {
+      if (!UNIT_MayTickSplit(unit)) {
         return;
       }
       SUnitTickInput& in = a.mChecking ? a.mChecked[index].mInput : tInput;
@@ -572,12 +842,18 @@ namespace moho
       ) {
         return;
       }
-      const SMapBox place = PlaceOf(in, out, reads);
-      if (!place.mFinite) {
-        return; // no change could be seen to touch it
-      }
-      if (a.mChecking) {
-        a.mChecked[index].mPlaceHolds = asked.mFinite && place.Holds(asked);
+      CPlaceStamps::SCells cells{0, -1, 0, -1}; // none: an aircraft watches all heights
+      if (!in.mFlies) {
+        const SMapBox place = PlaceOf(in, out, reads);
+        if (!place.mFinite) {
+          return; // no change could be seen to touch it
+        }
+        cells = CPlaceStamps::CellsOf(place.mMinX, place.mMaxX, place.mMinZ, place.mMaxZ);
+        if (a.mChecking) {
+          a.mChecked[index].mPlaceHolds = asked.mFinite && place.Holds(asked);
+        }
+      } else if (a.mChecking) {
+        a.mChecked[index].mPlaceHolds = true;
       }
 
       auto* const prepared = new (chunk.mBytes.get() + chunk.mUsed) SPrepared;
@@ -605,7 +881,22 @@ namespace moho
       p.mBanked = out.mBanked;
       p.mScroll = out.mScroll;
 
-      auto* const pushes = reinterpret_cast<SUnitTickPush*>(prepared + 1);
+      p.mFlags = in.mFlies ? fFlight : in.mHovers ? fHover : in.mFloats ? fWater : 0u;
+      if (in.mFlies) {
+        auto* const flight = new (static_cast<void*>(prepared + 1)) SFlight;
+        ReadFlight(unit, flight->mValues);
+        flight->mRecord = out.mFlight;
+      } else if (in.mHovers) {
+        auto* const hover = new (static_cast<void*>(prepared + 1)) SHover;
+        ReadHover(unit, hover->mValues);
+        hover->mSway = out.mSway;
+        hover->mWobble = out.mWobble;
+      } else if (in.mFloats) {
+        auto* const water = new (static_cast<void*>(prepared + 1)) SWater;
+        ReadWater(unit, water->mValues);
+        water->mState = out.mWater;
+      }
+      auto* const pushes = const_cast<SUnitTickPush*>(PushesOf(p));
       p.mPushes = static_cast<std::uint8_t>(out.mPushCount);
       std::copy_n(out.mPushes, out.mPushCount, pushes);
       auto* const contacts = reinterpret_cast<Entity**>(pushes + out.mPushCount);
@@ -621,11 +912,10 @@ namespace moho
         }
       }
       p.mContacts = static_cast<std::uint8_t>(contactCount);
-      p.mFlags = FlagsOf(unit, in, out, relinks);
+      p.mFlags |= FlagsOf(unit, in, out, relinks);
 
-      const VTransform& world = out.mMoves ? out.mPending : unit.mPendingTransform;
       p.mPose = chunk.mPoses.get() + chunk.mPoseCount * kPosePlanBytes;
-      p.mPosePlan = POSE_PlanUpdate(unit, world, out.mMotion.mVelocity, out.mStunTicks != 0, p.mPose);
+      p.mPosePlan = POSE_PlanUpdate(unit, PoseMotionOf(unit, in, out), p.mPose);
       chunk.mPoseCount += p.mPosePlan == EPosePlan::Job ? 1u : 0u;
 
       auto* const keys = reinterpret_cast<std::uint32_t*>(contacts + contactCount);
@@ -635,7 +925,7 @@ namespace moho
       p.mKeys = static_cast<std::uint8_t>(reads.mCount + 2u);
       const auto* const end = reinterpret_cast<const std::byte*>(keys + p.mKeys);
       chunk.mUsed = (static_cast<std::size_t>(end - chunk.mBytes.get()) + 15u) & ~std::size_t{15u};
-      slot.mPlace = CPlaceStamps::CellsOf(place.mMinX, place.mMaxX, place.mMinZ, place.mMaxZ);
+      slot.mPlace = cells;
       slot.mPrepared = prepared;
     }
 
@@ -649,7 +939,9 @@ namespace moho
       }
     }
 
-    /// Asks for the lines of the unit itself that a tick reads.
+    /**
+     * Asks for the lines of the unit itself that a tick reads.
+     */
     void FetchUnit(
       const Unit& unit
     ) noexcept
@@ -670,7 +962,9 @@ namespace moho
       Fetch(&unit.mUnitVarDat.mAttributes, sizeof(unit.mUnitVarDat.mAttributes));
     }
 
-    /// Asks for the lines `ReadOwn` reads of the unit itself, each once, and for no others.
+    /**
+     * Asks for the lines `ReadOwn` reads of the unit itself, each once, and for no others.
+     */
     void FetchOwn(
       const Unit& unit
     ) noexcept
@@ -689,7 +983,9 @@ namespace moho
       __builtin_prefetch(&unit.CurrentTerrainType);
     }
 
-    /// Asks for what the turns after `at` read, so that it is here by then: the workers had it last. Changes nothing.
+    /**
+     * Asks for what the turns after `at` read, so that it is here by then: the workers had it last. Changes nothing.
+     */
     void FetchTurns(
       const std::size_t at
     ) noexcept
@@ -711,11 +1007,20 @@ namespace moho
           __builtin_prefetch(&motion.mPreparationTick);
           __builtin_prefetch(&motion.mRaisedPlatformUnit);
           __builtin_prefetch(p->mOwn.mTail.mRequest);
+          if ((p->mFlags & fFlight) != 0u) {
+            Fetch(p + 1, sizeof(SFlight));
+            Fetch(&motion.mCurElevation, 64u);
+            Fetch(&motion.mCombatState, 64u);
+            Fetch(&motion.mForce, 64u);
+            Fetch(static_cast<const Unit&>(*a.mSlots[at + kParts].mEntity).mPhysBody, sizeof(SPhysBody));
+          }
         }
       }
     }
 
-    /// Asks for the lines the next captures read: first the units' own, then what they point to.
+    /**
+     * Asks for the lines the next captures read: first the units' own, then what they point to.
+     */
     void FetchGroup(
       const std::size_t begin,
       const std::size_t end
@@ -742,6 +1047,9 @@ namespace moho
         __builtin_prefetch(unit.CommandQueue);
         __builtin_prefetch(unit.mConsumptionData);
         __builtin_prefetch(unit.AiNavigator);
+        if (unit.mIsAir) {
+          Fetch(unit.mPhysBody, sizeof(SPhysBody));
+        }
       }
     }
 
@@ -765,7 +1073,9 @@ namespace moho
       }
     }
 
-    /// Whether nothing the tick of `unit` read has changed since.
+    /**
+     * Whether nothing the tick of `unit` read has changed since.
+     */
     [[nodiscard]] bool StillHolds(
       const Unit& unit,
       const SPrepared& p,
@@ -775,7 +1085,7 @@ namespace moho
       if (sPlaceStamps.IsStamped(sAhead.mSlots[index].mPlace)) {
         return false;
       }
-      const auto* const pushes = reinterpret_cast<const SUnitTickPush*>(&p + 1);
+      const SUnitTickPush* const pushes = PushesOf(p);
       const auto* const contacts = reinterpret_cast<Entity* const*>(pushes + p.mPushes);
       const auto* const keys = reinterpret_cast<const std::uint32_t*>(contacts + p.mContacts);
       for (std::uint32_t i = 0u; i < p.mKeys; ++i) {
@@ -788,12 +1098,38 @@ namespace moho
       }
       SOwnValues own;
       ReadOwn(unit, own);
+      if ((p.mFlags & fFlight) != 0u) {
+        if (unit.mPhysBody == nullptr) {
+          return false;
+        }
+        SFlightValues flight;
+        ReadFlight(unit, flight);
+        if (!Same(flight, FlightOf(p).mValues)) {
+          return false;
+        }
+      }
+      if ((p.mFlags & fHover) != 0u) {
+        SHoverValues hover;
+        ReadHover(unit, hover);
+        if (!Same(hover, HoverOf(p).mValues)) {
+          return false;
+        }
+      }
+      if ((p.mFlags & fWater) != 0u) {
+        SWaterValues water;
+        ReadWater(unit, water);
+        if (!Same(water, WaterOf(p).mValues)) {
+          return false;
+        }
+      }
       SStageValues stage;
       ReadStage(*unit.SimulationRef, stage);
       return Same(own, p.mOwn) && Same(stage, sAhead.mStage);
     }
 
-    /// The rest of the ordinary tick after the animation, when a script that ran with it changed the unit.
+    /**
+     * The rest of the ordinary tick after the animation, when a script that ran with it changed the unit.
+     */
     void FinishAsOrdinary(
       Unit& unit
     )
@@ -804,6 +1140,64 @@ namespace moho
         unit.AdjustHealth(&unit, regenRate * 0.1f);
       }
       unit.HandleResourceManagement();
+    }
+
+    void CommitFlight(
+      Unit& unit,
+      const SUnitFlightRecord& flight
+    )
+    {
+      CUnitMotion& motion = *unit.UnitMotion;
+      *unit.mPhysBody = flight.mBody;
+      motion.mPreviousVelocity = flight.mPreviousVelocity;
+      motion.mForce = flight.mForce;
+      motion.mTorque = flight.mTorque;
+      motion.mFormationVec = flight.mFormationVec;
+      motion.mCurElevation = flight.mCurElevation;
+      motion.mTargetElevation = flight.mTargetElevation;
+      motion.mNewElevation = flight.mNewElevation;
+      motion.mCombatState = flight.mCombatState;
+      motion.mCombatStateTimeoutTick = flight.mCombatStateTimeoutTick;
+      motion.mSustainedTurnTicks = flight.mSustainedTurnTicks;
+      if (unit.mUnitVarDat.mUnitStates != flight.mStates) {
+        SIM_SharedWrite(unit.mUnitVarDat.mUnitStates, flight.mStates);
+      }
+      unit.mUnitVarDat.mFuelRatio = flight.mFuelRatio;
+    }
+
+    /**
+     * The sway of a hovering unit, and how it stands in a step that draws where it sways to.
+     */
+    void CommitHover(
+      Unit& unit,
+      const SHover& hover,
+      VTransform& pending
+    )
+    {
+      CUnitMotion& motion = *unit.UnitMotion;
+      surface_motion::SHoverSway sway = hover.mSway;
+      if (hover.mWobble.mDraws) {
+        const RUnitBlueprint& blueprint = *unit.GetBlueprint();
+        CUnitMotion::DrawWobbleTarget(unit.SimulationRef->mRngState->twister, blueprint.Physics, motion.mWobbleTarget);
+        if (!UNIT_FinishWobble(blueprint.Physics, motion.mWobbleTarget, hover.mWobble, sway, pending)) [[unlikely]] {
+          scfa::Logf("Unit %s is trying to go to a nonexistent position", blueprint.mBlueprintId.c_str());
+        }
+      }
+      motion.mBodyTiltOffset = sway.mTilt;
+      motion.mWobbleOffset = sway.mWobbleOffset;
+      motion.mWobbleVelocity = sway.mWobbleVelocity;
+    }
+
+    void CommitWater(
+      CUnitMotion& motion,
+      const SUnitWaterState& water
+    ) noexcept
+    {
+      motion.mBodyTiltOffset = water.mRoll.mTilt;
+      motion.mRecoilImpulse = water.mRoll.mRecoil;
+      motion.mDiveRoll = water.mRoll.mDive;
+      motion.mSubElevation = water.mDepth;
+      motion.mDivingSpeed = water.mDivingSpeed;
     }
 
     void CommitBeforePose(
@@ -837,7 +1231,7 @@ namespace moho
       if ((flags & fLeader) != 0u) {
         cache.mFormationLeadRef.Set(p.mLeader);
       }
-      const auto* const pushes = reinterpret_cast<const SUnitTickPush*>(&p + 1);
+      const SUnitTickPush* const pushes = PushesOf(p);
       for (std::uint32_t i = 0u; i < p.mPushes; ++i) {
         As<Unit>(pushes[i].mUnit)->UnitMotion->AddImpulse(pushes[i].mImpulse, false);
       }
@@ -873,6 +1267,16 @@ namespace moho
         motion.mProcessSurfaceCollision = p.mMotion.mProcessSurfaceCollision;
         motion.mIsBeingPushed = p.mMotion.mIsBeingPushed;
       }
+      if ((flags & fFlight) != 0u) {
+        CommitFlight(unit, FlightOf(p).mRecord);
+      }
+      VTransform pending = p.mPending;
+      if ((flags & fHover) != 0u) {
+        CommitHover(unit, HoverOf(p), pending);
+      }
+      if ((flags & fWater) != 0u) {
+        CommitWater(motion, WaterOf(p).mState);
+      }
       if ((flags & fDrops) != 0u) {
         motion.mFollowingWaypoint = nullptr;
         motion.mNextWaypoint = nullptr;
@@ -885,7 +1289,7 @@ namespace moho
         motion.mRaisedPlatformUnit.ResetFromObject(p.mPlatform);
       }
       if ((flags & fMoves) != 0u) {
-        unit.SetPendingTransform(p.mPending, 1.0f);
+        unit.SetPendingTransform(pending, 1.0f);
       }
     }
 
@@ -932,7 +1336,11 @@ namespace moho
     {
       CommitBeforePose(unit, p);
       if (p.mPosePlan == EPosePlan::Job) {
-        POSE_RunPlan(p.mPose);
+        if ((p.mFlags & fHover) != 0u && HoverOf(p).mWobble.mDraws) {
+          POSE_RunPlanFrom(p.mPose, unit.mPendingTransform);
+        } else {
+          POSE_RunPlan(p.mPose);
+        }
       } else if (p.mPosePlan == EPosePlan::None) {
         POSE_UpdateManipulators(unit);
         STailValues tail;
@@ -945,7 +1353,9 @@ namespace moho
       CommitAfterPose(unit, p);
     }
 
-    /// How a member of the input is known to be still true in the unit's turn.
+    /**
+     * How a member of the input is known to be still true in the unit's turn.
+     */
     enum class EGuard : std::uint8_t
     {
       Own,   // SOwnValues, compared
@@ -963,7 +1373,7 @@ namespace moho
     };
     struct SMembers
     {
-      std::array<SMember, 64u + 16u * SUnitTickInput::kMaxContacts> mList;
+      std::array<SMember, 128u + 16u * SUnitTickInput::kMaxContacts> mList;
       std::size_t mCount = 0u;
 
       template <class T>
@@ -977,8 +1387,10 @@ namespace moho
       }
     };
 
-    // The three lists below bind every member of their struct by position: a new member stops the build here until it
-    // is listed, with the guard that protects it.
+    /**
+     * The lists below bind every member of their struct by position: a new member stops the build here until it
+     * is listed, with the guard that protects it.
+     */
     void ListFormation(
       const SUnitFormationFacts& facts,
       SMembers& list
@@ -1045,6 +1457,45 @@ namespace moho
       list.Add("contact is pushed", EGuard::Keys, pushedByOwner);
     }
 
+    void ListFlight(
+      const SUnitFlightInput& flight,
+      SMembers& list
+    )
+    {
+      // clang-format off
+      const auto& [
+        body, previousVelocity, velocity, states, targetElevation, ownElevation, fuelRatio, fuelUseTime, lookAheadMult,
+        combatState, combatStateTimeoutTick, sustainedTurnTicks, curElevation, newElevation, force, torque, vertEvent,
+        alwaysUseTopSpeed, targetChaser, hasFocus, focusX, focusZ, circling
+      ] = flight;
+      // clang-format on
+      list.Add("physics body", EGuard::Own, body);
+      list.Add("previous velocity", EGuard::Own, previousVelocity);
+      list.Add("velocity in flight", EGuard::Own, velocity);
+      list.Add("unit states", EGuard::Own, states);
+      list.Add("height of the ground kept", EGuard::Own, targetElevation);
+      list.Add("height it flies at", EGuard::Own, ownElevation);
+      list.Add("fuel", EGuard::Own, fuelRatio);
+      list.Add("fuel use", EGuard::Own, fuelUseTime);
+      list.Add("look-ahead", EGuard::Own, lookAheadMult);
+      list.Add("combat state", EGuard::Own, combatState);
+      list.Add("combat timeout", EGuard::Own, combatStateTimeoutTick);
+      list.Add("turn ticks", EGuard::Own, sustainedTurnTicks);
+      list.Add("elevation", EGuard::Own, curElevation);
+      list.Add("new elevation", EGuard::Own, newElevation);
+      list.Add("force", EGuard::Own, force);
+      list.Add("torque", EGuard::Own, torque);
+      list.Add("vertical event", EGuard::Own, vertEvent);
+      list.Add("always at top speed", EGuard::Own, alwaysUseTopSpeed);
+      list.Add("chases targets", EGuard::Fixed, targetChaser);
+      list.Add("focus", EGuard::Own, hasFocus);
+      list.Add("focus place", EGuard::Own, focusX);
+      list.Add("focus place", EGuard::Own, focusZ);
+      list.Add("circling height", EGuard::Own, circling.mElevationOffset);
+      list.Add("circling radius", EGuard::Own, circling.mRadiusRatio);
+      list.Add("circling side", EGuard::Own, circling.mFlipped);
+    }
+
     void ListInput(
       const SUnitTickInput& in,
       SMembers& list
@@ -1058,7 +1509,8 @@ namespace moho
         economyEventsEmpty, hasScroller, scroller, scroll, formation, motion, targetPosition, formationVec, hasWaypoint,
         waypoint, navigatorIdle, hasSlavedTarget, slavedWeaponKnown, slavedArcRange, slavedTargetPosition, gathers,
         clearsContacts, contactCount, contacts, consumes, hasRequest, produces, naturalProducer, requested, granted,
-        productionPerSecond, hasStorage, bankedScale, spent, produced
+        productionPerSecond, hasStorage, bankedScale, spent, produced, flies, flight,
+        hovers, hover, floats, water, dives
       ] = in;
       const auto& [
         heightField, terrainTypes, terrainTypeWidth, blockingTypes, terrainOccupation, waterOccupation, playableRect,
@@ -1147,6 +1599,26 @@ namespace moho
       list.Add("income bonus", EGuard::Own, bankedScale);
       list.Add("spent", EGuard::Own, spent);
       list.Add("produced", EGuard::Own, produced);
+      list.Add("flies", EGuard::Fixed, flies);
+      if (flies) {
+        ListFlight(flight, list);
+      }
+      list.Add("hovers", EGuard::Fixed, hovers);
+      if (hovers) {
+        const auto& [sway, wobbleTarget, elevation, drawsWobble] = hover;
+        list.Add("sway", EGuard::Own, sway);
+        list.Add("wobble target", EGuard::Own, wobbleTarget);
+        list.Add("height it hovers at", EGuard::Own, elevation);
+        list.Add("draws a wobble", EGuard::Stage, drawsWobble);
+      }
+      list.Add("floats", EGuard::Own, floats);
+      if (floats) {
+        const auto& [roll, depth, divingSpeed] = water;
+        list.Add("roll on the water", EGuard::Own, roll);
+        list.Add("depth", EGuard::Own, depth);
+        list.Add("diving speed", EGuard::Own, divingSpeed);
+        list.Add("can dive", EGuard::Own, dives);
+      }
     }
 
     [[nodiscard]] const char* InputDifference(
@@ -1167,11 +1639,40 @@ namespace moho
       return sThen.mCount != sNow.mCount ? "number of inputs" : nullptr;
     }
 
-    [[nodiscard]] const char* RecordDifference(
-      const SUnitTickRecord& a,
-      const SUnitTickRecord& b
+    [[nodiscard]] bool SameFlight(
+      const SUnitFlightRecord& a,
+      const SUnitFlightRecord& b
     ) noexcept
     {
+      return Same(a.mBody, b.mBody) && Same(a.mPreviousVelocity, b.mPreviousVelocity) && Same(a.mForce, b.mForce) &&
+        Same(a.mTorque, b.mTorque) && Same(a.mFormationVec, b.mFormationVec) && a.mStates == b.mStates &&
+        Same(a.mCurElevation, b.mCurElevation) && Same(a.mTargetElevation, b.mTargetElevation) &&
+        Same(a.mNewElevation, b.mNewElevation) && Same(a.mFuelRatio, b.mFuelRatio) &&
+        a.mCombatState == b.mCombatState && a.mCombatStateTimeoutTick == b.mCombatStateTimeoutTick &&
+        a.mSustainedTurnTicks == b.mSustainedTurnTicks;
+    }
+
+    [[nodiscard]] const char* RecordDifference(
+      const SUnitTickRecord& a,
+      const SUnitTickRecord& b,
+      const bool flies,
+      const bool hovers,
+      const bool floats
+    ) noexcept
+    {
+      if (floats && !Same(a.mWater, b.mWater)) {
+        return "roll on the water";
+      }
+      if (
+        hovers &&
+        (!Same(a.mSway, b.mSway) || !Same(a.mWobble.mSurfaceNormal, b.mWobble.mSurfaceNormal) ||
+         a.mWobble.mDraws != b.mWobble.mDraws || a.mWobble.mTilts != b.mWobble.mTilts)
+      ) {
+        return "sway";
+      }
+      if (flies && !SameFlight(a.mFlight, b.mFlight)) {
+        return "flight result";
+      }
       if (
         !Same(a.mFormationTopSpeed, b.mFormationTopSpeed) || !Same(a.mFormationHeadingHint, b.mFormationHeadingHint) ||
         !Same(a.mFormationDistanceMetric, b.mFormationDistanceMetric) || a.mFormationLayer != b.mFormationLayer ||
@@ -1226,7 +1727,9 @@ namespace moho
         : nullptr;
     }
 
-    /// Computes the tick again and names the first thing that is not as it was ahead, or gives null.
+    /**
+     * Computes the tick again and names the first thing that is not as it was ahead, or gives null.
+     */
     [[nodiscard]] const char* Recomputed(
       const Unit& unit,
       const SPrepared& p,
@@ -1253,21 +1756,19 @@ namespace moho
       if (computed != EUnitTickSerial::None) {
         return UNIT_TickSerialName(computed);
       }
-      if (const char* const record = RecordDifference(then.mRecord, sNow.mRecord); record != nullptr) {
+      if (
+        const char* const record =
+          RecordDifference(then.mRecord, sNow.mRecord, then.mInput.mFlies, then.mInput.mHovers, then.mInput.mFloats);
+        record != nullptr
+      ) {
         return record;
       }
-      const SUnitTickRecord& out = then.mRecord;
-      return POSE_PlanDiffers(
-        unit,
-        p.mPosePlan,
-        out.mMoves ? out.mPending : unit.mPendingTransform,
-        out.mMotion.mVelocity,
-        out.mStunTicks != 0,
-        p.mPose
-      );
+      return POSE_PlanDiffers(unit, p.mPosePlan, PoseMotionOf(unit, then.mInput, then.mRecord), p.mPose);
     }
 
-    /// Checks one waiting tick against a new one made now. False: it is not what the unit's turn would do.
+    /**
+     * Checks one waiting tick against a new one made now. False: it is not what the unit's turn would do.
+     */
     [[nodiscard]] bool CheckPrepared(
       const Unit& unit,
       const SPrepared& p,
@@ -1307,8 +1808,32 @@ namespace moho
       return false;
     }
 
-    /// Has the unit tick, one step from what was computed and the next step as before, and compares every byte the tick
-    /// left with the record. So a result that is not written back, or that the record lacks, shows.
+    /**
+     * After the tick of `unit`: whether its pose was planned for, and if the tick was written back also run from, the
+     * place the unit has now, where the ordinary tick poses it. Names what is not, or gives null.
+     */
+    [[nodiscard]] const char* PosePlaceDiffers(
+      const Unit& unit,
+      const SPrepared& p,
+      const SPosePlanMotion& planned,
+      const bool writtenBack
+    ) noexcept
+    {
+      if (p.mPosePlan == EPosePlan::None) {
+        return nullptr; // the ordinary update ran
+      }
+      if (planned.mWorldKnown && !Same(planned.mWorld, unit.mPendingTransform)) {
+        return "place its pose was planned for";
+      }
+      return writtenBack && p.mPosePlan == EPosePlan::Job && !POSE_RanFrom(p.mPose, unit.mPendingTransform)
+        ? "place its pose was updated at"
+        : nullptr;
+    }
+
+    /**
+     * Has the unit tick, one step from what was computed and the next step as before, and compares every byte the tick
+     * left with the record. So a result that is not written back, or that the record lacks, shows.
+     */
     void CheckLeft(
       Unit& unit,
       const SPrepared& p,
@@ -1322,10 +1847,13 @@ namespace moho
         return static_cast<int>(TASKSTATUS_Wait);
       }, &p};
       const bool asBefore = ((unit.SimulationRef->mCurTick ^ static_cast<std::uint32_t>(unit.id_)) & 1u) != 0u;
+      const SPosePlanMotion planned = PoseMotionOf(unit, then.mInput, then.mRecord);
       sAhead.mInChecked = true;
-      const char* const difference =
-        UNIT_CheckTick(unit, then.mInput, then.mRecord, result, asBefore ? nullptr : &commit);
+      const char* difference = UNIT_CheckTick(unit, then.mInput, then.mRecord, result, asBefore ? nullptr : &commit);
       sAhead.mInChecked = false;
+      if (difference == nullptr) {
+        difference = PosePlaceDiffers(unit, p, planned, !asBefore);
+      }
       if (difference != nullptr && ++sAhead.mCounts.mStale <= 60u) {
         scfa::Warnf(
           "UNITAHEAD left: unit 0x%08x %s beat %u: %s is not as the record says after %s",
@@ -1358,7 +1886,7 @@ namespace moho
         }
       }
       ReadStage(sim, a.mStage);
-
+      (void)ReadSimConVar(&sim, gSimConVar_AirLookAheadMult); // makes the sim's value on its first use
       a.mChecking = sim_UnitTicksAheadCheck;
       if (a.mSlots.size() < count) {
         a.mSlots.resize(count + 1024u);
@@ -1384,16 +1912,22 @@ namespace moho
       tUnitTicksAhead = EUnitTicksAhead::Prepared;
     }
 
-    /// A unit that stands has a short tick, which hardly pays for the hand-over.
+    /**
+     * A unit that stands has a short tick, which hardly pays for the hand-over. One that hovers or flies never has.
+     */
     [[nodiscard]] bool Moves(
       const Unit& unit
     ) noexcept
     {
-      return unit.UnitMotion != nullptr && moho::math::Vector3f::LengthSq(unit.UnitMotion->mVelocity) > 0.0f;
+      return unit.UnitMotion != nullptr &&
+        (moho::math::Vector3f::LengthSq(unit.UnitMotion->mVelocity) > 0.0f || unit.mVarDat.mLayerMask == LAYER_Air ||
+         unit.GetBlueprint()->Physics.MotionType == RULEUMT_Hover);
     }
 
-    /// The place in the order of the unit whose turn it is, or `mCount`. It is the next one, unless units in front of
-    /// it died or it woke since.
+    /**
+     * The place in the order of the unit whose turn it is, or `mCount`. It is the next one, unless units in front of
+     * it died or it woke since.
+     */
     [[nodiscard]] std::size_t FindSlot(
       const Entity& entity
     ) noexcept
@@ -1480,7 +2014,7 @@ namespace moho
     std::size_t at = a.mCursor;
     if (at >= a.mCount || a.mSlots[at].mEntity != &entity) {
       const Unit* const unit = entity.IsUnit();
-      if (unit == nullptr || !UNIT_IsOnGround(*unit)) {
+      if (unit == nullptr || !UNIT_MayTickSplit(*unit)) {
         return false;
       }
       at = FindSlot(entity);
@@ -1508,6 +2042,9 @@ namespace moho
       return false;
     }
     ++a.mCounts.mCommitted;
+    a.mCounts.mFlights += (prepared->mFlags & fFlight) != 0u ? 1u : 0u;
+    a.mCounts.mHovers += (prepared->mFlags & fHover) != 0u ? 1u : 0u;
+    a.mCounts.mFloats += (prepared->mFlags & fWater) != 0u ? 1u : 0u;
     if (a.mChecking) [[unlikely]] {
       CheckLeft(unit, *prepared, at, result);
       return true;
@@ -1524,14 +2061,17 @@ namespace moho
       return;
     }
     scfa::Logf(
-      "sim_UnitTicksAhead: %llu steps computed ahead; at most %llu ground units moved in one step",
+      "sim_UnitTicksAhead: %llu steps computed ahead; at most %llu units moved in one step",
       static_cast<unsigned long long>(counts.mSteps),
       static_cast<unsigned long long>(counts.mMostMovers)
     );
     scfa::Logf(
-      "sim_UnitTicksAhead: %llu ticks computed ahead, %llu out of date in their turn, %llu not for this path, %llu of "
-      "units no worker saw",
+      "sim_UnitTicksAhead: %llu ticks computed ahead, %llu of them aircraft, %llu hovering and %llu in the water, "
+      "%llu out of date in their turn, %llu not for this path, %llu of units no worker saw",
       static_cast<unsigned long long>(counts.mCommitted),
+      static_cast<unsigned long long>(counts.mFlights),
+      static_cast<unsigned long long>(counts.mHovers),
+      static_cast<unsigned long long>(counts.mFloats),
       static_cast<unsigned long long>(counts.mOutOfDate),
       static_cast<unsigned long long>(counts.mOrdinary),
       static_cast<unsigned long long>(counts.mUnknown)
@@ -1555,7 +2095,9 @@ namespace moho
   {
     namespace
     {
-      /// What a script object is to a unit's tick.
+      /**
+       * What a script object is to a unit's tick.
+       */
       enum class EScriptKind : std::uint8_t
       {
         Other,
@@ -1585,7 +2127,9 @@ namespace moho
         return dynamic_cast<const CAiAttackerImpl*>(&object) != nullptr ? EScriptKind::Attacker : EScriptKind::Other;
       }
 
-      /// `KindOf`, remembered for each class.
+      /**
+       * `KindOf`, remembered for each class.
+       */
       [[nodiscard]] EScriptKind RememberedKindOf(
         const CScriptObject& object
       )
@@ -1609,6 +2153,9 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       Stamp(UNIT_InputKey(&entity, EUnitInputPart::Own));
     }
 
@@ -1616,6 +2163,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       StampOwn(entity);
       const Unit* const unit = const_cast<Entity&>(entity).IsUnit();
       Stamp(UNIT_InputKey(
@@ -1627,6 +2180,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       StampSeen(entity);
       Stamp(UNIT_InputKey(&entity, EUnitInputPart::Alive));
     }
@@ -1635,6 +2194,9 @@ namespace moho
       const void* const object
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       Stamp(UNIT_InputKey(object, EUnitInputPart::Whole));
     }
 
@@ -1643,6 +2205,12 @@ namespace moho
       const std::uint64_t changed
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((changed & ~kPathUnitStates) != 0u) { // no answer is read from the others
+          NAV_AheadEnd();
+        }
+        return;
+      }
       constexpr std::uint64_t kSeenByOthers = (std::uint64_t{1} << UNITSTATE_Immobile) |
         (std::uint64_t{1} << UNITSTATE_Attacking) | (std::uint64_t{1} << UNITSTATE_Upgrading) |
         (std::uint64_t{1} << UNITSTATE_WaitingForTransport) | (std::uint64_t{1} << UNITSTATE_Attached);
@@ -1655,6 +2223,12 @@ namespace moho
       const Entity& entity
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        if ((entity.mBucketFlags & ENTITYTYPE_Unit) != 0u) {
+          NAV_AheadEnd();
+        }
+        return;
+      }
       if ((entity.mBucketFlags & (ENTITYTYPE_Unit | ENTITYTYPE_Prop)) == 0u) {
         return;
       }
@@ -1667,6 +2241,10 @@ namespace moho
       const scfa::Rect2i& cells
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        NAV_AheadEnd();
+        return;
+      }
       StampPlace(
         static_cast<float>(cells.x0),
         static_cast<float>(cells.x1),
@@ -1679,6 +2257,9 @@ namespace moho
       const CScriptObject* const* const slot
     ) noexcept
     {
+      if (tUnitTicksAhead == EUnitTicksAhead::Navigators) {
+        return; // no answer is read from it
+      }
       if (slot == nullptr || *slot == nullptr) {
         return;
       }

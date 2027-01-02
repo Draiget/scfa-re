@@ -36,7 +36,8 @@ namespace
         local function Noop() end
         local function ListControl()
           return { Left = Edge(), Right = Edge(), Top = Edge(), Bottom = Edge(), Width = Edge(), Height = Edge(),
-                   Depth = Edge(), SetText = Noop, SetSolidColor = Noop, SetClip = Noop, DisableHitTest = Noop }
+                   Depth = Edge(), SetText = Noop, SetSolidColor = Noop, SetClip = Noop, DisableHitTest = Noop,
+                   GetStringAdvance = function(self, text) return string.len(text) * 6 end }
         end
         local function Noop() end
         -- A layout value as MAUI's: a number, a function of others or another value, read by calling it.
@@ -69,6 +70,7 @@ namespace
         screen = Control()
         screen:Place(0, 0, 1920, 1080)
         function GetFrame() return screen end
+        function GetSystemTimeSeconds() return 0 end
         function IsDestroyed(control) return control.destroyed == true end
         captures = 0
         function AddInputCapture() captures = captures + 1 end
@@ -86,7 +88,9 @@ namespace
             return { Colors = { clear = 'clear', raised = 'raised', selected = 'selected', hover = 'hover' },
                      Wash = Light, Lightable = function(piece) piece.Light = Noop return piece end, Press = Noop,
                      Underline = Light, HoverFill = function() return 'hover' end,
-                     Upper = launcherLang.Upper, Cell = Control, Text = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
+                     Upper = launcherLang.Upper, Cell = Control, Text = Control, SetColor = Noop,
+                     SetText = function(control, text) control.shown = text end,
+                     Icon = function() local icon = Control() icon.SetIcon = Noop return icon end, Touch = function() return false end,
                      RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Tick = function(box) local tick = Control() table.insert(tickMarks, { box = box, tick = tick }) return tick end,
@@ -96,8 +100,14 @@ namespace
                        label.Width:Set(function() error('a cut label without a width') end)
                      end,
                      Rect = function(parent, color) local rect = Control() rect.parent = parent rect.color = color return rect end,
-                     Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
+                     Solid = function() return 'solid' end,
+                     Panel = function(_, fill)
+                       lastPanel = Control()
+                       lastPanel.fill = fill
+                       return lastPanel
+                     end, Title = function() return Control() end, HitArea = function() return Control() end,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
+                     ChosenText = function() return 'chosen' end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
           elseif path == '/scfa/modules/lua/ui/launcher/avatars.lua' then
             -- avatarOf: login -> address; avatarFiles: address -> the picture once it is there
@@ -140,6 +150,8 @@ namespace
               function image:SetTexture(texture) self.texture = texture self.loads = self.loads + 1 end
               return image
             end }
+          elseif path == '/scfa/modules/lua/ui/launcher/look.lua' then
+            return { Metal = function() return false end, Modern = function() return false end }
           elseif path == '/lua/maui/group.lua' then
             return { Group = Control }
           elseif path == '/lua/lazyvar.lua' then
@@ -311,7 +323,9 @@ namespace
     EXPECT_TRUE(Bool("return first.item.key == 'new' and first.color == 'clear' and writes == 3"));
   }
 
-  // The rows of a ring move with their items, so each has to stand at its item's place, with the light at the mouse's.
+  /**
+   * The rows of a ring move with their items, so each has to stand at its item's place, with the light at the mouse's.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ARingOfRowsShowsEachItemAtItsPlaceAndTheLightUnderTheMouse
@@ -546,7 +560,60 @@ namespace
     EXPECT_TRUE(Bool("return not handled and target == nil"));
   }
 
-  // A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+  /**
+   * The vault's pages come in order from FAF: a title only asks for another one.
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    AListInTheCallersOrderIsNotRearranged
+  )
+  {
+    Run(R"(
+      listTest = true
+      function ScrollMark() end
+      local function Name(item) return item.key end
+      list = VirtualList({}, { { 'Title', 0.5, Name }, { 'Map', 0.5, Name } }, function() end,
+                         { onSort = function(title) asked = title end })
+      list.items = { { key = 'b' }, { key = 'a' } }
+      list.sort:Click('Title')
+      list.sort:Set('Title', false)
+      list:Paint()
+    )");
+    EXPECT_EQ(Str("return asked"), "Title");
+    EXPECT_EQ(Str("return list.rows[1].item.key .. list.rows[2].item.key"), "ba");
+  }
+
+  /**
+   * The chat's groups: a heading's row has its text and no cells, and a right click is told apart from a left one.
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    AHeadingsRowShowsItsTextAlone
+  )
+  {
+    Run(R"(
+      listTest = true
+      function ScrollMark() end
+      list = VirtualList({}, { { 'Title', 1, function(item) return item.key end } },
+        function(item, double, row, context) picked, byMenu = item.key, context end,
+        { section = function(item) return item.title and { text = item.title, open = item.open } end,
+          onContext = function() end })
+      list.items = { { key = '#friends', title = 'Friends (1)', open = true }, { key = 'Ann' } }
+      list:Paint()
+      heading, person = list.rows[1], list.rows[2]
+    )");
+    EXPECT_TRUE(Bool("return heading.heading.visible and heading.arrow.visible and heading.cells[1].shown == ''"));
+    EXPECT_TRUE(Bool("return not person.heading.visible and not person.arrow.visible"));
+    EXPECT_EQ(Str("return person.cells[1].shown"), "Ann");
+    Run("person:HandleEvent({ Type = 'ButtonPress', Modifiers = { Right = true } })");
+    EXPECT_TRUE(Bool("return picked == 'Ann' and byMenu"));
+    Run("heading:HandleEvent({ Type = 'ButtonPress', Modifiers = { Left = true } })");
+    EXPECT_TRUE(Bool("return picked == '#friends' and not byMenu"));
+  }
+
+  /**
+   * A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+   */
   constexpr const char* kMovablePanel = R"(
     panel = Control()
     panel:Place(100, 100, 1000, 600)
@@ -563,6 +630,44 @@ namespace
       return panel.Left() .. ',' .. panel.Top() .. ',' .. panel.Width() .. ',' .. panel.Height()
     end
   )";
+
+  /**
+   * Issue #1411: the tabs under Play, one more than before, end inside their row in the longest language.
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    TheTabsOfAStripStandCloserWhereTheirRowIsShort
+  )
+  {
+    Run(R"LUA(
+      local tabs = Tabs(screen, { { 'a', 'A' }, { 'b', 'B' }, { 'c', 'C' }, { 'd', 'D' } }, Noop)
+      function tabs:IsHidden() return false end
+      for _, tab in tabs.items do
+        tab.label.Left:Set(tab.Left)
+        tab.label.Width:Set(100)
+      end
+      local function Gaps(room, first)
+        tabs.Left:Set(0)
+        tabs.Right:Set(room)
+        local ends = tabs.items[4].Right()
+        local gap = tabs.items[2].Left() - tabs.items[1].Right()
+        assert(tabs.items[4].Left() - tabs.items[3].Right() == gap)
+        return gap, ends
+      end
+      -- A page's own tabs say nothing of their room: always the same.
+      assert(Gaps(300) == 28)
+      tabs.fits = true
+      assert(Gaps(1000) == 28)
+      local gap, ends = Gaps(460)
+      assert(gap == 20 and ends == 460, gap .. ' ' .. ends)
+      assert(Gaps(300) == 10)
+      -- The number of open games beside the first takes its room too.
+      tabs.items[1].count.Width:Set(22)
+      tabs:Set('a', { a = 12 })
+      gap, ends = Gaps(490)
+      assert(gap == 20 and ends <= 490, gap .. ' ' .. ends)
+    )LUA");
+  }
 
   TEST_F(
     LuaLauncherWidgets,
@@ -595,6 +700,8 @@ namespace
   {
     Run(R"(
       listTest = true
+      now = 0
+      function GetSystemTimeSeconds() return now end
       function ScrollMark() end
       function MapPicture(frame)
         function frame:SetMap(folder) self.map = folder end
@@ -612,8 +719,15 @@ namespace
     Run("list:ScrollLines(nil, 1)");
     EXPECT_EQ(Str("return first.map"), "beta");
     EXPECT_TRUE(Bool("return second.visible and second.map == nil"));
-    Run("list.rows[1]:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })");
+    Run("function Press(kind) list.rows[1]:HandleEvent({ Type = kind, Modifiers = { Left = true } }) end");
+    Run("Press('ButtonPress') Press('ButtonDClick')");
     EXPECT_EQ(Str("return watched"), "B");
+    // A dialog's button closes it at the first click of a double click: what the second one meets does nothing.
+    Run("watched, list.selectedKey = nil, nil now = 10 Press('ButtonDClick')");
+    EXPECT_TRUE(Bool("return watched == nil and list.selectedKey == nil"));
+    // Nor does it open the row that moved under the mouse in between, but that row is chosen.
+    Run("Press('ButtonPress') list:ScrollLines(nil, 1) Press('ButtonDClick')");
+    EXPECT_TRUE(Bool("return watched == nil and list.selectedKey == 'C'"));
     Run("list:SetItems({})");
     EXPECT_TRUE(Bool("return not first.visible and not second.visible and first.map == nil"));
   }
@@ -727,7 +841,9 @@ namespace
     EXPECT_EQ(Str("return small.panel.Width() .. 'x' .. small.panel.Height()"), "400x300");
   }
 
-  // At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+  /**
+   * At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ADialogOpensOverThoseOpenOnTheSameScreen
@@ -750,8 +866,30 @@ namespace
     EXPECT_EQ(Num("return options.Depth()"), 510.0);
   }
 
-  // Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
-  // through its own Close. One that went with its screen counts no more.
+  /**
+   * The page behind a window stays in view: its search must not take the keys that the window's fields want (Ctrl F).
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    AWindowOpenedFromAPageCountsAsOpenOverIt
+  )
+  {
+    Run(R"(
+      page, screen, window = Control(), Control(), Control()
+      function screen:GetParent() return page end
+      function window:GetParent() return screen end
+    )");
+    EXPECT_FALSE(Bool("return OpenOver(page)"));
+    Run("cover = Modal(window, 500, 200)");
+    EXPECT_TRUE(Bool("return OpenOver(page) and OpenOver(window) and not OpenOver(Control())"));
+    Run("cover.destroyed = true");
+    EXPECT_FALSE(Bool("return OpenOver(page)"));
+  }
+
+  /**
+   * Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
+   * through its own Close. One that went with its screen counts no more.
+   */
   TEST_F(
     LuaLauncherWidgets,
     EscClosesTheNewestDialogFirstAndThenNothing
@@ -850,7 +988,9 @@ namespace
     EXPECT_GT(Num("return list.first"), Num("return after"));
   }
 
-  // An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+  /**
+   * An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+   */
   TEST_F(
     LuaLauncherWidgets,
     AFingerMovesAListByTheHeightOfItsRows
@@ -1011,8 +1151,10 @@ namespace
     EXPECT_FLOAT_EQ(Num("return afterJump"), Num("return jumpedPos"));
   }
 
-  // The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
-  // list of versions, its rows still clear, stayed empty.
+  /**
+   * The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
+   * list of versions, its rows still clear, stayed empty.
+   */
   TEST_F(
     LuaLauncherWidgets,
     RowsThatFadeInArriveWhenAnotherScreenTakesTheMotion
@@ -1124,7 +1266,9 @@ namespace
     EXPECT_NEAR(Num("return d60"), Num("return d120"), 2.0);
   }
 
-  // A page 800 units wide from 36, 100; its strip of pages above it ends at 236.
+  /**
+   * A page 800 units wide from 36, 100; its strip of pages above it ends at 236.
+   */
   constexpr const char* kPage = R"(
     page = Control()
     page:Place(36, 100, 800, 300)
@@ -1177,7 +1321,9 @@ namespace
     EXPECT_EQ(Str("return list.Top() .. ',' .. detail.Top()"), "142,142");
   }
 
-  // Thirty cards of 240 by 150 units, ten apart, over 1000 by 500.
+  /**
+   * Thirty cards of 240 by 150 units, ten apart, over 1000 by 500.
+   */
   TEST_F(
     LuaLauncherWidgets,
     CardsKeepTheirSizeAndFillALowWindowsAreaAndScrollToTheLastRow
@@ -2010,8 +2156,10 @@ namespace
     )");
   }
 
-  // The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
-  // list's cover.
+  /**
+   * The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
+   * list's cover.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ADropdownPassesOnTheSecondClickOfALeftDoubleClickAndCloses
@@ -2038,6 +2186,37 @@ namespace
     EXPECT_EQ(Num("return After('ButtonPress', 'Left')"), 0.0);
     EXPECT_EQ(Num("return After('ButtonDClick', 'Right')"), 0.0);
     EXPECT_EQ(Num("return After('ButtonDClick', 'Left')"), 1.0);
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ADropdownStandsWhereItWasAskedForAndInsideTheScreen
+  )
+  {
+    Run(R"(
+      local make = Control
+      function Control()
+          local control = make()
+          control.SetNeedsFrameUpdate = function() end
+          return control
+      end
+      function ScrollMark() return { Update = function() end } end
+      function screen:GetTopmostDepth() return 1 end
+      local arrow = Control()
+      function Place(left, opts)
+          arrow:Place(left, 100, 40, 28)
+          opts.width = 260
+          Dropdown(arrow, { { 'Occupy' } }, function() end, opts)
+          assert(lastPanel.fill == 'solid') -- nothing behind it shines through
+          return lastPanel.Left() .. ' ' .. lastPanel.Right() .. ' ' .. lastPanel.Top()
+      end
+    )");
+    EXPECT_EQ(Str("return Place(800, {})"), "800 1060 130");
+    EXPECT_EQ(Str("return Place(800, { alignRight = true })"), "580 840 130");
+    EXPECT_EQ(Str("return Place(100, { alignRight = true })"), "0 260 130");
+    EXPECT_EQ(Str("return Place(1880, { alignRight = true })"), "1648 1908 130");
+    EXPECT_EQ(Str("return Place(100, { mouseX = 700, mouseY = 500 })"), "700 960 502");
+    EXPECT_EQ(Str("return Place(100, { mouseX = 1900, mouseY = 1070 })"), "1648 1908 1032");
   }
 
   TEST_F(
@@ -2109,7 +2288,9 @@ namespace
     )");
   }
 
-  // `source` as a quoted Lua string.
+  /**
+   * `source` as a quoted Lua string.
+   */
   std::string QuotedLua(
     const std::string& source
   )
@@ -2129,7 +2310,9 @@ namespace
     return out + "\"";
   }
 
-  // look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+  /**
+   * look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+   */
   TEST_F(
     LuaLauncherWidgets,
     TheLauncherLookFollowsThePlatformThenThePlayersChoiceThenTheFlag
@@ -2170,6 +2353,25 @@ namespace
     EXPECT_EQ(Str("chosenLook = 'nonsense' return Fresh().Name()"), "metal");
     EXPECT_EQ(Str("args['/launcherlook'] = { 'MODERN' } return Fresh().Name()"), "modern");
     EXPECT_EQ(Str("args = { ['/lookplatform'] = { 'android' } } chosenLook = nil return Fresh().Name()"), "modern");
+    // Classic has the letters of the game's own lobby and square corners, and is neither of the other two
+    EXPECT_EQ(
+      Str(R"(
+        args, chosenLook = {}, 'classic'
+        local look = Fresh()
+        local cut = look.PanelLayers('button', 'ff000000', 'ffffffff')[1].cut
+        return look.Name() .. ' ' .. look.BodyFont() .. ' ' .. cut .. ' ' .. tostring(look.Metal() or look.Modern())
+      )"),
+      "classic Zeroes Three 0 false"
+    );
+    // the game's face has no Cyrillic, Korean or Chinese letters
+    EXPECT_EQ(
+      Str(
+        "__language = 'ru' local look = Fresh() local face = look.BodyFont() .. ', ' .. look.BoldFont() "
+        "__language = nil return face"
+      ),
+      "Arial, Arial Bold"
+    );
+    Run("chosenLook = nil");
     // a choice made in the options: true when the look changes, the system's look for Auto
     EXPECT_TRUE(Bool("args = {} local look = Fresh() return look.Name() == 'metal' and look.OnChosen('modern')"));
     EXPECT_FALSE(Bool("local look = Fresh() return look.OnChosen('auto')"));
@@ -2231,8 +2433,10 @@ namespace
     EXPECT_EQ(Num("return reopened"), 1.0);
   }
 
-  // gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
-  // where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
+  /**
+   * gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
+   * where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
+   */
   TEST_F(
     LuaLauncherWidgets,
     GameOptionsAreOursUnlessTheMenusAreTheGamesOwn
@@ -2291,7 +2495,9 @@ namespace
     EXPECT_FALSE(Bool("onScreen = false return menu.ReopenOptions()"));
   }
 
-  // The loader of FAF's player pictures, alone: every way a download can end.
+  /**
+   * The loader of FAF's player pictures, alone: every way a download can end.
+   */
   TEST_F(
     LuaLauncherWidgets,
     PlayerPicturesAreAskedForOnceRetriedAfterAFailureAndStopAskingWhenThereIsNone

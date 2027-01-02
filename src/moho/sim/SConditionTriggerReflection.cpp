@@ -27,6 +27,7 @@
 #include "scfa/core/reflection/RSharedPointerType.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "legacy/thread/Mutex.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 
 namespace
 {
@@ -116,8 +117,7 @@ namespace
 
     static scfa::RRef NewRef()
     {
-      moho::STrigger* const object = new (std::nothrow) moho::STrigger();
-      return MakeSTriggerRef(object);
+      return scfa::NewObjectRef<moho::STrigger>();
     }
 
     static scfa::RRef CtrRef(
@@ -709,7 +709,9 @@ namespace moho
     (void)gETriggerOperatorTypeInfo;
   }
 
-  /** Forces the self-registering `scfa::PrimitiveSerHelper<ETriggerOperator, int>` global to link in. */
+  /**
+   * Forces the self-registering `scfa::PrimitiveSerHelper<ETriggerOperator, int>` global to link in.
+   */
   void register_ETriggerOperatorPrimitiveSerializer()
   {
     (void)gETriggerOperatorPrimitiveSerializer;

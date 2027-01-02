@@ -21,7 +21,9 @@ namespace scfa::remote::client
   class CViewFrameMerger
   {
   public:
-    /** The player's army (`GameInfo`), whose own units' blips in the team frame are left out; -1: none. */
+    /**
+     * The player's army (`GameInfo`), whose own units' blips in the team frame are left out; -1: none.
+     */
     void SetArmy(
       std::int32_t army
     ) noexcept
@@ -46,16 +48,22 @@ namespace scfa::remote::client
      * after the same view has them. The merged frame isn't what they are of.
      */
     [[nodiscard]] SFrameHashes HeldHashes() const noexcept;
-    /** The records of those two frames together, as the server counts them for `ChecksBeat`. */
+    /**
+     * The records of those two frames together, as the server counts them for `ChecksBeat`.
+     */
     [[nodiscard]] std::size_t HeldRecords() const noexcept;
 
-    /** Team blips of the player's own units left out, over every merge. */
+    /**
+     * Team blips of the player's own units left out, over every merge.
+     */
     [[nodiscard]] std::uint64_t BlipsLeftOut() const noexcept
     {
       return mBlipsLeftOut;
     }
 
-    /** True for a blip of `army`'s unit: a blip id (kind 3 in the top 4 bits) with that army in bits 20-27. */
+    /**
+     * True for a blip of `army`'s unit: a blip id (kind 3 in the top 4 bits) with that army in bits 20-27.
+     */
     [[nodiscard]] static bool IsBlipOfArmy(
       std::uint32_t id,
       std::int32_t army
@@ -64,7 +72,9 @@ namespace scfa::remote::client
       return army >= 0 && (id >> 28u) == 3u && ((id >> 20u) & 0xFFu) == static_cast<std::uint32_t>(army);
     }
 
-    /** The merge alone (both frames decoded): own records and the team's, less its blips of `army`'s units. */
+    /**
+     * The merge alone (both frames decoded): own records and the team's, less its blips of `army`'s units.
+     */
     static void Merge(
       const wire::SViewFrame& own,
       const wire::SViewFrame* team,

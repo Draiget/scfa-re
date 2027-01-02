@@ -35,15 +35,25 @@ namespace scfa::server
 {
   namespace
   {
-    // How long the thread sleeps with nothing arriving: the time a beat's news and a resend can wait.
+    /**
+     * How long the thread sleeps with nothing arriving: the time a beat's news and a resend can wait.
+     */
     constexpr int kWaitMilliseconds = 5;
-    // A stream message: type, 2 bytes of whole size, payload (moho/net/CMessage.h). The intake takes it from here.
+    /**
+     * A stream message: type, 2 bytes of whole size, payload (moho/net/CMessage.h). The intake takes it from here.
+     */
     constexpr std::size_t kCommandHeaderBytes = 3;
-    // About a minute of a big game's views: past this a player isn't keeping up, and holds memory for nothing.
+    /**
+     * About a minute of a big game's views: past this a player isn't keeping up, and holds memory for nothing.
+     */
     constexpr std::uint64_t kMaxUnackedViewBytes = 16u * 1024u * 1024u;
-    // Plan WPR.50: a participant counted away is heard again once something came this recently (keepalives: 0.25 s).
+    /**
+     * Plan WPR.50: a participant counted away is heard again once something came this recently (keepalives: 0.25 s).
+     */
     constexpr std::uint64_t kHeardAgainUs = 1'000'000u;
-    // Plan WP11.4: how often the roster is looked at, and how often ping and quiet time alone send it again.
+    /**
+     * Plan WP11.4: how often the roster is looked at, and how often ping and quiet time alone send it again.
+     */
     constexpr std::uint64_t kRosterCheckUs = 100'000u;
     constexpr std::uint64_t kRosterTimesUs = 1'000'000u;
 
@@ -67,7 +77,9 @@ namespace scfa::server
       );
     }
 
-    /** Plan WP10.13: the calling thread's CPU time, user and system; 0 when the system doesn't say. */
+    /**
+     * Plan WP10.13: the calling thread's CPU time, user and system; 0 when the system doesn't say.
+     */
     [[nodiscard]] std::uint64_t ThreadCpuNs() noexcept
     {
 #if SCFA_PLATFORM_WINDOWS
@@ -115,9 +127,11 @@ namespace scfa::server
       return text;
     }
 
-    // Plan WP10.13 (docs/reference/SWITCHES.md, server): in a 10-minute 8v8 with two remote players, level 3 sent
-    // them 30.9 MB of datagrams for 2.9 s more of the network thread's CPU, level 1 32.8 MB for 1.2 s more, off 56.6
-    // MB. Level 3: the fewest bytes, and the cost is on the network thread, not the sim's.
+    /**
+     * Plan WP10.13 (docs/reference/SWITCHES.md, server): in a 10-minute 8v8 with two remote players, level 3 sent
+     * them 30.9 MB of datagrams for 2.9 s more of the network thread's CPU, level 1 32.8 MB for 1.2 s more, off 56.6
+     * MB. Level 3: the fewest bytes, and the cost is on the network thread, not the sim's.
+     */
     constexpr int kDefaultViewCompression = 3;
     constexpr int kMaxViewCompression = 19;
     std::int32_t srv_ViewCompression = kDefaultViewCompression;
@@ -307,7 +321,9 @@ namespace scfa::server
 
   namespace
   {
-    /** A `View` or `LuaSync` message's beat (the varint after its type); 0 for anything shorter. */
+    /**
+     * A `View` or `LuaSync` message's beat (the varint after its type); 0 for anything shorter.
+     */
     [[nodiscard]] std::uint64_t MessageBeat(
       const std::vector<std::uint8_t>& message
     )
@@ -320,7 +336,9 @@ namespace scfa::server
       return reader.Ok() ? beat : 0u;
     }
 
-    /** Issue #721: how long a player that just joined a host of carried players has to say what it holds. */
+    /**
+     * Issue #721: how long a player that just joined a host of carried players has to say what it holds.
+     */
     constexpr std::uint64_t kResumeWaitUs = 500'000u;
   } // namespace
 
@@ -956,7 +974,9 @@ namespace scfa::server
         }
       }
       if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr && !seat.gone) {
-        state.pingMs = static_cast<std::uint32_t>(stats->rttSmoothedUs / 1000u);
+        if (const std::optional<remote::net::SRoundTrip> measured = stats->RoundTrip()) {
+          state.pingMs = static_cast<std::uint32_t>(measured->smoothedUs / 1000u);
+        }
         state.datagramsSent = stats->datagramsSent;
         state.datagramsAcked = stats->datagramsAcked;
         state.datagramsLost = stats->datagramsLost;
@@ -1040,12 +1060,11 @@ namespace scfa::server
         : seat.name;
       entry.ownerId = uid;
       entry.sources = seat.sources;
-      // Milliseconds, whole: what changes by less isn't worth a message.
       if (seat.lost) {
         entry.quiet = QuietToldToOthersMs(nowUs - seat.lostAtUs);
       } else if (seat.joinedEver && !seat.gone) {
         if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr) {
-          entry.ping = static_cast<float>(stats->rttSmoothedUs / 1000u);
+          entry.ping = remote::RosterPing(*stats);
         }
         entry.quiet = QuietToldToOthersMs(mLinks.SilentUs(uid, nowUs - mStartUs));
       }
@@ -1280,6 +1299,8 @@ namespace scfa::server
       if (stats == nullptr) {
         continue;
       }
+      const std::optional<remote::net::SRoundTrip> measured = stats->RoundTrip();
+      const remote::net::SRoundTrip roundTrip = measured.value_or(remote::net::SRoundTrip{});
       char line[768];
       std::snprintf(
         line,
@@ -1288,11 +1309,11 @@ namespace scfa::server
         "keepalive %llu) lost %llu (spurious %llu), reorder allowance %u datagrams "
         "%u/8 rtt (reset %llu times), timeouts %llu backoff %u, resent %llu copied %llu repeated %llu bytes, repeats "
         "stopped by their own loss %llu times (%llu of them back at once, the loss the link's own); congestion window "
-        "%.1f KB, base rtt %.1f ms, cut %llu times for a loss and %llu for the queue, %llu drains",
+        "%.1f KB, base rtt %.1f ms, cut %llu times for a loss and %llu for the queue, %llu drains%s",
         uid,
-        static_cast<double>(stats->rttSmoothedUs) / 1000.0,
-        static_cast<double>(stats->rttVarUs) / 1000.0,
-        static_cast<double>(stats->rttMinUs) / 1000.0,
+        static_cast<double>(roundTrip.smoothedUs) / 1000.0,
+        static_cast<double>(measured ? stats->rttVarUs : 0u) / 1000.0,
+        static_cast<double>(roundTrip.lowestUs) / 1000.0,
         static_cast<unsigned long long>(stats->datagramsSent),
         static_cast<unsigned long long>(stats->reliableDatagramsSent),
         static_cast<unsigned long long>(stats->unreliableOnlySent),
@@ -1314,7 +1335,8 @@ namespace scfa::server
         static_cast<double>(stats->rttBaseUs) / 1000.0,
         static_cast<unsigned long long>(stats->congestionCuts),
         static_cast<unsigned long long>(stats->congestionDelayCuts),
-        static_cast<unsigned long long>(stats->congestionDrains)
+        static_cast<unsigned long long>(stats->congestionDrains),
+        measured ? "" : "; no round trip measured yet"
       );
       Say(line);
     }

@@ -17,7 +17,9 @@
 
 namespace
 {
-  /// A deterministic occupancy per cluster origin, recording the order the clusters are asked for.
+  /**
+   * A deterministic occupancy per cluster origin, recording the order the clusters are asked for.
+   */
   class RecordingSource final : public scfa::HaStar::IOccupationSource
   {
   public:
@@ -59,8 +61,10 @@ namespace
     return origins;
   }
 
-  // Open interior, every other cell open along each border: five runs per edge, 20 boundary contacts before
-  // duplicates are removed, more than the 16 the node list holds inline.
+  /**
+   * Open interior, every other cell open along each border: five runs per edge, 20 boundary contacts before
+   * duplicates are removed, more than the 16 the node list holds inline.
+   */
   scfa::HaStar::OccupationData AlternatingBorderWindow()
   {
     scfa::HaStar::OccupationData data{};
@@ -110,8 +114,10 @@ TEST(
   EXPECT_EQ(nodes, expected);
 }
 
-// Added in our engine implementation (sim_PathBackgroundAhead): the plan names the clusters the background work
-// rebuilds, in its order, and leaves the same budget, beat after beat, also after a dirty rect lands mid-scan.
+/**
+ * Added in our engine implementation (sim_PathBackgroundAhead): the plan names the clusters the background work
+ * rebuilds, in its order, and leaves the same budget, beat after beat, also after a dirty rect lands mid-scan.
+ */
 TEST(
   ClusterBackgroundPlan,
   NamesTheRebuildsInOrderForEveryBudget
@@ -142,8 +148,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathBackgroundAhead): with the plan's answers set, the rebuild takes them
-// instead of asking the source and ends with the same clusters as a rebuild that read them itself.
+/**
+ * Added in our engine implementation (sim_PathBackgroundAhead): with the plan's answers set, the rebuild takes them
+ * instead of asking the source and ends with the same clusters as a rebuild that read them itself.
+ */
 TEST(
   ClusterBackgroundPlan,
   PlannedAnswersReplaceTheReads
@@ -197,8 +205,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathBackgroundAhead): the nodes and edges computed ahead build the same
-// cluster as ClusterBuild, for an open, a split and an empty window.
+/**
+ * Added in our engine implementation (sim_PathBackgroundAhead): the nodes and edges computed ahead build the same
+ * cluster as ClusterBuild, for an open, a split and an empty window.
+ */
 TEST(
   ClusterBackgroundPlan,
   PartsBuildTheSameCluster
@@ -229,7 +239,9 @@ TEST(
 
 namespace
 {
-  /// Sets `sim_PathFastSearch`'s variable for one scope.
+  /**
+   * Sets `sim_PathFastSearch`'s variable for one scope.
+   */
   class FastSearchScope
   {
   public:
@@ -287,7 +299,9 @@ namespace
   };
 
   using SmallNode = scfa::AStarNode<SmallCell>;
-  // Four inline nodes, so the test also runs past them and past the inline index.
+  /**
+   * Four inline nodes, so the test also runs past them and past the inline index.
+   */
   using SmallTable =
     scfa::AStarSmallNodeTable<SmallCell, SmallNode, fa::hash_compare<SmallCell, SmallCellLess>, SmallCellKey, 4>;
 
@@ -298,7 +312,9 @@ namespace
     float mTag;
   };
 
-  /// Random finds, inserts and clears against a std::map; `keys` is how many different keys are drawn.
+  /**
+   * Random finds, inserts and clears against a std::map; `keys` is how many different keys are drawn.
+   */
   void CheckSmallTableAgainstAMap(
     const unsigned keys,
     const unsigned seed
@@ -348,7 +364,9 @@ namespace
     }
   }
 
-  /// A square of cells, each closed with the chance `closedPerMille`, cut into the 9x9 windows of level 1.
+  /**
+   * A square of cells, each closed with the chance `closedPerMille`, cut into the 9x9 windows of level 1.
+   */
   class RandomGround
   {
   public:
@@ -389,7 +407,9 @@ namespace
     std::vector<bool> mOpen;
   };
 
-  /// The clusters one level up: each from its 4x4 children, `side` children along an edge.
+  /**
+   * The clusters one level up: each from its 4x4 children, `side` children along an edge.
+   */
   [[nodiscard]] std::vector<scfa::HaStar::Cluster> BuildParents(
     const std::vector<scfa::HaStar::Cluster>& children,
     const int side,
@@ -431,8 +451,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathFastSearch): a key that differs from a stored one in a single bit is
-// another cell, also where the search for it walks past the stored one.
+/**
+ * Added in our engine implementation (sim_PathFastSearch): a key that differs from a stored one in a single bit is
+ * another cell, also where the search for it walks past the stored one.
+ */
 TEST(
   AStarSmallNodeTable,
   TellsKeysApartByEachBit
@@ -460,8 +482,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathFastSearch): the clusters of levels 2 and 3 are the same bytes
-// whichever node table their search used, on open, broken and mostly closed ground.
+/**
+ * Added in our engine implementation (sim_PathFastSearch): the clusters of levels 2 and 3 are the same bytes
+ * whichever node table their search used, on open, broken and mostly closed ground.
+ */
 TEST(
   ClusterBuild,
   SubclustersAreTheSameWithEitherNodeTable
@@ -503,4 +527,48 @@ TEST(
   }
   EXPECT_EQ(compared, 7u * 3u * 17u);
   EXPECT_GT(withNodes, compared / 2u);
+}
+
+/**
+ * Added in our engine implementation (sim_PathMergeByIndex): the clusters of levels 2 and 3 are the same bytes from
+ * the numbered nodes as from a search with a node table, on open, broken and mostly closed ground.
+ */
+TEST(
+  ClusterBuild,
+  SubclustersAreTheSameByIndex
+)
+{
+  unsigned seed = 500u;
+  std::size_t compared = 0;
+  std::size_t withEdges = 0;
+  for (const unsigned closedPerMille : {0u, 10u, 50u, 120u, 200u, 300u, 400u, 500u, 700u}) {
+    for (int round = 0; round < 6; ++round) {
+      const RandomGround ground(128, closedPerMille, ++seed);
+      std::vector<scfa::HaStar::Cluster> level1;
+      for (int z = 0; z < 16; ++z) {
+        for (int x = 0; x < 16; ++x) {
+          level1.push_back(scfa::HaStar::ClusterBuild(ground.Window(x, z)));
+        }
+      }
+
+      std::vector<scfa::HaStar::Cluster> built[2];
+      for (const bool byIndex : {false, true}) {
+        scfa::HaStar::gMergeByIndex = byIndex;
+        std::vector<scfa::HaStar::Cluster>& into = built[byIndex ? 1 : 0];
+        into = BuildParents(level1, 16, 1);
+        const std::vector<scfa::HaStar::Cluster> above = BuildParents(into, 4, 2);
+        into.insert(into.end(), above.begin(), above.end());
+      }
+      scfa::HaStar::gMergeByIndex = true;
+
+      for (std::size_t index = 0; index < built[0].size(); ++index) {
+        ASSERT_EQ(built[0][index].cmp(built[1][index]), 0)
+          << "closed " << closedPerMille << " round " << round << " cluster " << index;
+        ++compared;
+        withEdges += built[0][index].mData->mNodeCount > 1u ? 1u : 0u;
+      }
+    }
+  }
+  EXPECT_EQ(compared, 9u * 6u * 17u);
+  EXPECT_GT(withEdges, compared / 2u);
 }

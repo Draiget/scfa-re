@@ -19,7 +19,9 @@ namespace
 
   constexpr std::uint32_t kSign = 0x80000000;
 
-  /// Both conversions the engine can select (`fa::gSseIntRounding`; one path where the target has no SSE).
+  /**
+   * Both conversions the engine can select (`fa::gSseIntRounding`; one path where the target has no SSE).
+   */
   class X87Integer : public testing::TestWithParam<bool>
   {
   protected:
@@ -50,7 +52,9 @@ namespace
 
 INSTANTIATE_TEST_SUITE_P(SseIntRounding, X87Integer, testing::Bool());
 
-/// Every exponent, infinity's too, at the fractions around whole numbers and halves.
+/**
+ * Every exponent, infinity's too, at the fractions around whole numbers and halves.
+ */
 TEST_P(
   X87Integer,
   EveryBinade
@@ -73,7 +77,9 @@ TEST_P(
   }
 }
 
-/// Whole numbers, halves and their neighbours; the last floats inside int32 and the first outside.
+/**
+ * Whole numbers, halves and their neighbours; the last floats inside int32 and the first outside.
+ */
 TEST_P(
   X87Integer,
   WholeNumbersHalvesAndTheRangesEnds
@@ -100,7 +106,9 @@ TEST_P(
   EXPECT_EQ(fa::CeilToIntX87(0x1p31f), INT_MIN);
 }
 
-/// `fistp` stores the integer indefinite for a NaN; the floor then borrows one, its compare being unordered.
+/**
+ * `fistp` stores the integer indefinite for a NaN; the floor then borrows one, its compare being unordered.
+ */
 TEST_P(
   X87Integer,
   NaNs
@@ -114,7 +122,9 @@ TEST_P(
   }
 }
 
-/// The same numbers on each system, also where a plain cast gives each processor's own.
+/**
+ * The same numbers on each system, also where a plain cast gives each processor's own.
+ */
 TEST(
   X87Truncation,
   TheRangesEndsAndNaNs

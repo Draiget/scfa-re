@@ -25,12 +25,14 @@ fun git(vararg args: String): String =
         workingDir = repoRoot
     }.standardOutput.asText.get().trim()
 
-// The NDK that the engine was built with: AGP strips the libraries with its llvm-strip, and the app takes its libc++.
-val engineNdk: File = File(
+// A value of the engine's build.
+fun engineCache(name: String): String =
     scfaBuildDir.resolve("CMakeCache.txt").takeIf { it.isFile }
-        ?.useLines { lines -> lines.firstOrNull { it.startsWith("SCFA_ANDROID_NDK:") } }?.substringAfter("=")
-        ?: throw GradleException("$scfaBuildDir names no NDK: build the engine first (scfa package)")
-)
+        ?.useLines { lines -> lines.firstOrNull { it.startsWith("$name:") } }?.substringAfter("=")
+        ?: throw GradleException("$scfaBuildDir names no $name: build the engine first (scfa package)")
+
+// The NDK that the engine was built with: AGP strips the libraries with its llvm-strip, and the app takes its libc++.
+val engineNdk: File = File(engineCache("SCFA_ANDROID_NDK"))
 val engineNdkRevision: String = engineNdk.resolve("source.properties").useLines { lines ->
     lines.first { it.startsWith("Pkg.Revision") }.substringAfter("=").trim()
 }
@@ -102,13 +104,14 @@ android {
 val mapJava = layout.buildDirectory.dir("mapJava/$scfaAbi")
 val ndk = androidComponents.sdkComponents.ndkDirectory
 val prepareMapJava by tasks.registering(Exec::class) {
-    val script = rootDir.resolve("map_java.py")
+    val script = repoRoot.resolve("cmake/ScfaMapJava.cmake")
     inputs.file(script)
     inputs.file(repoRoot.resolve("cmake/settings/tools.cmake")) // names the archives
     inputs.property("abi", scfaAbi)
     inputs.property("ndk", engineNdkRevision)
     outputs.dir(mapJava)
-    commandLine(if (File.separator == "\\") "python" else "python3", script, scfaAbi, mapJava.get().asFile)
+    commandLine(engineCache("CMAKE_COMMAND"), "-DABI=$scfaAbi", "-DFOLDER=${mapJava.get().asFile.invariantSeparatorsPath}",
+        "-P", script)
 }
 
 dependencies {

@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <initializer_list>
 #include <map>
+#include <set>
 #include <sstream>
 #include <utility>
 
@@ -23,7 +24,9 @@ namespace scfa::online
 {
   namespace
   {
-    /** The `included` resources of a JSON:API answer, by "type/id". */
+    /**
+     * The `included` resources of a JSON:API answer, by "type/id".
+     */
     using Included = std::map<std::string, const JsonNode*>;
 
     Included IndexIncluded(
@@ -42,7 +45,9 @@ namespace scfa::online
       return out;
     }
 
-    /** A resource's to-one relationship, resolved through `included`; null when absent. */
+    /**
+     * A resource's to-one relationship, resolved through `included`; null when absent.
+     */
     const JsonNode* One(
       const JsonNode& resource,
       const char* const name,
@@ -59,7 +64,9 @@ namespace scfa::online
       return found != included.end() ? found->second : nullptr;
     }
 
-    /** A resource's to-many relationship, resolved through `included` (those it lists that are there). */
+    /**
+     * A resource's to-many relationship, resolved through `included` (those it lists that are there).
+     */
     std::vector<const JsonNode*> Many(
       const JsonNode& resource,
       const char* const name,
@@ -91,7 +98,9 @@ namespace scfa::online
       return attributes != nullptr ? *attributes : kNone;
     }
 
-    /** A member that may be a number or a text holding one. */
+    /**
+     * A member that may be a number or a text holding one.
+     */
     double NumberOf(
       const JsonNode& node,
       const char* const key,
@@ -155,7 +164,9 @@ namespace scfa::online
       return root;
     }
 
-    /** What means something in an RSQL filter, even in quotes. */
+    /**
+     * What means something in an RSQL filter, even in quotes.
+     */
     constexpr std::string_view kRsqlSigns = "\"\\*;(),'";
 
     std::string Query(
@@ -273,15 +284,32 @@ namespace scfa::online
       "-replayTicks",
       "replayTicks",
       "-reviewsSummary.averageScore",
+      "reviewsSummary.averageScore",
       "name",
+      "-name",
       "-id",
+      "id",
+      "-endTime",
+      "endTime",
+      "validity",
+      "-validity",
+      "victoryCondition",
+      "-victoryCondition",
     };
     return sorts;
   }
 
+  bool IsRatingSort(
+    const std::string& sort
+  )
+  {
+    return sort == "-averageRating" || sort == "averageRating";
+  }
+
   namespace
   {
-    /** A date bound as the API takes it: a bare YYYY-MM-DD widened to the day's start (or end); "" when it's neither.
+    /**
+     * A date bound as the API takes it: a bare YYYY-MM-DD widened to the day's start (or end); "" when it's neither.
      */
     std::string DateBound(
       const std::string& text,
@@ -295,7 +323,9 @@ namespace scfa::online
       return IsoSeconds(value) > 0 ? value : std::string();
     }
 
-    /** One of `allowed`, upper-cased; "" for anything else. */
+    /**
+     * One of `allowed`, upper-cased; "" for anything else.
+     */
     std::string OneOf(
       const std::string& text,
       const std::initializer_list<const char*> allowed
@@ -447,9 +477,11 @@ namespace scfa::online
       {"sort", sort},
       {"page[size]", std::to_string(std::clamp(query.pageSize, 1, 100))},
       {"page[number]", std::to_string(std::max(1, query.page))},
-      {"page[totals]", ""},
       {"include", "mapVersion,mapVersion.map,featuredMod,playerStats.player,playerStats.ratingChanges,reviewsSummary"},
     };
+    if (query.totals) {
+      parameters.insert(parameters.begin() + 3, {"page[totals]", ""});
+    }
     if (!clauses.empty()) {
       parameters.emplace_back("filter", Clauses(clauses));
     }
@@ -539,6 +571,52 @@ namespace scfa::online
       rows.push_back(std::move(row));
     }
     return rows;
+  }
+
+  std::optional<int> AverageRating(
+    const VaultReplay& replay
+  )
+  {
+    double total = 0;
+    int count = 0;
+    for (const VaultReplayPlayer& player : replay.players) {
+      if (player.rated) {
+        total += player.rating;
+        ++count;
+      }
+    }
+    return count > 0 ? std::optional<int>(static_cast<int>(std::floor(total / count + 0.5))) : std::nullopt;
+  }
+
+  void AddReplayPage(
+    std::vector<VaultReplay>& rows,
+    std::vector<VaultReplay> page
+  )
+  {
+    std::set<std::string> known;
+    for (const VaultReplay& row : rows) {
+      known.insert(row.id);
+    }
+    for (VaultReplay& row : page) {
+      if (known.insert(row.id).second) {
+        rows.push_back(std::move(row));
+      }
+    }
+  }
+
+  void SortByAverageRating(
+    std::vector<VaultReplay>& rows,
+    const bool highestFirst
+  )
+  {
+    std::ranges::stable_sort(rows, [highestFirst](const VaultReplay& left, const VaultReplay& right) {
+      const std::optional<int> a = AverageRating(left);
+      const std::optional<int> b = AverageRating(right);
+      if (!a || !b) {
+        return a.has_value() && !b.has_value();
+      }
+      return highestFirst ? *a > *b : *a < *b;
+    });
   }
 
   std::string ReplayDownloadUrl(

@@ -3,7 +3,13 @@
 #pragma once
 
 #include "platform/Window.h"
+#include "scfa/view/ResolveScreen.h"
 #include "scfa/view/ScreenSpaces.h"
+
+namespace scfa::gal
+{
+  class Head;
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -16,8 +22,22 @@ namespace moho
    */
   [[nodiscard]] const scfa::view::ScreenSpaces& APP_ScreenSpaces() noexcept;
 
-  /** @brief Makes them: as a frame starts, and when the device was bound to other sizes in it (APP_BindDevice). */
+  /**
+   * @brief The plan of the main window's screen: what was chosen, resolved for the display and the graphics card, each
+   * size with what decided it. The log names each one that lasts.
+   */
+  [[nodiscard]] scfa::view::ScreenPlan APP_ScreenPlan();
+
+  /**
+   * @brief Makes them: as a frame starts, and when the device was bound to other sizes in it (APP_BindDevice).
+   */
   void APP_MakeScreenSpaces();
+
+  /**
+   * Issue #1113: the device is about to be made anew for `head`. What is laid out while that happens then has the size
+   * that it keeps.
+   */
+  void APP_ExpectPicture(const scfa::gal::Head& head);
 
   /**
    * @brief Turns a mouse event of the main window from the window's pixels into the picture's.
@@ -41,7 +61,9 @@ namespace moho
    */
   void APP_PlaceTextInput(const scfa::view::Area& picture, bool always);
 
-  /** @brief Keeps the mouse cursor on the picture, or on the main window's frame where that shows no bars. */
+  /**
+   * @brief Keeps the mouse cursor on the picture, or on the main window's frame where that shows no bars.
+   */
   void APP_LockCursor();
 
   /**

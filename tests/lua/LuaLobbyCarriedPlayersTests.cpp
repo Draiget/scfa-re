@@ -12,7 +12,9 @@
 
 namespace
 {
-  /** Passes its arguments to the Lua function its upvalue names, and returns that function's first result. */
+  /**
+   * Passes its arguments to the Lua function its upvalue names, and returns that function's first result.
+   */
   int Forward(
     lua_State* const L
   )
@@ -39,7 +41,9 @@ namespace
       LuaLobbyHookFixture::SetUp();
     }
 
-    /** The hook wraps its calls in pcall and writes a warning when one fails: no test here expects one. */
+    /**
+     * The hook wraps its calls in pcall and writes a warning when one fails: no test here expects one.
+     */
     void TearDown() override
     {
       EXPECT_EQ(Num("return table.getn(warnings)"), 0) << Str("return table.concat(warnings, '; ')");

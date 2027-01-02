@@ -19,6 +19,7 @@
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "scfa/core/utils/Global.h"
 
@@ -39,7 +40,9 @@ namespace
     &wld_BeatAhead
   );
 
-  /** A batch to be packed. The queue lets go of it once the frame has it; the thread hands its own hold back. */
+  /**
+   * A batch to be packed. The queue lets go of it once the frame has it; the thread hands its own hold back.
+   */
   struct Job
   {
     enum class State
@@ -54,7 +57,9 @@ namespace
     State state = State::Waiting;
   };
 
-  /** A beat that the frame is done with. */
+  /**
+   * A beat that the frame is done with.
+   */
   struct Spent
   {
     std::unique_ptr<SSyncData> beat;
@@ -73,7 +78,9 @@ namespace
       }
     }
 
-    /** Frees the large lists; what is left belongs to the main thread. */
+    /**
+     * Frees the large lists; what is left belongs to the main thread.
+     */
     void Empty()
     {
       for (SEntityVariableUpdateEntry& update : beat->mEntityUpdates) {
@@ -104,7 +111,9 @@ namespace
     }
   };
 
-  /** More than the beats that a sim computes ahead (`sim_ReplayLead`); a beat over it is packed in the frame. */
+  /**
+   * More than the beats that a sim computes ahead (`sim_ReplayLead`); a beat over it is packed in the frame.
+   */
   constexpr std::size_t kMostJobs = 12;
 
   struct Worker
@@ -120,7 +129,9 @@ namespace
     bool started = false;
     std::thread thread;
 
-    /** Under the lock. Without the thread the frame does all of it. */
+    /**
+     * Under the lock. Without the thread the frame does all of it.
+     */
     void Start()
     {
       if (std::exchange(started, true)) {
@@ -160,6 +171,7 @@ namespace
           std::shared_ptr<const PackedParticles> packed;
           try {
             SCFA_PROFILE_ZONE_NAMED("BeatAhead::Pack");
+            const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
             packed = PackParticles({job->batch->mParticles.begin(), job->batch->mParticles.end()});
           } catch (const std::exception&) {
             // The frame does it, and has the error itself if there is one.

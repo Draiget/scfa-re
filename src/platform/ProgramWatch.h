@@ -25,13 +25,19 @@ namespace platform::process
   class WatchedProgram
   {
   public:
-    /** The running program with this process id. */
+    /**
+     * The running program with this process id.
+     */
     [[nodiscard]] static std::expected<std::unique_ptr<WatchedProgram>, std::string> Of(unsigned long id);
-    /** Starts `program` with `args` (UTF-8, each one argument). It inherits nothing and runs on after this one. */
+    /**
+     * Starts `program` with `args` (UTF-8, each one argument). It inherits nothing and runs on after this one.
+     */
     [[nodiscard]] static std::expected<std::unique_ptr<WatchedProgram>, std::string>
     Start(const std::string& program, const std::vector<std::string>& args);
 
-    /** The running program's own id, which another program watches it by. */
+    /**
+     * The running program's own id, which another program watches it by.
+     */
     [[nodiscard]] static unsigned long OwnId();
 
     /**
@@ -45,9 +51,13 @@ namespace platform::process
     WatchedProgram(const WatchedProgram&) = delete;
     WatchedProgram& operator=(const WatchedProgram&) = delete;
 
-    /** Still running. A cheap question, but a system call. */
+    /**
+     * Still running. A cheap question, but a system call.
+     */
     [[nodiscard]] bool Running();
-    /** What it ended with, once it doesn't run: 0 for an orderly end, the exception's code for a crash. */
+    /**
+     * What it ended with, once it doesn't run: 0 for an orderly end, the exception's code for a crash.
+     */
     [[nodiscard]] std::uint32_t ExitCode() const noexcept
     {
       return mExitCode;

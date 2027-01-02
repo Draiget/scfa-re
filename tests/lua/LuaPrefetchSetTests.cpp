@@ -13,7 +13,9 @@ namespace
 {
   struct LuaPrefetchSet : scfa_lua_tests::LuaFixture
   {
-    /** The error of a script that updates a prefetch set with `kinds`; empty: it ran on. */
+    /**
+     * The error of a script that updates a prefetch set with `kinds`; empty: it ran on.
+     */
     std::string ErrorWith(
       const std::string& kinds
     )

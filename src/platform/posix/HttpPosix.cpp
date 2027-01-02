@@ -210,7 +210,7 @@ namespace platform::http
           return std::unexpected("no answer from " + target.host + " (" + why + ")");
         }
 #if SCFA_PLATFORM_MACOS // SO_NOSIGPIPE, the socket option only macOS has
-        // A write to a closed socket is an error, not a signal (Linux uses MSG_NOSIGNAL below).
+        // A write to a closed socket is an error, not a signal, as MSG_NOSIGNAL says below for each one.
         int on = 1;
         (void)::setsockopt(mFd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
 #endif
@@ -277,7 +277,8 @@ namespace platform::http
         return {};
       }
 
-      /** Sends `data` when that takes no waiting at all: no other write is under way and there is room. Else nothing.
+      /**
+       * Sends `data` when that takes no waiting at all: no other write is under way and there is room. Else nothing.
        */
       void WriteNow(
         const std::string& data
@@ -289,7 +290,9 @@ namespace platform::http
         }
       }
 
-      /** Writes all of `data`; waits up to 30 s for room. One caller at a time, so frames never interleave. */
+      /**
+       * Writes all of `data`; waits up to 30 s for room. One caller at a time, so frames never interleave.
+       */
       bool WriteAll(
         const char* data,
         std::size_t size
@@ -311,7 +314,9 @@ namespace platform::http
         return true;
       }
 
-      /// The bytes written; 0: no room now; -1: the connection has ended. Under mWriteLock.
+      /**
+       * The bytes written; 0: no room now; -1: the connection has ended. Under mWriteLock.
+       */
       std::ptrdiff_t WriteSome(
         const char* data,
         const std::size_t size
@@ -325,11 +330,7 @@ namespace platform::http
           const int n = mbedtls_ssl_write(&mSsl, reinterpret_cast<const unsigned char*>(data), size);
           return n >= 0 ? n : (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE ? 0 : -1);
         } else {
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
           const ssize_t n = ::send(mFd, data, size, MSG_NOSIGNAL);
-#else
-          const ssize_t n = ::send(mFd, data, size, 0);
-#endif
           return n >= 0 ? n : (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR ? 0 : -1);
         }
       }
@@ -415,7 +416,9 @@ namespace platform::http
       }
 
     private:
-      /** Connects to one address without blocking, giving up after 10 s or when Close is called. */
+      /**
+       * Connects to one address without blocking, giving up after 10 s or when Close is called.
+       */
       std::expected<void, std::string> Connect(
         const addrinfo& address
       )
@@ -473,7 +476,9 @@ namespace platform::http
         return {};
       }
 
-      /// The bytes that the other system has not confirmed yet; 0 when the system can't say.
+      /**
+       * The bytes that the other system has not confirmed yet; 0 when the system can't say.
+       */
       static int Unsent(
         const int fd
       )
@@ -528,18 +533,16 @@ namespace platform::http
         return false;
       }
 
-      // Mbed TLS calls these only from inside a call made under mLock.
+      /**
+       * Mbed TLS calls these only from inside a call made under mLock.
+       */
       static int BioSend(
         void* self,
         const unsigned char* data,
         std::size_t size
       )
       {
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
         const ssize_t n = ::send(static_cast<Connection*>(self)->mFd, data, size, MSG_NOSIGNAL);
-#else
-        const ssize_t n = ::send(static_cast<Connection*>(self)->mFd, data, size, 0);
-#endif
         if (n < 0) {
           return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR ? MBEDTLS_ERR_SSL_WANT_WRITE : -1;
         }
@@ -707,7 +710,9 @@ namespace platform::http
       return {};
     }
 
-    /** Takes the decoded body bytes out of `raw` as chunked encoding allows; true once the last chunk was seen. */
+    /**
+     * Takes the decoded body bytes out of `raw` as chunked encoding allows; true once the last chunk was seen.
+     */
     struct ChunkDecoder
     {
       enum class Step
@@ -722,7 +727,9 @@ namespace platform::http
       long long left = 0;
       bool bad = false; ///< a size line that isn't one (RFC 9112 7.1): the body can't be trusted
 
-      /** The chunk size at the start of `line`: hex digits, then nothing or `;` extensions. -1 if it isn't one. */
+      /**
+       * The chunk size at the start of `line`: hex digits, then nothing or `;` extensions. -1 if it isn't one.
+       */
       static long long ParseSize(
         const std::string_view line
       )
@@ -757,7 +764,9 @@ namespace platform::http
         return size;
       }
 
-      /** True once the last chunk was seen, or when the encoding is broken (`bad`). */
+      /**
+       * True once the last chunk was seen, or when the encoding is broken (`bad`).
+       */
       bool Take(
         std::string& out
       )
@@ -814,7 +823,9 @@ namespace platform::http
     gDefaultAgent = std::move(agent);
   }
 
-  /** The rest of an answer once its head is read: the body, as its length or chunks say. */
+  /**
+   * The rest of an answer once its head is read: the body, as its length or chunks say.
+   */
   static std::expected<void, std::string> ReadAnswer(
     Connection& connection,
     const Target& target,
@@ -943,7 +954,9 @@ namespace platform::http
     bool keeps = false; ///< the connection stays after the answer (Call::keepConnection)
     std::string server; ///< whom the connection goes to
 
-    /** Whether the answer's body has come to its end, as its own length says it. */
+    /**
+     * Whether the answer's body has come to its end, as its own length says it.
+     */
     [[nodiscard]] bool Ended() const
     {
       return pending.empty() && (head.chunked ? chunks.step == ChunkDecoder::Step::Done : left == 0);
@@ -1139,9 +1152,13 @@ namespace platform::http
 
   namespace
   {
-    /// The largest message Receive takes; FAF's lobby sends far less, even its whole game list.
+    /**
+     * The largest message Receive takes; FAF's lobby sends far less, even its whole game list.
+     */
     constexpr std::uint64_t kMaxMessageBytes = 64ull << 20;
-    /// What a close frame says: 1000, a normal close.
+    /**
+     * What a close frame says: 1000, a normal close.
+     */
     constexpr std::string_view kNormalClose = "\x03\xE8";
   } // namespace
 
@@ -1162,7 +1179,9 @@ namespace platform::http
       End,     ///< the stream ended without one
     };
 
-    /** One whole frame of the client's, with a mask of its own as RFC 6455 5.3 wants it. */
+    /**
+     * One whole frame of the client's, with a mask of its own as RFC 6455 5.3 wants it.
+     */
     [[nodiscard]] std::string Frame(int opcode, std::string_view bytes);
     /**
      * Waits for the next whole message, the goodbye or the end. `buffer` has what came from the server and was not used

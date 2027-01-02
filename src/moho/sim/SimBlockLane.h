@@ -37,6 +37,8 @@ namespace moho
    * return them. `IdPool`'s `BVIntSet` words take numbers as well and hold them while they live, and so does the list
    * of a step's new decals, which leaves the sim with its number (26992801, tick 4139).
    *
+   * No function here catches refused memory: a lost number would change the game on one computer alone, so it ends.
+   *
    * GUARDED(sim-parity): whether a unit's formation is "the same" as one that is gone does not depend on memory.
    * - **Place:**
    *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/threads-and-memory.md#memory-that-comes-back
@@ -53,7 +55,9 @@ namespace moho
     using Number = std::uint64_t;
     static constexpr Number kNone = 0u;
 
-    /// The last returned number, or one never used before.
+    /**
+     * The last returned number, or one never used before.
+     */
     [[nodiscard]] static Number Take() noexcept
     {
       if (OnList()) {
@@ -72,14 +76,14 @@ namespace moho
     ) noexcept
     {
       if (OnList()) {
-        try {
-          Numbers().push_back(number);
-        } catch (...) {} // dropped: the next one is new
+        Numbers().push_back(number);
       }
     }
 
-    /// Added in our engine implementation: pose arrays this thread makes while one exists take no number, as the pose
-    /// update that makes them has taken it already (`POSE_UpdateManipulators`).
+    /**
+     * Added in our engine implementation: pose arrays this thread makes while one exists take no number, as the pose
+     * update that makes them has taken it already (`POSE_UpdateManipulators`).
+     */
     class CNumberTaken
     {
     public:
@@ -97,7 +101,9 @@ namespace moho
       CNumberTaken& operator=(const CNumberTaken&) = delete;
     };
 
-    /// `Skip` for an 11-bone pose array.
+    /**
+     * `Skip` for an 11-bone pose array.
+     */
     static void SkipForPoseArray() noexcept
     {
       if (!tNumberTaken) {
@@ -105,7 +111,9 @@ namespace moho
       }
     }
 
-    /// Drops the last returned number: something that is never compared took it (an 11-bone pose array, a table array).
+    /**
+     * Drops the last returned number: something that is never compared took it (an 11-bone pose array, a table array).
+     */
     static void Skip() noexcept
     {
       if (OnList()) {
@@ -133,13 +141,14 @@ namespace moho
       }
     }
 
-    /// Memory for an object with room for its number in front (`NumberOf`). Null when there is none.
+    /**
+     * Memory for an object with room for its number in front (`NumberOf`).
+     */
     [[nodiscard]] static void* AllocateObject(
       const std::size_t size
-    ) noexcept
+    )
     {
-      auto* const memory = static_cast<std::byte*>(::operator new(size + kHeaderBytes, std::nothrow));
-      return memory != nullptr ? memory + kHeaderBytes : nullptr;
+      return static_cast<std::byte*>(::operator new(size + kHeaderBytes)) + kHeaderBytes;
     }
 
     static void FreeObject(
@@ -149,7 +158,9 @@ namespace moho
       ::operator delete(static_cast<std::byte*>(object) - kHeaderBytes);
     }
 
-    /// The number of an object whose memory is from `AllocateObject`.
+    /**
+     * The number of an object whose memory is from `AllocateObject`.
+     */
     [[nodiscard]] static Number NumberOf(
       const void* const object
     ) noexcept
@@ -180,13 +191,13 @@ namespace moho
         return;
       }
       const bool restoring = gSimKeyframeRestoring.load(std::memory_order_relaxed);
-      try {
-        AddHeld(HeldNumber{storage, bytes, restoring ? kNone : Take()});
-      } catch (...) {}
+      AddHeld(HeldNumber{storage, bytes, restoring ? kNone : Take()});
     }
 
-    /// Whether `NoteStorageFreed` has anything to do for `storage`: it may hold a number. Any thread, while the sim's
-    /// thread neither takes nor returns one.
+    /**
+     * Whether `NoteStorageFreed` has anything to do for `storage`: it may hold a number. Any thread, while the sim's
+     * thread neither takes nor returns one.
+     */
     [[nodiscard]] static bool MayHoldNumber(
       const void* const storage
     ) noexcept
@@ -194,8 +205,10 @@ namespace moho
       return HeldFilterSlot(storage) != 0u;
     }
 
-    /// An empty list frees null: it must not find a number that a load left without storage (`AdoptHeldNumbers`), as
-    /// the running game has no such entry.
+    /**
+     * An empty list frees null: it must not find a number that a load left without storage (`AdoptHeldNumbers`), as
+     * the running game has no such entry.
+     */
     static void NoteStorageFreed(
       const void* const storage
     ) noexcept
@@ -235,7 +248,9 @@ namespace moho
       return std::exchange(Numbers(), {});
     }
 
-    /** Replaces the list and drops the held numbers. Only while no sim runs. */
+    /**
+     * Replaces the list and drops the held numbers. Only while no sim runs.
+     */
     static void SetFreeNumbers(
       std::vector<Number> numbers
     ) noexcept
@@ -248,7 +263,9 @@ namespace moho
       std::memset(HeldFilterSlots(), 0, kHeldFilterSlots * sizeof(std::uint32_t));
     }
 
-    /// A number of the saved game: the new ones start after it.
+    /**
+     * A number of the saved game: the new ones start after it.
+     */
     static void NoteUsed(
       const Number number
     ) noexcept
@@ -257,7 +274,9 @@ namespace moho
       while (next <= number && !NextNumber().compare_exchange_weak(next, number + 1u, std::memory_order_relaxed)) {}
     }
 
-    /// For an exact save: the number that a live storage holds.
+    /**
+     * For an exact save: the number that a live storage holds.
+     */
     [[nodiscard]] static Number HeldBy(
       const void* const storage
     ) noexcept
@@ -271,7 +290,9 @@ namespace moho
       return kNone;
     }
 
-    /// In an exact load: storage that was just made holds the number it had in the saved game, or none.
+    /**
+     * In an exact load: storage that was just made holds the number it had in the saved game, or none.
+     */
     static void SetHeldBy(
       const void* const storage,
       const Number number
@@ -327,9 +348,7 @@ namespace moho
       }
       for (const HeldNumber& candidate : saved) {
         if (candidate.number != kNone) {
-          try {
-            AddHeld(HeldNumber{nullptr, candidate.bytes, candidate.number});
-          } catch (...) {}
+          AddHeld(HeldNumber{nullptr, candidate.bytes, candidate.number});
         }
       }
     }
@@ -337,7 +356,9 @@ namespace moho
   private:
     static inline thread_local bool tNumberTaken = false;
 
-    /// In front of an object; keeps the object's alignment.
+    /**
+     * In front of an object; keeps the object's alignment.
+     */
     static constexpr std::size_t kHeaderBytes = __STDCPP_DEFAULT_NEW_ALIGNMENT__;
     static_assert(kHeaderBytes >= sizeof(Number));
 
@@ -348,7 +369,9 @@ namespace moho
       return IsSimThread() && !gSimKeyframeRestoring.load(std::memory_order_relaxed);
     }
 
-    /// 64 bits: a billion a second would last 580 years.
+    /**
+     * 64 bits: a billion a second would last 580 years.
+     */
     [[nodiscard]] static Number New() noexcept
     {
       return NextNumber().fetch_add(1u, std::memory_order_relaxed);
@@ -360,7 +383,9 @@ namespace moho
       return sNext;
     }
 
-    /** Held entries per hash of their storage: zero means no entry has it, and a shared slot only costs a walk. */
+    /**
+     * Held entries per hash of their storage: zero means no entry has it, and a shared slot only costs a walk.
+     */
     [[nodiscard]] static std::uint32_t* HeldFilterSlots() noexcept
     {
       static std::uint32_t sSlots[kHeldFilterSlots] = {};

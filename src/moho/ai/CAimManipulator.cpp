@@ -247,7 +247,9 @@ namespace
     return rotation;
   }
 
-  /// `{cos(-p/2), sin(-p/2), 0, 0}`, the barrel quaternion `RotatePitchBone` builds from the pitch (as above).
+  /**
+   * `{cos(-p/2), sin(-p/2), 0, 0}`, the barrel quaternion `RotatePitchBone` builds from the pitch (as above).
+   */
   [[nodiscard]] moho::math::Quaternionf PitchRotationFor(
     const float pitch
   )
@@ -809,7 +811,9 @@ bool moho::CAimManipulator::ManipulatorUpdate()
   return false;
 }
 
-/** Follows `ManipulatorUpdate`'s branches on the sim thread before the unit's pose update is queued. */
+/**
+ * Follows `ManipulatorUpdate`'s branches on the sim thread before the unit's pose update is queued.
+ */
 bool moho::CAimManipulator::IsPoseJobQuiet(
   const Unit& owner,
   bool& outTargetSet

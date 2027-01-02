@@ -72,7 +72,7 @@ Turns the mode on or off for this lobby, as the game option Carried Players does
 CLobby:SetOwnPrograms( on )
 ```
 
-*Interface · since next release · [source](../../../src/moho/net/MatchLobbyCarry.cpp)*
+*Interface · since 2026.12.007 · [source](../../../src/moho/net/MatchLobbyCarry.cpp)*
 
 The lobby host's choice of a game that every PC simulates in a program of its own.
 

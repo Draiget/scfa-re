@@ -757,8 +757,10 @@ moho::CEconomyEvent* moho::func_GetCEconomyEvent(
   );
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   PreregisterCEconomyEventPointerType_bf228f,
   moho::PreregisterCEconomyEventPointerType

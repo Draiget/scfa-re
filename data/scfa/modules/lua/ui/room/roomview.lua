@@ -18,6 +18,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local SteamInvites = import('/scfa/modules/lua/ui/launcher/steaminvites.lua')
+local MapMarks = import('/scfa/modules/lua/ui/room/mapmarks.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
@@ -26,6 +27,8 @@ local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
 local Alerts = import('/scfa/modules/lua/ui/room/roomalerts.lua')
 local Screens = import('/scfa/modules/lua/ui/room/roomscreen.lua')
+local Actions = import('/scfa/modules/lua/ui/room/roomactions.lua')
+local Arrange = import('/scfa/modules/lua/ui/room/arrange.lua')
 local C = Theme.Colors
 
 local langMod
@@ -99,8 +102,6 @@ local Scale = Theme.Scale
 local kRefreshSeconds = 0.3
 -- Give a slow peer one ICE check interval before another click can restart the attempt.
 local kReconnectCooldownSeconds = 15
--- How long a click on a free seat waits for a second one, which takes the seat, before it opens the seat's menu.
-local kSecondClickSeconds = 0.3
 -- How often the FAF game behind the lobby is looked up again (FafOnline_Games builds the whole list).
 local kMatchGameSeconds = 3
 
@@ -313,7 +314,7 @@ local kLayouts = {
         ready = { right = 38, width = 36 },
         color = { right = 74, width = 36 },
         faction = { right = 112, width = 52 },
-        team = { right = 168, width = 80 },
+        team = { right = 168, width = 88 },
     },
     phoneSkirmish = {
         finger = true,
@@ -366,8 +367,48 @@ local function LayoutFor(units, withOthers)
     return 'compact'
 end
 
+--- A layout by its name in kLayouts, or the one made for a table's width (kCard.Layout).
+local function LayoutOf(layout)
+    return type(layout) == 'table' and layout or kLayouts[layout]
+end
+
 local function Column(layout, name)
-    return kLayouts[layout][name]
+    return LayoutOf(layout)[name]
+end
+
+-- The roomy window's own measures, in units: its header; its foot, with the buttons and the build's line under them; its
+-- free sides; from the seat card's top to the first seat, and how far the table stands inside that card; the map's
+-- picture inside its card, the line over it and the lines under it.
+local kCard = { head = 60, foot = 84, edge = 24, over = 58, inset = 6, mapInset = 8, mapHead = 40, facts = 62 }
+
+--- The seat table's columns in a card `units` wide (arrange.lua), as a layout of kLayouts.
+function kCard.Layout(units, solo)
+    local layout = { first = 'color', card = true }
+    for _, column in Arrange.SeatColumns(units, solo) do
+        layout[column.key] = { right = units - column.x - column.w, width = column.w, at = column.x + column.w }
+        if column.key == 'name' then
+            layout.nameLeft = column.x
+        elseif column.key == 'flag' then
+            layout.flagLeft = column.x
+        end
+    end
+    -- what a skirmish doesn't show shares the menu's place, hidden
+    layout.ready = layout.ready or layout.menu
+    layout.ping = layout.ping or layout.menu
+    return layout
+end
+
+--- Where the room's cards stand in a roomy window of `width` x `height` units with `slots` seats (arrange.lua Room),
+--- `across` the free units at its left; nil where the panels take turns under tabs instead.
+function CardPlaces(width, height, slots)
+    if width < kLeastWidth then
+        return nil
+    end
+    local across, used = Arrange.Across(width, height)
+    local places = Arrange.Room(used, height, { seats = math.max(2, slots), touch = Theme.Touch(), head = kCard.head,
+        foot = kCard.foot, edge = kCard.edge, over = kCard.over, facts = kCard.facts })
+    places.across, places.slots = across, slots
+    return not places.cut and places or nil
 end
 
 local function ColumnRight(row, name, layout)
@@ -418,9 +459,9 @@ local function SelectBox(row, name, layout, withIcon)
     box.Left:Set(ColumnLeft(row, name, layout))
     box.Right:Set(ColumnRight(row, name, layout))
     box.Width:Set(function() return box.Right() - box.Left() end)
-    LayoutHelpers.SetHeight(box, kLayouts[layout].finger and 30 or 24)
+    LayoutHelpers.SetHeight(box, LayoutOf(layout).finger and 30 or 24)
     LayoutHelpers.AtVerticalCenterIn(box, row)
-    local slim = kLayouts[layout][name].width < 80 -- the least room that still shows a whole team's name
+    local slim = LayoutOf(layout)[name].width < 80 -- the least room that still shows a whole team's name
     local textLeft = slim and 6 or 10
     if withIcon then
         box.icon = Bitmap(box)
@@ -441,7 +482,15 @@ local function SelectBox(row, name, layout, withIcon)
         Theme.SetText(self.label, text)
         Theme.SetColor(self.label, can and C.text or C.muted)
         Theme.SetVisible(self.chevron, can and true or false)
-        if can then
+        if self.opens ~= (can and true or false) then
+            self.opens = can and true or false
+            -- without the chevron its room is the text's
+            self.label.Right:Set(self.opens and function() return box.chevron.Left() - Scale(slim and 2 or 4) end or
+                function() return box.Right() - Scale(2) end)
+        end
+        if can and LayoutOf(layout).card then
+            self:SetColors(over and C.field or C.clear, over and C.accent or C.line) -- its frame says it opens
+        elseif can then
             self:SetColors(C.field, over and C.accent or C.line)
         else
             self:SetColors(C.clear, C.clear)
@@ -454,32 +503,35 @@ local function MakeSlotRow(view, parent, slot, layout)
     local row = Theme.Panel(parent, C.panel, C.line)
     row.slot = slot
     row.layout = layout
-    local finger, under = kLayouts[layout].finger, kLayouts[layout].under
-    row.nameLeft = kLayouts[layout].nameLeft or kNameLeft
+    local finger, under = LayoutOf(layout).finger, LayoutOf(layout).under
+    row.nameLeft = LayoutOf(layout).nameLeft or kNameLeft
     local number = Theme.Text(row, tostring(slot), 13, C.subtle)
     LayoutHelpers.AtLeftIn(number, row, finger and 8 or 12)
     LayoutHelpers.AtVerticalCenterIn(number, row)
     local flag = Bitmap(row)
     LayoutHelpers.SetDimensions(flag, 20, 14)
-    LayoutHelpers.AtLeftIn(flag, row, finger and 26 or 40)
+    LayoutHelpers.AtLeftIn(flag, row, finger and 26 or LayoutOf(layout).flagLeft or 40)
+    row.flagged = not LayoutOf(layout).card or LayoutOf(layout).flagLeft ~= nil
     LayoutHelpers.AtVerticalCenterIn(flag, row)
 
     -- Name, then the rating in grey and a tag (host, AI) right after it, all left of the team box.
     local team = SelectBox(row, 'team', layout, false)
-    row.firstLeft = ColumnLeft(row, kLayouts[layout].first or 'team', layout)
+    row.firstLeft = ColumnLeft(row, LayoutOf(layout).first or 'team', layout)
     local name = Theme.Cell(row, 14, C.text, true)
     name.Left:Set(function() return row.Left() + Scale(row.nameLeft) end)
     name.Right:Set(function() return row.firstLeft() - Scale(12) end)
     LayoutHelpers.AtVerticalCenterIn(name, row)
-    local ratingAt = kLayouts[layout].rating
+    local ratingAt = LayoutOf(layout).rating
     local rating = Theme.Text(row, '', under and 11 or 12, ratingAt and C.text or C.subtle, ratingAt and true or false)
     LayoutHelpers.AtVerticalCenterIn(rating, row, under and kUnderName or 1)
     local games = nil
     if ratingAt then
         -- Columns of their own, right-aligned before the name (the redesign's), so the ratings line up.
         rating.Right:Set(function() return row.Left() + Scale(ratingAt.at) end)
+    end
+    if LayoutOf(layout).games then
         games = Theme.Text(row, '', 12, C.subtle)
-        games.Right:Set(function() return row.Left() + Scale(kLayouts[layout].games.at) end)
+        games.Right:Set(function() return row.Left() + Scale(LayoutOf(layout).games.at) end)
         LayoutHelpers.AtVerticalCenterIn(games, row, 1)
     end
     local badge = Theme.Tag(row, T('Host'), C.gold)
@@ -494,8 +546,9 @@ local function MakeSlotRow(view, parent, slot, layout)
     LayoutHelpers.AtVerticalCenterIn(friend, row)
 
     local faction = SelectBox(row, 'faction', layout, true)
-    local swatch = Theme.Panel(row, C.subtle, C.lineStrong)
-    LayoutHelpers.SetDimensions(swatch, finger and 24 or 18, finger and 24 or 18)
+    local card = LayoutOf(layout).card
+    local swatch = Theme.Panel(row, C.subtle, C.lineStrong, card and 'box' or nil)
+    LayoutHelpers.SetDimensions(swatch, finger and 24 or card and 30 or 18, finger and 24 or card and 16 or 18)
     CenterOnColumn(swatch, row, 'color', layout)
     LayoutHelpers.AtVerticalCenterIn(swatch, row)
 
@@ -514,6 +567,30 @@ local function MakeSlotRow(view, parent, slot, layout)
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
         faction = faction, swatch = swatch, friend = friend, games = games, avatar = avatar }
 
+    -- A press on any part of the row opens the slot's menu at the mouse, whatever the slot holds. The team, faction,
+    -- colour and ready parts keep a left click of their own where the player may change them. A press on an outdated row
+    -- does nothing: it was meant for the player whom the row still shows.
+    local function PressRow(event)
+        local left, right = event.Modifiers.Left, event.Modifiers.Right
+        if view:IsOutdated(row) then
+            return true
+        elseif not (left or right) or row.player and not view:HasSlotMenu(slot) then
+            return false -- nothing to choose here for this player
+        end
+        Theme.ClickSound()
+        if not right then
+            Widgets.Clicks(event, view, slot)
+        end
+        if right and parts.link and event.MouseX >= parts.link.Left()
+            and event.MouseX < parts.link.Left() + Scale(Column(layout, 'link').width) and view:OpenLinkMenu(row, event) then
+            return true
+        end
+        -- The open list's cover gets the second click of a double one, which takes a free seat.
+        local onDoubleClick = not right and not row.player and function() view:TakeSeat(slot, row) end or nil
+        view:OpenSlotMenu(slot, row, { mouseX = event.MouseX, mouseY = event.MouseY, onDoubleClick = onDoubleClick })
+        return true
+    end
+
     -- Sim speed (issue #779): a bar of the share of reference games that stay at +0 or above (full: all of them) and the
     -- speed after it, or the range it can drop through; the tip says the rest, and a click on your own measures again.
     if Column(layout, 'cpu') then
@@ -521,10 +598,10 @@ local function MakeSlotRow(view, parent, slot, layout)
         cpu:DisableHitTest()
         Theme.HitArea(cpu, function(self, event)
             if event.Type == 'MouseEnter' then
-                row.overPart = 'cpu'
+                view:PointAt(slot, 'cpu')
                 view:SimSpeedTip(row, cpu)
             elseif event.Type == 'MouseExit' then
-                row.overPart = nil
+                view:PointAway(slot)
                 if view.simTip then
                     view.simTip:Quiet()
                 end
@@ -533,6 +610,8 @@ local function MakeSlotRow(view, parent, slot, layout)
                 Theme.ClickSound()
                 view.api.MeasureSimSpeed()
                 return true
+            elseif event.Type == 'ButtonPress' then
+                return PressRow(event)
             end
             return false
         end)
@@ -573,21 +652,28 @@ local function MakeSlotRow(view, parent, slot, layout)
     LayoutHelpers.AtVerticalCenterIn(parts.ping, row, under and kUnderName or 0)
 
     -- Ready: a box, ticked when the player is ready; the player's own box changes it, as FAF's does.
-    local ready = Theme.Panel(row, C.clear, C.lineStrong)
+    local ready = Theme.Panel(row, C.clear, C.lineStrong, card and 'box' or nil)
     LayoutHelpers.SetDimensions(ready, finger and 24 or 20, finger and 24 or 20)
     CenterOnColumn(ready, row, 'ready', layout)
     LayoutHelpers.AtVerticalCenterIn(ready, row)
     ready.check = Theme.Tick(ready, 20, 14, C.good, 2.6)
     parts.ready = ready
 
-    local menu = Theme.Button(row, '', function()
+    local menu
+    menu = Theme.Button(row, '', function()
         if not view:IsOutdated(row) then
-            view:OpenSlotMenu(slot, row)
+            view:OpenSlotMenu(slot, menu, { alignRight = true })
         end
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
-    menu.onHover = function(over) row.overPart = over and 'menu' or nil end
+    menu.onHover = function(over)
+        if over then
+            view:PointAt(slot, 'menu')
+        else
+            view:PointAway(slot)
+        end
+    end
     parts.menu = menu
 
     local mark = Theme.Rect(row, C.accent)
@@ -597,27 +683,30 @@ local function MakeSlotRow(view, parent, slot, layout)
     mark.Width:Set(Scale(3))
     mark.Height:Set(function() return mark.Bottom() - mark.Top() end)
     parts.mark = mark
+    if LayoutOf(layout).card then
+        row.rule = Theme.Rect(row, C.line)
+        row.rule:DisableHitTest()
+        row.rule.Left:Set(row.Left)
+        row.rule.Right:Set(row.Right)
+        row.rule.Top:Set(row.Bottom)
+        row.rule.Width:Set(function() return row.Right() - row.Left() end)
+        row.rule.Height:Set(1)
+    end
 
-    -- Clicks: the team, faction and colour pickers and the ready box where FAF's control for them is enabled; a
-    -- right click on a native link offers Reconnect. Other right clicks open the slot's menu. A press on an outdated row
-    -- does nothing: it was meant for the player whom the row still shows.
+    -- The team, faction and colour pickers and the ready box, where FAF's control for them is enabled.
     local function Clickable(control, key, onPress)
         Theme.HitArea(control, function(self, event)
             if event.Type == 'MouseEnter' then
-                row.overPart = key
-                view:PaintHover(row)
+                view:PointAt(slot, key)
             elseif event.Type == 'MouseExit' then
-                row.overPart = nil
-                view:PaintHover(row)
-            elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
-                return true
-            elseif event.Type == 'ButtonPress' and event.Modifiers.Left and row.can and row.can[key] then
-                Theme.ClickSound()
-                onPress()
-                return true
-            elseif event.Type == 'ButtonPress' and event.Modifiers.Right then
-                view:OpenSlotMenu(slot, row)
-                return true
+                view:PointAway(slot)
+            elseif event.Type == 'ButtonPress' then
+                if event.Modifiers.Left and row.can and row.can[key] and not view:IsOutdated(row) then
+                    Theme.ClickSound()
+                    onPress()
+                    return true
+                end
+                return PressRow(event)
             end
             return false
         end).Depth:Set(function() return row.Depth() + 20 end)
@@ -628,28 +717,15 @@ local function MakeSlotRow(view, parent, slot, layout)
     Clickable(ready, 'ready', function() view.api.ToggleReady() end)
     local rowArea = Theme.HitArea(row, function(self, event)
         if event.Type == 'MouseEnter' then
-            row.over = true
-            view:PaintHover(row)
+            view:PointAt(slot)
         elseif event.Type == 'MouseExit' then
-            row.over = false
-            view:PaintHover(row)
-        elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
-            return true
-        elseif event.Type == 'ButtonPress' and (event.Modifiers.Right or (event.Modifiers.Left and not row.player)) then
-            Theme.ClickSound()
-            if not event.Modifiers.Right then
-                view:OpenSlotMenuSoon(slot, row)
-                return true
+            view:PointAway(slot)
+        elseif event.Type == 'ButtonPress' then
+            return PressRow(event)
+        elseif event.Type == 'ButtonDClick' and event.Modifiers.Left and not row.player then
+            if Widgets.Clicks(event, view, slot) == 2 then
+                view:TakeSeat(slot, row) -- the first click found no menu to open
             end
-            if parts.link and event.MouseX >= parts.link.Left()
-                and event.MouseX < parts.link.Left() + Scale(Column(layout, 'link').width) and view:OpenLinkMenu(row) then
-                return true
-            end
-            view:OpenSlotMenu(slot, row)
-            return true
-        elseif event.Type == 'ButtonDClick' and event.Modifiers.Left and not row.player
-            and not view:IsOutdated(row) then
-            view:TakeSeat(slot, row)
             return true
         end
         return false
@@ -689,11 +765,12 @@ function LobbyView:RefreshSteamInvite()
 end
 
 --- A player's link as the game's own links (ScfaNet_Links) or the lobby (FAF's peer status) know it: text, colour.
+--- By the player's id alone: the lobby shortens and changes names, so another player's link can carry this one's.
 function LobbyView:LinkOf(player)
     local links = self.links
     if links and links.peers then
         for _, link in links.peers do
-            if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
+            if link.id == tostring(player.OwnerID) then
                 if link.connected then
                     if link.path == 'steam' then
                         return 'steam', C.good, link
@@ -770,13 +847,11 @@ function LobbyView:PaintSlot(row)
         ready = mine and withOthers and fafSlot and Enabled(fafSlot.ready),
     }
     Theme.SetVisible(p.mark, mine and true or false)
-    Theme.SetVisible(p.flag, flag ~= nil)
+    Theme.SetVisible(p.flag, flag ~= nil and row.flagged)
     Theme.SetVisible(p.team, player ~= nil)
     Theme.SetVisible(p.faction, player ~= nil)
     Theme.SetVisible(p.swatch, player ~= nil)
-    local keys = api.SlotMenu(slot)
-    Theme.SetVisible(p.menu, (keys ~= nil and table.getn(keys) > 0) or CanFriend(api, player)
-        or (api.CanSetResourceBonus and api.CanSetResourceBonus(slot)) and true or false)
+    Theme.SetVisible(p.menu, self:HasSlotMenu(slot))
     -- The player's income bonus (lobby.lua, player handicap), after the name.
     local bonus = api.ResourceBonus and api.ResourceBonus(player) or 0
     local bonusText = bonus > 0 and ('  +' .. bonus .. '%') or ''
@@ -817,7 +892,7 @@ function LobbyView:PaintSlot(row)
 
     -- Rating, link, ping and ready count for a game with other players only.
     local rated = human and withOthers
-    local under = kLayouts[row.layout].under
+    local under = LayoutOf(row.layout).under
     Theme.SetVisible(p.rating, rated and true or false)
     Theme.SetVisible(p.ping, (human and withOthers and not (under and mine)) and true or false)
     if p.link then
@@ -949,9 +1024,14 @@ function LobbyView:PaintSlot(row)
         end
         Theme.SetVisible(p.badge, false)
     end
-    local lit = row.over or self.mapHoverSlot == slot
-    local rest = mine and C.selected or C.panel
-    row:SetColors(lit and Theme.HoverOn(rest) or rest, lit and C.lineStrong or C.line)
+    local lit = self.pointedSlot == slot
+    if row.rule then
+        -- a line of the seats' card: no box of its own
+        row:SetColors(lit and Theme.HoverFill(mine) or mine and C.selected or C.clear, C.clear)
+    else
+        local rest = mine and C.selected or C.panel
+        row:SetColors(lit and Theme.HoverOn(rest) or rest, lit and C.lineStrong or C.line)
+    end
     if under then
         Theme.SetText(p.name, label)
         PlaceUnderName(row)
@@ -959,7 +1039,7 @@ function LobbyView:PaintSlot(row)
     end
     -- The rating and the tag follow the name's own width; the name is cut only where they would reach the team box.
     local reserve = 0
-    local ratingColumn = kLayouts[row.layout].rating
+    local ratingColumn = LayoutOf(row.layout).rating
     if not ratingColumn and p.rating.shown and p.rating.shown ~= '' then
         reserve = reserve + Scale(8) + p.rating:GetStringAdvance(p.rating.shown)
     end
@@ -1048,7 +1128,7 @@ local function NativePeer(view, player)
 end
 
 --- Request a reconnect for the displayed peer. Only the side that started the link can offer again.
-function LobbyView:OpenLinkMenu(row)
+function LobbyView:OpenLinkMenu(row, event)
     local link = NativePeer(self, row.player)
     if not link then return false end
 
@@ -1079,7 +1159,7 @@ function LobbyView:OpenLinkMenu(row)
         local status = peer.state == 'disconnected' and T('%s is disconnected.', current.PlayerName) or
             T('Reconnect requested for %s.', current.PlayerName)
         self:AddChat(nil, T('%s If we started the link, we retry now. Otherwise we wait for their next offer.', status))
-    end, { width = 144 })
+    end, { width = 144, mouseX = event.MouseX, mouseY = event.MouseY })
     return true
 end
 
@@ -1110,11 +1190,15 @@ function LobbyView:SayBeside(anchor, text)
     end)
 end
 
---- This player on the empty seat `slot`, as FAF's double click on its row does it, or why not.
+--- This player on the empty seat `slot`, as FAF's double click on its row does it, or why not. Nothing for a seat that
+--- somebody took between the two clicks.
 function LobbyView:TakeSeat(slot, anchor)
-    self.slotMenuComing = nil
     local api = self.api
-    local why = WhyNoSeat(api.GameInfo(), slot, api.LocalSlot())
+    local info = api.GameInfo()
+    if info.PlayerOptions[slot] then
+        return
+    end
+    local why = WhyNoSeat(info, slot, api.LocalSlot())
     if why then
         self:SayBeside(anchor, why)
     else
@@ -1123,7 +1207,8 @@ function LobbyView:TakeSeat(slot, anchor)
 end
 
 --- The player's Steam friends who are online, to invite one to this lobby. The invite carries the lobby's password.
-function LobbyView:OpenSteamInvite(anchor)
+--- `opts`: see SteamInvites.Open.
+function LobbyView:OpenSteamInvite(anchor, opts)
     self.slotMenu = SteamInvites.Open(anchor, function(text, color)
         self:AddChat(nil, text, color)
     end, function(text)
@@ -1131,30 +1216,27 @@ function LobbyView:OpenSteamInvite(anchor)
     end, function()
         local match = not FafOnline_Status().serverGame and MatchGame()
         return match and match.visibility == 'friends'
-    end)
+    end, opts)
 end
 
---- An empty seat's menu, once no second click has come to take the seat. A closed one can't be taken: at once.
-function LobbyView:OpenSlotMenuSoon(slot, row)
-    if self.api.GameInfo().ClosedSlots[slot] then
-        self:OpenSlotMenu(slot, row)
-        return
+--- Whether the slot offers this player anything: its arrow shows then, and its row takes a click.
+function LobbyView:HasSlotMenu(slot)
+    local api, info = self.api, self.api.GameInfo()
+    local player = info.PlayerOptions[slot]
+    local keys = api.SlotMenu(slot)
+    return keys ~= nil and table.getn(keys) > 0 or CanFriend(api, player) and true
+        or api.CanSetResourceBonus ~= nil and api.CanSetResourceBonus(slot) and true
+        or not player and not info.ClosedSlots[slot] and SteamInvites.Can() and true or false
+end
+
+--- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior. `at`: where the
+--- player pressed (mouseX and mouseY, or alignRight) and onDoubleClick, all for Widgets.Dropdown.
+function LobbyView:OpenSlotMenu(slot, anchor, at)
+    at = at or {}
+    local function Place(width, onDoubleClick)
+        return { width = width, maxRows = 16, mouseX = at.mouseX, mouseY = at.mouseY, alignRight = at.alignRight,
+            onDoubleClick = onDoubleClick }
     end
-    local coming = {}
-    self.slotMenuComing = coming
-    ForkThread(function()
-        WaitSeconds(kSecondClickSeconds)
-        if self.slotMenuComing == coming and current == self and self.rows[slot] == row and not self:IsOutdated(row) then
-            -- A second click slower than kSecondClickSeconds comes to the open list.
-            self:OpenSlotMenu(slot, row, function() self:TakeSeat(slot, row) end)
-        end
-    end)
-end
-
---- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior.
---- `onDoubleClick`: see Widgets.Dropdown.
-function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
-    self.slotMenuComing = nil
     local keys, strings = self.api.SlotMenu(slot)
     local items = {}
     for i, key in keys or {} do
@@ -1201,7 +1283,7 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
             return
         end
         if item.key == 'scfa_steam' then
-            view:OpenSteamInvite(anchor)
+            view:OpenSteamInvite(anchor, Place(280))
             return
         end
         if item.key == 'scfa_income' then
@@ -1212,11 +1294,11 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
             end
             view.slotMenu = Widgets.Dropdown(anchor, choices, function(choice)
                 api.SlotAction(slot, choice.key, choice[1], player or false)
-            end, { width = 200 })
+            end, Place(200))
             return
         end
         api.SlotAction(slot, item.key, item[1], player or false)
-    end, { width = 260, maxRows = 16, onDoubleClick = onDoubleClick })
+    end, Place(260, at.onDoubleClick))
 end
 
 --- Colour, faction or team for a slot, through FAF's own control for it. FAF's controls know the seat alone, so a pick
@@ -1312,7 +1394,8 @@ function LobbyView:GlassButton(button, red, size, label)
     button:SetColors(button.fill, button.line)
     button:OnGlass()
     if button.text then
-        button.text:SetFont(Glass.TitleFont, size or 18)
+        button.face = Glass.TitleFont
+        button.text:SetFont(button.face, size or 18)
         if label then
             button.text:SetText(label)
         end
@@ -1323,7 +1406,7 @@ end
 
 function LobbyView:BuildMap(parent)
     local view, api = self, self.api
-    local card = Theme.Panel(parent, C.panel, C.line)
+    local card = Theme.Panel(parent, C.panel, C.line, self.columns and 'card' or nil)
     Theme.Brackets(card, C.accent)
     self.mapCard = card
     -- The picture's place: under the card's caption, or in a low window (whose tab says Map) in its corner.
@@ -1351,7 +1434,8 @@ function LobbyView:BuildMap(parent)
     else
         LayoutHelpers.AtLeftTopIn(frame, card, inset, top)
     end
-    local preview = ResourceMapPreview(frame, size, 3, 5)
+    self.mapMarks = MapMarks.Sizes(size)
+    local preview = ResourceMapPreview(frame, size, self.mapMarks.mass, self.mapMarks.hydro)
     LayoutHelpers.AtLeftTopIn(preview, frame, 1, 1)
     preview.Depth:Set(function() return frame.Depth() + 1 end)
     self.preview = preview
@@ -1389,23 +1473,39 @@ function LobbyView:BuildMap(parent)
     self.mapAgain.Top:Set(function() return self.mapSizeText.Bottom() + Scale(12) end)
     self.mapPlayers = Line(12, C.muted, false, self.mapSizeText, 2)
     -- The game's weather and time of day (lobbyweather.lua) for everyone to read; a click opens the page to pick them.
-    self.mapWeather = Line(12, C.text, false, self.mapPlayers, 4)
-    self.mapWeatherOver = Theme.HitArea(self.mapWeather, function(_, event)
-        if event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
-            view.mapWeather.over = event.Type == 'MouseEnter'
-            view:PaintWeather()
-        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
-            Theme.ClickSound()
-            LobbyWeather.Open(view)
-            return true
-        end
-        return false
+    self.mapWeather = Theme.Button(card, ' ', function() LobbyWeather.Open(view) end, 'secondary',
+        { icon = 'weather', height = 26, size = self.low and 10 or 11 })
+    -- Under the lines about the map; in the row of the caption, where the spawn chips need that room; and in a narrow
+    -- column's card beside Change map.
+    local inHead, column = not (stacked or self.low or self.tight), left
+    local function Half()
+        return math.floor((card.Width() - 2 * Scale(inset) - Scale(8)) / 2)
+    end
+    local function room()
+        return inHead and card.Width() - Scale(110) or self.tight and Half() or right() - column()
+    end
+    Theme.Clip(self.mapWeather.text)
+    self.mapWeather.text.Width:Set(function()
+        local button = self.mapWeather
+        return math.max(0, math.min(button.text.TextAdvance(), room() - button.icon.Width() - Scale(40)))
     end)
-    self.mapVersion = Line(12, C.subtle, false, self.mapWeather, 4)
+    if inHead then
+        self.mapWeather.Left:Set(function() return right() - self.mapWeather.Width() end)
+        self.mapWeather.Top:Set(function() return card.Top() + Scale(6) end)
+    elseif self.tight then
+        self.mapWeather.Left:Set(function() return card.Left() + Scale(inset) + Half() + Scale(8) end)
+        self.mapWeather.Width:Set(Half)
+        self.mapWeather.Height:Set(function() return self.changeMap.Height() end)
+        self.mapWeather.Top:Set(function() return self.changeMap.Top() end)
+    else
+        self.mapWeather.Left:Set(left)
+        self.mapWeather.Top:Set(function() return self.mapPlayers.Bottom() + Scale(6) end)
+    end
+    self.mapVersion = Line(12, C.subtle, false, (inHead or self.tight) and self.mapPlayers or self.mapWeather, 6)
     self.mapDescription = {}
     local above = self.mapVersion
     -- As many lines of it as the host's button leaves room for on a low window's small card.
-    for i = 1, self.low and math.max(0, math.min(3, math.floor((size - (self.api.IsHost() and 38 or 0) - 103) / 14))) or 3 do
+    for i = 1, self.low and math.max(0, math.min(3, math.floor((size - (self.api.IsHost() and 38 or 0) - 119) / 14))) or 3 do
         local line = Line(11, C.subtle, false, above, i == 1 and 8 or 1)
         self.mapDescription[i] = line
         above = line
@@ -1416,7 +1516,7 @@ function LobbyView:BuildMap(parent)
     self.changeMap.Left:Set(left)
     if self.tight then
         self.changeMap.Left:Set(function() return card.Left() + Scale(inset) end)
-        self.changeMap.Width:Set(function() return card.Width() - 2 * Scale(inset) end)
+        self.changeMap.Width:Set(Half)
     end
     if stacked or self.tight then
         -- under the spawn chips, which come after the description
@@ -1486,6 +1586,105 @@ function LobbyView:BuildMap(parent)
     card.Height:Set(function() return last.Bottom() - card.Top() + Scale(inset) end)
 end
 
+--- The map's card in a roomy window: its name and Change map over the picture, which is as large as the card allows; under
+--- it what the map is and the game's weather, then the start positions' setting (the host's) or the map's description.
+function LobbyView:BuildMapCard(parent)
+    local view, api = self, self.api
+    local card = Theme.Panel(parent, C.panel, C.line, 'card')
+    self.mapCard = card
+    local size = self.mapSize
+    local frame = Theme.Panel(card, C.field, C.clear)
+    LayoutHelpers.SetDimensions(frame, size, size)
+    LayoutHelpers.AtHorizontalCenterIn(frame, card)
+    LayoutHelpers.AtTopIn(frame, card, kCard.mapHead)
+    self.mapMarks = MapMarks.Sizes(size)
+    local ResourceMapPreview = import('/lua/ui/controls/resmappreview.lua').ResourceMapPreview
+    local preview = ResourceMapPreview(frame, size, self.mapMarks.mass, self.mapMarks.hydro)
+    LayoutHelpers.AtLeftTopIn(preview, frame, 0, 0)
+    preview.Depth:Set(function() return frame.Depth() + 1 end)
+    self.preview = preview
+    self.mapNote = Theme.Paragraph(frame, 13, C.muted)
+    self.mapNote.centered = true
+    self.mapNote.Left:Set(function() return frame.Left() + Scale(16) end)
+    self.mapNote.Right:Set(function() return frame.Right() - Scale(16) end)
+    self.mapNote.Top:Set(function()
+        return frame.Top() + math.floor((frame.Height() - self.mapNote.Height()) / 2)
+    end)
+    self.mapNote.Depth:Set(function() return preview.Depth() + 5 end)
+
+    local function left() return card.Left() + Scale(14) end
+    local function right() return card.Right() - Scale(12) end
+    local function Middle(control, units)
+        control.Top:Set(function() return card.Top() + Scale(units) - math.floor(control.Height() / 2) end)
+    end
+    self.changeMap = Theme.Button(card, T('Change map'), function()
+        view:OpenMapPicker()
+    end, 'secondary', { icon = 'maps', height = 28, size = 12 })
+    self.changeMap.Right:Set(right)
+    Middle(self.changeMap, kCard.mapHead / 2)
+    self.mapName = Theme.Cell(card, 16, C.text, true)
+    self.mapName.Left:Set(left)
+    self.mapName.Right:Set(function()
+        return api.IsHost() and view.changeMap.Left() - Scale(12) or right()
+    end)
+    Middle(self.mapName, kCard.mapHead / 2)
+
+    -- What it is, in one line that gives way to the weather at its end.
+    local facts = kCard.mapHead + size + 18
+    self.mapWeather = Theme.Button(card, ' ', function() LobbyWeather.Open(view) end, 'secondary',
+        { icon = 'weather', height = 26, size = 11 })
+    Theme.Clip(self.mapWeather.text)
+    self.mapWeather.text.Width:Set(function()
+        local button = view.mapWeather
+        return math.max(0, math.min(button.text.TextAdvance(), math.floor(card.Width() * 0.5) - button.icon.Width() - Scale(40)))
+    end)
+    self.mapWeather.Left:Set(function() return right() - view.mapWeather.Width() end)
+    Middle(self.mapWeather, facts)
+    local before = nil
+    local function Fact(color)
+        local text, after = Theme.Cell(card, 12, color), before
+        text.Left:Set(after and function() return after.Right() + Scale(after:GetText() ~= '' and 14 or 0) end or left)
+        text.Width:Set(function()
+            return math.max(0, math.min(math.ceil(text.TextAdvance()) + 1, view.mapWeather.Left() - Scale(8) - text.Left()))
+        end)
+        Middle(text, facts)
+        before = text
+        return text
+    end
+    self.mapSizeText, self.mapPlayers, self.mapVersion = Fact(C.text), Fact(C.muted), Fact(C.subtle)
+
+    -- For a map that didn't come, in the line under that.
+    local last = facts + 32
+    self.mapAgain = Theme.Button(card, T('Try again'), function() api.FetchMapAgain() end, 'secondary',
+        { width = 110, height = 26, size = 12 })
+    self.mapAgain.Left:Set(left)
+    Middle(self.mapAgain, last)
+    self.mapDescription = {}
+    self.descriptionChars = math.floor((self.place.map.w - 30) / 6.2)
+    if api.IsHost() then
+        self.spawnChips = Widgets.Chips(card, { { 'fixed', T('Fixed') }, { 'random', T('Random') },
+            { 'balanced_flex', T('Balanced') }, { 'balanced', T('Optimal') } }, function(key)
+            api.SetOption('TeamSpawn', key)
+        end)
+        self.spawnLabel = Theme.Text(card, T('Spawn'), 12, C.muted, true)
+        self.spawnLabel.Left:Set(left)
+        Middle(self.spawnLabel, last)
+        -- without its name where the four don't fit beside it
+        local function Beside()
+            return view.spawnLabel.Right() + Scale(10) + view.spawnChips:RowWidth() <= right()
+        end
+        self.spawnNamed = Beside
+        self.spawnChips.Left:Set(function() return Beside() and view.spawnLabel.Right() + Scale(10) or left() end)
+        Middle(self.spawnChips, last)
+    else
+        local line = Theme.Cell(card, 11, C.subtle)
+        line.Left:Set(left)
+        line.Right:Set(right)
+        Middle(line, last)
+        self.mapDescription[1] = line
+    end
+end
+
 --- A description cut into at most `count` lines of about `width` characters.
 local function DescriptionLines(text, width, count)
     local lines = {}
@@ -1517,16 +1716,14 @@ local function DescriptionLines(text, width, count)
     return lines
 end
 
---- The line of the game's weather and time of day on the map's card: marked for the host and while one is set, lit under the
---- mouse, as it opens the page.
+--- The button for the game's weather and time of day on the map's card says what is set; it opens the page.
 function LobbyView:PaintWeather()
     local options = self.api.GameInfo().GameOptions
-    local line, host = self.mapWeather, self.api.IsHost()
+    local button, host = self.mapWeather, self.api.IsHost()
     if host and self.api.TellWithoutWeather then
         self.api.TellWithoutWeather()
     end
-    Theme.SetText(line, LobbyWeather.Short(options, host))
-    Theme.SetColor(line, line.over and C.text or (host or LobbyWeather.Choice(options).set) and C.accent or C.muted)
+    Theme.SetText(button.text, LobbyWeather.Short(options, host))
 end
 
 --- The sim-speed tip over a slot's column (simspeed.lua Describe), the whole game's after a player's.
@@ -1547,18 +1744,49 @@ function LobbyView:SimSpeedTip(row, anchor)
     self.simTip:Say(text, C.text, anchor)
 end
 
---- The slot whose start position is under the mouse (nil for none): its row lights as under the mouse.
-function LobbyView:MapHover(slot)
-    local before = self.mapHoverSlot
-    if before == slot then
-        return
-    end
-    self.mapHoverSlot = slot
-    for _, index in { before, slot } do
-        local row = index and self.rows and self.rows[index]
-        if row then
-            self:PaintHover(row)
+--- FAF's own light around a slot's start position. It stays dark while the numbers of the slots name no place, and on
+--- a map without a mark for the slot; a hidden map's would draw over what is shown in its place.
+function LobbyView:LightMark(slot, on)
+    local marks = self.preview and self.preview.startPositions
+    local mark = marks and marks[slot]
+    if mark and mark.indicator and not IsDestroyed(mark) then
+        if on and self.api.GameInfo().GameOptions.TeamSpawn == 'fixed' and not self.preview:IsHidden() then
+            mark.indicator:Play()
+        else
+            mark.indicator:Stop()
         end
+    end
+end
+
+--- The mouse is on `slot`'s row (`part`: on which of its controls) or on its start position, nil for on none: both
+--- light up, whichever it is on.
+function LobbyView:PointAt(slot, part)
+    local before = self.pointedSlot
+    self.pointedSlot = slot
+    if before and before ~= slot then
+        self:LightMark(before, false)
+        self:PaintPointed(before)
+    end
+    if slot then
+        if before ~= slot then
+            self:LightMark(slot, true)
+        end
+        self:PaintPointed(slot, part)
+    end
+end
+
+--- The mouse left `slot`. Late when it is on another one already.
+function LobbyView:PointAway(slot)
+    if self.pointedSlot == slot then
+        self:PointAt(nil)
+    end
+end
+
+function LobbyView:PaintPointed(slot, part)
+    local row = self.rows and self.rows[slot]
+    if row then
+        row.overPart = part
+        self:PaintHover(row)
     end
 end
 
@@ -1570,9 +1798,9 @@ function LobbyView:LightRowsFromMap()
         local fafRollover = marker.OnRollover
         marker.OnRollover = function(control, state)
             if state == 'enter' then
-                view:MapHover(index)
-            elseif state == 'exit' and view.mapHoverSlot == index then
-                view:MapHover(nil)
+                view:PointAt(index)
+            elseif state == 'exit' then
+                view:PointAway(index)
             end
             if fafRollover then
                 pcall(fafRollover, control, state)
@@ -1581,9 +1809,8 @@ function LobbyView:LightRowsFromMap()
     end
 end
 
---- FAF's start positions are marks of 16 pixels at every scale and on a picture of any size. Each gets an area around it
---- that a finger hits too, larger on a large picture and never past halfway to the next one. A click there does what it
---- does in FAF's lobby, or says why it can't.
+--- Each of FAF's start positions gets an area around it that a finger hits too: all of its picture, more on a large map
+--- and never past halfway to the next one. A click there does what it does in FAF's lobby, or says why it can't.
 function LobbyView:WidenMapMarkers()
     local view, api = self, self.api
     local markers = self.preview.startPositions or {}
@@ -1594,7 +1821,8 @@ function LobbyView:WidenMapMarkers()
         local slot, marker = loopSlot, loopMarker
         if marker:IsEnabled() then -- not on a map that hides its marks
             local x, y = Middle(marker)
-            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24)
+            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24,
+                marker.markerOverlay.Width() / 2, marker.markerOverlay.Height() / 2)
             for other, neighbour in markers do
                 if other ~= slot then
                     local atX, atY = Middle(neighbour)
@@ -1624,8 +1852,11 @@ function LobbyView:WidenMapMarkers()
                 if event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
                     marker.markerOverlay:OnRolloverEvent(event.Type == 'MouseEnter' and 'enter' or 'exit')
                 elseif pressed and event.Modifiers.Left then
-                    Theme.ClickSound()
-                    Click(event.Type == 'ButtonDClick')
+                    local clicks = Widgets.Clicks(event, view, slot)
+                    if clicks then
+                        Theme.ClickSound()
+                        Click(clicks == 2)
+                    end
                 elseif pressed and event.Modifiers.Right then
                     marker:OnRightClick()
                 else
@@ -1694,21 +1925,23 @@ function LobbyView:RefreshMap()
     end
     Theme.SetVisible(self.mapAgain, note and not coming)
     Theme.SetVisible(self.mapWeather, not (note and not coming)) -- the button's place
-    Theme.SetVisible(self.mapWeatherOver, not (note and not coming))
     -- A line made while another side is open would draw over it: the note waits for this one.
     if self.mapNote.text ~= (note or '') and not self.preview:IsHidden() then
         self.mapNote:SetText(note or '')
     end
     -- A map hidden under the mouse sends no exit: its row isn't left lit.
-    if self.mapHoverSlot and self.preview:IsHidden() then
-        self:MapHover(nil)
+    local mapHidden = self.preview:IsHidden()
+    if mapHidden and not self.mapHidden then
+        self:PointAt(nil)
     end
+    self.mapHidden = mapHidden
     -- FAF's picture shows every mark it makes, so a hidden one (another side is open) gets them when it shows again.
     if self.scenario and not self.preview:IsHidden() then
         if self.pictured ~= self.scenario then
             self.pictured = self.scenario
-            self:MapHover(nil)
+            self:PointAt(nil)
             self.preview:SetScenario(self.scenario, true)
+            MapMarks.Fit(self.preview, self.mapMarks)
             pcall(api.ConfigureMapListeners, self.preview, self.scenario)
             self:LightRowsFromMap()
             self:WidenMapMarkers()
@@ -1722,11 +1955,12 @@ function LobbyView:RefreshMap()
     if self.spawnChips then
         Theme.SetVisible(self.spawnChips, host)
         -- On the shortest card the version, then the chips' label, give way to the lines and chips around them.
-        local tight = host and not self.columns and not self.tight
+        local tight = host and not self.columns and not self.tight and not self.place
         local versionFits = not tight or self.mapVersion.Bottom() + Scale(4) <= self.spawnChips.Top()
         Theme.SetVisible(self.mapVersion, versionFits)
         local last = versionFits and self.mapVersion:GetText() ~= '' and self.mapVersion or self.mapPlayers
-        Theme.SetVisible(self.spawnLabel, host and (not tight or last.Bottom() <= self.spawnLabel.Top()))
+        Theme.SetVisible(self.spawnLabel, host and (not tight or last.Bottom() <= self.spawnLabel.Top()) and
+            (not self.spawnNamed or self.spawnNamed()))
         local spawn = api.GameInfo().GameOptions.TeamSpawn
         if self.spawnChips.chosen ~= spawn then
             self.spawnChips:Set(spawn)
@@ -2090,7 +2324,7 @@ function LobbyView:OpenSaves()
                     import('/scfa/modules/lua/ui/launcher/lang.lua').EngineSays(why)))
             end
             cover:Destroy()
-        end, 'secondary', { width = 592, height = 38 })
+        end, 'secondary', { width = 592, height = 38, tight = true })
         button:SetEnabled(save.sameBuild and true or false)
         button.saveLabel = label
         table.insert(self.saveButtons, button)
@@ -2323,7 +2557,7 @@ end
 --- Shows one of them ('map', 'options', 'chat').
 function LobbyView:ShowSide(key)
     self.side = key
-    self:MapHover(nil) -- the mouse is on a tab, not on the map
+    self:PointAt(nil) -- the mouse is on a tab, not on the map
     for name, side in self.sides do
         Theme.SetVisible(side, name == key)
     end
@@ -2358,8 +2592,16 @@ end
 --- Whether the panels take turns under tabs in this window with these seats (RoomFor).
 function LobbyView:WantsTabs()
     local width, height = Widgets.FrameUnits()
-    local _, tabs = RoomFor(width, height, self.api.NumSlots())
-    return tabs
+    if self:WantsColumns(width) then
+        local _, tabs = RoomFor(width, height, self.api.NumSlots())
+        return tabs
+    end
+    return CardPlaces(width, height, self.api.NumSlots()) == nil
+end
+
+--- Whether a roomy window shows the skirmish's three columns.
+function LobbyView:WantsColumns(width)
+    return width >= kColumnsWidth and self.api.IsSinglePlayer()
 end
 
 --- Whether the screen has to be laid out again: the window has another size and kept it since the last look, or the map
@@ -2375,6 +2617,10 @@ function LobbyView:LayoutIsOld()
         return false
     end
     if self.low ~= Theme.Low() then
+        return true
+    end
+    -- the seats' card is as high as its seats need, and what is under it follows
+    if self.place and self.place.slots ~= self.api.NumSlots() then
         return true
     end
     local key = WindowKey()
@@ -2425,6 +2671,32 @@ function LobbyView:Remove()
     end
 end
 
+--- In the Classic look the faction's picture behind the game's own lobby, filling the window, darker than there.
+function LobbyView:BuildBackdrop(back)
+    if not import('/scfa/modules/lua/ui/launcher/look.lua').Classic() then
+        return
+    end
+    local path = import('/scfa/modules/lua/ui/launcher/classic.lua').Backdrop()
+    if not path then
+        return
+    end
+    -- under everything that stands on the screen
+    local root = self.root
+    back.Depth:Set(function() return root.Depth() end)
+    local picture = Bitmap(back, path)
+    picture:DisableHitTest()
+    picture.Depth:Set(function() return root.Depth() + 0.1 end)
+    -- as large as covers the window, its sides or its top and bottom cut off
+    local wide, high = back.Width(), back.Height()
+    local have = picture.BitmapWidth() / math.max(1, picture.BitmapHeight())
+    local seenWide, seenHigh = math.min(1, wide / high / have), math.min(1, have * high / wide)
+    LayoutHelpers.FillParent(picture, back)
+    Theme.SizeFromEdges(picture)
+    picture:SetUV((1 - seenWide) / 2, (1 - seenHigh) / 2, (1 + seenWide) / 2, (1 + seenHigh) / 2)
+    local veil = Theme.Fill(back, '70000000')
+    veil.Depth:Set(function() return root.Depth() + 0.2 end)
+end
+
 function LobbyView:Build()
     local api = self.api
     local view = self
@@ -2434,6 +2706,11 @@ function LobbyView:Build()
     self.tight = tight
     local tabbed = low or tight
     self.builtFor = WindowKey()
+    local unitsWide, unitsHigh = Widgets.FrameUnits()
+    -- A roomy window's cards, but for the skirmish with its three columns.
+    local columns = not tabbed and self:WantsColumns(unitsWide)
+    local place = not tabbed and not columns and CardPlaces(unitsWide, unitsHigh, api.NumSlots()) or nil
+    self.place = place
     local at = low and kLow or kRoomy
     local fafGui = api.GUI()
     local root = Group(fafGui, 'scfa-re lobby')
@@ -2453,18 +2730,20 @@ function LobbyView:Build()
     back.HandleEvent = function(self, event)
         return true
     end
+    self:BuildBackdrop(back)
     -- The redesign's glass (the remastered interface, Options > Interface) in a roomy window: the notched window
-    -- around the screen here, a glass card on each panel (GlassCard). The faction is the player's skin. Not in the
-    -- Modern look (the Android app), whose panels stay plain.
+    -- around the screen here, a glass card on each panel (GlassCard). The faction is the player's skin. In the Metal
+    -- look only: Classic has the game's own frames, and Modern's panels (the Android app) stay plain.
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
-    local modern = import('/scfa/modules/lua/ui/launcher/look.lua').Modern()
-    self.glass = not low and not modern and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and
+    local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+    self.glass = not low and Look.Metal() and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and
         Frame.Has('holo_full', skin) and skin or nil
     if self.glass then
         local shell = Group(root)
         shell:DisableHitTest()
-        shell.Left:Set(function() return root.Left() + Scale(Theme.WindowMargin) end)
-        shell.Right:Set(function() return root.Right() - Scale(Theme.WindowMargin) end)
+        local free = Theme.WindowMargin + (place and place.across or 0)
+        shell.Left:Set(function() return root.Left() + Scale(free) end)
+        shell.Right:Set(function() return root.Right() - Scale(free) end)
         shell.Top:Set(function() return root.Top() + Scale(Theme.WindowMargin) end)
         shell.Bottom:Set(function() return root.Bottom() - Scale(22) end) -- over the build's line
         Theme.SizeFromEdges(shell)
@@ -2474,20 +2753,24 @@ function LobbyView:Build()
             tags = kRoomy.tags, buttons = kRoomy.buttons, line = kRoomy.line, columns = kRoomy.columns, foot = 46,
             observers = kRoomy.observers }
     end
+    if place then
+        at = { sides = place.across + kCard.edge, titleSize = 20, title = 13, subtitle = 39, tags = 15, buttons = 14,
+            line = kCard.head, columns = 14, foot = 30, observers = kRoomy.observers }
+    end
 
     -- Header: the game's name, what it is, its tags, and the ways out.
     self.title = Theme.Text(root, '', at.titleSize, C.text, true)
     LayoutHelpers.AtLeftTopIn(self.title, root, at.sides, at.title)
     self.subtitle = Theme.Text(root, '', 12, C.muted)
     LayoutHelpers.AtLeftTopIn(self.subtitle, root, at.sides, at.subtitle)
-    if self.glass then
+    if self.glass and not place then
         self.title:SetFont(Glass.TitleFont, 30)
         LayoutHelpers.AtHorizontalCenterIn(self.title, root)
         LayoutHelpers.AtHorizontalCenterIn(self.subtitle, root)
         self.title.Top:Set(function() return root.Top() + Scale(10) end)
         self.subtitle.Top:Set(function() return view.title.Bottom() + Scale(4) end)
     end
-    if tabbed then
+    if tabbed or place then
         LayoutHelpers.AtLeftIn(self.title, root, at.sides)
         LayoutHelpers.AtLeftIn(self.subtitle, root, at.sides)
         -- Both end before the buttons, however long a host's title is.
@@ -2538,38 +2821,17 @@ function LobbyView:Build()
     LayoutHelpers.AtTopIn(self.presets, root, at.buttons)
     -- The host is known when FAF builds its screen (Hosting, or the link to the host made), and never changes.
     local hostsGame = api.IsHost()
-    local withPresets = hostsGame and not api.IsSinglePlayer()
-    self.withPresets = withPresets and not tabbed
-    Theme.SetVisible(self.presets, self.withPresets)
-    -- Multiplayer saves (issue #576): the host can continue a saved game; the engine's lobby hook does the rest.
-    local restore = api.Restore
-    local withRestore = withPresets and restore and true or false
-    -- A skirmish has the same button for its saved games, as FAF's lobby does (#1188).
     local skirmish = api.IsSinglePlayer()
-    local withLoad = skirmish or withRestore
-    self.loadSave = Theme.Button(root, T('Load save'), function()
-        if skirmish then
-            api.OpenLoad()
-        else
-            view:OpenSaves()
-        end
-    end, 'ghost', { icon = 'upload', width = 130 })
-    self.loadSave.Right:Set(function()
-        -- Presets is hidden in a skirmish: no gap for it.
-        return (withPresets and view.presets.Left() or classic.Left()) - Scale(10)
-    end)
-    LayoutHelpers.AtTopIn(self.loadSave, root, at.buttons)
-    Theme.SetVisible(self.loadSave, withLoad and not tabbed)
-    local firstButton = withLoad and self.loadSave or (withPresets and self.presets or classic)
+    local has = Actions.Of({ skirmish = skirmish, host = hostsGame, saves = api.Restore and true or false })
+    self.withPresets = has.presets == 'tool' and not tabbed
+    Theme.SetVisible(self.presets, self.withPresets)
+    local firstButton = has.presets == 'tool' and self.presets or classic
     if tabbed then
         firstButton = low and leave or nil
         -- What is seldom needed, behind one button.
         local items = {}
-        if withPresets then
+        if has.presets == 'tool' then
             table.insert(items, { T('Presets'), button = self.presets })
-        end
-        if withLoad then
-            table.insert(items, { T('Load save'), button = self.loadSave })
         end
         if tight and LayoutHelpers.InvScaleNumber(root.Height()) >= 768 then
             table.insert(items, { T('Classic view'), button = classic })
@@ -2583,7 +2845,7 @@ function LobbyView:Build()
             firstButton = more
         end
     end
-    if hostsGame then
+    if has.fillAI == 'tool' then
         local nextButton = firstButton
         self.fillAI = Theme.Button(root, T('Fill with AI'), function()
             OpenAiFillMenu(api, view.fillAI)
@@ -2609,32 +2871,30 @@ function LobbyView:Build()
         LayoutHelpers.AtTopIn(browse, root, 16)
         firstButton = browse
         Theme.Clip(self.title)
-        self.title.Width:Set(function()
-            return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
-                browse.Left() - view.title.Left() - Scale(12)))
-        end)
-    end
-    -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
-    -- each through its button's own click handler, as a host would. A skirmish's list is FAF's window: only the press.
-    if withLoad and HasCommandLineArg('/loadsavepress') then
-        ForkThread(function()
-            WaitSeconds(5)
-            if view.root and not IsDestroyed(view.root) then
-                LOG('LOBBY SCREEN: test: pressing Load save')
-                view.loadSave.onClick(view.loadSave)
-                if skirmish then
-                    return
-                end
-                WaitSeconds(2)
-                local first = view.saveButtons and view.saveButtons[1]
-                if first then
-                    LOG('LOBBY SCREEN: test: choosing ' .. tostring(first.saveLabel))
-                    first.onClick(first)
-                else
-                    LOG('LOBBY SCREEN: test: no save to choose')
-                end
+        if self.glass and not tabbed and not place then
+            -- In glass mode AtHorizontalCenterIn derives title.Left from title.Width, so clamping Width
+            -- from title.Left creates a LazyVar cycle. Keep the title centered when it fits and slide it
+            -- left only if the header buttons leave less space.
+            local function titleBounds()
+                return root.Left() + Scale(at.sides), browse.Left() - Scale(12)
             end
-        end)
+            self.title.Width:Set(function()
+                local roomLeft, roomRight = titleBounds()
+                return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                    roomRight - roomLeft))
+            end)
+            self.title.Left:Set(function()
+                local roomLeft, roomRight = titleBounds()
+                local width = view.title.Width()
+                local centered = root.Left() + (root.Width() - width) * 0.5
+                return math.max(roomLeft, math.min(centered, roomRight - width))
+            end)
+        else
+            self.title.Width:Set(function()
+                return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                    browse.Left() - view.title.Left() - Scale(12)))
+            end)
+        end
     end
     self.headerEnd = function()
         return firstButton and (firstButton.Left() - Scale(12)) or (root.Right() - Scale(at.sides))
@@ -2647,7 +2907,7 @@ function LobbyView:Build()
     line.Height:Set(1)
     line.Width:Set(function() return line.Right() - line.Left() end)
     line:DisableHitTest()
-    Theme.SetVisible(line, not self.glass)
+    Theme.SetVisible(line, not self.glass and not place)
 
     -- Columns: players and chat on the left, map, mods, options and observers on the right. In a low window the chat
     -- is on the right too, and the right column's parts take turns under tabs (ShowSide).
@@ -2669,7 +2929,6 @@ function LobbyView:Build()
     rightCol.Height:Set(function() return rightCol.Bottom() - rightCol.Top() end)
     -- A skirmish in a wide, roomy window: the mockup's three columns. The maps on the left, the map large in the
     -- middle with the mods under it, the players on the right with the options under them.
-    local columns = not tabbed and api.IsSinglePlayer() and LayoutHelpers.InvScaleNumber(root.Width()) >= kColumnsWidth
     self.columns = columns
     local mapsRight = function() return root.Left() + math.floor(root.Width() * 0.25) end
     if columns then
@@ -2678,15 +2937,34 @@ function LobbyView:Build()
         rightCol.Left:Set(function() return mapsRight() + Scale(14) end)
         rightCol.Right:Set(function() return leftCol.Left() - Scale(14) end)
     end
+    --- Puts `control` where arrange.lua has `box`, `inset` units inside it.
+    local function PutIn(control, box, inset)
+        inset = inset or 0
+        control.Left:Set(function() return root.Left() + Scale(place.across + box.x + inset) end)
+        control.Top:Set(function() return root.Top() + Scale(box.y) end)
+        control.Right:Set(function() return root.Left() + Scale(place.across + box.x + box.w - inset) end)
+        control.Bottom:Set(function() return root.Top() + Scale(box.y + box.h) end)
+        Theme.SizeFromEdges(control)
+    end
+    -- In a roomy window the heading and the table's head stand inside the seats' card.
+    local headLeft, headTop = place and 10 or 0, place and 9 or 0
+    if place then
+        local seats = Theme.Panel(root, C.panel, C.line, 'card')
+        PutIn(seats, place.seats)
+        self:GlassCard(seats)
+        PutIn(leftCol, place.seats, kCard.inset)
+        PutIn(rightCol, place.map)
+        leftCol.Depth:Set(function() return seats.Depth() + 1 end)
+    end
 
     -- Players: a heading with the teams' figures, the column names, then one row a start position.
     local playersCaption = Theme.Caption(leftCol, T('Players'), C.accent)
-    LayoutHelpers.AtLeftTopIn(playersCaption, leftCol, 0, 0)
+    LayoutHelpers.AtLeftTopIn(playersCaption, leftCol, headLeft, headTop)
     -- On the heading's line: the teams' figures, and at its end the network the game runs on.
     self.networkIcon = Theme.Icon(leftCol, 'activity', 14, C.muted, 2)
     self.networkNote = Theme.Text(leftCol, '', 11, C.muted)
-    self.networkNote.Right:Set(leftCol.Right)
-    LayoutHelpers.AtTopIn(self.networkNote, leftCol, 0)
+    self.networkNote.Right:Set(function() return leftCol.Right() - Scale(headLeft) end)
+    LayoutHelpers.AtTopIn(self.networkNote, leftCol, headTop)
     self.networkIcon.Right:Set(function() return view.networkNote.Left() - Scale(6) end)
     self.networkIcon.Top:Set(function() return view.networkNote.Top() - Scale(1) end)
     -- The network panel from here (#587): its key is in the tip, a click opens it. Not for a game on this computer
@@ -2713,7 +2991,7 @@ function LobbyView:Build()
     self.steamIcon.Left:Set(function() return view.headingEnd.Right() + Scale(16) end)
     self.steamIcon.Top:Set(function() return view.steamNote.Top() - Scale(1) end)
     self.steamNote.Left:Set(function() return view.steamIcon.Right() + Scale(6) end)
-    LayoutHelpers.AtTopIn(self.steamNote, leftCol, 0)
+    LayoutHelpers.AtTopIn(self.steamNote, leftCol, headTop)
     self.steamHit = Theme.HitArea(self.steamNote, function(control, event)
         if event.Type == 'MouseEnter' then
             view.networkTip:Say(T('Your Steam friends who are online. One you invite joins this lobby with a click in Steam, ' ..
@@ -2731,7 +3009,7 @@ function LobbyView:Build()
     self.steamShown = nil
     self.teamsNote = Theme.Cell(leftCol, 11, C.muted)
     self.teamsNote.Right:Set(function() return view.networkIcon.Left() - Scale(16) end)
-    LayoutHelpers.AtTopIn(self.teamsNote, leftCol, 0)
+    LayoutHelpers.AtTopIn(self.teamsNote, leftCol, headTop)
     -- The table's columns by the width it has (kLayouts).
     self.layout = LayoutFor(LayoutHelpers.InvScaleNumber(leftCol.Width()), not api.IsSinglePlayer())
     if self.layout == 'compact' and api.IsSinglePlayer() then
@@ -2739,13 +3017,15 @@ function LobbyView:Build()
     end
     if low then
         self.layout = api.IsSinglePlayer() and 'phoneSkirmish' or 'phone'
+    elseif place then
+        self.layout = kCard.Layout(place.seats.w - 2 * kCard.inset, api.IsSinglePlayer())
     end
     local layout = self.layout
     -- Compact layouts put ratings beside names. Give them the same control in the players heading.
     if not api.IsSinglePlayer() and (low or not Column(layout, 'rating')) then
         self.ratingHeader = Theme.Caption(leftCol, T('Rating'))
         LayoutHelpers.RightOf(self.ratingHeader, playersCaption, 10)
-        api.BindRatingHeader(self.ratingHeader, 'RATING')
+        api.BindRatingHeader(self.ratingHeader, Theme.Upper(T('Rating')))
         self.headingEnd = self.ratingHeader
     end
     self:RefreshSteamInvite()
@@ -2765,7 +3045,10 @@ function LobbyView:Build()
         if align == 'centre' then
             CenterOnColumn(caption, heads, column, layout)
         elseif align == 'left' then
-            caption.Left:Set(ColumnLeft(heads, column, layout))
+            -- over the text in a card's table, whose boxes show no frame
+            local inBox = place and (column == 'team' or column == 'faction') and 8 or 0
+            local from = ColumnLeft(heads, column, layout)
+            caption.Left:Set(function() return from() + Scale(inBox) end)
         else
             caption.Right:Set(ColumnRight(heads, column, layout))
         end
@@ -2775,13 +3058,13 @@ function LobbyView:Build()
         LayoutHelpers.AtLeftTopIn(numberHead, heads, 12, 0)
         local rated = Column(layout, 'rating')
         local playerHead = Theme.Caption(heads, T('Player'))
-        LayoutHelpers.AtLeftTopIn(playerHead, heads, rated and kLayouts[layout].nameLeft or 40, 0)
+        LayoutHelpers.AtLeftTopIn(playerHead, heads, (rated or place) and LayoutOf(layout).nameLeft or 40, 0)
         if rated then
-            for _, pair in { { T('Rating'), 'rating' }, { T('Games'), 'games' } } do
+            for _, pair in { { T('Rating'), 'rating' }, Column(layout, 'games') and { T('Games'), 'games' } or nil } do
                 local head = Theme.Caption(pair[2] == 'rating' and leftCol or heads, pair[1])
                 if pair[2] == 'rating' then
                     view.ratingHeader = head
-                    api.BindRatingHeader(head, 'RATING')
+                    api.BindRatingHeader(head, Theme.Upper(T('Rating')))
                 end
                 local at = Column(layout, pair[2]).at
                 head.Right:Set(function() return heads.Left() + Scale(at) end)
@@ -2797,7 +3080,7 @@ function LobbyView:Build()
     local cpuColumn = Column(layout, 'cpu')
     Head((cpuColumn and cpuColumn.width < 70) and T('Speed') or T('Sim speed'), 'cpu', 'left')
     if withOthers then
-        Head(T('Link'), 'link', 'left')
+        Head(T('Net'), 'link', 'left')
         Head(T('Ping'), 'ping')
         Head(T('Ready'), 'ready', 'centre')
     end
@@ -2811,7 +3094,7 @@ function LobbyView:Build()
     local area = Group(leftCol)
     area.Left:Set(leftCol.Left)
     area.Right:Set(leftCol.Right)
-    area.Top:Set(function() return heads.Bottom() + Scale(6) end)
+    area.Top:Set(function() return place and leftCol.Top() + Scale(kCard.over - 5) or heads.Bottom() + Scale(6) end)
     if tabbed then
         area.Bottom:Set(function() return leftCol.Bottom() - Scale(20) end) -- the observers' line
     else
@@ -2881,9 +3164,23 @@ function LobbyView:Build()
     actions.Left:Set(columns and leftCol.Left or rightCol.Left)
     actions.Right:Set(columns and leftCol.Right or rightCol.Right)
     actions.Bottom:Set(rightCol.Bottom)
+    if place then
+        actions.Left:Set(function() return root.Left() + math.floor(root.Width() * 0.48) end)
+        actions.Right:Set(function() return root.Right() - Scale(at.sides) end)
+        actions.Bottom:Set(function() return root.Bottom() - Scale(at.foot) end)
+    end
     actions.Height:Set(Scale(44))
     actions.Width:Set(function() return actions.Right() - actions.Left() end)
     self.actions = actions
+    -- What the row has room for: Load save's name, and the icons of Ready and Observe. The widths are the buttons' own
+    -- (Load save's 180 or 130, Launch, Observe, Ready), which narrow a little before a name goes (FitActions).
+    local loads = has.load == 'start'
+    local loadNamed = self.glass and 180 or 130
+    local besideLoad = 200 + (self.glass and 160 or 130) + (skirmish and 0 or 140)
+    local wide = LayoutHelpers.InvScaleNumber(actions.Width()) - (skirmish and 20 or 30)
+    self.loadNamed = loads and wide >= (loadNamed + besideLoad) * (tabbed and 0.7 or 0.85)
+    self.loadWidth = self.loadNamed and loadNamed or 44
+    local short = not tabbed and wide < (besideLoad + (loads and self.loadWidth or 0)) * 0.9
     -- Its dots show at once; the launch (FAF's checks, then the game's load) starts two frames later.
     self.launch = Theme.Button(actions, T('Launch game'), function()
         view.launch:SetBusy(true)
@@ -2908,33 +3205,116 @@ function LobbyView:Build()
     end
     self.ready = Theme.Button(actions, T('Ready'), function()
         api.ToggleReady()
-    end, 'secondary', { height = 44, width = 140, icon = not tabbed and 'check' or nil })
-    self.ready.Right:Set(function() return view.launch.Left() - Scale(10) end)
+    end, 'secondary', { height = 44, width = 140, icon = not (tabbed or short) and 'check' or nil })
+    -- Going on with a saved game, beside starting this one: a skirmish's saves are FAF's window, a host's the
+    -- multiplayer ones (issue #576; the engine's lobby hook does the rest). Its icon alone where the row has no room for
+    -- its name.
+    self.loadSave = false
+    if loads then
+        self.loadSave = Theme.Button(actions, self.loadNamed and T('Load save') or '', function()
+            view.loadTip:Quiet() -- the window that opens may take the mouse without a word to the button
+            if skirmish then
+                api.OpenLoad()
+            else
+                view:OpenSaves()
+            end
+        end, 'secondary', { height = 44, width = self.loadWidth, icon = not (tabbed and self.loadNamed) and 'folder' or nil })
+        self.loadSave.Right:Set(function() return view.launch.Left() - Scale(10) end)
+        LayoutHelpers.AtBottomIn(self.loadSave, actions, 0)
+        self.loadTip = Theme.Tip(self.root, 260)
+        self.loadSave.onHover = function(over)
+            if over then
+                view.loadTip:Say(T('Continue a saved game'), C.text, view.loadSave)
+            else
+                view.loadTip:Quiet()
+            end
+        end
+    end
+    -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
+    -- each through its button's own click handler, as a host would. A skirmish's list is FAF's window: only the press.
+    if self.loadSave and HasCommandLineArg('/loadsavepress') then
+        ForkThread(function()
+            WaitSeconds(5)
+            if view.root and not IsDestroyed(view.root) then
+                LOG('LOBBY SCREEN: test: pressing Load save')
+                view.loadSave.onClick(view.loadSave)
+                if skirmish then
+                    return
+                end
+                WaitSeconds(2)
+                local first = view.saveButtons and view.saveButtons[1]
+                if first then
+                    LOG('LOBBY SCREEN: test: choosing ' .. tostring(first.saveLabel))
+                    first.onClick(first)
+                else
+                    LOG('LOBBY SCREEN: test: no save to choose')
+                end
+            end
+        end)
+    end
+    self.ready.Right:Set(function() return (view.loadSave or view.launch).Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.ready, actions, 0)
-    -- three buttons share a tight window's narrow column
-    local actionSize = tight and withOthers and (LayoutHelpers.InvScaleNumber(root.Width()) < 1000 and 12 or 14) or 18
-    self:GlassButton(self.launch, false, actionSize, T('Launch Game'))
-    self:GlassButton(self.ready, false, actionSize)
+    self:GlassButton(self.launch, false, nil, T('Launch Game'))
+    self:GlassButton(self.ready, false)
+    if self.loadSave then
+        self:GlassButton(self.loadSave, false)
+    end
     self:GlassButton(leave, true)
     self.observe = Theme.Button(actions, T('Observe'), function()
+        if view.actionTip then view.actionTip:Quiet() end
         view.autoSeat, view.requestedSeat = false, nil
         local button = api.GUI().becomeObserver
         if button then
             button.OnClick(button)
         end
-    end, 'secondary', { height = 44, width = 130, icon = not tabbed and 'eye' or nil })
+    end, 'secondary', { height = 44, width = 130, icon = not (tabbed or short) and 'eye' or nil })
+    self.actionTip = Theme.Tip(self.root, 320)
+    local observeHandle = self.observe.HandleEvent
+    self.observe.HandleEvent = function(control, event)
+        if event.Type == 'MouseEnter' and not api.LocalSlot() then
+            view.actionTip:Say(T('Left-click: take the first open slot. Right-click: choose a slot.'), C.text, control)
+        elseif event.Type == 'MouseExit' then
+            view.actionTip:Quiet()
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Right and control.enabled and not api.LocalSlot() then
+            view.actionTip:Quiet()
+            view.autoSeat, view.requestedSeat = false, nil
+            local button = api.GUI().becomeObserver
+            if button then
+                button.OnClick(button, { Right = true })
+            end
+            return true
+        end
+        return observeHandle(control, event)
+    end
     self.autoButton = Theme.Button(actions, T('Auto: off'), function()
         view.autoSeat = not view.autoSeat
         view.requestedSeat = nil
+        if view.actionTip then
+            view.actionTip:Say(view.autoSeat
+                and T('Auto-seat is on: you will take the first player slot that opens.')
+                or T('Auto-seat: automatically take the first player slot that opens.'), C.text, view.autoButton)
+        end
         view:Refresh()
     end, 'secondary', { height = 44, width = 112 })
+    local autoHandle = self.autoButton.HandleEvent
+    self.autoButton.HandleEvent = function(control, event)
+        if event.Type == 'MouseEnter' then
+            view.actionTip:Say(view.autoSeat
+                and T('Auto-seat is on: you will take the first player slot that opens.')
+                or T('Auto-seat: automatically take the first player slot that opens.'), C.text, control)
+        elseif event.Type == 'MouseExit' then
+            view.actionTip:Quiet()
+        end
+        return autoHandle(control, event)
+    end
     self.autoButton.Right:Set(function() return view.observe.Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.autoButton, actions, 0)
-    self:GlassButton(self.autoButton, false, actionSize)
+    self:GlassButton(self.autoButton, false)
     Theme.SetVisible(self.autoButton, false)
     self:PlaceObserve(true, false)
     LayoutHelpers.AtBottomIn(self.observe, actions, 0)
-    self:GlassButton(self.observe, false, actionSize)
+    self:GlassButton(self.observe, false)
+    self:FitActions()
     -- Who the game waits for, over the buttons.
     self.waiting = Theme.Cell(low and rightCol or root, 12, C.muted)
     if low then
@@ -2943,7 +3323,7 @@ function LobbyView:Build()
         self.waiting.Bottom:Set(function() return actions.Top() - Scale(8) end)
     else
         self.waiting.Left:Set(function() return leave.Right() + Scale(24) end)
-        self.waiting.Right:Set(function() return rightCol.Left() - Scale(16) end)
+        self.waiting.Right:Set(function() return (place and actions or rightCol).Left() - Scale(16) end)
         self.waiting.Top:Set(function()
             return actions.Top() + math.floor((actions.Height() - view.waiting.Height()) / 2)
         end)
@@ -2982,7 +3362,7 @@ function LobbyView:Build()
     end
 
     -- Chat under the observers.
-    local chat = Theme.Panel(chatSide, C.panel, C.line)
+    local chat = Theme.Panel(chatSide, C.panel, C.line, 'card')
     chat.Left:Set(chatSide.Left)
     if tabbed then
         chat.Right:Set(chatSide.Right)
@@ -2992,6 +3372,9 @@ function LobbyView:Build()
         chat.Right:Set(view.chatRight)
         chat.Bottom:Set(BandBottom)
         chat.Top:Set(BandTop)
+        if place then
+            PutIn(chat, place.chat)
+        end
         local chatCaption = Theme.Caption(chat, T('Chat'))
         LayoutHelpers.AtLeftTopIn(chatCaption, chat, 14, 10)
     end
@@ -3051,7 +3434,7 @@ function LobbyView:Build()
     end)
     -- A skirmish in a roomy window has nobody to chat with: its band holds the maps instead (the mockup's skirmish).
     if not low and not withOthers then
-        local maps = Theme.Panel(tabbed and chatSide or root, C.panel, C.line)
+        local maps = Theme.Panel(tabbed and chatSide or root, C.panel, C.line, 'card')
         if columns then
             maps.Left:Set(function() return root.Left() + Scale(at.sides) end)
             maps.Right:Set(mapsRight)
@@ -3085,23 +3468,30 @@ function LobbyView:Build()
         local high = math.floor(LayoutHelpers.InvScaleNumber(BandBottom() - rightCol.Top()))
         self.mapSize = math.max(220, math.min(math.floor(LayoutHelpers.InvScaleNumber(rightCol.Width())) - 34,
             high - kColumnsUnderMap))
+    elseif place then
+        self.mapSize = math.min(place.map.w - 2 * kCard.mapInset, place.map.h - kCard.mapHead - kCard.facts - kCard.mapInset)
     else
         local rowsHigh = math.floor(LayoutHelpers.InvScaleNumber(self.rowsEnd.Top() - rightCol.Top()))
         self.mapSize = math.max(220, math.min(400, rowsHigh - 52,
             math.floor(LayoutHelpers.InvScaleNumber(rightCol.Width()) * 0.55)))
     end
-    self:BuildMap(mapSide)
+    if place then
+        self:BuildMapCard(mapSide)
+        PutIn(self.mapCard, place.map)
+    else
+        self:BuildMap(mapSide)
+        self.mapCard.Left:Set(mapSide.Left)
+        self.mapCard.Right:Set(mapSide.Right)
+        self.mapCard.Top:Set(mapSide.Top)
+        self.mapCard.Width:Set(function() return self.mapCard.Right() - self.mapCard.Left() end)
+    end
     self:GlassCard(self.mapCard)
-    if not tabbed then
+    if not tabbed and not place then
         chat.Top:Set(BandTop) -- again, now that the map card it waits for is there
     end
-    self.mapCard.Left:Set(mapSide.Left)
-    self.mapCard.Right:Set(mapSide.Right)
-    self.mapCard.Top:Set(mapSide.Top)
-    self.mapCard.Width:Set(function() return self.mapCard.Right() - self.mapCard.Left() end)
 
     -- Mods and unit restrictions: what the game runs with, each with its button in the card's header.
-    local mods = Theme.Panel(tabbed and mapSide or root, C.panel, C.line)
+    local mods = Theme.Panel(tabbed and mapSide or root, C.panel, C.line, 'card')
     if tabbed then
         mods.Left:Set(mapSide.Left)
         mods.Right:Set(mapSide.Right)
@@ -3113,6 +3503,8 @@ function LobbyView:Build()
         mods.Top:Set(function() return view.mapCard.Bottom() + Scale(12) end)
         mods.Bottom:Set(BandBottom)
         mods.Height:Set(function() return mods.Bottom() - mods.Top() end)
+    elseif place then
+        PutIn(mods, place.side)
     else
         mods.Left:Set(function() return view.chatRight() + Scale(14) end)
         mods.Right:Set(leftCol.Right)
@@ -3235,7 +3627,7 @@ function LobbyView:Build()
     -- Options: a heading with "only changed" (on by default, scfa_lobby_only_changed) and FAF's full dialog.
     local optionsPanel = nil
     if not tabbed then
-        optionsPanel = Theme.Panel(rightCol, C.panel, C.line)
+        optionsPanel = Theme.Panel(rightCol, C.panel, C.line, 'card')
         if columns then
             -- under the players
             optionsPanel.Left:Set(leftCol.Left)
@@ -3247,6 +3639,9 @@ function LobbyView:Build()
             optionsPanel.Top:Set(BandTop)
         end
         optionsPanel.Bottom:Set(BandBottom)
+        if place then
+            PutIn(optionsPanel, place.options)
+        end
         Theme.SizeFromEdges(optionsPanel)
         optionsPanel.Depth:Set(rightCol.Depth) -- under the options' own controls, which are the column's
         self:GlassCard(optionsPanel)
@@ -3264,7 +3659,7 @@ function LobbyView:Build()
     self.optionsNote.Left:Set(function() return optionsCaption.Right() + Scale(12) end)
     self.optionsNote.Top:Set(optionsCaption.Top)
     -- On a narrow column the count gives its place to the checkbox and the button.
-    self.showOptionsNote = not tabbed and LayoutHelpers.InvScaleNumber(rightCol.Width()) >= 440
+    self.showOptionsNote = not tabbed and (place and place.options.w or LayoutHelpers.InvScaleNumber(rightCol.Width())) >= 440
     self.changedOptions = 0
     -- Every option on a page of its own (lobbypages.lua); the host changes them there, others read them.
     self.advanced = Theme.Button(optionsSide, T('All options'), function()
@@ -3295,6 +3690,9 @@ function LobbyView:Build()
         end)
     end
     onlyChanged.Top:Set(function() return optionsCaption.Top() - Scale(11) end)
+    if not tabbed and optionsCaption.Right() + Scale(8) > onlyChanged.Left() then
+        Theme.SetVisible(optionsCaption, false) -- a narrow card: the list's own headings say what it is
+    end
     self.options = Widgets.VirtualList(optionsSide, {
         { T('Option'), 0.56, function(item) return item.label end, C.text },
         { T('Value'), 0.44, function(item) return item.value end },
@@ -3342,25 +3740,52 @@ function LobbyView:PlaceObserve(besideReady, withAuto)
         return
     end
     self.observeBesideReady, self.withAuto = besideReady, withAuto
-    local neighbour = besideReady and self.ready or self.launch
+    local neighbour = besideReady and self.ready or self.loadSave or self.launch
     self.observe.Right:Set(function() return neighbour.Left() - Scale(10) end)
-    local actions = self.actions
-    local observeWidth = self.glass and 160 or 130 -- the glass's title face is wider than the plain one
-    local wanted = besideReady and (340 + observeWidth) or (200 + observeWidth) -- the shown buttons' widths together
-    local gaps = besideReady and 20 or 10
-    if withAuto then
-        wanted = wanted + 112
-        gaps = gaps + 10
+    -- Launch keeps its place for whoever doesn't host, too.
+    self.actionRow = { { self.launch, 200 }, { self.observe, self.glass and 160 or 130 } } -- the glass's face is wider
+    if self.loadSave then
+        table.insert(self.actionRow, { self.loadSave, self.loadWidth })
     end
-    local function Narrowed(width)
-        return function()
-            return math.floor(math.min(Scale(width), (actions.Width() - Scale(gaps)) * width / wanted))
+    if besideReady then
+        table.insert(self.actionRow, { self.ready, 140 })
+    end
+    if withAuto then
+        table.insert(self.actionRow, { self.autoButton, 112 })
+    end
+end
+
+local kActionSizes = { glass = { 18, 17, 16, 15, 14, 13, 12, 11, 10, 9 }, plain = { 13, 12, 11, 10, 9 } }
+
+--- The widths of the lower row's buttons and the one size of their labels, by what the labels of now need (Share in
+--- roomactions.lua). A label alone changes it: Ready becomes Not ready, Observe Take a slot.
+function LobbyView:FitActions()
+    local room = self.actions.Width() - (table.getn(self.actionRow) - 1) * Scale(10)
+    local buttons, shares, fitted = {}, {}, tostring(room)
+    for _, entry in self.actionRow do
+        local button, width = entry[1], Scale(entry[2])
+        local text = button.text
+        if text then
+            local around = Scale(28) + (button.icon and button.icon.Width() + Scale(8) or 0)
+            table.insert(buttons, button)
+            table.insert(shares, { width, function(size)
+                text:SetFont(button.face, size)
+                return text:GetStringAdvance(text:GetText()) + around
+            end })
+            fitted = fitted .. '|' .. text:GetText()
+        else
+            room = room - width -- an icon alone does not narrow
         end
     end
-    self.launch.Width:Set(Narrowed(200))
-    self.ready.Width:Set(Narrowed(140))
-    self.observe.Width:Set(Narrowed(observeWidth))
-    self.autoButton.Width:Set(Narrowed(112))
+    if self.actionsFitted == fitted then
+        return
+    end
+    self.actionsFitted = fitted
+    local _, widths = import('/scfa/modules/lua/ui/room/roomactions.lua').Share(shares, room,
+        kActionSizes[self.glass and 'glass' or 'plain'])
+    for i, button in buttons do
+        button.Width:Set(widths[i])
+    end
 end
 
 --- One row a start position of the map: made again when a new map has another number of them.
@@ -3369,21 +3794,25 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
+    self:PointAt(nil) -- a destroyed row sends no exit
     self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
     local area = self.rowsArea
-    local shown, rowHeight = slots, nil
+    local shown, rowHeight, gap = slots, nil, 3
     if self.low or self.tight then
         -- At least a finger's height in a low window; those there is no room for then are scrolled to.
         local room = LayoutHelpers.InvScaleNumber(area.Height()) + 3
         shown = math.max(1, math.min(slots, math.floor(room / (self.low and 37 or LeastRow() + 3))))
         rowHeight = math.min(44, math.floor(room / shown) - 3)
+    elseif self.place then
+        gap = 1 -- the line under each
+        rowHeight = self.place.row - gap
     else
         rowHeight = RoomFor(kLeastWidth, self.frameHeight, slots)
     end
     self.slotsShown = shown
-    self.rowPitch = rowHeight + 3
+    self.rowPitch = rowHeight + gap
     local besideBar = shown < slots and 10 or 0
     local parent = self.rowsContent or area
     for slot = 1, slots do
@@ -3402,7 +3831,7 @@ function LobbyView:BuildRows()
         self.slots:Reset()
     end
     self.rowsEnd.Top:Set(function()
-        return area.Top() + shown * Scale(rowHeight + 3) - Scale(3)
+        return area.Top() + shown * Scale(rowHeight + gap) - Scale(gap)
     end)
     self:PlaceRows()
 end
@@ -3424,15 +3853,13 @@ function LobbyView:RowOrder()
             if not IsDestroyed(self.slotMenu) then return self.placedSlots end
             self.slotMenu = nil
         end
-        for _, row in self.rows do
-            if row.over or row.overPart then return self.placedSlots end
-        end
+        if self.pointedSlot then return self.placedSlots end
     end
     return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
 end
 
 function LobbyView:RefreshRows()
-    if self.ratingHeader then self.api.PaintRatingHeader(self.ratingHeader, 'RATING') end
+    if self.ratingHeader then self.api.PaintRatingHeader(self.ratingHeader, Theme.Upper(T('Rating'))) end
     if self.api.NumSlots() ~= self.builtSlots then
         self:BuildRows()
         Theme.RepaintAll()
@@ -3932,10 +4359,12 @@ function LobbyView:Refresh()
         -- Skirmish too: watching AIs play is allowed there (FAF's lobby always allows observers in a skirmish).
         local withAuto = UpdateAutoSeat(self, api, info, not mine and api.IsLocalObserver and api.IsLocalObserver())
         Theme.SetVisible(self.autoButton, withAuto)
+        if not withAuto and self.actionTip then self.actionTip:Quiet() end
         self.autoButton:SetLabel(self.autoSeat and T('Auto: on') or T('Auto: off'))
         self:PlaceObserve(withReady, withAuto)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
         self.observe:SetLabel(mine and T('Observe') or T('Take a slot'))
+        self:FitActions()
         self:TakeObserveWish(api, mine ~= nil, fafGui.becomeObserver)
     end)
     if not ok and not self.failed then
@@ -4047,6 +4476,117 @@ function OnClosed(text, leave, dialog)
     return true
 end
 
+--- Shows the styled exit confirmation dialog when the modern room screen is visible.
+--- Adapts copy for host / guest / /gpgnet and keeps matching button geometry in both Metal and Modern themes.
+--- Returns true when shown (or already open), false when FAF's classic screen shows instead.
+function ConfirmExit(onYes, onCancel)
+    local view = current
+    if not view or not view.root or view.classic or view.root:IsHidden() then
+        return false
+    end
+    if view.exitDialog and not IsDestroyed(view.exitDialog) then
+        return true
+    end
+    local gpgnet = HasCommandLineArg('/gpgnet')
+    local hosting = view.api and view.api.IsHost and view.api.IsHost() or false
+    local title, note, stayLabel, leaveLabel
+    if gpgnet then
+        title = T('Exit game lobby?')
+        note = hosting and T('The game will close and everyone will be disconnected.') or T('The game will close.')
+        stayLabel = T('Cancel')
+        leaveLabel = T('Exit')
+    elseif hosting then
+        title = T('Close lobby?')
+        note = T('Everyone in this lobby will be disconnected.')
+        stayLabel = T('Stay')
+        leaveLabel = T('Close lobby')
+    else
+        title = T('Leave lobby?')
+        note = T('Only you will leave. Others stay in the lobby.')
+        stayLabel = T('Stay')
+        leaveLabel = T('Leave')
+    end
+    local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+    local stayKind = Look.Metal() and 'primary' or 'secondary'
+    local cover
+    local function Close(run)
+        view.exitDialog = nil
+        if cover and not IsDestroyed(cover) then
+            cover:Destroy()
+        end
+        if run then
+            run()
+        end
+    end
+    cover = UI.Dialog(view.root, { width = 440, height = 160, children = {
+        { 'title', text = title, size = 16, at = { left = 24, top = 22 } },
+        { 'text', text = note, size = 13, color = C.muted,
+            at = { left = 24, top = 56, right = 24 } },
+        { 'rule', at = { left = 24, right = 24, bottom = 70 } },
+        { 'button', id = 'leave', label = leaveLabel, kind = 'danger', width = hosting and 136 or 116,
+            at = { right = 24, bottom = 18 }, onClick = function() Close(onYes) end },
+        { 'button', label = stayLabel, kind = stayKind, width = 116,
+            at = { leftOf = 'leave', gap = 12, bottom = 18 }, onClick = function() Close(onCancel) end },
+    } })
+    cover.Close = function() Close(onCancel) end
+    view.exitDialog = cover
+    return true
+end
+
+--- Shared lobby exit action: quits under /gpgnet, otherwise pops the lobby escape handler and calls ReturnToMenu(false).
+function LeaveLobby(returnToMenu)
+    local EscapeHandler = import('/lua/ui/dialogs/eschandler.lua')
+    if HasCommandLineArg('/gpgnet') then
+        EscapeHandler.SafeQuit()
+        return
+    end
+    EscapeHandler.PopEscapeHandler()
+    if type(returnToMenu) == 'function' then
+        returnToMenu(false)
+        return
+    end
+    local lobby = rawget(_G, '__modules') and __modules['/lua/ui/lobby/lobby.lua']
+    if lobby and lobby.ReturnToMenu then
+        lobby.ReturnToMenu(false)
+    else
+        EscapeHandler.SafeQuit()
+    end
+end
+
+--- Shows the styled connecting dialog while CreateLobby connects, in the launcher / modern room UI style.
+--- Pressing Esc or clicking Abort Connect calls onAbort; calling :Close() on the returned handle dismisses the
+--- dialog silently once connected.
+function ShowConnecting(onAbort, title, note)
+    local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+    local abortKind = Look.Metal() and 'primary' or 'secondary'
+    local cover
+    local function Close(run)
+        if cover and not IsDestroyed(cover) then
+            cover:Destroy()
+        end
+        if run then
+            run()
+        end
+    end
+    cover = UI.Dialog(GetFrame(0), { width = 440, height = 160, children = {
+        { 'title', id = 'title', text = title or T('Connecting...'), size = 16,
+            at = { left = 24, top = 22 } },
+        { 'loader', at = { rightOf = 'title', gap = 14, centerYOn = 'title' } },
+        { 'text', text = note or T('Joining the lobby...'), size = 13, color = C.muted,
+            at = { left = 24, top = 56, right = 24 } },
+        { 'rule', at = { left = 24, right = 24, bottom = 70 } },
+        { 'button', label = T('Abort Connect'), kind = abortKind, width = 156,
+            at = { right = 24, bottom = 18 }, onClick = function() Close(onAbort) end },
+    } })
+    -- Esc via Widgets.CloseNewest() calls cover:Close(), so cancel cleanly there.
+    cover.Close = function() Close(onAbort) end
+    -- The lobby calls GUI.connectdialog:Close() after connecting, so return a handle that dismisses silently.
+    return {
+        Close = function() Close() end,
+        Destroy = function() Close() end,
+    }
+end
+
 --- The launcher's screen test (launcher.lua TestWalk, in a skirmish lobby): the calls this screen's clicks make, as
 --- steps the walk runs one by one with a pause after each (Lua 5.0 can't wait inside a pcall), each followed by what
 --- FAF's lobby state says; the last leaves a slot menu open for the screenshot.
@@ -4131,7 +4671,7 @@ function TestSteps(step)
             box.onToggle(box)
             step('lobby: only changed unticked, preference ' .. tostring(Prefs.GetFromCurrentProfile('scfa_lobby_only_changed')))
             step('lobby: slot 1 cpu ' .. tostring(api.Cpu(Info().PlayerOptions[1].PlayerName)) .. ', country ' ..
-                tostring(Info().PlayerOptions[1].Country) .. ', columns ' .. tostring(view.layout) .. ', links ' .. tostring(view.links and view.links.mode) ..
+                tostring(Info().PlayerOptions[1].Country) .. ', columns ' .. (view.place and 'card' or tostring(view.layout)) .. ', links ' .. tostring(view.links and view.links.mode) ..
                 ', mods ' .. table.getn(api.GameMods()))
         end,
         function()
@@ -4144,18 +4684,24 @@ function TestSteps(step)
             end
             local overlay = marker.markerOverlay
             overlay.OnRolloverEvent(overlay, 'enter')
-            local lit = view.mapHoverSlot
+            local lit = view.pointedSlot
             overlay.OnRolloverEvent(overlay, 'exit')
-            local left = view.mapHoverSlot
+            local left = view.pointedSlot
             -- The map hidden while the mouse is on it (another side opened): no exit comes, the row isn't left lit.
             overlay.OnRolloverEvent(overlay, 'enter')
             view.preview:Hide()
             view:RefreshMap()
-            local hidden = view.mapHoverSlot
+            local hidden = view.pointedSlot
             view.preview:Show()
             view:RefreshMap()
+            -- The other way: the row lights its start position.
+            view:PointAt(2)
+            local mark = view.preview.startPositions[2]
+            local lights = mark and not mark.indicator:IsHidden()
+            view:PointAway(2)
             step('lobby: map start position 2 under the mouse lights row ' .. tostring(lit) .. ', after leaving ' ..
-                tostring(left) .. ', after another side opened ' .. tostring(hidden))
+                tostring(left) .. ', after another side opened ' .. tostring(hidden) .. '; row 2 lights its mark ' ..
+                tostring(lights) .. ', after leaving ' .. tostring(mark and not mark.indicator:IsHidden()))
         end,
         function()
             view.observe.onClick(view.observe)

@@ -36,7 +36,9 @@ namespace moho
 {
   struct SimDriverTestAccess
   {
-    /** The issue thread of a game that is paused, without a sim. */
+    /**
+     * The issue thread of a game that is paused, without a sim.
+     */
     static void Stand(
       CSimDriver& driver
     )
@@ -62,7 +64,9 @@ namespace
   constexpr std::int32_t kCarriedUid = 7;
   constexpr std::uint32_t kOtherSource = 2u;
 
-  /** Rules that stop the sim's construction at its first use of them: the driver is left without a sim. */
+  /**
+   * Rules that stop the sim's construction at its first use of them: the driver is left without a sim.
+   */
   class StoppingRules final : public scfa::tests::NoRules
   {
   public:
@@ -83,7 +87,9 @@ namespace
     {}
   };
 
-  /** What the sim would get: each op with the source it came under. */
+  /**
+   * What the sim would get: each op with the source it came under.
+   */
   class CTakenOrders final : public moho::IMessageReceiver
   {
   public:
@@ -122,7 +128,9 @@ namespace
     std::vector<std::pair<ECmdStreamOp, int>> mOrders;
   };
 
-  /** A paused game on a simulating player's PC: the driver's issue thread, one carried player and the player's own. */
+  /**
+   * A paused game on a simulating player's PC: the driver's issue thread, one carried player and the player's own.
+   */
   class StandingGame : public testing::Test
   {
   protected:
@@ -158,7 +166,9 @@ namespace
       return mDriver->DiagNextIssueBeat() - 1;
     }
 
-    /** The beats issued once there are `beats`, or after three seconds. */
+    /**
+     * The beats issued once there are `beats`, or after three seconds.
+     */
     [[nodiscard]] int IssuedWithin3s(
       const int beats
     ) const
@@ -170,7 +180,9 @@ namespace
       return Issued();
     }
 
-    /** The beats up to the last issued one reach the sim. */
+    /**
+     * The beats up to the last issued one reach the sim.
+     */
     void PlayIssued()
     {
       for (const int issued = Issued(); mPlayed < issued;) {
@@ -187,7 +199,9 @@ namespace
       return seat.ReceiveCommand(message);
     }
 
-    /** Longer than the wait for a beat after an order, and too short for the issue thread's idle turn. */
+    /**
+     * Longer than the wait for a beat after an order, and too short for the issue thread's idle turn.
+     */
     static constexpr std::chrono::milliseconds kQuiet = 700ms;
 
     StoppingRules mRules;
@@ -200,7 +214,9 @@ namespace
     std::unique_ptr<moho::CSimDriver> mDriver;
   };
 
-  /** The same with the network of a host of carried players, which the carried player's game is linked to. */
+  /**
+   * The same with the network of a host of carried players, which the carried player's game is linked to.
+   */
   class StandingGameWithLink : public StandingGame
   {
   protected:
@@ -249,7 +265,9 @@ namespace
       ASSERT_EQ(Issued(), 0) << "a player's first link asks for nothing: the game's start gives the views";
     }
 
-    /** The link stands within five seconds. */
+    /**
+     * The link stands within five seconds.
+     */
     [[nodiscard]] bool Linked()
     {
       const auto giveUp = std::chrono::steady_clock::now() + 5s;
@@ -278,7 +296,9 @@ namespace
       } while (std::chrono::steady_clock::now() < end);
     }
 
-    /** The player's link is lost and stands again; `held`: the beat its game says it holds the views up to. */
+    /**
+     * The player's link is lost and stands again; `held`: the beat its game says it holds the views up to.
+     */
     void ComeBack(
       const std::optional<std::uint64_t> held
     )
@@ -297,7 +317,9 @@ namespace
       PumpFor(1500ms); // past the half second in which it may say what it holds
     }
 
-    /** One message of the game's start or a view, as the server's own code queues them. */
+    /**
+     * One message of the game's start or a view, as the server's own code queues them.
+     */
     void Queue(
       const EKind kind,
       const bool fresh = false
@@ -306,7 +328,9 @@ namespace
       mNet->QueueView(kCarriedUid, {static_cast<std::uint8_t>(kind), 1u}, fresh);
     }
 
-    /** The player's game says that it has loaded. */
+    /**
+     * The player's game says that it has loaded.
+     */
     void SayLoaded()
     {
       const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
@@ -314,7 +338,9 @@ namespace
       PumpFor(kQuiet);
     }
 
-    /** How the player's game got its launches and views since the last call, in order: "L" and "V". */
+    /**
+     * How the player's game got its launches and views since the last call, in order: "L" and "V".
+     */
     [[nodiscard]] std::string LaunchesAndViews()
     {
       std::string kinds;
@@ -335,7 +361,9 @@ namespace
     std::unique_ptr<scfa::remote::net::CClientLink> mLink;
   };
 
-  /** The same with a second simulating player, whose link says nothing any more. */
+  /**
+   * The same with a second simulating player, whose link says nothing any more.
+   */
   class StandingGameOfTwo : public StandingGame
   {
   protected:
@@ -382,8 +410,10 @@ namespace
     EXPECT_EQ(mOrders.SourcesOf(ECmdStreamOp::CMDST_Resume), std::vector<int>{static_cast<int>(kOwnSource)});
   }
 
-  // A carried player who came here gives its orders once it is told how many are in the game, which takes beats: its
-  // order to go on would wait for ever in a game that stands.
+  /**
+   * A carried player who came here gives its orders once it is told how many are in the game, which takes beats: its
+   * order to go on would wait for ever in a game that stands.
+   */
   TEST_F(
     StandingGame,
     TheCountForAPlayerWhoCameHereBringsItsBeats
@@ -408,7 +438,9 @@ namespace
     EXPECT_LE(Issued(), issued + 1) << "then the game stands again";
   }
 
-  // The player who paused leaves: the sim ends the pause with the player's source, and needs a beat to hear of it.
+  /**
+   * The player who paused leaves: the sim ends the pause with the player's source, and needs a beat to hear of it.
+   */
   TEST_F(
     StandingGame,
     ACarriedPlayerWhoLeavesBringsABeat
@@ -423,7 +455,9 @@ namespace
     );
   }
 
-  // A simulating player who is put out has given its last order: the beat that ends its source has to come by itself.
+  /**
+   * A simulating player who is put out has given its last order: the beat that ends its source has to come by itself.
+   */
   TEST_F(
     StandingGameOfTwo,
     ASimulatingPlayerWhoIsPutOutBringsABeat
@@ -439,7 +473,9 @@ namespace
     );
   }
 
-  // Putting a player out asks for nothing by itself, as in a game of peers.
+  /**
+   * Putting a player out asks for nothing by itself, as in a game of peers.
+   */
   TEST_F(
     StandingGameOfTwo,
     EjectAloneLeavesTheGameStanding
@@ -450,7 +486,9 @@ namespace
     EXPECT_EQ(Issued(), 0);
   }
 
-  // Commands from the network wait for the views of a beat to be over. A paused game has to issue that beat too.
+  /**
+   * Commands from the network wait for the views of a beat to be over. A paused game has to issue that beat too.
+   */
   TEST_F(
     StandingGame,
     ACommandThatWaitsForABeatBringsIt
@@ -481,7 +519,9 @@ namespace
     EXPECT_EQ(mOrders.SourcesOf(ECmdStreamOp::CMDST_Resume), std::vector<int>{static_cast<int>(kCarriedSource)});
   }
 
-  // A player's game comes back to the host it had and holds nothing to go on from: its view goes whole, at a beat.
+  /**
+   * A player's game comes back to the host it had and holds nothing to go on from: its view goes whole, at a beat.
+   */
   TEST_F(
     StandingGameWithLink,
     APlayerWhoComesBackBringsTheBeatOfItsWholeView
@@ -493,7 +533,9 @@ namespace
     EXPECT_EQ(Issued(), 1) << "one beat, and then the game stands again";
   }
 
-  // Its game says which views it holds, and the host no longer has the next of them.
+  /**
+   * Its game says which views it holds, and the host no longer has the next of them.
+   */
   TEST_F(
     StandingGameWithLink,
     APlayerWhoseViewsTheHostNoLongerHasBringsTheBeatToo
@@ -505,7 +547,9 @@ namespace
     EXPECT_EQ(Issued(), 1) << "one beat, and then the game stands again";
   }
 
-  // On a host that keeps no views the whole view is due as soon as the link stands.
+  /**
+   * On a host that keeps no views the whole view is due as soon as the link stands.
+   */
   TEST_F(
     StandingGameWithLink,
     APlayerWhoComesBackToAHostThatKeepsNoViewsBringsTheBeatToo
@@ -517,8 +561,10 @@ namespace
     EXPECT_EQ(Issued(), 1) << "one beat, and then the game stands again";
   }
 
-  // On the server program every absence takes from one total, from the last word before it to the game that plays
-  // again.
+  /**
+   * On the server program every absence takes from one total, from the last word before it to the game that plays
+   * again.
+   */
   TEST_F(
     StandingGameWithLink,
     AbsencesAddUpUntilTheSeatIsGone
@@ -552,7 +598,9 @@ namespace
     EXPECT_EQ(seat.returnSeconds, 0.0) << "gone because its time was used up";
   }
 
-  // The server on the host's PC starts their new window itself: nobody's time runs while it loads.
+  /**
+   * The server on the host's PC starts their new window itself: nobody's time runs while it loads.
+   */
   TEST_F(
     StandingGameWithLink,
     TheSeatOfTheHostWhoseWindowCrashedHasNoTimeLimit
@@ -570,7 +618,9 @@ namespace
     EXPECT_FALSE(seat.returnSeconds) << "no time is told";
   }
 
-  // The network itself issues nothing: without the request the view waits for as long as the game stands.
+  /**
+   * The network itself issues nothing: without the request the view waits for as long as the game stands.
+   */
   TEST_F(
     StandingGameWithLink,
     WithoutTheRequestTheViewWaitsWhileTheGameStands
@@ -582,8 +632,10 @@ namespace
     EXPECT_EQ(Issued(), 0);
   }
 
-  // The game stands at its first beat until this player has loaded, and no other view comes: a new window needs the
-  // launch and that beat's view again, or both wait for each other.
+  /**
+   * The game stands at its first beat until this player has loaded, and no other view comes: a new window needs the
+   * launch and that beat's view again, or both wait for each other.
+   */
   TEST_F(
     StandingGameWithLink,
     APlayerWhoComesBackBeforeItsGameWasLoadedGetsAllFromTheLaunchAgain
@@ -607,8 +659,10 @@ namespace
     EXPECT_EQ(LaunchesAndViews(), "") << "loaded: the whole view comes with the next beat";
   }
 
-  // A simulating program's first beat waits for its players too. It keeps views for players who come from another host,
-  // which is no way to load a game.
+  /**
+   * A simulating program's first beat waits for its players too. It keeps views for players who come from another host,
+   * which is no way to load a game.
+   */
   TEST_F(
     StandingGameWithLink,
     TheFirstBeatOfASimulatingPlayerWaitsForItsPlayersToLoad
@@ -660,7 +714,9 @@ namespace
     EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
   }
 
-  // The wait can end between a new window's join and the messages for it.
+  /**
+   * The wait can end between a new window's join and the messages for it.
+   */
   TEST_F(
     StandingGameWithLink,
     AGameThatBeginsAsAPlayerComesBackGivesThemAWholeView
@@ -674,7 +730,9 @@ namespace
     EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
   }
 
-  // Once its game was loaded the beats go on without it, and its launch comes with the whole view.
+  /**
+   * Once its game was loaded the beats go on without it, and its launch comes with the whole view.
+   */
   TEST_F(
     StandingGameWithLink,
     APlayerWhoComesBackToARunningGameIsLaunchedWithItsView
@@ -691,7 +749,9 @@ namespace
     EXPECT_EQ(LaunchesAndViews(), "LV");
   }
 
-  // As a simulating player's game ends: the driver's threads first, then the network's thread, then the driver itself.
+  /**
+   * As a simulating player's game ends: the driver's threads first, then the network's thread, then the driver itself.
+   */
   TEST_F(
     StandingGame,
     CommandsMayComeWhileTheGameIsTakenDown

@@ -18,7 +18,9 @@ namespace
   using platform::window::Event;
   using platform::window::EventType;
 
-  // Takes each key press when told to, as the game takes a hotkey, and keeps the characters and the wheel's turns.
+  /**
+   * Takes each key press when told to, as the game takes a hotkey, and keeps the characters and the wheel's turns.
+   */
   class ListeningWindow : public ShellTopLevelWindow
   {
   public:
@@ -93,7 +95,9 @@ namespace
       ShellApp::Deliver(event);
     }
 
-    // The keys that the engine reads from SDL's queue.
+    /**
+     * The keys that the engine reads from SDL's queue.
+     */
     static std::vector<Event> Keys()
     {
       std::vector<Event> keys;
@@ -105,7 +109,9 @@ namespace
       return keys;
     }
 
-    // A physical key moves, and the keyboard's layout of that moment has <key> on it.
+    /**
+     * A physical key moves, and the keyboard's layout of that moment has <key> on it.
+     */
     static void Move(
       const SDL_Scancode place,
       const SDL_Keycode key,
@@ -140,7 +146,9 @@ TEST_F(
   EXPECT_EQ(first->typed, U"y");
 }
 
-// Issue #1331: a hotkey without a character of its own took the first letter of the next text.
+/**
+ * Issue #1331: a hotkey without a character of its own took the first letter of the next text.
+ */
 TEST_F(
   ShellInput,
   AKeyThatTheGameTookLeavesTheNextTextWhole
@@ -165,7 +173,9 @@ TEST_F(
   EXPECT_EQ(first->typed, U"я") << "after the window lost the keyboard and got it back";
 }
 
-// Two keys overlap when somebody types fast: the release of the one before does not let the character through.
+/**
+ * Two keys overlap when somebody types fast: the release of the one before does not let the character through.
+ */
 TEST_F(
   ShellInput,
   TheReleaseOfAnotherKeyChangesNothing
@@ -179,7 +189,9 @@ TEST_F(
   EXPECT_EQ(first->typed, U"");
 }
 
-// Issue #1273: a touchpad turns the wheel by less than one of Windows' units at a time.
+/**
+ * Issue #1273: a touchpad turns the wheel by less than one of Windows' units at a time.
+ */
 TEST_F(
   ShellInput,
   SmallTurnsOfTheWheelAddUp
@@ -210,7 +222,35 @@ TEST_F(
   EXPECT_EQ(second->turned, 0);
 }
 
-// Issue #1329: the layout changes while a key is held, and its release names another letter.
+/**
+ * Issue #1439: SDL gives a turn sideways as a wheel event whose vertical part is 0. It must not spend half a unit.
+ */
+TEST_F(
+  ShellInput,
+  ZeroVerticalWheelPreservesRemainder
+)
+{
+  Turn(*second, 1.0f); // nothing left over from another test
+  for (const float direction : {1.0f, -1.0f}) {
+    const int whole = direction > 0.0f ? 8 : -8;
+    first->turned = second->turned = 0;
+    Turn(*first, direction / 16.0f); // 7.5 units
+    EXPECT_EQ(first->turned, whole);
+    for (int step = 0; step < 3; ++step) {
+      Turn(*first, 0.0f);
+      Turn(*second, 0.0f);
+    }
+    EXPECT_EQ(first->turned, whole);
+    Turn(*first, direction / 16.0f); // the other half
+    EXPECT_EQ(first->turned, direction > 0.0f ? 15 : -15);
+    EXPECT_EQ(second->turned, 0);
+  }
+  EXPECT_EQ(first->emptyTurns + second->emptyTurns, 0);
+}
+
+/**
+ * Issue #1329: the layout changes while a key is held, and its release names another letter.
+ */
 TEST_F(
   ShellInput,
   AReleaseEndsThePressThatWasMade
@@ -235,8 +275,10 @@ TEST_F(
 
 namespace
 {
-  // A window manager that takes the game out of full screen, or puts it there, tells the game even when the window
-  // keeps its size (WSupComFrame::ApplyPendingResize compares the two).
+  /**
+   * A window manager that takes the game out of full screen, or puts it there, tells the game even when the window
+   * keeps its size (WSupComFrame::ApplyPendingResize compares the two).
+   */
   class FullscreenEvents : public ::testing::TestWithParam<SDL_EventType>
   {
   protected:
@@ -255,7 +297,9 @@ namespace
       platform::window::Shutdown();
     }
 
-    /// Empties the queue as the game's loop does. Returns the resizes of the window.
+    /**
+     * Empties the queue as the game's loop does. Returns the resizes of the window.
+     */
     std::vector<platform::window::Event> Resizes() const
     {
       std::vector<platform::window::Event> resizes;

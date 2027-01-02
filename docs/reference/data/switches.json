@@ -27,6 +27,42 @@
   },
   {
    "names": [
+    "sim_ReconTickAhead"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ReconOverlap` (and instead of `sim_ReconQueryCache`): while an army's `ReconTick` runs, sim workers compare each unit with what the army's blip of it holds. Where nothing changed the sim thread only writes the checksum words, in the ordinary order; a unit with a change gets its ordinary turn (same recon). Before the tick's Lua calls an engine function or collects garbage, everything prepared is dropped and the rest of the walk is the ordinary one. The log counts the units of each kind every 5000 ticks"
+  },
+  {
+   "names": [
+    "sim_ReconTickAheadCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_ReconTickAhead`: every unit also gets its ordinary turn, and what was prepared is compared with what it did (`RECONAHEAD wrong` lines name the beat, army and unit); the log counts every 500 ticks"
+  },
+  {
+   "names": [
+    "sim_ReconTickAheadMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "256",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: `sim_ReconTickAhead` is only used from this many units on"
+  },
+  {
+   "names": [
     "sim_ReconOverlap"
    ],
    "kind": "console variable",
@@ -35,7 +71,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_ParallelRecon`, the blip refreshes of the armies before the beat's `ReconTick` army run on sim workers while that `ReconTick` runs on the sim thread, instead of before it. Its C++ writes nothing the refreshes read; before its Lua calls any engine function (the Lua libraries and `ReconBlip:GetSource` excepted) or collects garbage, the refreshes are finished and their handle releases applied. The log counts overlaps and early finishes every 5000 overlaps"
+   "text": "With `sim_ParallelRecon`, the blip refreshes of the armies before the beat's `ReconTick` army run on sim workers while that `ReconTick` runs on the sim thread, instead of before it. Its C++ writes nothing the refreshes read; before its Lua calls any engine function (the Lua libraries and the reads that scripts answer an intel event with excepted: `GetSource`, `GetPosition`, `GetBlueprint`, `GetAIBrain`) or collects garbage, the refreshes are finished and their handle releases applied. The log counts overlaps and early finishes every 5000 overlaps"
   },
   {
    "names": [
@@ -119,7 +155,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next collection)",
-   "text": "64-bit, with sim workers: a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Peaks at about 205 MB more in a large game against AIs and about 105 MB more in a full 12-player game, until the game ends or the switch goes off; what only a large collection needed, as those right after a game's load, goes back after 8 that need less than a quarter of it. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1005 MB instead of 815 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
+   "text": "64-bit, with sim workers (without them see `lua_GcUpdateAlone`): a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Peaks at about 205 MB more in a large game against AIs and about 105 MB more in a full 12-player game, until the game ends or the switch goes off; what only a large collection needed, as those right after a game's load, goes back after 8 that need less than a quarter of it. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1005 MB instead of 815 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
+  },
+  {
+   "names": [
+    "lua_GcUpdateAlone"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "`lua_GcUpdate` also without sim workers: the sim thread updates the marks alone. The thread between two collections then runs too, to prepare the next one and to sweep (`lua_GcSweepAfter`). The same objects are kept and freed, in the same order, and it takes the same memory beside the heap as with workers, 80 to 200 MB in a long game; a server short of memory that runs each game on one CPU can turn it off. The game's second collection marks everything and builds the lists, so that one takes longer than without it. Measured on one CPU, a game against AIs and one with 12 players: the step with the collection 76 to 25 and 52 to 19 ms, the step two later, in which the freeing ends, 12 and 8 ms more, the others about 1 % more, the mean step 4.8 and 1.7 % less. 0: without workers every collection marks in full"
   },
   {
    "names": [
@@ -131,7 +179,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next collection)",
-   "text": "With `lua_GcUpdate`: a script's unit category sets (`categories.LAND * categories.MOBILE`) are the only userdata that die in great numbers, 20,900 per collection in a game against AIs, and their finalizer runs no script and only gives a block of memory back. When a collection finalizes nothing else, and 512 or more, its threads share that work. The same blocks are freed; those that may hold a number of `SimBlockLane` are freed on the sim thread, in the order of the finalizers. With any other userdata among them they go one by one as before"
+   "text": "With `lua_GcUpdate`: a script's unit category sets (`categories.LAND * categories.MOBILE`) are the only userdata that die in great numbers, 20,900 per collection in a game against AIs, and their finalizer runs no script and only gives a block of memory back. When a collection finalizes nothing else, and 512 or more, its threads share that work. The same blocks are freed; those that may hold a number of `SimBlockLane` are freed on the sim thread, in the order of the finalizers. With any other userdata among them they go one by one as before. The collection also spends less on them: they get no mark or entry of their own while they wait, and the next collection frees them without reading them again"
   },
   {
    "names": [
@@ -144,6 +192,30 @@
    "startup": "`/con`",
    "applies": "live (next collection)",
    "text": "With `lua_GcUpdate`: a sim collection leaves the list of tables, functions and upvalues, the longest of the heap, to be swept after its step. The thread between two collections finds the dead ones and frees them while the next steps run; at the end of the so many-th step the sim thread links what stays and takes the free memory over, always at the same step, whether the thread has finished or not. Strings, coroutines and userdata with their finalizers stay in the collection. Until then no script or save can tell: a call that asks for the count or the limit of the memory, the next collection, a keyframe or a saved game, `debug.allobjects` and the end of the game finish it first. The same objects are freed and the same bytes counted; new objects may get other addresses. 0: in the collection, as without it"
+  },
+  {
+   "names": [
+    "lua_GcMarkAtLoad"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next load)",
+   "text": "With `lua_GcUpdate`: the load of a keyframe (a move in the replay viewer), of a saved match of several players or of a game to go back to ends with a mark of the sim's whole Lua heap. Nothing is cleared, closed or freed by it, and a save made after it has the same bytes. The marks and lists are then there at the first collection, which brings them up to date like every later one; without it, the first two collections after a load each mark everything in their step. The first one still asks every object whether it goes. The same objects are kept and freed, in the same order, at the same collections. The log has a line with the time it took"
+  },
+  {
+   "names": [
+    "lua_GcBetweenYields"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (that thread's next work)",
+   "text": "With `lua_GcUpdate`, on Linux and Android: the thread that works between two sim collections (`SimGcBetween`) waits for its turn when the sim's thread wakes it, instead of taking the processor from it (`SCHED_BATCH`; its share stays equal). The sim wakes it inside a step, so on a machine with no free processor that step waited for a whole piece of the other thread's work. The same work done. 0: as any other thread"
   },
   {
    "names": [
@@ -251,7 +323,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
-   "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results, invocation counts and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
+   "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
   },
   {
    "names": [
@@ -279,6 +351,138 @@
   },
   {
    "names": [
+    "lua_JoinedOps"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "scripts loaded from then on",
+   "text": "With `lua_TailDispatch`: instructions that often follow each other in a script (`a.b.c`, `list[i][j]`, `f(x)`, `x == true`) run as one, through opcodes that Lua leaves free, so the processor jumps less between the interpreter's functions. Only the first instruction's opcode changes, when a script is loaded: saves, `string.dump`, hooks, error texts and lines stay the same, as does what each instruction does. A `lua_JoinedOps:` log line counts the joined places"
+  },
+  {
+   "names": [
+    "lua_QuickCalls"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_TailDispatch`: a script's call of an engine function has an instruction of its own that opens the frame and takes the results in place. With `lua_FastBuiltins`, `pairs`, `math.sin`, `cos`, `atan`, `sqrt`, `min` and `max` also run in the interpreter without a frame, and with `lua_InlineNext` a loop over a table keeps its place in the table. The same results, errors and stack slots; an unusual argument, a hook, a due collection or a full stack takes the longer way. 0: calls go through `lua_LeanCCall`"
+  },
+  {
+   "names": [
+    "lua_NameRecords"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "scripts loaded from then on",
+   "text": "With `lua_TailDispatch`: a script function keeps the hash of each name it uses (`t.name`, `t:name()`) beside the name, so a read doesn't go to the string for it, and the string that a read gave last with its hash, for `t[Module.name]`. The key is still compared in the table at each read, so a wrong hash only costs a second lookup. The engine's own look at an object's `_c_object` remembers its string the same way, told by its text. The records lie outside the memory that Lua counts and aren't saved. 0: the hash comes from the string"
+  },
+  {
+   "names": [
+    "lua_QuickTables"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next store)",
+   "text": "A list without named entries that is full and gets its next element grows to the size that the count of its elements would give, without that count; `LuaObject::SetNumber(index, …)` changes a number that the list already holds in place, without the general store; a constructor (`{ x, y, z }`) puts its elements into the new table at once; and a read of a number that a table lacks has the memory where the next number would be fetched ahead, for scripts that look around a place. The same tables and memory requests. 0: every growth counts the elements by size, every number goes through `luaV_settable`"
+  },
+  {
+   "names": [
+    "lua_QuickRehash"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next table that gets another size)",
+   "text": "A script table that gets another size puts its entries into the new hash part without first looking for each of them there. The same nodes in the same order, so loops over the table go the same way. 0: each entry is stored the general way"
+  },
+  {
+   "names": [
+    "lua_QuickRehashCheck"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `lua_QuickRehash`: each entry is looked for after all and logged when the new part has it already (`REHASH mismatch` lines)"
+  },
+  {
+   "names": [
+    "lua_QuickReturns"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next return)",
+   "text": "With `lua_TailDispatch`: a script function returns the short way also while a closure uses a local of a function further out, as in most of a long-running coroutine, because there is nothing to close in its own frame then. The same results and stack slots. 0: any such local on the thread sends every return the long way"
+  },
+  {
+   "names": [
+    "lua_TypeTests"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next call)",
+   "text": "With `lua_JoinedOps`, `lua_QuickCalls` and `lua_FastBuiltins`: a script's `type(x)` and the comparison of its result with a constant (`type(x) == 'table'`) run as one, in three jumps less. The same results and stack slots; another function under that name, a hook or a full stack takes the longer way. 0: the call and the comparison run one after the other"
+  },
+  {
+   "names": [
+    "lua_DeepIndex"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next read)",
+   "text": "With `lua_LeanIndex` and `lua_TailDispatch`: a name that an object and its class both lack is looked for in the up to 16 `__index` tables behind them in place, to a value or to nil at their end. The same values; a function as `__index` and longer chains take `luaV_index` as before. 0: only the first `__index` table is looked at in place"
+  },
+  {
+   "names": [
+    "lua_LoopAhead"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next round of a loop); the names in scripts loaded from then on",
+   "text": "With `lua_JoinedOps`, `lua_QuickCalls` and `lua_InlineNext`: a script's `for k, v in` loop over a list of tables (units, mostly) asks for the memory of the next ones while its body works on this one: eight ahead for the table, four ahead for the first two names that the body reads from `v`, which are noted when the script loads. Nothing is kept from one round to the next, so a body may change the list as before. The same results"
+  },
+  {
+   "names": [
+    "lua_Profile"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at the next `debug.profiledata()`",
+   "text": "What a script's `debug.profiledata()` does, which FAF's `/lua/system/profile.lua` reports from. 1: the first call in a Lua state begins to count and time all calls of functions there, and later ones return, for each function, the seconds from its calls to its returns, in itself, in engine functions, in script functions and waiting in a coroutine, and its calls. 0: the next call ends that, and it returns an empty table, as in the shipped game; then nothing is counted or asked anywhere. The times differ from PC to PC, so a script of the simulation must not act on them"
+  },
+  {
+   "names": [
     "lua_FastBindings"
    ],
    "kind": "console variable",
@@ -287,7 +491,43 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Engine calls from Lua find the engine object behind a Lua object (its `_c_object` field) by reading the table slot directly, without the temporary Lua references the original builds and unlinks again, and each thread remembers the base offset a reflected type cast found for each pair of types. The same object comes back and nothing is allocated in the Lua heap either way"
+   "text": "Engine calls from Lua find the engine object behind a Lua object (its `_c_object` field) by reading the table slot directly, without the temporary Lua references the original builds and unlinks again, and each thread remembers the reflected type of each class of script object and the base offset a reflected type cast found for each pair of types. The same object comes back and nothing is allocated in the Lua heap either way"
+  },
+  {
+   "names": [
+    "lua_QuickCategories"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`a + b`, `a - b` and `a * b` of two unit categories in a script: the new category is made empty and the operation writes its words straight into it. The same category, with one memory request instead of three. 0: the words are built on the side, copied into a result and copied again into the script's object"
+  },
+  {
+   "names": [
+    "sim_CategoryCallInPlace"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`EntityCategoryContains(category, unit)` in the simulation's scripts reads the category and the unit where the script put them, without temporary Lua references. The formation script calls it about 30 times for each unit of an order. Any other argument (a blueprint's name, a wrong type, a missing one) goes the whole way, with the same answers and errors"
+  },
+  {
+   "names": [
+    "sim_CategoryCallInPlaceCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_CategoryCallInPlace`: the whole call answers, and is compared with the answer read in place (`CATEGORYCALL mismatch` lines; a count every 65536 calls)"
   },
   {
    "names": [
@@ -324,6 +564,30 @@
    "startup": "`/con`",
    "applies": "live (next collection)",
    "text": "Test mode for `lua_GlobalCache`: every value it remembers is compared with the full lookup at each read, logging `LUAGLOBALS mismatch` lines and `LUAGLOBALS checks=` counts. Set it from the start"
+  },
+  {
+   "names": [
+    "lua_FastSort"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`table.sort` reads the array and the stack itself, compares two numbers in place, and opens the frame of an order function written in Lua without the calls that push its arguments and read its result. The same comparisons in the same order, writes, stack slots, errors and collection checks; an order function of another kind is called as before. 0: a Lua API call for each step"
+  },
+  {
+   "names": [
+    "lua_SortByKeys"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `lua_FastSort`: an order function that only compares the same number of its two arguments (`return a.Distance < b.Distance`, or a field of a field, or the elements themselves, either way round) is read instead of run, and each element's number is read once. The same comparisons in the same order over these numbers, so the same table, also for equal numbers and NaN, and the same stack slots. A list of fewer than 8 elements, an element without that number in the table itself, `<=`, any other step in the function, a hook and a due collection take the way of `lua_FastSort`, and so do the interface's scripts in a game with a window, whose running time is watched. 0: always that way"
   },
   {
    "names": [
@@ -539,7 +803,7 @@
    "default": "1 on Linux",
    "startup": "`SCFA_LUA_HUGEPAGES=0` (environment, before the first commit) or `/con` (later commits)",
    "applies": "next commit",
-   "text": "Linux x64: the Lua heap is committed in 2 MB steps advised for transparent huge pages. Lua objects keep their addresses"
+   "text": "Linux x64: the Lua heap is committed in 2 MB steps, so that it can have transparent huge pages. They are asked for (`madvise`) only where the system gives them on request (`enabled` = `madvise`); with `always` a step gets one when one is free, and the first write never waits for the kernel to make one. Lua objects keep their addresses"
   },
   {
    "names": [
@@ -588,6 +852,18 @@
    "startup": "`/con`",
    "applies": "next beat",
    "text": "Debug only: the simulation ends with an error at this beat, as a fault in the engine or a mod may end it, and the game is left for the menu, which says why. A number below 0 lets it stand still for ever at that beat instead: what the program does when the player leaves such a game. 0 = none. Not for a game with others: they go on without this player"
+  },
+  {
+   "names": [
+    "sim_BreakIn"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "next beat",
+   "text": "Debug only: where in its beat `sim_BreakAtBeat` strikes: 0 the units' moves, 1 the radar on the simulation's thread while its other work is out on the sim workers, 2 a piece of the radar's work on a worker (on the simulation's thread when the system gave it none), in the first beat from the given one on that hands out any; with `/simworkers 0` none is, so use 1 there"
   },
   {
    "names": [
@@ -951,6 +1227,30 @@
   },
   {
    "names": [
+    "task_WalkAheadUnits"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `task_WalkAhead`: a unit's tick notes its motion, velocity, animation and resource lines, so the walk also loads those of the units a few places ahead (same order), with the further lines of a unit and of its animation that nearly every tick reads"
+  },
+  {
+   "names": [
+    "task_QuietStages"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep` and `sim_SubsetTimedWaits`: the walk of a task stage in which every thread sleeps past this step ends at once (each unit's attacker has a stage of its own that is walked every step), and the threads whose wait ends in a walk are loaded together before they rejoin it (same order)"
+  },
+  {
+   "names": [
     "sim_TaskThreadPool"
    ],
    "kind": "console variable",
@@ -971,7 +1271,79 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a task whose next runs would change nothing (an idle land navigator) leaves its stage's walk until a wake, and rejoins the walk at its own place, so every run that happens comes in the same order and frame; not while the sync log is on"
+   "text": "64-bit: a task whose next runs would change nothing (a land or air navigator without a goal) leaves its stage's walk until a wake, and rejoins the walk at its own place, so every run that happens comes in the same order and frame; not while the sync log is on"
+  },
+  {
+   "names": [
+    "sim_SteeringAhead"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: while an army's navigators run, sim workers compute the new paths of its units that need one, and the looks for collisions along them (when `sim_Workers` > 1). Units that get a new waypoint meanwhile are worked out after it. In its turn a unit takes its path and what its look found, and looks as before where another unit's turn came out otherwise than foreseen (same results)"
+  },
+  {
+   "names": [
+    "sim_SteeringAheadCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_SteeringAhead`: every path and every look taken from a worker is computed again in the unit's turn and compared bit by bit (`STEERAHEAD mismatch` lines name the unit, beat and part); every 100 beats and at the end the log counts what was taken, compared and different"
+  },
+  {
+   "names": [
+    "sim_SteeringAheadMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "8",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: `sim_SteeringAhead` starts its workers for an army when its units looked for collisions at least this many times in the step before"
+  },
+  {
+   "names": [
+    "sim_NavigatorsAhead"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: while the armies tick, sim workers ask what the turns of the land navigators will ask: whether a unit fits on a cell, and whether units stand in its way (when `sim_Workers` > 1). A turn takes the answers it finds and works out the rest. Whatever changes something that an answer was read from, and every script function that is not known to leave all that alone, ends the answers until the next step (same results)"
+  },
+  {
+   "names": [
+    "sim_NavigatorsAheadCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_NavigatorsAhead`: every answer a turn takes is worked out again and compared (`NAVAHEAD mismatch` lines name the beat, question and cells); every 100 beats and at the end the log counts what was foreseen, taken, compared and different"
+  },
+  {
+   "names": [
+    "sim_NavigatorsAheadMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "48",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: `sim_NavigatorsAhead` starts its workers when the navigators' turns asked at least this many questions in the step before"
   },
   {
    "names": [
@@ -984,6 +1356,42 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit, with `sim_TaskSleep`: the steering task of a unit with nowhere to go (no path, waypoint, push, collision, stun or immobile state) leaves its stage's walk as well, until one of these changes. Its runs would write nothing. `sim_TaskSleepCheck` also checks it. A unit already asleep when `ren_Steering` goes on draws no line until it is woken; `sim_TaskSleep 0` brings them all back"
+  },
+  {
+   "names": [
+    "sim_DispatchSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep`: the task that hands a unit its orders leaves its stage's walk while the unit's order queue is empty, and comes back at its own place when the queue is written with an order in it. `sim_TaskSleepCheck` also checks it"
+  },
+  {
+   "names": [
+    "sim_FireSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep` and `sim_SubsetTimedWaits`: a weapon's fire task leaves its attacker's walk while it counts the steps to its next shot (one wait instead of a visit per step), and while the weapon is loaded and has no target. A new target, the loss of one and a switch of the weapon bring it back at its own place with the steps it still had. `sim_TaskSleepCheck` and `sim_EntitySubsetsCheck` also check it"
+  },
+  {
+   "names": [
+    "sim_FallenTreeSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep`: a broken tree that lies on the ground leaves the walk of the entities' ticks, as each tick would compute the same fall and change nothing. A hit, a move, another motor, an attachment, a texture scroller, a shooter and a change of a simulation setting bring it back at its own place. `sim_TaskSleepCheck` also checks it"
   },
   {
    "names": [
@@ -1019,7 +1427,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit check mode for `sim_EntitySubsets`: the full walks run as with the switch off, and any difference from what the subsets would do is logged as `SUBSETS-CHECK` (a waiting task thread whose wait was written without a wake; an army's unit-cap total that differs from the walk's)"
+   "text": "64-bit check mode for `sim_EntitySubsets`: the full walks run as with the switch off, and any difference from what the subsets would do is logged as `SUBSETS-CHECK` (a waiting task thread whose wait was written without a wake; an army's unit-cap total that differs from the walk's; a decal the walk leaves out though a visit would change it, or whose copy differs from it, see `sim_DecalGates`; an entity set left out of the clearing of destroyed entities that is not empty, see `sim_IdleEntitySets`)"
   },
   {
    "names": [
@@ -1044,6 +1452,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit, with `sim_EntitySubsets`: an army's unit-cap total (asked by every army every tick and before every unit is made) is summed from a kept list of its units' cap costs in id order, each unit read once after it is stored or its NoCost state is written, instead of reading every unit (the same single-precision sum, stopping where the walk stops)"
+  },
+  {
+   "names": [
+    "sim_IdleEntitySets"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: the entity set of a patrolling unit joins the sets that every step clears of destroyed entities only when an entity goes into it; until then it waits in a list of its own, where nothing has to be cleared (a set loses its members on its own, so the order of the sets doesn't matter). `sim_EntitySubsetsCheck` compares"
   },
   {
    "names": [
@@ -1167,6 +1587,30 @@
   },
   {
    "names": [
+    "sim_SyncWalkWide"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_SyncWalkChunks`: the workers also prepare and write the records of units with entities attached to them (shields, build effects, cargo) and of projectiles, shields and script entities, which the sim thread synced one by one. Same packet, same dirty list; `sim_SyncWalkCheck` compares them too"
+  },
+  {
+   "names": [
+    "sim_SkipUnreadSync"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "next game",
+   "text": "64-bit, headless only: when nothing it was asked for reads them (`--keep-client-data`, server views, saves, keyframes, every dump or check of the packets and the measured step times of `--tick-times` and `--load-trace` do), a beat's packet gets no unit, entity and order records, the units' copies of what a client is shown aren't refreshed, and nothing works out which army sees which ground decal. The changed entities still leave their list and finished orders are still deleted, and decals still end in the same step, so the simulation is the same. The game and the server always write the records. 0: headless always writes them"
+  },
+  {
+   "names": [
     "sim_ParallelBlipRefresh"
    ],
    "kind": "console variable",
@@ -1188,6 +1632,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "The units around a unit about to search for targets are gathered on sim workers (when `sim_Workers` > 0); the result is the serial one"
+  },
+  {
+   "names": [
+    "sim_TargetGatherSlots"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ParallelTargetGather`: a unit that searches for targets keeps the place of its note for the next search, so the sim workers also look the noted units up, and the search takes its gather from that place without a table. Same gathers"
   },
   {
    "names": [
@@ -1235,7 +1691,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: each ground unit's tick is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
+   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: the tick of each ground unit, ship and aircraft is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
   },
   {
    "names": [
@@ -1247,7 +1703,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
+   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units, of ships and submarines (`sim_UnitTicksAheadNaval`), of hovering units (`sim_UnitTicksAheadHover`) and of aircraft in the air (`sim_UnitTicksAheadAir`), from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadAir"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of aircraft in the air are computed ahead, too, and count toward `sim_UnitTicksAheadMin`. An aircraft with a target, one that lands or starts, or one that comes from or goes to a carrier ticks as before (same results)"
   },
   {
    "names": [
@@ -1259,7 +1727,19 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit check mode for `sim_UnitTicksAhead`: in its turn each computed unit's inputs are read again and compared bit by bit, and the tick is computed again (`UNITAHEAD stale` lines name the unit, beat and field that changed without a mark); every 500 beats and at the end the log counts the results written back, dropped, and dropped without need"
+   "text": "64-bit check mode for `sim_UnitTicksAhead`: in its turn each computed unit's inputs are read again and compared bit by bit, and the tick is computed again (`UNITAHEAD stale` lines name the unit, beat and field that changed without a mark), and after the tick what it left is compared with the record, and where its pose was planned for and updated at with where the unit is (`UNITAHEAD left` lines); every 500 beats and at the end the log counts the results written back, dropped, and dropped without need"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadHover"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of hovering units are computed ahead, too, and count toward `sim_UnitTicksAheadMin`. For the steps in which they draw random numbers see `sim_UnitTicksAheadWobble` (same results)"
   },
   {
    "names": [
@@ -1271,7 +1751,31 @@
    "default": "384",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many ground units moved in each of the last two ticks. Up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers; units that stand save next to nothing"
+   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many units had a dear tick in each of the last two: ground units and ships that moved, hovering units and aircraft in the air. With ground units alone, up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadNaval"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of ships, of submarines, and of ground units that float are computed ahead, too, while they are on or under the water. One that dives, comes up, goes on land or is on a raised platform ticks as before (same results)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadWobble"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAheadHover`: every fifth step each hovering unit draws at random where it sways to next. The sim workers compute those ticks, too, up to the draw; in its turn the unit draws its two numbers and ends its step with them. Off: in that step all hovering units tick as before (same results)"
   },
   {
    "names": [
@@ -1359,6 +1863,18 @@
   },
   {
    "names": [
+    "sim_EffectStepsOnWorkers"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_EffectSteps` and workers: the worker that runs an effect's full step also writes its record back before and reads it again after, so the sim thread does not touch the effects it hands out (same effects, in the same order)"
+  },
+  {
+   "names": [
     "sim_EffectInputsOnDemand"
    ],
    "kind": "console variable",
@@ -1400,10 +1916,10 @@
    "kind": "console variable",
    "area": "Simulation",
    "section": "Switches",
-   "default": "1",
+   "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep none (x86: only 11-bone poses), as headless and the server do. Never changes the game. Off: every army's records keep them. After the focus army changes, a unit it remembers but cannot see shows its rest pose until it is seen again"
+   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep none (x86: only 11-bone poses), as headless and the server do. Never changes the game. Off (the default since #1437): every army's records keep them, as a replay's viewer and an observer need. On saved 1.0 to 1.4 % of the time in an 8,000-unit game, but after the viewed army changes, units show their rest pose until the next step, and remembered buildings until they are seen again"
   },
   {
    "names": [
@@ -1643,7 +2159,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: intel grids keep a bit per cell (cell not zero) next to the cell counts, written by the same rasters; the point visibility tests read the bit, an eighth of the memory. Rectangle tests still read the counts"
+   "text": "64-bit: intel grids keep a bit per cell (cell not zero) next to the cell counts, written by the same rasters; the visibility tests of points and of rectangles read the bits, an eighth of the memory; a rectangle reads the count itself only where the bit is set"
   },
   {
    "names": [
@@ -1751,7 +2267,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "the walks over the dirty entities (the coordinate pass and the sync) ask for the next entities' lines while the current one is handled"
+   "text": "the walks over the dirty entities (the coordinate pass and the sync) ask for the next entities' lines while the current one is handled; so do the loop that resets the units' resource counters each beat and the threat map's walk over the blips"
   },
   {
    "names": [
@@ -1935,6 +2451,18 @@
   },
   {
    "names": [
+    "sim_DecalGates"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_DecalSettledSkip`: the decal walk keeps the army flags, last step and place on the map of the decals it still visits in lists of its own, in the walk's order, and reads a decal only when the visit changes it. `sim_EntitySubsetsCheck` compares every copy with its decal"
+  },
+  {
+   "names": [
     "sim_FormationIndex"
    ],
    "kind": "console variable",
@@ -1943,7 +2471,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a formation of 16 or more units answers which of its groups holds a unit (and that group's slot for it) from an index by entity id, and whether its unit list links a unit from an index by address (each hit checked against its link), instead of walking every group's map and the whole list; the indexes are rebuilt after the groups or the list change. The formation update works out the leader's heading error and off-slot test once per group instead of once per unit. Smaller formations keep the walks. Same answers, same results"
+   "text": "64-bit: a formation of `sim_FormationIndexMin` or more units answers which of its groups holds a unit (and that group's slot for it) from an index by entity id, and whether its unit list links a unit from an index by address (each hit checked against its link), instead of walking every group's map and the whole list; the indexes are rebuilt after the groups or the list change. The formation update works out the leader's heading error and off-slot test once per group instead of once per unit. Smaller formations keep the walks. Same answers, same results"
+  },
+  {
+   "names": [
+    "sim_FormationIndexMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_FormationIndex`: the smallest number of units a formation needs to answer from its indexes. 16 is the size from before smaller ones had them"
   },
   {
    "names": [
@@ -1956,6 +2496,54 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Test mode for `sim_FormationIndex`: every indexed answer is also walked and compared; differences are logged as `FORMATIONINDEX mismatch` lines"
+  },
+  {
+   "names": [
+    "sim_FormationSlotTable"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit that gets a place in a formation looks for the nearest free one, in up to 2,000 places around its own. Where its footprint fits (slope, water depth, terrain type, structures) comes from a table that all units of that shape share, in tiles of 32 x 32 cells that are worked out when first asked for and again after their ground changed. Only the places it fits on are looked at further. The first two rings are tested without the table unless their tiles are known. 0: each unit tests each place itself"
+  },
+  {
+   "names": [
+    "sim_FormationSlotTableCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_FormationSlotTable`: every search is made again without the table and compared (`FORMATIONSLOT mismatch` lines; a count every 1024 searches)"
+  },
+  {
+   "names": [
+    "sim_MoveSearchTable"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit that searches a free place to move to or to land on (up to 960 cells in rings around the wanted one) reads from the table of `sim_FormationSlotTable` where its footprint fits, with tiles of their own for a footprint of one cell and for a unit on the water, instead of testing slope, depth, terrain type and structures of every cell. A tile is worked out at the eighth question since its ground changed, before that the cells are tested. When no tile within reach has a place, the search ends before the first cell. The unit's own reserved cells are freed once per search, not for every cell. A script that flattens ground or changes terrain types loses only the tiles around it. 0: every cell is tested"
+  },
+  {
+   "names": [
+    "sim_MoveSearchTableCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_MoveSearchTable`: every cell the table answers for is tested as well, and a search that would end early looks at its cells (`MOVESEARCH mismatch` lines; a count every 65,536 cells)"
   },
   {
    "names": [
@@ -2147,7 +2735,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Recon blip lookup by entity id through a hash index instead of the blip map walk"
+   "text": "Recon blip lookup by entity id through a flat table (one cache line for most lookups) instead of the blip map walk"
   },
   {
    "names": [
@@ -2183,7 +2771,7 @@
    "default": "1",
    "startup": "`/askforspeed 0` or `/con`",
    "applies": "live",
-   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
+   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game, and the fixed frame rate limit the game keeps to (`ren_FpsLimit` or `ren_MaxFps`), so Android can run the display at a rate that fits it; the frame rate is told from the start of play until the player leaves the match, its results included; a rate taken from the display is not told, and nothing is told while the phone saves power. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
   },
   {
    "names": [
@@ -2232,6 +2820,30 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Check mode for `sim_PathSkipReached`: every edge left out is looked up in the search, and one the search would have used is logged as `PATHSKIP mismatch`; `PATHSKIP edges` lines give the counts"
+  },
+  {
+   "names": [
+    "sim_PathCapEarly"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit's path search that can only run to its cap (`PathCapacityLand` and the like, 2,000 cells for most units) ends there at once. Now and then, from cell 64 on, a search looks whether the way to its closest cell is settled, no cluster of the map waits for its rebuild, no cell closer to the goal and no goal cell can be offered to it any more, and the cells it is sure to open (counted over the edges of the clusters alone) outnumber the steps left. Then the steps are charged and the path to the closest cell is handed over, as at the cap: same paths, same tick, same budget. What this rests on is kept with the search's other reads for `sim_PathReplay` and `sim_PathAheadAcrossTicks`, so a cluster marked anywhere on the map refuses it. Does nothing while `sim_PathFastSearch` is 0"
+  },
+  {
+   "names": [
+    "sim_PathCapEarlyCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Check mode for `sim_PathCapEarly`: the search runs on, and is logged as `PATHCAP mismatch` when it ends in another way than at its cap with the same path to the same closest cell; `PATHCAP searches` lines give the counts"
   },
   {
    "names": [
@@ -2391,6 +3003,66 @@
   },
   {
    "names": [
+    "sim_GridUnitCells"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: the occupation grid keeps the units of each 4x4 cell side by side in memory, with their army and blueprint, and the bounds of all units in one table, instead of a linked list for each cell. Searches for units (steering, units around a point, boxes, target searches) drop a unit met in another cell, one of an unwanted army or blueprint, or one out of reach, without reading it. Same results, same order; a change of the switch counts from the next step"
+  },
+  {
+   "names": [
+    "sim_GridUnitCellsCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_GridUnitCells`, also keeps the lists, compares both in every search and logs `GRIDCELLS mismatch` when the units, their order, bounds, army or blueprint differ (slow; for tests)"
+  },
+  {
+   "names": [
+    "sim_GatherProjectileCells"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_GatherOccupiedCells`: a gather that asks only for projectiles visits only the grid cells that hold one, found from a bitmap of its own; a cell that only lies under shields is not walked. Same projectiles, same order"
+  },
+  {
+   "names": [
+    "sim_TargetRayLast"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A weapon's target search tests whether the ground blocks the shot only for a candidate that would become the best one so far, after the cheaper tests, instead of for every candidate. The test reads the terrain and changes nothing, so the same target comes out"
+  },
+  {
+   "names": [
+    "sim_TargetRayLastCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_TargetRayLast`, also runs every target search the other way and logs `TARGETRAY mismatch` when the chosen target or the random numbers drawn differ (slow; for tests)"
+  },
+  {
+   "names": [
     "sim_TargetSkipAllyCells"
    ],
    "kind": "console variable",
@@ -2423,7 +3095,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a patrolling unit's reclaim/attack search picks its nearest candidate without testing every shape in its leg's box. It keeps the props in the cells of the box with their positions, while none entered, left or changed in the 8 x 8-cell blocks there (the grid stamps those blocks), and gathers only units it could pick. When those cells hold more than 4,096 props, as along a leg across a wooded map, each prop is tested once and only those that hit the box are kept. A candidate's shape is tested against the box last, only when the candidate is nearer than the best so far; a kept prop's answer is kept too. A unit as near as a prop wins or loses by the first cell the full gather meets it in, so the pick is the same"
+   "text": "64-bit: a patrolling unit's reclaim/attack search picks its nearest candidate without testing every shape in its leg's box. The grid keeps, for each block of 8 x 8 cells, its props with their positions, what their blueprints offer (reclaimable, energy, mass) and bounds around them; all patrols share these blocks, and one is filled again only after a prop entered, left or changed there. A search takes the blocks of its box by their least distance, leaves out those with nothing it wants or beside the leg, and stops when no block can hold a nearer prop. Then it gathers only units it could pick. A candidate's shape is tested against the box last, only when the candidate is nearer than the best so far. Among equally near ones the first the full gather meets wins, so the pick is the same"
+  },
+  {
+   "names": [
+    "sim_PatrolUnitBlocks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_PatrolCandidates`: the units a patrol could pick come from a table too, from the second search on that finds every unit where it was, as when an order starts many patrols in one step. It holds the standing units of each block of 8 x 8 cells; a block is filled when first looked at and again once a unit moved. A search takes the blocks from the nearest on and stops when none can hold a nearer unit. When two units in one cell are as near, the gather decides. `sim_PatrolCandidatesCheck` compares these answers as well"
   },
   {
    "names": [
@@ -2435,19 +3119,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_PatrolCandidates`: the full gather answers every search; the pick and every kept prop are compared with it (`PATROLCAND mismatch` lines; a `PATROLCAND stats` line every 4096 searches)"
-  },
-  {
-   "names": [
-    "sim_PatrolBlockRefresh"
-   ],
-   "kind": "console variable",
-   "area": "Simulation",
-   "section": "Switches",
-   "default": "1",
-   "startup": "`/con`",
-   "applies": "live",
-   "text": "With `sim_PatrolCandidates`: when props changed in some of the 8 x 8-cell blocks a kept box walks, the kept list drops only the props first met in those blocks and gathers those blocks again (each prop at its first walked cell, merged in walk order), instead of the whole box; more than half the blocks changed rebuilds it whole. `sim_PatrolCandidatesCheck` compares these answers too"
+   "text": "With `sim_PatrolCandidates`: the full gather answers every search; the pick, and what the blocks keep of every prop it hits, are compared with it (`PATROLCAND mismatch` lines; a `PATROLCAND stats` line every 4096 searches)"
   },
   {
    "names": [
@@ -2607,6 +3279,66 @@
   },
   {
    "names": [
+    "sim_PathAheadExpected"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a unit that waits for its next path search (a countdown of up to 10 ticks before it asks, or a pause after a search that failed) has that search run on the sim workers before it asks: the step in which it will ask is worked out on a copy of its navigator when the armies start to tick, one tick early where possible. On the turn the search is taken when the unit asks for exactly this one and everything it read still holds, otherwise it runs as usual. Same paths, same tick. Off by default: a whole 12-player game showed no gain with this and `sim_PathAheadQueued` on (3 sim workers on four processor threads, and on two)"
+  },
+  {
+   "names": [
+    "sim_PathAheadQueued"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a path search that is queued while the armies tick, and was not expected, is handed to the sim workers at once, so that it has begun when its queue's turn comes. Same paths, same tick. Off by default: a whole 12-player game showed no gain with this and `sim_PathAheadExpected` on (3 sim workers on four processor threads, and on two)"
+  },
+  {
+   "names": [
+    "sim_PathWorkLater"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: an army's path queue whose next search still runs on a sim worker is left, and the next army ticks meanwhile; the queues left are served in the armies' order as soon as their searches are done, at the latest when the armies have ticked, before the sim thread writes anything a search reads, and before anything reads what a queue writes (a script that calls an engine function, a navigator's path or target, a unit's path states, a path search that runs at once). What goes into the tick's checksum in between is put behind the queue's own part, so the checksum is the same. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathWorkLaterCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathWorkLater`: every queue is left until something needs it served, also when its searches are done, so a read or write that forgets to serve it desyncs on every run and not only on a slow worker; the ground around the units and goals of a queue that is left is asked when it is left and again when it is served (`PATHLATER mismatch` lines)"
+  },
+  {
+   "names": [
+    "sim_PathAheadReadingCalls"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a script that calls one of the few engine functions that only read (whether a weapon has a target, a platoon's brain, a unit's fuel, whether an object is gone) doesn't wait for the path searches that run beside it. Every other engine function may write what a search reads, so a script that calls one waits until they have ended, as before. The list is `SIM_IsHarmlessCall` in src/moho/sim/HarmlessCalls.cpp, where each function has its reason. Same paths, same tick; `sim_PathAheadAcrossTicksCheck` compares each search that is taken, and the count of calls let through is in the line it logs every 500 armies phases"
+  },
+  {
+   "names": [
     "sim_PathBackgroundAhead"
    ],
    "kind": "console variable",
@@ -2628,6 +3360,30 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `sim_PathBackgroundAhead`: each answer taken (occupancy, and the nodes and edges computed ahead) is worked out again and compared, and a tick whose list was not taken exactly as planned is logged (`PATHBG mismatch` lines; a count every 500 lists)"
+  },
+  {
+   "names": [
+    "sim_PathOccupancyRows"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Which cells of an 8 by 8 path cluster a footprint can stand on is read a row of cells at a time: the four corner heights of each cell against three limits worked out once (where the footprint's water depths and its slope begin to refuse), then the terrain type and the row's structure bits, instead of one question per cell through the whole test. Off: cell by cell. Same path tables"
+  },
+  {
+   "names": [
+    "sim_PathMergeByIndex"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The path cluster made of 4 by 4 smaller ones is worked out over numbered nodes: the smaller clusters' edge costs are laid out once, and the search from each border node runs over plain arrays and ends when the nodes it is asked for are reached. Off: a search with a table of nodes for each border node. Same path tables"
   },
   {
    "names": [
@@ -2664,6 +3420,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `sim_ParallelPath` and `sim_PathReplay`: a queued search whose inputs equal a recorded search's gets no worker job; its queue hands over the record when everything it read holds, or runs the search, as with `sim_ParallelPath` off. Same paths"
+  },
+  {
+   "names": [
+    "sim_ParallelPathJobLinks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPath`: a path finder has the number of its newest search run ahead, so a write of the finder (a new goal, a stop) ends that search at once. Before, every write looked through all searches of the phase, which for an order to thousands of units took up to half of the step. `sim_ParallelPathCheck` compares both. Same paths. 0: every write looks through them"
   },
   {
    "names": [
@@ -3150,6 +3918,18 @@
   },
   {
    "names": [
+    "snd_GameOverFade"
+   ],
+   "kind": "console variable",
+   "area": "Sound",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Seconds the world's sounds (units, weapons, explosions, and ambience) take to fade out once a game or replay is over. They then stop, and a beat after the end (a single step, another focus army) starts none. The interface, music, and voices play on. A replay that seeks back has its sounds again. 0: as the original, whose unit loops play on until the session closes. Client only; the sim never reads it"
+  },
+  {
+   "names": [
     "lua_HookProbeCache"
    ],
    "kind": "console variable",
@@ -3330,6 +4110,18 @@
    "startup": "`/nolistreadahead` turns it off at startup; `/con`",
    "applies": "when the menu starts",
    "text": "Windows only: eight threads open the files that the menu's lists of maps and mods read once (`_scenario.lua`, `_options.lua` and `_strings.lua` of each map, `mod_info.lua` of each mod). The first time a file is opened after a start of the PC costs about 5 ms on Windows, probably above all for the virus scanner, and the menu opens them one after the other: with 562 maps it stood still for 3.6 s and more. Same lists"
+  },
+  {
+   "names": [
+    "ui_SharpMapPictures"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The picture of a map in the room and in the map list. A map file stores one of 256x256 pixels, which a large display stretches to 1280 and more. 1 draws the picture anew from the map's own heights and water where it is shown larger than it is stored, with the stored picture's colours, off the main thread: the stored picture shows until the other is ready. It is 2, 3, 4, 6, 8, 12 or 16 times as large as the stored one, by its place on the display. 56 maps on one processor of a server: 0.12 s at 512, 0.23 s at 1024 and 0.58 s at 2048 in the middle; on eight 0.05, 0.07 and 0.15 s. A map whose stored picture shows something else than its ground keeps it. 0 always stretches the stored one"
   },
   {
    "names": [
@@ -3546,6 +4338,43 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Each frame the interface reads the depth of its shown controls to keep its draw order. While the set of shown controls stays the same, it now reads only the controls whose layout Lua changed since the last frame (and the few whose layout can't be kept); any control shown, hidden, made or removed reads them all again. It needs `ui_LayoutCache` (with that off, every control is read as before). With every interface feature open in a game on a GTX 1060 (Direct3D 12, 1080p, 8 switches each way) the depth refresh went from 0.056 to 0.031 ms in the updated look and from 0.087 to 0.057 ms in the original look (0.044 to 0.030 ms with the order reversed); the interface pass as a whole stays within its run-to-run spread of about 0.02 ms. `ui_DepthDirtyVerify 1` is a slower check that also reads every control each frame and warns about any whose depth differs: it found none in a game while a test panel changed depth 70 times and `ui_LayoutCache`, `ui_DepthDirty` and `ui_ShownList` were switched off and on, on the launcher's pages, in the skirmish room, or with two sets of 10 and 7 UI mods, in both looks. 0 reads every shown control's depth each frame, as before"
+  },
+  {
+   "names": [
+    "ui_SafeArea"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "`system`",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Which edges of the window the interface keeps off, so that no button lies under a phone's camera hole. `system`: what Android says that the hole takes; other systems say nothing. `off`: none, as before. `left,top,right,bottom`, as `120,0,0,40`: that many of the window's pixels, to try it on a computer. The 3D view and a picture behind the whole interface fill the window in any case. At most a quarter of the picture at each edge"
+  },
+  {
+   "names": [
+    "ui_EngineUnits"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The engine draws the interface at its size: Lua lays everything out in units, as many as fit into the window, and the engine draws each as so many pixels, so that what a mod or an old dialog writes into a control is enlarged with the rest. At 125, 150 or 175 % the sides of pictures and lines move onto whole pixels. 0: Lua multiplies the sizes that go through FAF's layout helpers, and all others stay small, as before. Not used on touch screens"
+  },
+  {
+   "names": [
+    "ren_InterfaceInWindow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "In full screen at a resolution other than the display's: 1 draws the interface after the picture was fitted into the window, in the display's own pixels, so its text and lines are sharp at any resolution and Interface size does not depend on the resolution. 0 draws it into the picture, which then enlarges it too. Nothing to do where the picture is as large as the window. Costs the graphics card 0.37 ms a frame (GTX 1060, Direct3D 12, a paused match, a picture of 1920x1073 in a window of 3840x2147, switched four times in one match: 5.87 against 5.51 ms)",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -3897,6 +4726,18 @@
   },
   {
    "names": [
+    "ui_EngineersFollowWaypoint"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1: an engineer that has finished at the attack-move waypoint of its factory waits there, and goes along when the waypoint is dragged: the drag also sends one ordinary attack-move for all that wait. It waits until it gets any other order (a stop included) or the waypoint is gone. An engineer that ended farther from the waypoint than it looks for work (its blueprint's `AI.GuardScanRadius`) doesn't wait: another player of a shared army may have stopped it there. Engineers of a loaded game begin with their next arrival. 0 leaves them where they are, as retail does. Client-only: replays and games with other players stay in sync, and in a replay nothing is sent"
+  },
+  {
+   "names": [
     "ui_QueueOverDying"
    ],
    "kind": "console variable",
@@ -4182,7 +5023,7 @@
    "default": "0",
    "startup": "`/con` or Options > Video > Movement Dust",
    "applies": "live",
-   "text": "Terrain-coloured dust where visible moving vehicles meet the ground. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
+   "text": "Dust on land, spray at the waterline and wakes behind hovercraft. Each foot can raise dust or spray on its own. A submerged unit adds neither. A hovercraft keeps the wake it has and fills in any missing parts. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
    "group": "Renderer and graphics card"
   },
   {
@@ -4349,9 +5190,9 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Explosion and weapon lights (off until the player turns it on)",
+   "startup": "`/con`, and Options > Video > Explosion and weapon lights, Simple (off until the player picks it)",
    "applies": "live",
-   "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while Options > Video > Dynamic Lights (`ren_DynLights`) is not Off and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
+   "text": "Direct3D 12 and Vulkan: explosions, muzzle flashes, engines, projectiles and beams light the ground and the units around them. Forged Alliance's effects carry no light data, so the lights come from each beat's particles: additive ones (and the scripts' `TLight` particles) and the newest end of additive trails, in the colour of their ramp texture (read once per texture: its alpha-weighted colour over the first 60 % of life, so UEF build effects light blue, Cybran red, fire orange), and additive beams in their own colour at full brightness, where they hit and, smaller, where they start; sources within 3 units merge into one light, which moves and fades with its source's life (at most 1.2 s). A half-resolution compute pass after ambient occlusion sums up to 96 lights per pixel from the depth of terrain and opaque meshes (falloff to each light's radius, softened by the angle to the surface), and the composite reads a copy of the frame and adds colour x light, filling at most `ren_DynamicLightRoom` (0.7) of the room between the pixel and white along a smooth curve (white is 1, or 1.6 under the HDR pass's curve), so lit ground keeps its hue and bright ground (sand, snow) never turns white under a flash; without a frame copy it brightens by colour x light (`GpuBlend::Brighten`), at most twice as bright. Costs about 0.55 ms GPU (0.4 ms of it before the frame copy) and 0.08 ms CPU per frame while lights are in view, nothing without (TITAN RTX, 1920x1080, Direct3D 12, a 40-against-40 battle). It does nothing while `ren_DynLights` (the levels Low to Ultra of the same option) is not 0 and the lit effects are loaded: those lights replace it ([DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md)). 0 off. `ren_DynamicLightIntensity` / `ren_DynamicLightRadius` (1 / 1) scale brightness and reach; `ren_DynamicLightTest` (0) puts a white diagnostic light that many units wide on the view's centre; `ren_DynamicLightRoom` (0.7, live) the share of the room up to white a light may fill",
    "group": "Light, HDR and colour"
   },
   {
@@ -4440,7 +5281,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Temporal anti-aliasing (off until the player turns it on)",
+   "startup": "`/con`, and Options > Video > Temporal anti-aliasing (TAA) (off until the player turns it on)",
    "applies": "live",
    "text": "Direct3D 12 and Vulkan: temporal anti-aliasing of the first world view. Its world passes draw with the projection moved by a sub-pixel offset (8 steps of a Halton (2, 3) sequence, more with `ren_TaaSharp`); a compute pass after the refracting effects rebuilds each pixel's world point from the depth, reprojects it into the last frame's unmoved view, reads the history there (bilinear), clips it to the pixel's 3x3 neighbourhood this frame (mean +- 1.25 standard deviations in YCoCg) and blends `ren_TaaHistory` (0.9) of it in; the result is both the next history and the frame. The view's overlay (strategic icons, the interface) draws with the unmoved camera after it, so it stays pixel-exact; world-space markers drawn before it (range rings, selection brackets, the playable boundary) are smoothed with the world. The shadow map is fitted to the unmoved camera. The history starts over on another camera, a map change, a replay going back, or a camera jump; preview pictures don't use it. Replaces `ren_Fxaa` while on (FXAA still runs on a frame the resolve didn't take). Units carry no motion vectors: the history also keeps each pixel's distance along the view, and where a unit moved away from a pixel or onto it (the reprojected point was at another distance) the history there is dropped (`ren_TaaReject`); the neighbourhood clip catches the rest. 0 off",
    "group": "Sharpness and frame rate"
@@ -4486,6 +5327,19 @@
   },
   {
    "names": [
+    "ren_TaaTextures"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (the history starts over)",
+   "text": "With `ren_Taa`: 1 the resolve writes the picture that `ren_Sharpen` and `ren_Grade` read into a texture itself; 0 a draw over the view (`TaaCopy` in the profile) copies it out of the last frames for them, as before. The picture is the same. It takes one more texture of the window's size (33 MB at 3840x2160). It needs `ren_OutputDirect`, and a graphics card whose compute passes can write such textures: the log's line \"TAA: on this renderer\" ends with what is used",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_TaaSharp"
    ],
    "kind": "console variable",
@@ -4509,6 +5363,19 @@
    "applies": "live",
    "text": "With `ren_Taa`: 1 a unit that moves reads the last frames where it was a frame ago. Before, everything read them where the ground was, so the lines on a driving or turning unit were lost and its edges went jagged, the more the smaller the world is drawn (`ren_RenderScale`). In the test's scene (`ADrivingUnitKeepsItsLines`) a driving unit is about half as far from the ideal picture as before, and the ground behind it no worse. The units that moved, by a hundredth of a pixel or more and at least three pixels across, are listed by squares of 16x16 pixels, up to 24 a square, each as the box round its mesh with the height of the ground or water under it, which stands still; what turns or walks within the box follows the body, and what reaches out of the box, projectiles, trees and effects follow the camera. A frame in which no unit in view moved asks nothing. 0 is as before",
    "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_Upscaler"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live (the history starts over)",
+   "text": "With `ren_Taa`, on Direct3D 12 and Vulkan: who makes the picture from a world drawn smaller than the view and from the last frames. 0 our own upscaler; 1 AMD's FSR 3.1, from its own shaders. It knows where the camera and the units were a frame ago, as our own does with `ren_TaaMotion`. It runs on graphics cards of any maker that can write and read the kinds of textures it keeps (the log's line \"FSR 3.1\" says so), for a 3D resolution up to 100 % and at most 4096 pixels a side, in a view that starts in the window's corner; every other frame is our own's, and Adaptive stays at 100 % at most. Tried on NVIDIA cards only. Its shaders are compiled in the background when it is first chosen, and our own goes on until they are ready. `ren_TaaHistory`, `ren_TaaReject`, `ren_TaaSharp`'s reads and `ren_ShadingRate` have no effect on its frames. Measured on a GTX 1060 at 1920x1080 in a scene at rest: 2.8 ms of the card's time a frame at 67 % (our own 1.9 ms), 2.5 ms at 50 % (2.1 ms), 3.9 ms at 100 % (0.9 ms, where the picture of our own is also nearer to one drawn at twice the size); its textures take about 90 MB at 67 % and 140 MB at 100 %",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -4559,7 +5426,7 @@
    "default": "1; a new profile starts on -1 (`ren_DeviceClass` 2 or 3; on Android 1) or 0 (`ren_DeviceClass` 0 or 1)",
    "startup": "`/con`, `/renderscale default\\|adaptive\\|200\\|150\\|125\\|100\\|85\\|75\\|67\\|50\\|33`, and Options > Video > 3D resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.33 to 2; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.33 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.33 to 2; 1 draws at full size, on macOS at the size chosen in Resolution ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.33 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -4655,6 +5522,19 @@
   },
   {
    "names": [
+    "ren_AtmosphereRowPad"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "5",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere`: the samples left free after each row of the fog's half-size buffer, 0 to 256. At 3840 pixels across, full rows start where the card reads several rows from the same part of its memory, one after the other. 0: full rows. The picture is the same",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_AtmosphereDrift"
    ],
    "kind": "console variable",
@@ -4739,7 +5619,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Ray-traced water reflections (off until the player turns it on)",
+   "startup": "`/con`, and Options > Video > Water Reflections, Ray traced (listed on graphics cards that trace rays; on in the Ultra preset there)",
    "applies": "live",
    "text": "On Direct3D 12 and Vulkan with ray queries: FAF's water2.fx reflects the sky cubemap and a mirrored copy of the units; the effect layer rewrites its `float4 <name> = texCUBE(SkySampler, R);` so each water pixel first traces the reflected ray (from `ViewPosition - inV.mViewVec`, up to `ren_RayWaterReach` 400 units) into the ray-traced scene (ground and meshes, trees as solid). Where it meets something on the screen, the colour of the frame drawn before the water (the refraction copy) at that point is mixed over the sky, fading out towards the screen's edges; elsewhere the sky stays. Hills, ground and units around lakes and the sea then show in the water. The hit's colour is taken only where the scene depth at that pixel is the hit's own (`ren_RayWaterDepthTest`), so something nearer the camera is not mirrored in its place; off-screen and rejected hits keep the sky. Measured against SSR ([RAY_TRACING.md](../graphics/RAY_TRACING.md)): about half the cost in the water pass, 2 to 4 levels of difference; it costs the ray scene's build too. 0 off",
    "group": "Shadows"
@@ -4791,7 +5671,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Detailed water",
+   "startup": "`/con`, and Options > Video > Sun glitter and clear shallows",
    "applies": "live",
    "text": "On Direct3D 9 at high graphics fidelity, a separate Shader Model 3 pass uses the same wind, depth tint, sun, glints, caustics and shore foam. Switching it off or failing device validation leaves the original pass in use. Water simulation is independent. On Direct3D 12 and Vulkan, high graphics fidelity: the engine appends `scfa/effects/water_hd.fx` (data/scfa in the repository) to FAF's `water2.fx` as the effect loads and points FAF's high-fidelity water pass at its `WaterHdSelectPS`, which draws FAF's `HighFidelityPS` or the detailed water by the `WaterHdEnabled` parameter (set from this switch on each water draw). The detailed water keeps the map's water settings and adds: four travelling swell waves along the map's wind (the first normal layer's movement) with gently bending crests, calmer in shallow water; the swell and the map's repeating ripples fade into the sun's roughness as the view pulls back, so open water shows no grid at strategic zoom; waves and normal-map detail smaller than a pixel turn into roughness of the sun's GGX highlight (with the mips' lost variance, Toksvig), so the sun's path widens with distance instead of flickering; sun sparkles near the camera (per half-unit cell a facet whose tilt turns over time); FAF's own depth tint between the map's `waterLerp` limits, so the map's colours stay; the reflection cut to half below 25 units from the camera and full past 140 (the bottom shows through near water), and the reflection and the sun fading out toward the shore; on maps with the original lighting the sun's highlight rolls off toward FAF's peak; caustics (light lines on the bottom of shallow sunlit water, moved by the surface's normal); wave relief (slopes facing the sun lighter, the others darker, fading with the swell); a waterline that fades in over the first depth instead of a hard edge, with a thin foam line running in and out along it. Ray-traced water reflections (`ren_RayWaterReflections`) apply to it as to FAF's water. The random values behind the swell's bends, the caustics, sparkles and foam come from a 256x256 noise texture the engine builds once (`WaterHdNoise`) instead of being hashed per pixel. Its settings are constants at the top of the file, read at startup. If it doesn't compile against `water2.fx`, the log says so and FAF's water is drawn. 0 draws FAF's water",
    "group": "Water"
@@ -4804,7 +5684,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, Options > Video > Dynamic Lights (Off / Low / Medium / High / Ultra = 0..4), `/dynlights` builds the effects lit",
+   "startup": "`/con`, Options > Video > Explosion and weapon lights (Off and Simple 0, Low to Ultra 1..4), `/dynlights` builds the effects lit",
    "applies": "live; Off to a level rebuilds the mesh, terrain and water effects once",
    "text": "Direct3D 11, 12 and Vulkan: explosions, fire, beams, trails, projectiles and glowing units light the ground, the decals, the meshes and the water, with shadows (units, buildings, ridges, the sun's shadow of the terrain), from a GPU irradiance field the material shaders sample; the effect files are patched as they load. Render only. About 0.2 s to switch on on Direct3D 12 and Vulkan, a background compile of about 20 to 30 s on Direct3D 11. [DYNAMIC_LIGHTS.md](../graphics/DYNAMIC_LIGHTS.md), [LIGHTING_V2.md](../graphics/LIGHTING_V2.md)",
    "group": "Light, HDR and colour"
@@ -4842,10 +5722,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "4",
+   "default": "5",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Which tiles (8 x 8 cells of a layer) of the irradiance field a frame works out and copies into its atlas. The field of every step is the same but for the rounding of the sums; among many lights a shadow ray may pick another one. 0 all of them, every frame. Each step adds to the one before: 1 only tiles that hold light or changed (a tile without light keeps its heights and its sun until the ground, the sun or the window moves); 2 the lights and shadow casters near each block of 4 x 4 tiles are listed on the CPU, so a tile no longer looks through all of them; 3 a light is left out of the layers it is too low or too high to reach; 4 only tiles the view shows, and those up to 24 units round it: the lit ones every other frame while the window stays in place. The number of tiles is in the log line of `ren_DynLightsLog`; the passes are `LightField`, `LightFieldCopy` and `LightFieldHeights` (the map's heights, when they changed) under `SCFA_GPU_PROFILE`. [LIGHTING_V2.md](../graphics/LIGHTING_V2.md)",
+   "text": "Which tiles (8 x 8 cells of a layer) of the irradiance field a frame works out and copies into its atlas. The field of every step is the same but for the rounding of the sums; among many lights a shadow ray may pick another one. 0 all of them, every frame. Each step adds to the one before: 1 only tiles that hold light or changed (a tile without light keeps its heights and its sun until the ground, the sun or the window moves); 2 the lights and shadow casters near each block of 4 x 4 tiles are listed on the CPU, so a tile no longer looks through all of them; 3 a light is left out of the layers it is too low or too high to reach; 4 only tiles the view shows, and those up to 24 units round it: the lit ones every other frame while the window stays in place; 5 a lit tile rests while the lights that reach it and the shadow casters near its block stay the same: every other frame at once, as it would get the values it has, and altogether after 168 frames, when its shadows are averaged over 48 looks. The number of tiles is in the log line of `ren_DynLightsLog`; the passes are `LightField`, `LightFieldCopy` and `LightFieldHeights` (the map's heights, when they changed) under `SCFA_GPU_PROFILE`. [LIGHTING_V2.md](../graphics/LIGHTING_V2.md)",
    "group": "Renderer and graphics card"
   },
   {
@@ -4951,7 +5831,20 @@
    "default": "0.8",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Dynamic Lights on the ground, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units and the water take their light without it, as do maps on Direct3D 11 whose ground shader does not light itself",
+   "text": "Dynamic Lights on the ground, and the screen-space lights of `ren_DynamicLights`: how much brighter than its lit colour a light may make the ground (0.8: up to 1.8 times; ground darker than 0.2 counts as 0.2, so a flash still shows in shadow), 0.1 to 4. The exposure scales the lit ground and the light alike, so a light keeps its look at any exposure instead of glowing toward white. Units have a limit of their own (`ren_DynLightsUnits`); maps on Direct3D 11 whose ground shader does not light itself have none",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsWater"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Dynamic Lights on water by day: the part of what `ren_DynLightsRelative` allows on the ground that a light may add to the water's colour, 0 to 1. Water scatters little light back, so a building site at sea no longer stands in a coloured disc. What the waves mirror is not changed, and by night a light may add all of it",
    "group": "Light, HDR and colour"
   },
   {
@@ -4965,6 +5858,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Hdr`, the same lights: the brightness of the lit ground (display value, 1 white) at which a light may add half of what `ren_DynLightsRelative` allows, 0.2 to 4. Sand in the sun lit at 0.6 then gets at most about 1.5 times as bright under any number of lights instead of 1.8, dark ground hardly less than before. The lamps of `ren_DynamicLights` keep to it as well, in their own pass and in the one of `ren_LightLayer`. 0 turns it off; without the HDR picture it does nothing",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsUnits"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Dynamic Lights on units and props: how much light a surface may take on, against its own colour (1: at most about twice as bright, a mirrored highlight a little more), 0.2 to 4. A hull between many build beams or explosions keeps its plates and team colour instead of turning into one flat colour. 0: only what is over five times white is held back, as before",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_DynLightsBeamWhite"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.35",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Dynamic Lights: how much white the light of a beam keeps, 0 (the beam's pure colour) to 1 (white light). Build beams and lasers have a white core",
    "group": "Light, HDR and colour"
   },
   {
@@ -5069,7 +5988,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Ray-traced ambient light (off until the player turns it on, like every ray-traced option; key `ray_traced_ao_optin`)",
+   "startup": "`/con`, and Options > Video > Ambient Occlusion, Ray traced (listed on graphics cards that trace rays; on in the Ultra preset there)",
    "applies": "live",
    "text": "On Direct3D 12 and Vulkan with ray queries, with Ambient Occlusion on: `ren_Ao`'s occlusion by `ren_RayAoRays` rays (`ren_AoRadius` long) over the half-sphere above each point, against the same scene, instead of from the screen's depth, so occluders behind others count, and, while the shadow map is drawn, those off the screen whose shadow reaches the view (the shadow pass's batch, `ren_ShadowCasterCull`; with shadows off or past their range the scene holds the view's own batch). Its rays cost 0.25 ms (6) to 0.57 ms (16) in the occlusion pass, plus the ray scene's build. 0 the depth-based `ren_Ao`",
    "group": "Shadows"
@@ -5847,6 +6766,19 @@
   },
   {
    "names": [
+    "ren_WaterDepthHue"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "100",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WaterDepthLook`: a sea is navy where it is deep and turquoise over a bed, in percent. 0: its colour goes toward a pale grey with depth. Swamps, acid and lava keep their colour",
+   "group": "Water"
+  },
+  {
+   "names": [
     "ren_WaterUnitShapes"
    ],
    "kind": "console variable",
@@ -6127,7 +7059,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Anti-aliasing (Off 0, FXAA 1, SMAA 2)",
+   "startup": "`/con`, and Options > Video > Fast anti-aliasing (FXAA, SMAA) (Off 0, FXAA 1, SMAA 2)",
    "applies": "live",
    "text": "Anti-aliasing of the world views on Direct3D 11, 12 and Vulkan, which have no multisampled back buffer: the head is copied into the refraction target and drawn back through the algorithm inside each world view, colour only, before the view's overlays (strategic icons, range rings, projectile icons), the cartographic views and the interface, which stay pixel-exact. 1 is FXAA (edge thresholds 0.125/0.0625, a 12-sample search along the edge, a third of FXAA's usual sub-pixel smoothing (0.25 of 0.75), which keeps ground texture sharp). 2 is a lightweight SMAA 1x in three passes (edge detection, blend weights by a closed-form coverage instead of the reference area/search textures, neighbourhood blending; no diagonal search or corner rounding), which keeps thin lines such as wires and antennas sharper. 0 off (-1, the old automatic setting, means FXAA)",
    "group": "Sharpness and frame rate"
@@ -6330,7 +7262,7 @@
    "default": "2",
    "startup": "`/con`, and Options > Video > HDR lighting (Soft 2, Film 1)",
    "applies": "live",
-   "text": "Tone curve of `ren_Hdr`, applied to linear light (display values decoded with a 2.2 power): 0 clamp (the 8-bit picture), 1 the ACES filmic fit (Narkowicz 2016), 2 roll-off (unchanged below `ren_HdrKnee`, compressed smoothly towards white above it). Roll-off is the default because ACES also changes mid tones: on SCMP_009 at 1080p it changed 80-86 % of the selection-bracket and range-ring pixels by about 10-13 levels, while roll-off leaves 99.4 % or more of each frame within 8 levels of `ren_Hdr 0`",
+   "text": "Tone curve of `ren_Hdr`, applied to linear light (display values decoded with a 2.2 power): 0 clamp (the 8-bit picture), 1 a film curve (half way between the ACES fit at 1.1 times the light and the roll-off, so shade is not pressed to black), 2 roll-off (unchanged below `ren_HdrKnee`, compressed smoothly towards white above it). Roll-off is the default because a film curve also changes mid tones: on SCMP_009 at 1080p the ACES fit changed 80-86 % of the selection-bracket and range-ring pixels by about 10-13 levels, while roll-off leaves 99.4 % or more of each frame within 8 levels of `ren_Hdr 0`",
    "group": "Light, HDR and colour"
   },
   {
@@ -6341,9 +7273,9 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1",
-   "startup": "`/con`, and Options > Video > Exposure (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it)",
+   "startup": "`/con`, and Options > Video > Picture brightness (Darker 0.55, Dark 0.75, Normal 1, Bright 1.35, Brighter 1.8, Brightest 2.4; no preset sets it)",
    "applies": "live",
-   "text": "Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off. The ACES fit multiplies by a further 1.1, which keeps the mean brightness of land views within a few percent of the 8-bit picture (about 1.2 matches land exactly, 0.9 to 1.0 sea)",
+   "text": "Multiplier on linear light before `ren_HdrCurve`, 0.05 to 8, with `ren_HdrAutoExposure` on or off.",
    "group": "Light, HDR and colour"
   },
   {
@@ -6367,7 +7299,7 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "0",
-   "startup": "`/con`, and Options > Video > Automatic exposure (on in the Ultra preset)",
+   "startup": "`/con`, and Options > Video > Brighten dark views (on in the Ultra preset)",
    "applies": "live",
    "text": "With `ren_Hdr`: a compute pass meters each frame (log average of linear luminance over 4096 points, weighted to the middle, interface pixels and the screen outside the map's outline left out, so the dark past the map's edge seen from far out does not brighten the map; towards the farthest zoom it settles at 1) and eases an exposure toward `ren_HdrAutoKey` / that average, within `ren_HdrAutoMin`..`ren_HdrAutoMax`, on top of `ren_HdrExposure`; brightening at 1.2 and darkening at 2.5 per second. Range rings and brackets keep the exposure without it. About 0.02-0.03 ms of GPU time at 1080p (D3D12 and Vulkan)",
    "group": "Light, HDR and colour"
@@ -6418,10 +7350,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0.1",
+   "default": "0.065",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_HdrAutoExposure`: the linear brightness a frame's log average is brought to, 0.01 to 0.5. On SCMP_009 under cloud with the Ultra preset, 0.1 brings land views from a mean of 34-42 to 86-91 (of 255)",
+   "text": "`ren_HdrAutoExposure`: the linear brightness a frame's log average is brought to, 0.01 to 0.5. A base on Seton's Clutch shows a middle brightness of 73 of 255 at 0.065 and 104 at 0.1",
    "group": "Light, HDR and colour"
   },
   {
@@ -6509,8 +7441,8 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0",
-   "startup": "`/con`, and Options > Video > HDR bloom (0.4; on in the Ultra preset)",
+   "default": "0.4",
+   "startup": "`/con`; it comes with Options > Video > HDR lighting and Wide glow",
    "applies": "live",
    "text": "With `ren_Hdr` and the wide bloom on (`ren_BloomWide`, Direct3D 12 and Vulkan): the strength of a glow spread from the float frame's light above `ren_HdrBloomThreshold`, halved five times (the first halving weighs each sample down by its own brightness, so a lone bright pixel that comes and goes with the view can't blink the glow) and added back up, added to the light before the exposure and the tone curve (0 to 4; 0 off). The 8-bit wide bloom of the materials' glow still runs after it. About 0.06 ms of GPU time at 1080p",
    "group": "Light, HDR and colour"
@@ -6694,7 +7626,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_RenderScaleFps`: the smallest share of the picture it may choose (the window, or the smaller size chosen in Primary Adapter), 0.33 to 1. 0 goes by the picture's size: what leaves 960x540 pixels, which is 0.5 at 1920x1080 and below, 0.375 at 2560x1440 and 0.33 (1280x720 pixels) at 3840x2160. A larger floor keeps the picture sharper and gives up the frame rate sooner; 0.5 is the fixed one of before",
+   "text": "`ren_RenderScaleFps`: the smallest share of the picture it may choose (the window, or the smaller size chosen in Resolution), 0.33 to 1. 0 goes by the picture's size: what leaves 960x540 pixels, which is 0.5 at 1920x1080 and below, 0.375 at 2560x1440 and 0.33 (1280x720 pixels) at 3840x2160. A larger floor keeps the picture sharper and gives up the frame rate sooner; 0.5 is the fixed one of before",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6811,8 +7743,73 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_SkySim`: the sun's disc, 1 about two degrees across, 0 none, up to 4",
+   "text": "`ren_SkySim`: the sun's disc, 1 about two degrees across, 0 none, up to 4; `ren_SunDisc` draws its own size",
    "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_SunDisc"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Sun in the sky (on in the Ultra preset)",
+   "applies": "live",
+   "text": "On Direct3D 12 and Vulkan: a sun in the sky, with a darker rim, a tight corona and a wide, weak halo round it, warmer and wider the lower the map's sun stands, in the map's sun colour. By night the moon stands in its place, smaller and cool, without a glow of note. The disc is fixed to the world and drawn no higher than `ren_SunDiscLow`. Land, units, the map's sky decals and the clouds in front of it hide it, and the glow fades with the share of the disc that the frame's depth leaves open and with the clouds in front. The glow is drawn on the open sky alone and only fills the room between the sky and white, so land in front keeps its colours and the sky round the sun doesn't clip. Weather takes it away as it comes: a pale disc in snow, a pale smear in rain, nothing in a storm. The computed sky (`ren_SkySim`) draws this disc in place of its own, the classic dome gets the same one. Only the sky is drawn so: light, shadows and glints on water come from where the map has its sun. Nothing is drawn while the glow is outside the view, as in every view from above",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscLow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "8",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc`: the disc is drawn no higher than this many degrees over the horizon, in its true compass direction; a higher sun stays higher than a lower one, and one at the horizon stays there. On a 16:9 screen the camera sees up to 14 degrees over the horizon near the ground and 12 far out, and the sun of half the maps stands 34 degrees high or more. 0: where the light comes from; up to 45",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscSize"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1.5",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc`: the sun's disc in degrees across (0.3 to 6), in place of `ren_SkySimSunSize`; the moon's is 0.7 of it",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscGlow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc`: how strong the corona and the halo are, 0 none to 2",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscGap"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc` with `ren_SkySim` and `ren_Clouds`: how far the clouds open round the disc, so it is seen on a cloudy sky: 0 they may cover it, 1 clear sky round it and whole clouds 14 degrees from it. Rain, snow and storms open them as little as they show the disc",
+   "group": "Light, HDR and colour"
   },
   {
    "names": [
@@ -7063,6 +8060,19 @@
   },
   {
    "names": [
+    "ren_HitMarksRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HitMarks` on snowy ground, with `ren_HitMarksLean` and `ren_WeatherSnowRate` at work (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles where the snow is worked out for one pixel of each block of 2x2, craters and burnt ground on the snow are worked out for the same pixel, and `ren_Taa` puts the pixels together as it does the snow's. Units and buildings that stand in a crater keep their outline pixel by pixel. Marks that lie under the snow are worked out as coarsely as the ground they lie on (`ren_ShadingRate`). 0: every pixel in every frame",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ShieldRipples"
    ],
    "kind": "console variable",
@@ -7071,7 +8081,7 @@
    "default": "0",
    "startup": "`/con`, and Options > Video > Shield waves (on in the Ultra preset)",
    "applies": "live",
-   "text": "On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side. The ring is wider and brighter the more damage the hit did, by the damage's logarithm from 10 to 5000: the damage is the health the dome lost in the two game ticks before the hit showed, shared by the hits that show together. That is one shell's damage when hits come apart; under heavy fire the game shows only some of the hits, and a dome also loses health to hits on a dome it overlaps, so there a ring's size is an average of what the dome took. Health the dome gains in the tick of a hit, from engineers repairing its generator, is taken off: a light hit then draws a ring smaller than its damage. Behind the ring runs a trough that gives no light. The heights of all waves at a point are added before anything is lit, so rings that cross are brighter there and a ring in another's trough is dark. A wave carries on into each allied dome that overlaps the one hit and whose unit the game shares hits with (shield structures and units marked for it), at 55 % strength, from the point of the two domes' common circle nearest to the hit and at the moment the wave gets there. A wave stays on its dome when the dome moves. Personal shields and shields that are not round (the Czar's) get none. At most 12 waves are drawn on a dome and 64 domes in a frame. Read from the impact entities the sim sends for the hits the player's army sees, and drawn over the shields: nothing in the sim. Profile scope `ShieldRipples`",
+   "text": "On Direct3D 11, 12 and Vulkan: a hit on a shield dome sends a wave over it: one ring that runs along the surface from the hit, round the dome in about 1.5 to 3 seconds by its size, and gathers again on the far side. The ring is wider and brighter the more damage the hit did, by the damage's logarithm from 10 to 5000: the damage is the health the dome lost in the two game ticks before the hit showed, shared by the hits that show together. That is one shell's damage when hits come apart; under heavy fire the game shows only some of the hits, and a dome also loses health to hits on a dome it overlaps, so there a ring's size is an average of what the dome took. Health the dome gains in the tick of a hit, from engineers repairing its generator, is taken off: a light hit then draws a ring smaller than its damage. Behind the ring runs a trough that gives no light. The heights of all waves at a point are added before anything is lit, so rings that cross are brighter there and a ring in another's trough is dark. A wave carries on into each allied dome that overlaps the one hit and whose unit the game shares hits with (shield structures and units marked for it), at 55 % strength, from the point of the two domes' common circle nearest to the hit and at the moment the wave gets there. A wave stays on its dome when the dome moves. Personal shields and shields that are not round (the Czar's) get none. At most 12 waves are drawn on a dome and 64 domes in a frame. Read from the impact entities the sim sends for the hits the player's army sees, and drawn over the shields: nothing in the sim. The value picks the look. 1 electric arcs: thin discharges in the faction's colour that writhe over the dome where the wave passes. 2 a lightning ring: the front itself is a jagged bolt with arcs behind it. 3 bolts that run out from the hit. 4 the plain ring of light described above, alone; under the others it is only a faint glow. The arcs move in game time and stand still in a pause. Profile scope `ShieldRipples`",
    "group": "Particles and effects"
   },
   {
@@ -7087,6 +8097,60 @@
    "applies": "live",
    "text": "`ren_ShieldRipples`: how bright the waves are (0 to 8), and 1 to write each hit, and the first dome its wave carries on into, to the log",
    "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_UnitWet"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Wet units (on in the Ultra preset)",
+   "applies": "live",
+   "text": "On Direct3D 12 and Vulkan: a unit that comes out of the water (an amphibious tank on a beach, a submarine that surfaces) is wet up to the line the water reached on it: a little darker, deeper in colour, and with the gloss that rain has on units. The line is uneven and soft. The unit dries from the top down and in its hollows last, over `ren_UnitWetSeconds` of game time. In the first seconds water sheets down its sides, then runs in single streams, fewer and fewer. Drops and short strings of drops fall from its lower half to the ground or the sea, many at first and none ten seconds after the water left it; each ends in a small ring. The ground they fall on is damp for as long. A unit that only bobs on the water, hovers over it or never was in it shows nothing, and nor does one that the player doesn't see. While it rains (`ren_Weather`) units and ground have the rain's look instead, and only the drops are added. The pixels a wet unit covers are copied into a buffer and the unit is drawn once more as a box that reads them, all such units in one draw; at most 64 units in a view. A pause holds it, and a replay that goes back starts over. Drawn only, nothing in the sim. Profile scopes `UnitWet`, `UnitWetDrops`, `UnitWetFollow`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitWetSeconds"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "20",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_UnitWet`: how long a unit and the damp ground take to dry, in seconds of game time (1 to 300); the deepest hollows take a fifth longer",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitWetDark",
+    "ren_UnitWetColour",
+    "ren_UnitWetGloss"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.42, 0.8, 2.6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_UnitWet`: how much darker wet paint is (0 to 0.8), how much deeper its colour is (0 to 2), and how strongly it mirrors the sky and the sun (0 to 4; 1 is the gloss that rain gives)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitWetDrops"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_UnitWet`: how many drops fall from a unit (0 none, to 4). The number also goes by the unit's size and gets smaller as a drop gets under a pixel; at most 320 a unit",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -7259,7 +8323,20 @@
    "default": "60",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Weather`: seconds of real time, none of it in a pause, for the ground to become fully wet or snowed over; it dries or thaws over twice that; 0 at once",
+   "text": "`ren_Weather`: seconds of real time, none of it in a pause, for full rain or snow to make the ground wet or snowed over; it dries or thaws over twice that; 0 at once",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherChangeSeconds"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "25",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` and the map environment: seconds of real time for a storm to come out of a clear sky or to go; rain and snow take about 0.7 of it. The parts come one after the other: thick air and dimmer light, drops, more drops, the storm, and go in the order storm, drops, light, air. Fog, haze and exposure that a map or a script asks for glide over the same time. Weather picked in the game takes as long, and the ground then gets wet or white, or half dry again, in 0.8 of it. 0: all at once, as before",
    "group": "Sky, fog and weather"
   },
   {
@@ -7283,10 +8360,23 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "-1",
-   "startup": "`/con`",
+   "startup": "`/con`, and the weather button beside the map's buttons in a game",
    "applies": "live",
    "text": "Holds the hour of the day at this value, 0 to 24 (12 is noon), whatever `ren_DayNight` says; -1 lets it run. For screenshots and for trying a map's light",
    "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_WeatherHold"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "-1",
+   "startup": "`/con`, and the weather button beside the map's buttons in a game",
+   "applies": "live",
+   "text": "Holds the weather whatever `ren_Weather`, the map or the lobby's host say: 0 none, 1 rain, 2 snow, 3 a storm; -1 leaves it to them. The button's window sets it and `ren_DayNightHour` for the game being played; the next game starts with both at -1",
+   "group": "Sky, fog and weather"
   },
   {
    "names": [
@@ -7454,7 +8544,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Weather` snow on the ground, where `ren_ShadingRate` works (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles of the picture where only ground lies that is whole under snow, the snow works out one colour for a block of 2x2 pixels: that of one of the four, another one each frame. `ren_Taa` takes it for that pixel alone and leaves the others their history, so a still picture is as fine as with every pixel worked out (after about 32 frames; at once after a jump of the camera, whose first frame works out every pixel). Ground that just came into view shows a smooth mix of the colours around until then, and the edge of a shadow that moves over the snow trails by a few pixels more. Edges of units, trees and land and everything drawn over the snow keep every pixel; the ground's normals follow `ren_WeatherSnowRateNormals`. 1: in pictures of 1800 lines and more. 2: in every picture. 0: every pixel in every frame. Not while the world is drawn at another size than the view (`ren_RenderScale`), without `ren_WeatherSnowQuads`, or with `ren_TaaHistory` under 0.5",
+   "text": "`ren_Weather` snow on the ground, where `ren_ShadingRate` works (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles of the picture where only ground lies that is whole under snow, the snow works out one colour for a block of 2x2 pixels: that of one of the four, another one each frame. `ren_Taa` takes it for that pixel alone and leaves the others their history, so a still picture is as fine as with every pixel worked out (after about 32 frames; at once after a jump of the camera, whose first frame works out every pixel). Ground that just came into view shows a smooth mix of the colours around until then, and the edge of a shadow that moves over the snow trails by a few pixels more. Edges of units, trees and land and everything drawn over the snow keep every pixel; the ground's normals follow `ren_WeatherSnowRateNormals`. 0: every pixel in every frame. Not while the world is drawn at another size than the view (`ren_RenderScale`), without `ren_WeatherSnowQuads`, or with `ren_TaaHistory` under 0.5",
    "group": "Sky, fog and weather"
   },
   {
@@ -7481,6 +8571,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Weather` while snow lies, not on Direct3D 9: how the snow on units, trees and rocks is worked out; the picture is the same. 1: a first pass keeps the slope of whatever stands over the ground, once a pixel, and marks the 16x16 tiles of the view that have something to draw; the snow is worked out in those alone, reads the kept slopes, and is drawn at once with its added light. 0: the pass goes over every pixel, works out twelve slopes around each one on a unit, and draws the whole view twice. The kept slopes take 4 bytes a pixel (33 MB at 3840x2160). Rain on ground without snow always takes the old way",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSurfaceInDraw"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WeatherSurfaceTiles` 1 while snow lies, Direct3D 12 with `d3d_DepthShared` 2: where the snow on units, trees and rocks is worked out. 1: in the draw that puts it over the frame, over the tiles that have any. 0: in a compute pass over the view before that draw, which writes two numbers a pixel for the draw to read. Wet ground (rain on lying snow) and lightning always take the compute pass, and so do Vulkan and Direct3D 11. The render profile then counts all of it in `WeatherSurfaceDraw`, and `WeatherSurfaceLook` is gone. The picture is the same",
    "group": "Sky, fog and weather"
   },
   {
@@ -8048,7 +9151,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) may take, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. 0 draws bucket by bucket. 2 is as 1, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
+   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) takes, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. A merged draw saves processor time and costs the card some, as each pixel finds its texture in the list: in a fight on a GTX 1060 at 1080p the frame thread worked 0.3 ms less and the card 0.3 to 0.5 ms more. So 1 merges except while the frames wait for the card, by the wait of the last half second: it stops at 2 ms a frame and begins again below 0.5 ms, and a change soon after the last one waits longer each time, up to a minute, so it doesn't swing. A pass that `ren_ParticleCoarse` shades in blocks merges in every frame. A bucket whose own pipeline is not built yet keeps the merged one until it is. 0 draws bucket by bucket, 3 merges in every frame, and 2 is as 3, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
    "group": "Particles and effects"
   },
   {
@@ -8061,7 +9164,7 @@
    "default": "1 (0 on Android)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: gathered particles (`ren_ParticleBatch`) are drawn as polygons of up to eight corners round the part of their texture that shows, in place of whole squares, so the card shades fewer empty pixels. What is cut off is what adds exactly nothing, in every frame and strip the shader can show and in each mip level it reads. Inside the polygon a pixel may differ by a step or two of 255, as the card's filter rounds a little differently in other triangles. Each texture has two polygons: a close one for particles at least 1.25 times as large on the screen as a frame of their texture, and a wider one down to a quarter of that; smaller ones stay squares. Over FAF's own effects the first leaves 69% of the square and the second 77%, on average. A thread works them out as the textures come up, and the square is drawn until then. The square also stays with textures that fill it, animated ones whose particles don't all have the same frames, refracting particles, lights (`TLight...`), the buckets the two-resolution path (`ren_ParticleLowRes`) may take, `ren_ParticleVertices`, and techniques of a mod whose shaders are written another way. In a large fight on a GTX 1060 at 1920x1080 the particles take 1.05 ms of the card in place of 1.7. Works with the merged draws of `ren_ParticleMerge` and adds no draw. Turning it on in a game builds the effect anew. The log says how much of the squares is drawn, after every 32 textures (`ParticleTrim:`)",
+   "text": "Direct3D 11, 12 and Vulkan: gathered particles (`ren_ParticleBatch`) are drawn as polygons of up to eight corners round the part of their texture that shows, in place of whole squares, so the card shades fewer empty pixels. What is cut off is what adds exactly nothing, in every frame and strip the shader can show and in each mip level it reads. Inside the polygon a pixel may differ by a step or two of 255, as the card's filter rounds a little differently in other triangles. Each texture has two polygons: a close one for particles at least 1.25 times as large on the screen as a frame of their texture, and a wider one down to a quarter of that; smaller ones stay squares. Over FAF's own effects the first leaves 69% of the square and the second 77%, on average. A thread works them out as the textures come up, and the square is drawn until then. The square also stays with textures that fill it, animated ones whose particles don't all have the same frames, refracting particles, lights (`TLight...`), the buckets the two-resolution path (`ren_ParticleLowRes`) takes, `ren_ParticleVertices`, and techniques of a mod whose shaders are written another way. In a large fight on a GTX 1060 at 1920x1080 the particles take 1.05 ms of the card in place of 1.7. Works with the merged draws of `ren_ParticleMerge` and adds no draw. Turning it on in a game builds the effect anew. The log says how much of the squares is drawn, after every 32 textures (`ParticleTrim:`)",
    "group": "Particles and effects"
   },
   {
@@ -8075,6 +9178,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Direct3D 11, 12 and Vulkan: a particle's colour is its picture times its ramp, a second texture with the colour over its life. All pixels of a particle read the ramp at the same place, so the vertex shader reads it, once for each corner, and hands the colour on. Particles whose ramp has come to alpha 0 are left out, in the blends where nothing of them shows then (ALPHABLEND, ADD and the lights): many effects fade out long before their particles end. The picture stays the same. A particle.fx written in another way keeps its own shaders. Measured on a GTX 1060 (1080p, a paused fight with much smoke and fire), the card's time a frame: the close view goes from 17.1 to 15.8 ms with Direct3D 12 and from 12.2 to 10.9 ms with Direct3D 11, the usual height from 13.1 to 12.7 ms and from 8.2 to 7.7 ms; with Vulkan, and far out with all three, there is no difference. Not timed on a phone's card, so off on Android. Changing it in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 on cards that can shade in blocks of pixels (variable rate shading, tier 2), on views of 5 million pixels and more (4K): a particle whose picture is soft at the size it has on the screen, as smoke, dust and glows are, has its colour worked out once for a block of 2x2 pixels in place of four times. How soft each texture is gets measured once, in the background, from what its mip levels differ by; from that comes the least size of a particle for which blocks change it by no more than `ren_ParticleCoarseSteps`. The strength the particle has at its age counts too: a faint one may be smaller. Sparks and other sharp ones keep every pixel, and in all of them the edges and what stands in front do. Drawn in the same order, with the same blends and without a pass of its own. Only for particles in shared draws, so it needs `ren_ParticleMerge` and `ren_ParticleTrim`. Vulkan, Direct3D 11, smaller views and other cards shade every pixel. Takes about 0.2 ms less of the card's time a frame in a 4K battle with every effect on (a TITAN). Turning it on in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarseSteps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How much a particle that `ren_ParticleCoarse` shades in blocks may differ from one shaded for every pixel, in steps of 255 at its full strength, but for a few of its pixels. 0 shades every pixel, 1000 nearly every particle in blocks, for measuring what blocks can save at most",
    "group": "Particles and effects"
   },
   {
@@ -8153,6 +9282,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Millions of pixels the viewport needs before the low-resolution path runs at all (1600x900 is 1.44, 2560x1440 3.7, 3840x2160 8.3): below that the full-resolution fill of even a nuke costs less than the passes (RX 7900 XTX). 0 = no condition. Env `SCFA_PARTICLE_LOWRES_MINVIEWPORT`",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleLowResAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan, where the two-resolution path of `ren_ParticleLowRes` may run (a view of `ren_ParticleLowResMinViewport` million pixels and more, so at 4K): which buckets it takes is worked out before the particles are drawn. The others, all of them in most fights, are then drawn gathered, merged and as polygons (`ren_ParticleBatch`, `ren_ParticleMerge`, `ren_ParticleTrim`), as on a smaller view. A bucket too small to pay even if each of its particles filled the view is passed over without an estimate. 0 draws each bucket the path might take buffer by buffer, as whole squares. The same particles in the same order either way. Test: [ParticleLowResChoiceTests.cpp](../../tests/particles/ParticleLowResChoiceTests.cpp)",
    "group": "Particles and effects"
   },
   {
@@ -8253,7 +9395,7 @@
    "default": "off",
    "startup": "command line",
    "applies": "startup",
-   "text": "Full screen at the display's own resolution, without a mode change (Primary Adapter: Borderless window). New profiles start that way; see [DISPLAY.md](../playing/DISPLAY.md)"
+   "text": "Borderless window at the display's own resolution (Options > Video > Display mode); see [DISPLAY.md](../playing/DISPLAY.md)"
   },
   {
    "names": [
@@ -8264,8 +9406,8 @@
    "section": "Switches",
    "default": "0",
    "startup": "`/con`",
-   "applies": "when the game goes full screen (at startup, Primary Adapter, Alt+Enter)",
-   "text": "Windows with Direct3D 11, 12 or Vulkan, and Linux: 1 switches the display to the resolution chosen in Primary Adapter, refresh rate included, and the game is minimized whenever another window takes the keyboard. 0 leaves the display in its own mode: the game draws the picture at that resolution and fits it into the window, with black bars where the shapes differ, and frames follow the display's own rate. Direct3D 9 and 10, and Direct3D 11 on cards of feature level 10, always switch; macOS and Android never do. See [DISPLAY.md](../playing/DISPLAY.md#full-screen-at-another-resolution-than-the-displays)"
+   "applies": "when the game goes full screen (at startup, Display mode, Resolution, Alt+Enter)",
+   "text": "Windows with Direct3D 11, 12 or Vulkan, and Linux: 1 switches the display to the one chosen in Resolution, refresh rate included, and the game is minimized whenever another window takes the keyboard. 0 leaves the display in its own mode: the game draws the picture at that resolution and fits it into the window, with black bars where the shapes differ, and frames follow the display's own rate. Direct3D 9 and 10, and Direct3D 11 on cards of feature level 10, always switch; macOS and Android never do. See [DISPLAY.md](../playing/DISPLAY.md#full-screen-at-another-resolution-than-the-displays)"
   },
   {
    "names": [
@@ -8558,7 +9700,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A unit's strategic icon sits on the middle of its body (its collision box), so it stays on the body across the view; its life bar and labels, a Griff group's icon and a formation's ghosts go with it. 0 puts them all where the original game has them, the icon at the unit's feet, where it slides off a tall body toward the view's edges"
+   "text": "A unit's strategic icon sits on the middle of its body (its collision box), so it stays on the body across the view; its life bar and labels, a Griff group's icon and a formation's ghosts go with it. A building's icon is always at its feet, so a mass extractor stays in line with the storages round it. 0 puts them all where the original game has them, the icon at the unit's feet, where it slides off a tall body toward the view's edges"
   },
   {
    "names": [
@@ -9132,6 +10274,45 @@
   },
   {
    "names": [
+    "ren_TreeDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: near trees are drawn in two passes. The first writes only the depth of the leaf pixels that stay, the second lights the pixels at that depth, so the cut-out parts of the leaf cards and the leaves behind others are not lit; the picture is the same. 1: for batches large enough on the screen (a model at least 16 squared pixels across for each of its triangles, the batch 40,000 in all); 2: every batch; 0: every pixel of the leaf cards is lit and cut out afterwards, as before. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: units and buildings are drawn in two passes. The first writes only their depth, a little behind the model, without a pixel shader; the second is their own pass, which then skips most parts that lie behind others. The picture is the same. 1: for batches large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: every batch; 0: one pass, as before. The opaque shaders only (`Unit`, `Metal`, `Insect`, `Aeon`, `Seraphim`, the navies, `AeonCZAR`, `NomadsUnit`): units being built, cloaked, stunned or with a personal shield keep theirs. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_MeshDepthAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each view",
+   "text": "Direct3D 12 and Vulkan, high graphics: the largest units and buildings write their depth before the ground is drawn, so the ground's colour, its decals and splats are not worked out under them; they are then drawn in their place with their own technique, not with the copy of `ren_UnitDepthFirst`. 1: the 16 largest batches of those large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: the 16 largest whatever their size; 0: the ground first, as before. The shaders of `ren_UnitDepthFirst` only. A batch goes ahead once its own pass was drawn, so a unit whose shaders are still being built is never missing over a hole in the ground. A view that shows range rings or craters on the ground (`ren_HitMarks`) keeps the old order, as those are drawn by the ground's depth around a pixel; so do the map editor, `ren_Terrain 0` and wireframe. Grass tufts within a few pixels of a unit's outline may differ slightly where the edge of a decal lies under it. Profile row `MeshDepthAhead`. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GeometryDebug"
    ],
    "kind": "console variable",
@@ -9360,7 +10541,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "at each frame's end",
-   "text": "Direct3D 12, with `d3d_DrawThread` on: a frame is finished and presented by the draw thread right after its last draw, while the frame thread goes on with the interface, the camera and the simulation's news; the frame thread waits for it before it draws again. 0: the frame thread waits for the replay and presents when the next frame starts, so a finished frame lies through all of that first. The picture is the same and reaches the screen earlier. Presented from the frame thread as before with vertical sync, a frame limit (the limiter's even spacing stays), exclusive full screen, the performance panel or `d3d_SlowFrameLog`. In a battle at 1080p on a TITAN RTX the present took 0.37 ms of the frame thread and the wait for the replay 0.24 ms a frame. A test checks that the present comes behind its list and before its signal; the presents themselves are not tested",
+   "text": "Direct3D 12, with `d3d_DrawThread` on: a frame is finished and presented by the draw thread right after its last draw, while the frame thread goes on with the interface, the camera and the simulation's news; the frame thread waits for it before it draws again. 0: the frame thread waits for the replay and presents when the next frame starts, so a finished frame of a match lies through all of that first; in the menus it presents at once. The picture is the same and reaches the screen earlier. Presented from the frame thread as before with vertical sync, a frame limit (the limiter's even spacing stays), exclusive full screen, the performance panel or `d3d_SlowFrameLog`. In a battle at 1080p on a TITAN RTX the present took 0.37 ms of the frame thread and the wait for the replay 0.24 ms a frame. A test checks that the present comes behind its list and before its signal; the presents themselves are not tested",
    "group": "Renderer and graphics card"
   },
   {
@@ -9391,6 +10572,19 @@
   },
   {
    "names": [
+    "ren_FramesAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With vertical sync: how many finished pictures may wait for the display, 1 or 2. The system lets three wait, and each is one refresh more (16.7 ms at 60 Hz) between the mouse and what follows it on the screen. The main loop waits for the display, then takes the mouse's messages and draws; a menu's picture is shown at once, a match's when the next frame starts, so that the draw thread works on it beside the interface and the simulation's news. 0 takes 1 in the menus and 2 in a match, where the card draws one picture while the processor prepares the next, and for a while one more where refreshes are missed with these: a match then has the system's three, so it is not drawn slower than without the wait. 3 is the original way: no wait of ours, and every picture is shown when the next frame starts, behind its messages. Direct3D 12 and 11, and Vulkan where the driver has `VK_KHR_present_wait`; nothing without vertical sync. `d3d_SlowFrameLog` logs how long a picture took from the mouse's messages to the display.",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "d3d_SlowFrameLog"
    ],
    "kind": "console variable",
@@ -9399,7 +10593,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "between frames",
-   "text": "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets one line in the log that says where its time went: the frame thread's own work, Present, the wait for the card and which frame it waited for, how long the card stood still before that frame with its commands queued and without, when the card ran each frame in flight, and what the display counted. The swap chain's facts (buffers, latency, tearing, the monitors the window lies on) are written once and again when the window moves. 0 measures nothing",
+   "text": "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets one line in the log that says where its time went: the frame thread's own work, Present, the wait for the card and which frame it waited for, how long the card stood still before that frame with its commands queued and without, when the card ran each frame in flight, and what the display counted. The swap chain's facts (buffers, latency, tearing, the monitors the window lies on) are written once and again when the window moves. Every 240 pictures a line says how long after the mouse's messages they reached the display. 0 measures nothing",
    "group": "Renderer and graphics card"
   },
   {
@@ -9606,6 +10800,19 @@
    "applies": "when an effect is created",
    "text": "Direct3D 12 and Vulkan prepare every shader of an effect on low-priority background threads (a quarter of the cores, on Android half of them, 1 to 4) when the effect is created: the cached ones are read first, then those the listed pipelines wait for (`ren_PipelineList`) are compiled and added to the cache, then the rest. Without it a draw opened the cache file (several ms each; half of a 330 ms zoom frame) or ran the compiler (15 to 300 ms each; a 383 ms zoom frame with an empty cache, as after every update that changes the shaders) in the frame that first used the shader; a draw that needs a shader a worker is still preparing waits for it",
    "group": "Interface drawing"
+  },
+  {
+   "names": [
+    "ren_SettledShaders"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (a GPU program made while it was 0 stays as it is)",
+   "text": "Direct3D 12: most of a shader's constants are switches that stay 0 or 1 for a whole game, and what they turn off is in its code all the same. A pixel shader of an effect, a compute shader or the pixel shader of a GPU-driven draw whose switches kept their values for 90 frames is compiled once more with them written in, on the background threads of `ren_BackgroundShaders`, and its pipeline is built there too. A draw takes that version only while its constants have exactly those values, else the shader as it is, so the picture is the same and nothing waits. The compiled versions are kept in the shader cache; at most 12 for one shader",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -10928,7 +12135,7 @@
    "default": "1",
    "startup": "`/fastretransmit` or `/con`",
    "applies": "live",
-   "text": "1 (default): a lost DATA packet comes back sooner (issue #237): its first resend is due after `net_FastResendPings` round trips instead of `net_MinResendDelay` (100 ms as shipped), received packets are acknowledged within `net_FastAckDelay`, and a packet the peer's acknowledgement shows 3 later packets past is resent at once, at most once per round trip. 0 is as shipped. The log counts the acknowledgement-driven resends (`NET: n packets resent early so far`), which the game's packet rate of about 15 a second rarely reaches. Only timing changes, never what is sent. In games at 50 ms round trip and 2 % loss, recovery of a lost packet went from a median of 100.2 ms to 66.5-68.7 ms, for about 60 % more packets and 30 % more bytes. A retail peer still waits its own `net_AckDelay`, so with one the timer stays near its ping's 77 ms × 1.15"
+   "text": "1 (default): a lost DATA packet comes back sooner (issue #237): its first resend is due after `net_FastResendPings` round trips instead of `net_MinResendDelay` (100 ms as shipped), received packets are acknowledged within `net_FastAckDelay`, and a packet the peer's acknowledgement shows 3 later packets past is resent at once, at most once per round trip. 0 is as shipped. The log counts the acknowledgement-driven resends (`NET: n packets resent early so far`), which the game's packet rate of about 15 a second rarely reaches. Only timing changes, never what is sent. In games at 50 ms round trip and 2 % loss, recovery of a lost packet went from a median of 100.2 ms to 66.5-68.7 ms, for about 60 % more packets and 30 % more bytes. A player of the original game answers after up to 25 ms (`net_AckDelay`); see `net_FastResendPings` for what the timer does then"
   },
   {
    "names": [
@@ -10940,7 +12147,7 @@
    "default": "1.15",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `net_FastRetransmit`: round trips until a packet's first resend. The game's ping includes the peer's acknowledgement delay"
+   "text": "With `net_FastRetransmit`: round trips until a packet's first resend. A peer whose answers often come after that and within `net_AckDelay` + 5 ms, as the original game's do, gets that much time from then on, but never more than with `net_FastRetransmit=0` (issue #1472). A peer that announced how it acknowledges (`FastAck`) is taken at its word"
   },
   {
    "names": [
@@ -10964,7 +12171,7 @@
    "default": "20",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Above 0: on a connection that sends DATA packets itself (through an ICE adapter or plain UDP, not the game channel), each new DATA packet goes once more this many ms after its first send, while the connection has resent something in the last `net_DuplicateLossySeconds` (issue #529). The copy keeps its sequence and serial and answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it; a lost packet is then repaired after the gap instead of a resend timer. The log's traffic lines count the copies. In lab games through FAF's ICE adapter (4 players, 5 minutes, 3 games each) the time frozen a minute fell from 1.79 s to 0.065 s at 5 % loss on every home connection (copies 20 ms after), and from 6.2 s to 0.55 s on the `bad` profile (30 ms), for about 80 % more packets and 76 % more bytes sent while the link loses packets (11 KB/s a player instead of 6.4). 0: no copies, as shipped"
+   "text": "Above 0: on a connection that sends DATA packets itself (through an ICE adapter or plain UDP, not the game channel), each new DATA packet goes once more this many ms after its first send, while the connection has lost something in the last `net_DuplicateLossySeconds` (issue #529). The copy keeps its sequence and serial and answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it; a lost packet is then repaired after the gap instead of a resend timer. The log's traffic lines count the copies. In lab games through FAF's ICE adapter (4 players, 5 minutes, 3 games each) the time frozen a minute fell from 1.79 s to 0.065 s at 5 % loss on every home connection (copies 20 ms after), and from 6.2 s to 0.55 s on the `bad` profile (30 ms), for about 80 % more packets and 76 % more bytes sent while the link loses packets (11 KB/s a player instead of 6.4). 0: no copies, as shipped"
   },
   {
    "names": [
@@ -10976,7 +12183,7 @@
    "default": "10",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `net_DuplicateGapMs`: copies only while the connection resent a DATA packet in the last this many seconds, so a clean link sends none; 0: always"
+   "text": "With `net_DuplicateGapMs`: copies only while the connection lost a DATA packet in the last this many seconds, so a clean link sends none. A resend counts as a loss until the peer's answer shows that the packet itself had arrived (issue #1472); 0: always"
   },
   {
    "names": [
@@ -12093,7 +13300,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "With `--view-packets`: one line per record of that army's packet, `beat lane id digest` (lanes `c` creations, `u` unit creations, `e` entity updates, `n` unit updates, `d` deletes, `x` erases), so two runs can be compared record by record. `scripts/server/view_packets_compare.py <folder>` compares each unfocused run with the run focused on the same army and, for every beat that differs, lists the records missing from the routed packet, extra in it, or changed. `--view-packets-entries-every <n>` writes the records of every nth beat only (a 14-minute 1v1 already writes about 130 MB per run); the lane digests still cover every beat"
+   "text": "With `--view-packets`: one line per record of that army's packet, `beat lane id digest` (lanes `c` creations, `u` unit creations, `e` entity updates, `n` unit updates, `d` deletes, `x` erases), so two runs can be compared record by record. `scfa_replays views --compare packets --records <n>` ([focus gate](../servers/FOCUS_GATE.md)) plays both and, for every beat that differs, lists the records missing from the routed packet, extra in it, or changed. `--view-packets-entries-every <n>` writes the records of every nth beat only (a 14-minute 1v1 already writes about 130 MB per run); the lane digests still cover every beat"
   },
   {
    "names": [
@@ -12165,7 +13372,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; on x86 those of 11-bone poses stay, as when those are freed is sim state there), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
+   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; on x86 those of 11-bone poses stay, as when those are freed is sim state there), the records a beat's packet has of each unit, entity and order and which army sees each ground decal (`sim_SkipUnreadSync`), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
   },
   {
    "names": [
@@ -12394,7 +13601,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Server-mode build; turns on `--oracle-check`. Every beat, one line `beat army entities visible digest` per army the oracle is asked about: every army when unfocused (`--focus -1`, as the server asks), the focus army otherwise. The digest covers every entity's id, publication, visibility mode and `CanViewSee`. `scripts/server/oracle_digest_compare.py <unfocused> <focused>...` checks that each army's answers from the unfocused run equal those from the run focused on it"
+   "text": "Server-mode build; turns on `--oracle-check`. Every beat, one line `beat army entities visible digest` per army the oracle is asked about: every army when unfocused (`--focus -1`, as the server asks), the focus army otherwise. The digest covers every entity's id, publication, visibility mode and `CanViewSee`. `scfa test release replays --views oracle` checks that each army's answers from the unfocused run equal those from the run focused on it"
   },
   {
    "names": [
@@ -12502,7 +13709,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Each beat's Lua `Sync` bytes. `tools/sync-routing/compare.py` compares a `--focus` run's with a player's routed ones, key by key"
+   "text": "Each beat's Lua `Sync` bytes. `scfa_replays sync-rules compare` compares a `--focus` run's with a player's routed ones, key by key"
   },
   {
    "names": [
@@ -12514,7 +13721,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change. `tools/sync-routing/policy_gen.py observe` reads it next to the `--sync-dump` files of one replay's focus -1 run and one run per army"
+   "text": "Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change. `scfa_replays sync-rules observe` reads it next to the `--sync-dump` files of one replay's focus -1 run and one run per army"
   },
   {
    "names": [
@@ -12526,7 +13733,7 @@
    "default": "the compiled table",
    "startup": "",
    "applies": "",
-   "text": "Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncRouting.cpp`, so a generated policy (`tools/sync-routing/policy_gen.py generate`) runs through `--spy` without a rebuild. The file is `# game-version: <n>` and one `<key>\t<route>` line per key; a bad line ends the run with exit code 4"
+   "text": "Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncPolicy.cpp`, so a generated policy (`scfa_replays sync-rules generate`) runs through `--spy` without a rebuild. The file is `# game-version: <n>` and one `<key>\t<route>` line per key; a bad line ends the run with exit code 4"
   },
   {
    "names": [
@@ -12697,7 +13904,7 @@
    "default": "the compiled table",
    "startup": "",
    "applies": "",
-   "text": "The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `tools/sync-routing/policy_gen.py` writes them) instead of the compiled table. It is for the one FAF version its `# game-version:` line names: on game data of another version the server refuses to host as `--unvalidated-policy` describes. A file that can't be read, or has a bad line, a repeated key or no version, is refused with exit code 4"
+   "text": "The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `scfa_replays sync-rules generate` writes them) instead of the compiled table. It is for the one FAF version its `# game-version:` line names: on game data of another version the server refuses to host as `--unvalidated-policy` describes. A file that can't be read, or has a bad line, a repeated key or no version, is refused with exit code 4"
   },
   {
    "names": [
@@ -12721,7 +13928,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncRouting.h`: 3835, 3840, 3841). Without it the server refuses such data with exit code 4, as on such a version a `Sync` key the policy does not know reaches observers only and the players' screens miss it"
+   "text": "Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncPolicy.h`: 3835, 3840, 3841). Without it the server refuses such data with exit code 4, as on such a version a `Sync` key the policy does not know reaches observers only and the players' screens miss it"
   },
   {
    "names": [
@@ -12869,7 +14076,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`). `tools/server-i2/i2.py` plays the server's replay with other builds (Windows x64, x86) at the same period and compares both files beat by beat; the checksums the server records in its replay are ignored on playback (source 255), hence the side files"
+   "text": "Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`). `scfa_replays server-game` ([tools/replays](../../tools/replays/README.md)) plays the server's replay with other builds (Windows x64, x86) at the same period and compares both files beat by beat; the checksums the server records in its replay are ignored on playback (source 255), hence the side files"
   },
   {
    "names": [
@@ -12881,7 +14088,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a shadow verifier: `tools/server-shadow/shadow.py` plays the game live as a referee (`MatchReferees`, `--observe`) with headless (`--replay gpgnet://<server>:<port>/<token> --digests`, flushed per line for a `gpgnet://` replay) and compares both as they come. It reports with the `verifier` op (`name`, `count` the beat, `results` `ok` / `mismatch` / `stopped`, `reason`): the server sends a `verifier` event, and a mismatch prints `VERIFIER <name>: MISMATCH at beat <n>: ...`, the admin's alert. At the default checksum period (every 50 beats) that is one event every 5 s"
+   "text": "Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a verifier: `scfa_replays server-watch` plays the game live as a referee (`MatchReferees`, `--observe`) with headless (`--replay gpgnet://<server>:<port>/<token> --digests`, flushed per line for a `gpgnet://` replay) and compares both as they come. It reports with the `verifier` op (`name`, `count` the beat, `results` `ok` / `mismatch` / `stopped`, `reason`): the server sends a `verifier` event, and a mismatch prints `VERIFIER <name>: MISMATCH at beat <n>: ...`, the admin's alert. At the default checksum period (every 50 beats) that is one event every 5 s"
   },
   {
    "names": [
@@ -13098,6 +14305,18 @@
    "startup": "",
    "applies": "",
    "text": "With `--lobby-seconds`: once every human player of the match other than the lobby's host is in the lobby and ready (FAF's lobby gives its host no Ready: the host launches), a countdown of this many seconds starts, and at its end the match starts as the operator's force start does (on the match file's options, and on the map the host picked where `--host-maps` lets it); a player standing down or leaving before then stops it. The control API's `status` carries `start_when_ready_seconds` and, while counting, `countdown_seconds`; its events are `countdown` (`seconds`), `countdown_cancelled` (`reason`) and `launched` with `by` `ready`. The match file's `MatchRules.StartWhenReadySeconds` sets it too; the flag wins. The players' own lobby screens don't show the countdown yet"
+  },
+  {
+   "names": [
+    "--lobby-only"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "This server runs the lobby alone, and the game is played on another one. Needs `--listen`, `--lobby-seconds`, the control API (`--control` or `--rest`) and a player-hosted match (`MatchLobbyControl = \"player\"`). A launch is checked as usual, then written to `<out>/launch.lua`: `MatchSeed` and `MatchConfig` for a game server's match file, without tokens. The event `handoff_wanted` (`launch`, its number from 1; `players`, their uids; `by`) asks for a game server, and the lobby goes on. The operator answers with the op `handoff` once for each player (`uid`, `count`: the launch's number, `address`: host:port, `token`: the player's on the game server); after the last one every player's game leaves the lobby and joins there, and this server ends (`stoppedBy`: `handed over`). `handoff_failed` (`count`, `reason`) calls the launch off, and so do a player who leaves or comes in, a change to the game's setup, and 10 minutes without an answer (event `handoff_off`): the players read why, and the host can launch again. `set_options` and `set_player` are refused while a launch waits. With `--start-when-ready` a launch that came to nothing isn't tried again before somebody changes something. `status` carries `handoff` (`state`: `none`, `waiting` or `sent`; `launch`, `players`)"
   },
   {
    "names": [

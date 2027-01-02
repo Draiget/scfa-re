@@ -33,11 +33,15 @@ namespace moho
 
   public:
     std::uint8_t mIsStaticPose;
-    /// Added in our engine implementation (ren_MeshAutoLod): 0 for the LOD's own triangles, else the
-    /// generated level plus one.
+    /**
+     * Added in our engine implementation (ren_MeshAutoLod): 0 for the LOD's own triangles, else the
+     * generated level plus one.
+     */
     std::uint8_t mAutoLevel = 0U;
-    /// Added in our engine implementation (ren_WreckLod): wrecks that only the switch keeps in view, past their
-    /// blueprint's distance, and few pixels across. The ray-traced scene leaves them out.
+    /**
+     * Added in our engine implementation (ren_WreckLod): wrecks that only the switch keeps in view, past their
+     * blueprint's distance, and few pixels across. The ray-traced scene leaves them out.
+     */
     bool mFarWreck = false;
 
     /**

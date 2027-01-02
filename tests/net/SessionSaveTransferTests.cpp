@@ -77,7 +77,9 @@ namespace
     return sUnsent;
   }
 
-  /// A multiplayer save's header for kId, of this build, then bytes that aren't a game.
+  /**
+   * A multiplayer save's header for kId, of this build, then bytes that aren't a game.
+   */
   std::vector<char> SaveFile(
     const std::int64_t unixTime,
     const std::int32_t army = 0,
@@ -130,7 +132,9 @@ namespace
     return file;
   }
 
-  /// Delivers queued messages until none is left; each side sees its own save folder.
+  /**
+   * Delivers queued messages until none is left; each side sees its own save folder.
+   */
   void Pump(
     const std::string& hostFolder,
     const std::string& playerFolder
@@ -144,7 +148,9 @@ namespace
     }
   }
 
-  /** Letters that no single code page of Windows has: a profile folder can have any of them. */
+  /**
+   * Letters that no single code page of Windows has: a profile folder can have any of them.
+   */
   const std::filesystem::path kLetters(u8"J\u00fcrgen \u0410\u043b\u0435\u043a\u0441\u0435\u0439 \u6226\u7565");
 
   class SessionSaveTransfer : public ::testing::Test
@@ -194,7 +200,9 @@ namespace
       out.write(file.data(), static_cast<std::streamsize>(file.size()));
     }
 
-    /// What lobby player `uid` asks the host for: a window of the save from `offset`.
+    /**
+     * What lobby player `uid` asks the host for: a window of the save from `offset`.
+     */
     static void Want(
       const std::int32_t uid,
       const std::uint64_t offset
@@ -368,8 +376,10 @@ TEST_F(
   }
 }
 
-// What a player's own game makes of the asking player's "everyone agreed" (SESSIONSAVE_CheckCommit). Players 0 to 3;
-// 0 asks, 1 is this game, 3 dropped out unless a test says otherwise.
+/**
+ * What a player's own game makes of the asking player's "everyone agreed" (SESSIONSAVE_CheckCommit). Players 0 to 3;
+ * 0 asks, 1 is this game, 3 dropped out unless a test says otherwise.
+ */
 namespace
 {
   SSaveCommitView Rehost()
@@ -454,8 +464,10 @@ TEST(
   EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
 }
 
-// A restore's lobby numbers command sources by slot; the restore puts them back in the saved numbering by name
-// (SESSIONSAVE_SavedSourceNumbers, issue #580).
+/**
+ * A restore's lobby numbers command sources by slot; the restore puts them back in the saved numbering by name
+ * (SESSIONSAVE_SavedSourceNumbers, issue #580).
+ */
 namespace
 {
   std::vector<SMultiplayerSavePlayer> FourSaved(
@@ -541,7 +553,9 @@ TEST(
   EXPECT_THROW((void)SESSIONSAVE_SavedSourceNumbers(players, {"A", "B", "C", "D"}, {}, empty), std::runtime_error);
 }
 
-/** The key of a seat lies in the folder for temporary files, below the player's profile folder. */
+/**
+ * The key of a seat lies in the folder for temporary files, below the player's profile folder.
+ */
 TEST_F(
   SessionSaveTransfer,
   TheKeyOfASeatIsFoundAgainInSuchAFolder

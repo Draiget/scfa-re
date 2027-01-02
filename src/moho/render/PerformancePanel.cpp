@@ -42,6 +42,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/ISessionListener.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiShape.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
@@ -91,7 +92,9 @@ namespace moho::perfpanel
   {
     using Clock = std::chrono::steady_clock;
 
-    /** How the panel looks: the interface tells it with `ren_PerformancePanelStyle`, so that it wears its colours. */
+    /**
+     * How the panel looks: the interface tells it with `ren_PerformancePanelStyle`, so that it wears its colours.
+     */
     struct Style
     {
       std::uint32_t glow = 0xFF8ED3DEu;
@@ -102,7 +105,9 @@ namespace moho::perfpanel
     };
     Style sStyle;
 
-    // The colours of the score panel's meter for a frame rate that is good, fair and bad.
+    /**
+     * The colours of the score panel's meter for a frame rate that is good, fair and bad.
+     */
     constexpr std::uint32_t kGood = 0xFF8FE06Au;
     constexpr std::uint32_t kLow = 0xFFFFC04Au;
     constexpr std::uint32_t kVeryLow = 0xFFFF5A4Au;
@@ -149,7 +154,9 @@ namespace moho::perfpanel
       return plain;
     }
 
-    /** A value that stands because the game is paused: the same colour, half as strong. */
+    /**
+     * A value that stands because the game is paused: the same colour, half as strong.
+     */
     [[nodiscard]] constexpr std::uint32_t Frozen(
       const std::uint32_t color,
       const bool frozen
@@ -158,7 +165,9 @@ namespace moho::perfpanel
       return frozen ? Faded(color, 0x80u) : color;
     }
 
-    /** ren_PerformancePanelStyle <glow> <label> <text> <tint> <font...>, the colours as rrggbb. */
+    /**
+     * ren_PerformancePanelStyle <glow> <label> <text> <tint> <font...>, the colours as rrggbb.
+     */
     void SetStyle(
       const fa::vector<fa::string>& args
     )
@@ -209,7 +218,9 @@ namespace moho::perfpanel
       const CWldSession* session;
     };
     std::optional<DumpRequest> sDump;
-    // Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
+    /**
+     * Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
+     */
     [[clang::no_destroy]] std::future<void> sWriting;
 
     void ReportDump(
@@ -244,7 +255,9 @@ namespace moho::perfpanel
       return session != nullptr && WLD_GetFrameAction() == EWldFrameAction::Playing ? session : nullptr;
     }
 
-    /// Below the frame, which does not wait for it. It may wait for the lock of the log: the caller writes there.
+    /**
+     * Below the frame, which does not wait for it. It may wait for the lock of the log: the caller writes there.
+     */
     [[nodiscard]] std::expected<void, std::string> WriteDump(
       const std::filesystem::path& path,
       const Reading& reading
@@ -263,7 +276,9 @@ namespace moho::perfpanel
       return !sWriting.valid() || sWriting.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
     }
 
-    /// What a press can hit: a tab, or a key. The window's thread asks, so both sides lock.
+    /**
+     * What a press can hit: a tab, or a key. The window's thread asks, so both sides lock.
+     */
     struct Hit
     {
       float left = 0.0f;
@@ -288,7 +303,9 @@ namespace moho::perfpanel
     std::vector<Hit> sHits;
     std::optional<Hit> sPressed;
 
-    /// Where the mouse is, and what it holds down: for the look of what it can press. Behind sHitsMutex.
+    /**
+     * Where the mouse is, and what it holds down: for the look of what it can press. Behind sHitsMutex.
+     */
     struct Pointer
     {
       float x = -1.0f;
@@ -311,7 +328,9 @@ namespace moho::perfpanel
     };
     Pointer sPointer;
 
-    /// The panel as it was last drawn. Behind sHitsMutex, as are the drag and the place.
+    /**
+     * The panel as it was last drawn. Behind sHitsMutex, as are the drag and the place.
+     */
     struct Drawn
     {
       Corner corner;
@@ -327,7 +346,9 @@ namespace moho::perfpanel
     constexpr const char* kPlaceRightPreference = "Windows.PerformancePanel.right";
     constexpr const char* kPlaceTopPreference = "Windows.PerformancePanel.top";
 
-    /** The place that the preferences hold, once. */
+    /**
+     * The place that the preferences hold, once.
+     */
     void ReadPlace()
     {
       if (sPlaceRead) {
@@ -340,7 +361,9 @@ namespace moho::perfpanel
       }
     }
 
-    /** Writes the place at once, as the interface does with its options: a game that crashes keeps it too. */
+    /**
+     * Writes the place at once, as the interface does with its options: a game that crashes keeps it too.
+     */
     void SavePlace(
       const std::optional<Place> place
     )
@@ -361,7 +384,9 @@ namespace moho::perfpanel
       USER_SavePreferences();
     }
 
-    /** The mouse holds nothing of the panel any more; a place that it has dragged the panel to is kept. */
+    /**
+     * The mouse holds nothing of the panel any more; a place that it has dragged the panel to is kept.
+     */
     void LetGo()
     {
       std::optional<Place> moved;
@@ -378,7 +403,9 @@ namespace moho::perfpanel
       }
     }
 
-    /** Back to the place that the panel finds itself, also after a restart. */
+    /**
+     * Back to the place that the panel finds itself, also after a restart.
+     */
     void ResetPlace()
     {
       {
@@ -463,7 +490,9 @@ namespace moho::perfpanel
       return WLD_GetActiveSession() != nullptr ? dynamic_cast<CSimDriver*>(WLD_GetDriver()) : nullptr;
     }
 
-    /** Somebody at a computer. A replay has a client of its own beside this one, which holds nobody back. */
+    /**
+     * Somebody at a computer. A replay has a client of its own beside this one, which holds nobody back.
+     */
     [[nodiscard]] bool IsPlayer(
       const CWldSession* const session,
       const CSimDriver::SNetGraphPeer& peer,
@@ -481,7 +510,9 @@ namespace moho::perfpanel
       if (lanes.active) {
         ServerLink server;
         if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
-          server.pingMs = link->rttMs;
+          if (link->roundTrip) {
+            server.pingMs = link->roundTrip->ms;
+          }
           server.lossPercent = link->lossPercent;
           server.reconnects = static_cast<unsigned>(link->reconnects);
         }
@@ -526,8 +557,8 @@ namespace moho::perfpanel
         for (const std::uint64_t bytes : lanes.total) {
           net.bytes += bytes;
         }
-        if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
-          net.pingMs = static_cast<float>(std::max(0.0, static_cast<double>(link->rttMs)));
+        if (const auto link = scfa::remote::ServerSessionLinkView(); link && link->roundTrip) {
+          net.pingMs = static_cast<float>(link->roundTrip->ms);
         }
         return net;
       }
@@ -607,14 +638,10 @@ namespace moho::perfpanel
           .here = peer.mClient == sample.mLocalClient
         };
         if (!player.here) {
-          player.pingMs = static_cast<double>(peer.mPingMs);
-          const auto link = std::ranges::find(links.peers, peer.mName, &SNetlinkPeerInfo::login);
-          if (link != links.peers.end() && link->connected) {
-            player.lossPercent = link->received > 0 ? link->lossPercent : -1.0;
-            player.resends = link->resends;
-            player.relayed = link->Relayed();
-            player.steam = link->onSteam;
+          if (peer.mPingMs > 0.0f) { // 0: nothing of theirs was timed yet
+            player.pingMs = static_cast<double>(peer.mPingMs);
           }
+          ReadPlayerLink(player, links.peers, peer.mUid);
           player.behind = std::max(0, peer.mBehind);
         }
         scene.players.push_back(std::move(player));
@@ -657,7 +684,9 @@ namespace moho::perfpanel
         return width;
       }
 
-      /** `text`, or as much of it as `room` holds, with three dots behind it. */
+      /**
+       * `text`, or as much of it as `room` holds, with three dots behind it.
+       */
       [[nodiscard]] std::string Cut(
         std::string text,
         const float room
@@ -699,7 +728,9 @@ namespace moho::perfpanel
       }
 
     private:
-      /** Calls `what` for each digit, and for each run of other characters. */
+      /**
+       * Calls `what` for each digit, and for each run of other characters.
+       */
       template <typename What>
       static void Each(
         const std::string& text,
@@ -727,7 +758,9 @@ namespace moho::perfpanel
       float mNarrowest = 1.0e9f;
     };
 
-    /** What both windows are drawn with: the interface's scale, font and colours, and the parts that they share. */
+    /**
+     * What both windows are drawn with: the interface's scale, font and colours, and the parts that they share.
+     */
     class Canvas
     {
     public:
@@ -740,7 +773,7 @@ namespace moho::perfpanel
         , mScreen(screen)
         , mPlace(place)
         , mScale(
-            std::clamp(UiShapeGlobalScale(), 0.5f, 8.0f)
+            std::clamp(UiShapeGlobalScale() * UI_PixelsPerUnit(), 0.5f, 8.0f)
           ) // the interface's own, so a change of it is followed at once
         , mFont(CD3DFont::Create(std::max(8, static_cast<int>(std::lround(10.0f * mScale))), sStyle.face.c_str()))
       {
@@ -766,7 +799,9 @@ namespace moho::perfpanel
         return *mWriter;
       }
 
-      /** Units of the interface in whole pixels, at least one. */
+      /**
+       * Units of the interface in whole pixels, at least one.
+       */
       [[nodiscard]] float Pixels(
         const float units
       ) const noexcept
@@ -781,26 +816,32 @@ namespace moho::perfpanel
 
       /**
        * Finds the place for a window of this size and returns its left edge: where the player has put it, else left of
-       * the score, never past the screen's edge. On a narrow screen it would lie on the game's own buttons in the
-       * middle of the upper edge, so it goes under them there.
+       * the score, never past the edge of the interface, which keeps off a phone's camera hole. On a narrow screen it
+       * would lie on the game's own buttons in the middle of the upper edge, so it goes under them there.
        */
       [[nodiscard]] float Stand(
         const Size panel
       ) noexcept
       {
-        float left = std::round(std::max(Pixels(8.0f), mScreen.width - 430.0f * mScale - panel.width));
-        const bool onButtons = left < mScreen.width * 0.5f + 85.0f * mScale;
-        top = Pixels(onButtons ? 72.0f : 8.0f);
+        const UiPlacement interfacePlace = UI_InterfacePlacement();
+        const math::Vector2f units = UI_UnitsIn(mScreen.width, mScreen.height);
+        const math::Vector2f first = interfacePlace.ToScreen(0.0f, 0.0f);
+        const math::Vector2f last = interfacePlace.ToScreen(units.x, units.y);
+        float left = std::round(std::max(first.x + Pixels(8.0f), last.x - 430.0f * mScale - panel.width));
+        const bool onButtons = left < (first.x + last.x) * 0.5f + 85.0f * mScale;
+        top = first.y + Pixels(onButtons ? 72.0f : 8.0f);
         if (mPlace) {
           const Corner corner = CornerAt(*mPlace, panel, mScreen);
-          left = std::round(corner.right - panel.width);
-          top = std::round(corner.top);
+          left = std::round(std::max(first.x, std::min(corner.right, last.x) - panel.width));
+          top = std::round(std::max(first.y, std::min(corner.top, last.y - panel.height)));
         }
         drawn = {{left + panel.width, top}, panel, mScreen};
         return left;
       }
 
-      /** From the upper edge of a row to the line that its letters stand on. */
+      /**
+       * From the upper edge of a row to the line that its letters stand on.
+       */
       [[nodiscard]] float Baseline() const noexcept
       {
         return std::round((rowStep - mFont.tex->mHeight) * 0.5f + mFont.tex->mAscent);
@@ -817,7 +858,9 @@ namespace moho::perfpanel
         Quad(x0, y0, x1, y0, x1, y1, x0, y1, color);
       }
 
-      /** A stroke from one point to another; its ends are level. */
+      /**
+       * A stroke from one point to another; its ends are level.
+       */
       void Stroke(
         const float x0,
         const float y0,
@@ -830,7 +873,9 @@ namespace moho::perfpanel
         Quad(x0 - half, y0, x0 + half, y0, x1 + half, y1, x1 - half, y1, color);
       }
 
-      /** The plate with its edge, and the brackets of the interface's frames in the corners. */
+      /**
+       * The plate with its edge, and the brackets of the interface's frames in the corners.
+       */
       void Plate(
         const float left,
         const float right,
@@ -857,7 +902,9 @@ namespace moho::perfpanel
         }
       }
 
-      /** The room that the three buttons take at the right end of a row. */
+      /**
+       * The room that the three buttons take at the right end of a row.
+       */
       [[nodiscard]] float ButtonsWidth() const noexcept
       {
         return 3.0f * ButtonSide() + 2.0f * Pixels(4.0f);
@@ -915,7 +962,9 @@ namespace moho::perfpanel
         }
       }
 
-      /** One key: its plate and edge by its state. The colour that its sign is to have. */
+      /**
+       * One key: its plate and edge by its state. The colour that its sign is to have.
+       */
       [[nodiscard]] std::uint32_t Key(
         const Hit& hit,
         const std::uint32_t color,
@@ -992,7 +1041,9 @@ namespace moho::perfpanel
       std::optional<Writer> mWriter;
     };
 
-    /** The interface's language, as the profile has it: "us", "de"; empty before it is known. */
+    /**
+     * The interface's language, as the profile has it: "us", "de"; empty before it is known.
+     */
     [[nodiscard]] std::string InterfaceLanguage()
     {
       LuaPlus::LuaState* const state = USER_GetLuaState();
@@ -1003,7 +1054,9 @@ namespace moho::perfpanel
       return language.IsString() ? language.GetString() : "";
     }
 
-    /** The widest of these texts: a column of this width does not move when a number in it changes. */
+    /**
+     * The widest of these texts: a column of this width does not move when a number in it changes.
+     */
     [[nodiscard]] float Widest(
       const Canvas& canvas,
       const std::initializer_list<std::string> texts
@@ -1016,7 +1069,9 @@ namespace moho::perfpanel
       return std::ceil(most);
     }
 
-    /** The small window: two halves side by side, a label, a number and its unit in each. */
+    /**
+     * The small window: two halves side by side, a label, a number and its unit in each.
+     */
     void DrawSmall(
       Canvas& canvas,
       const Pointer& pointer,
@@ -1061,7 +1116,9 @@ namespace moho::perfpanel
       }
     }
 
-    /** The columns of a graph, each in the colour of its state, and the line of its target across them. */
+    /**
+     * The columns of a graph, each in the colour of its state, and the line of its target across them.
+     */
     void DrawGraph(
       const Canvas& canvas,
       const Graph& graph,
@@ -1102,7 +1159,9 @@ namespace moho::perfpanel
       }
     }
 
-    /** The large window: tabs, and the rows of the open one with bars, wholes and the graph. */
+    /**
+     * The large window: tabs, and the rows of the open one with bars, wholes and the graph.
+     */
     void DrawLarge(
       Canvas& canvas,
       const Pointer& pointer,

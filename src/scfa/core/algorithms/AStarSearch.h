@@ -123,14 +123,18 @@ namespace scfa
       return mEntries.size();
     }
 
-    /** The lowest-priority open node. Only valid while the heap is non-empty. */
+    /**
+     * The lowest-priority open node. Only valid while the heap is non-empty.
+     */
     [[nodiscard]] node_type* top() const noexcept
     {
       return mEntries[0].mNode;
     }
 
-    // Added in our engine implementation (replay keyframes): the heap as it is, entry order
-    // and handles included.
+    /**
+     * Added in our engine implementation (replay keyframes): the heap as it is, entry order
+     * and handles included.
+     */
     [[nodiscard]] const fa::vector<Entry>& Entries() const noexcept
     {
       return mEntries;
@@ -163,7 +167,9 @@ namespace scfa
       mFreeHandle = handle;
     }
 
-    /** Added in our engine implementation: holds `other`'s entries and handles, each node through `nodeOf(node)`. */
+    /**
+     * Added in our engine implementation: holds `other`'s entries and handles, each node through `nodeOf(node)`.
+     */
     template <class TNodeOf>
     void CopyFrom(
       const AStarOpenHeap& other,
@@ -187,7 +193,9 @@ namespace scfa
       std::swap(mFreeHandle, other.mFreeHandle);
     }
 
-    /** Added in our engine implementation: whether `handle` leads to an entry. */
+    /**
+     * Added in our engine implementation: whether `handle` leads to an entry.
+     */
     [[nodiscard]] bool IsLiveHandle(
       const std::int32_t handle
     ) const noexcept
@@ -197,7 +205,8 @@ namespace scfa
         static_cast<std::size_t>(mIndexByHandle[static_cast<std::size_t>(handle)]) < mEntries.size();
     }
 
-    /** Added in our engine implementation: whether a heap put back from a file can be used without leaving its lists.
+    /**
+     * Added in our engine implementation: whether a heap put back from a file can be used without leaving its lists.
      */
     [[nodiscard]] bool HasSoundHandles() const
     {
@@ -464,7 +473,9 @@ namespace scfa
       Place(index, moving);
     }
 
-    /** Writes `entry` into slot `index` and points its handle there. */
+    /**
+     * Writes `entry` into slot `index` and points its handle there.
+     */
     void Place(
       const std::size_t index,
       const Entry entry
@@ -475,7 +486,9 @@ namespace scfa
     }
   };
 
-  /** One edge offered by the owner's expansion: where to, and at what cost. */
+  /**
+   * One edge offered by the owner's expansion: where to, and at what cost.
+   */
   template <class TCell>
   struct AStarNeighbour
   {
@@ -494,7 +507,9 @@ namespace scfa
    */
   namespace detail
   {
-    /// 0 until first asked, then 1 (flat table) or 2; AStarSearch.cpp.
+    /**
+     * 0 until first asked, then 1 (flat table) or 2; AStarSearch.cpp.
+     */
     extern std::atomic<int> gAStarFlatNodeTableState;
     [[nodiscard]] int AStarFlatNodeTableDecide() noexcept;
   } // namespace detail
@@ -536,7 +551,19 @@ namespace scfa
       return (found != nullptr) ? *found : nullptr;
     }
 
-    /** Adds an unvisited node for `cell`, which must not be in the table. */
+    /**
+     * Asks for what `Find(cell)` reads first.
+     */
+    void Prefetch(
+      const TCell& cell
+    ) const noexcept
+    {
+      mIndex.Prefetch(Key(cell));
+    }
+
+    /**
+     * Adds an unvisited node for `cell`, which must not be in the table.
+     */
     [[nodiscard]] TNode& Insert(
       const TCell& cell
     )
@@ -563,7 +590,9 @@ namespace scfa
       return mPoolUsed;
     }
 
-    /** The node inserted as number `index` since the last Clear. */
+    /**
+     * The node inserted as number `index` since the last Clear.
+     */
     [[nodiscard]] TNode& At(
       const std::size_t index
     ) noexcept
@@ -571,7 +600,9 @@ namespace scfa
       return mChunks[index / kChunkNodes][index % kChunkNodes];
     }
 
-    /** Takes back every node inserted after the first `count`, the last ones first. */
+    /**
+     * Takes back every node inserted after the first `count`, the last ones first.
+     */
     void Truncate(
       const std::size_t count
     ) noexcept
@@ -582,7 +613,9 @@ namespace scfa
       }
     }
 
-    /** Holds the nodes of `other`, in its order, each with its parent among them; `other` is only read. */
+    /**
+     * Holds the nodes of `other`, in its order, each with its parent among them; `other` is only read.
+     */
     void CopyFrom(
       const AStarFlatNodeTable& other
     )
@@ -706,6 +739,20 @@ namespace scfa
       return Legacy().insert(typename legacy_type::value_type(cell, fresh)).first->second;
     }
 
+    /**
+     * Added in our engine implementation: `cell` will be looked up soon.
+     */
+    void Prefetch(
+      const TCell& cell
+    ) const noexcept
+    {
+      if constexpr (kAllowFlat) {
+        if (UseFlat()) {
+          Flat()->Prefetch(cell);
+        }
+      }
+    }
+
     void clear()
     {
       if constexpr (kAllowFlat) {
@@ -717,7 +764,9 @@ namespace scfa
       Legacy().clear();
     }
 
-    /** Added in our engine implementation: the flat table; only while `AStarFlatNodeTableEnabled`. */
+    /**
+     * Added in our engine implementation: the flat table; only while `AStarFlatNodeTableEnabled`.
+     */
     [[nodiscard]] flat_type& FlatTable() const noexcept
     {
       return *Flat();
@@ -730,7 +779,9 @@ namespace scfa
       std::swap(mStorage.flat, other.mStorage.flat);
     }
 
-    /** Added in our engine implementation (replay keyframes): every node, in no particular order. */
+    /**
+     * Added in our engine implementation (replay keyframes): every node, in no particular order.
+     */
     template <class TFn>
     void ForEach(
       TFn&& fn
@@ -757,7 +808,9 @@ namespace scfa
       return mStorage.flat;
     }
 
-    /// One of the two tables, chosen once in the constructor (`UseFlat`).
+    /**
+     * One of the two tables, chosen once in the constructor (`UseFlat`).
+     */
     union Storage
     {
       Storage() noexcept {}
@@ -874,7 +927,9 @@ namespace scfa
       return (static_cast<std::uint32_t>(key) * 0x9E3779B1u >> 8u) & (mSlotCount - 1u);
     }
 
-    /** A slot is 0 while empty, else the key below the node's number plus one. */
+    /**
+     * A slot is 0 while empty, else the key below the node's number plus one.
+     */
     [[nodiscard]] TNode* FindKey(
       const std::uint16_t key
     ) noexcept
@@ -1022,7 +1077,9 @@ namespace scfa
       return mNodes.FlatTable().Size();
     }
 
-    /** This search stands where `other` stands; `other` is only read. */
+    /**
+     * This search stands where `other` stands; `other` is only read.
+     */
     void CopyOpenAndNodes(
       const AStarSearch& other
     )
@@ -1200,6 +1257,11 @@ namespace scfa
           }
         }
 #endif
+        if constexpr (kAllowFlatTable) {
+          for (const neighbour_type& neighbour : neighbours) {
+            mNodes.Prefetch(neighbour.mCell); // lines of a large table: all asked for, then read one after the other
+          }
+        }
         current->mState = AStarNodeState::Closed;
         (void)mOpen.Pop();
 

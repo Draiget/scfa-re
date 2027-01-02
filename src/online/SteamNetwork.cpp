@@ -28,7 +28,9 @@ namespace scfa::online
 
     constexpr int kPort = 0; // Steam's "virtual port", the same at both ends
     constexpr std::int32_t kConnectTimeoutMs = 15000;
-    // As long as Steam hears nothing the game stands still while ICE could carry it, so not Steam's own 10 s.
+    /**
+     * As long as Steam hears nothing the game stands still while ICE could carry it, so not Steam's own 10 s.
+     */
     constexpr std::int32_t kSilenceTimeoutMs = 5000;
     constexpr auto kReceiveInterval = 1ms;
     constexpr auto kStateInterval = 50ms;
@@ -41,7 +43,9 @@ namespace scfa::online
 
   struct SteamNetwork::Shared
   {
-    // Shared around every call into Steam, exclusive to take the interfaces away. Never held while a callback runs.
+    /**
+     * Shared around every call into Steam, exclusive to take the interfaces away. Never held while a callback runs.
+     */
     std::shared_mutex api;
     steamapi::ISteamNetworkingSockets* sockets = nullptr;
     steamapi::ISteamNetworkingUtils* utils = nullptr;
@@ -150,14 +154,18 @@ namespace scfa::online
       }
     }
 
-    /** The interfaces are going: Steam closes the connection itself. */
+    /**
+     * The interfaces are going: Steam closes the connection itself.
+     */
     void Fail()
     {
       open_ = false;
       failed_ = true;
     }
 
-    // The receiving thread, in turn: with the interfaces held, then the callbacks without them.
+    /**
+     * The receiving thread, in turn: with the interfaces held, then the callbacks without them.
+     */
     void Collect(
       steamapi::ISteamNetworkingSockets& sockets,
       const bool states,
@@ -238,7 +246,9 @@ namespace scfa::online
     std::atomic<bool> closed_{false};
     std::atomic<bool> relayed_{false};
     std::atomic<double> ping_{-1.0};
-    // The receiving thread's own.
+    /**
+     * The receiving thread's own.
+     */
     std::vector<std::vector<std::uint8_t>> received_;
     std::string news_;
   };

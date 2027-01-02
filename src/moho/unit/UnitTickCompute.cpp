@@ -8,7 +8,9 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/EconomyMath.h"
+#include "moho/unit/AirMotionMath.h"
 #include "moho/unit/SurfaceMotionMath.h"
+#include "moho/unit/core/IUnit.h"
 
 namespace moho
 {
@@ -27,14 +29,18 @@ namespace moho
     template <class T>
     struct SIsComplete<T, std::void_t<decltype(sizeof(T))>> : std::true_type
     {};
-    // This file works from its input alone. An include that brings one of these in would let it reach the live sim.
+    /**
+     * This file works from its input alone. An include that brings one of these in would let it reach the live sim.
+     */
     static_assert(!SIsComplete<Unit>::value && !SIsComplete<Entity>::value && !SIsComplete<Sim>::value);
     static_assert(!SIsComplete<CUnitMotion>::value && !SIsComplete<COGrid>::value && !SIsComplete<CArmyImpl>::value);
 
     constexpr EUnitMotionHorzEvent kStopped = static_cast<EUnitMotionHorzEvent>(3);
     constexpr float kMovingSpeedSq = 0.000001f;
 
-    /// One tick in the making: what the later steps read of the earlier ones.
+    /**
+     * One tick in the making: what the later steps read of the earlier ones.
+     */
     struct STickWork
     {
       const SUnitTickInput& in;
@@ -48,7 +54,9 @@ namespace moho
       EUnitTickSerial serial = EUnitTickSerial::None;
       SMapBox* asked = nullptr;
 
-      /// The footprint's cells at `position`, and the heights at their corners, are looked at.
+      /**
+       * The footprint's cells at `position`, and the heights at their corners, are looked at.
+       */
       void AsksCells(
         const moho::math::Vector3f& position
       ) const
@@ -62,7 +70,9 @@ namespace moho
           );
         }
       }
-      /// The heights at the corners of the cell around `position` are looked at.
+      /**
+       * The heights at the corners of the cell around `position` are looked at.
+       */
       void AsksHeight(
         const moho::math::Vector3f& position
       ) const
@@ -81,7 +91,7 @@ namespace moho
       const SUnitTickInput& in = work.in;
       SUnitTickRecord& out = work.out;
       const SUnitFormationFacts& facts = in.mFormation;
-      const float topSpeed = work.physics.MaxSpeed * in.mMoveSpeedMult;
+      const float topSpeed = (in.mFlies ? work.blueprint.Air.MaxAirspeed : work.physics.MaxSpeed) * in.mMoveSpeedMult;
       float formationSpeed = 0.0f;
       float speedScale = 1.0f;
 
@@ -96,7 +106,7 @@ namespace moho
         if (facts.mLeaderCounts && !facts.mIgnoresFormation) {
           speedScale = 0.85f;
           if (facts.mAvgDistToTarget > 0.0f && (facts.mFollowsLeader || facts.mIsLeader)) {
-            speedScale = surface_motion::FormationSpeedScale(false, facts.mDistToTarget, facts.mAvgDistToTarget);
+            speedScale = surface_motion::FormationSpeedScale(in.mFlies, facts.mDistToTarget, facts.mAvgDistToTarget);
           }
           formationSpeed = facts.mSpeed;
         }
@@ -110,7 +120,9 @@ namespace moho
       out.mFormationTopSpeed = surface_motion::LimitedTopSpeed(topSpeed, formationSpeed, speedScale);
     }
 
-    /// `CUnitMotion::AddImpulse` for the unit itself, on the ground.
+    /**
+     * `CUnitMotion::AddImpulse` for the unit itself, on the ground.
+     */
     void PushSelf(
       STickWork& work,
       const moho::math::Vector3f& impulse
@@ -194,7 +206,9 @@ namespace moho
       }
     }
 
-    /// `CUnitMotion::CalcMoveCommon` for a unit that walks or drives.
+    /**
+     * `CUnitMotion::CalcMoveCommon` for a unit that walks or drives.
+     */
     [[nodiscard]] bool MoveOnSurface(
       STickWork& work
     )
@@ -209,7 +223,11 @@ namespace moho
           desiredTarget = in.mSlavedTargetPosition;
         } else if (in.mSlavedWeaponKnown && in.mSlavedArcRange < 180.0f) {
           desiredTarget = surface_motion::SlavedWeaponHeading(
-            in.mCurTransform, in.mSlavedTargetPosition, in.mSlavedArcRange, false, motion.mTurningToSlavedTarget
+            in.mCurTransform,
+            in.mSlavedTargetPosition,
+            in.mSlavedArcRange,
+            in.mHovers && work.hasWaypoint,
+            motion.mTurningToSlavedTarget
           );
         }
       } else {
@@ -230,7 +248,8 @@ namespace moho
           if (attackAngle > 0.0f) {
             steeringTarget = surface_motion::AtAttackAngle(in.mCurTransform, steeringTarget, attackAngle);
           }
-          rotated = surface_motion::TurnTowardDestination(work.physics, in.mTurnMult, transform, steeringTarget, false);
+          rotated =
+            surface_motion::TurnTowardDestination(work.physics, in.mTurnMult, transform, steeringTarget, in.mHovers);
         } else if (in.mNavigatorIdle) {
           moho::math::Vector3f formationVector{0.0f, 0.0f, 0.0f};
           if (in.mFormation.mFormation && in.mUsesFormationVector) {
@@ -245,8 +264,9 @@ namespace moho
               originalPosition.y + formationVector.y,
               originalPosition.z + formationVector.z,
             };
-            rotated =
-              surface_motion::TurnTowardDestination(work.physics, in.mTurnMult, transform, formationDestination, false);
+            rotated = surface_motion::TurnTowardDestination(
+              work.physics, in.mTurnMult, transform, formationDestination, in.mHovers
+            );
           }
         }
 
@@ -265,7 +285,11 @@ namespace moho
         motion.mPos = transform.pos_;
       } else {
         transform.pos_ = in.mWaypoint.mPosition;
-        transform.orient_ = COORDS_Orient(in.mWaypoint.mDirection);
+        if (in.mHovers) {
+          surface_motion::TurnOnWaypoint(work.physics, in.mTurnMult, transform, in.mWaypoint, desiredTarget);
+        } else {
+          transform.orient_ = COORDS_Orient(in.mWaypoint.mDirection);
+        }
         surface_motion::StepVelocity(transform.pos_, motion.mPos, motion.mVelocity, motion.mAcceleration);
         motion.mPos = in.mWaypoint.mPosition;
       }
@@ -273,7 +297,7 @@ namespace moho
       work.out.mTried = transform.pos_;
       const auto wontFit = [&](const moho::math::Vector3f& position) {
         work.AsksCells(position);
-        return ground::WontFitAt(in.mGround, *in.mFootprint, position, in.mWholeMap);
+        return ground::WontFitAt(in.mGround, *in.mFootprint, position, in.mWholeMap, in.mLayer == LAYER_Water);
       };
       if (!wontFit(originalPosition) && wontFit(transform.pos_)) {
         motion.mAcceleration = {};
@@ -289,8 +313,10 @@ namespace moho
       return true;
     }
 
-    /// Finds the raised platform under the unit and puts the unit on its deck or on the ground.
-    void SettleOnGround(
+    /**
+     * The raised platform under the unit, `CUnitMotion::FindIntersectingRaisedPlatform`.
+     */
+    [[nodiscard]] const SUnitContact* FindPlatform(
       STickWork& work
     )
     {
@@ -310,13 +336,27 @@ namespace moho
       }
       work.out.mRelinksPlatform = true;
       work.out.mPlatform = platform != nullptr ? platform->mUnit : SOpaqueHandle{};
+      return platform;
+    }
 
+    /**
+     * Puts the unit on the deck of `platform` or on the ground, a hovering one above it or above the water.
+     */
+    void SettleOnGround(
+      STickWork& work,
+      const SUnitContact* const platform
+    )
+    {
+      const SUnitTickInput& in = work.in;
       const CHeightField& field = *in.mGround.heightField;
       moho::math::Vector3f surfaceNormal{};
       surface_motion::FitToGround(
         work.blueprint, work.transform, surfaceNormal, [&](const moho::math::Vector3f& corner) {
         work.AsksHeight(corner);
         float elevation = field.GetElevation(corner.x, corner.z);
+        if (in.mHovers && in.mGround.seaLevel > elevation) {
+          elevation = in.mGround.seaLevel;
+        }
         if (platform != nullptr) {
           elevation += platform->mDead
             ? 0.0f
@@ -328,11 +368,58 @@ namespace moho
         return field.GetElevation(work.transform.pos_.x, work.transform.pos_.z);
       }
       );
+      if (in.mHovers) {
+        work.transform.pos_.y += in.mHover.mElevation;
+        work.motion.mProcessSurfaceCollision = false;
+        if (work.out.mWobble.mDraws) {
+          work.out.mWobble.mSurfaceNormal = surfaceNormal;
+          work.out.mWobble.mTilts = true;
+          return;
+        }
+        const surface_motion::SHoverSway& sway = work.out.mSway;
+        surfaceNormal = surface_motion::SwayingNormal(surfaceNormal, sway.mTilt, sway.mWobbleOffset);
+      }
       COORDS_Tilt(&work.transform.orient_, surfaceNormal);
       work.motion.mProcessSurfaceCollision = false;
     }
 
-    /// Whether the unit's step crossed onto another layer or terrain type, which its script is told about.
+    /**
+     * `CUnitMotion::CalcMoveWater` after the step, for a unit that neither dives nor comes up and was on no platform.
+     */
+    void SettleOnWater(
+      STickWork& work,
+      const bool moved
+    )
+    {
+      const SUnitTickInput& in = work.in;
+      SUnitWaterState& water = work.out.mWater;
+      if (in.mDives) {
+        water.mDivingSpeed = 0.0f;
+      }
+      const SUnitContact* const platform = moved ? FindPlatform(work) : nullptr;
+      const moho::math::Vector3f& dive = water.mRoll.mDive;
+      const float rollSq = (dive.x * dive.x) + (dive.y * dive.y) + (dive.z * dive.z);
+      if (!moved && !(rollSq > kMovingSpeedSq)) {
+        return;
+      }
+      VTransform& transform = work.transform;
+      const moho::math::Vector3f up =
+        surface_motion::RollOnWater(work.physics, moho::math::Vector3f{0.0f, 0.0f, 0.0f}, water.mRoll);
+      work.AsksHeight(transform.pos_);
+      const float terrain = in.mGround.heightField->GetElevation(transform.pos_.x, transform.pos_.z);
+      float deck = terrain;
+      if (platform != nullptr) {
+        deck += platform->mDead
+          ? 0.0f
+          : surface_motion::RaisedPlatformHeight(platform->mBlueprint->Physics, platform->mPosition, transform.pos_);
+      }
+      transform.pos_.y = surface_motion::HeightInWater(terrain, deck, in.mGround.seaLevel, water.mDepth);
+      COORDS_Tilt(&transform.orient_, up);
+    }
+
+    /**
+     * Whether the unit's step crossed onto another layer or terrain type, which its script is told about.
+     */
     [[nodiscard]] EUnitTickSerial GroundChangeUnder(
       const STickWork& work
     )
@@ -352,7 +439,11 @@ namespace moho
         if (waterSurface > groundElevation && in.mLayer == LAYER_Land && (walksUnderWater || floats)) {
           return EUnitTickSerial::LayerChange;
         }
-      } else if (in.mLayer == LAYER_Seabed && walksUnderWater) {
+      } else if (
+        (in.mLayer == LAYER_Seabed && walksUnderWater) ||
+        (in.mLayer == LAYER_Water &&
+         (motionType == RULEUMT_Hover || motionType == RULEUMT_AmphibiousFloating || motionType == RULEUMT_Water))
+      ) {
         return EUnitTickSerial::LayerChange;
       }
 
@@ -361,6 +452,267 @@ namespace moho
         *in.mGround.heightField, in.mGround.terrainTypes, in.mGround.terrainTypeWidth, *in.mFootprint, position
       );
       return terrainType != in.mTerrainType ? EUnitTickSerial::TerrainType : EUnitTickSerial::None;
+    }
+
+    /**
+     * Hands the step over as the next transform, `CUnitMotion::MoveTo`.
+     */
+    void MoveTo(
+      STickWork& work
+    )
+    {
+      if (work.out.mWobble.mDraws) { // how it stands is known once it has drawn its wobble
+        if (!IsValidVector3f(work.transform.pos_)) {
+          work.serial = EUnitTickSerial::BadPosition;
+          return;
+        }
+        work.out.mMoves = true;
+        work.out.mPending = work.transform;
+        return;
+      }
+      NormalizeQuatInPlace(&work.transform.orient_);
+      const float normDelta = platform::Abs(moho::math::Quaternionf::LengthSq(work.transform.orient_) - 1.0f);
+      if (!IsValidVector3f(work.transform.pos_) || normDelta >= 0.01f) {
+        work.serial = EUnitTickSerial::BadPosition;
+        return;
+      }
+      work.out.mMoves = true;
+      work.out.mPending = work.transform;
+    }
+
+    [[nodiscard]] constexpr std::uint64_t StateBit(
+      const EUnitState state
+    ) noexcept
+    {
+      return std::uint64_t{1} << static_cast<std::uint32_t>(state);
+    }
+
+    /**
+     * The axes and the force of an aircraft without a target, and what moves its body by them.
+     */
+    [[nodiscard]] air_motion::SControl SteerFlight(
+      STickWork& work,
+      const air_motion::SSteering& steering
+    )
+    {
+      const SUnitFlightInput& in = work.in.mFlight;
+      SUnitFlightRecord& out = work.out.mFlight;
+      const RUnitBlueprintAir& air = work.blueprint.Air;
+      const auto has = [&out](const EUnitState state) {
+        return (out.mStates & StateBit(state)) != 0u;
+      };
+
+      constexpr float kLoadScale = 1.0f; // nothing an aircraft carries slows it
+      float turnGain = air.KTurn * kLoadScale;
+      VAxes3 axes{};
+      axes.vX = {1.0f, 0.0f, 0.0f};
+      axes.vY = {0.0f, 1.0f, 0.0f};
+      axes.vZ = {0.0f, 0.0f, 1.0f};
+      moho::math::Vector3f force = steering.mDesired;
+      const moho::math::Vector3f& gravity = out.mBody.mConstants->mGravity;
+      const bool hovers = !air.Winged &&
+        (!has(UNITSTATE_Guarding) || has(UNITSTATE_Moving) || has(UNITSTATE_Ferrying) || has(UNITSTATE_Attacking) ||
+         has(UNITSTATE_Building) || has(UNITSTATE_Repairing));
+      if (hovers) {
+        const bool worksOnFocus = has(UNITSTATE_Building) || has(UNITSTATE_Repairing);
+        if (
+          !air.HoverOverAttack && in.mHasFocus &&
+          (worksOnFocus || has(UNITSTATE_Reclaiming) || has(UNITSTATE_Capturing))
+        ) {
+          if (work.in.mCurTick > in.mCombatStateTimeoutTick) {
+            work.serial = EUnitTickSerial::Circling; // it draws at random how it goes on
+            return {};
+          }
+          const CHeightField& field = *work.in.mGround.heightField;
+          air_motion::CirclingAxes(
+            work.blueprint,
+            out.mBody,
+            in.mPreviousVelocity,
+            gravity,
+            out.mCurElevation,
+            work.in.mCurTransform.pos_,
+            worksOnFocus ? in.mFocusX : work.in.mTargetPosition.x,
+            worksOnFocus ? in.mFocusZ : work.in.mTargetPosition.z,
+            air.StartTurnDistance * in.mCircling.mRadiusRatio,
+            in.mCircling,
+            [&](const std::int32_t x, const std::int32_t z) {
+            const float height = static_cast<float>(field.GetHeightAt(x, z)) * ground::kHeightWordScale;
+            return air.FlyInWater == 0u && work.in.mGround.seaLevel > height ? work.in.mGround.seaLevel : height;
+          },
+            axes,
+            force
+          );
+          turnGain *= air.CirclingTurnMult;
+        } else {
+          air_motion::HoverAxes(
+            work.blueprint, out.mBody, in.mPreviousVelocity, gravity, out.mCurElevation, steering.mWhenTooSlow, axes
+          );
+          out.mCombatStateTimeoutTick = 0u;
+        }
+      } else {
+        const air_motion::SWingedFacts facts{
+          work.out.mFormationTopSpeed,
+          in.mOwnElevation,
+          out.mCurElevation,
+          out.mCombatState,
+          has(UNITSTATE_Guarding),
+          has(UNITSTATE_MovingDown)
+        };
+        air_motion::WingedAxes(work.blueprint, work.in.mCurTransform.orient_, facts, steering, axes, force, turnGain);
+      }
+      const float damping =
+        in.mTargetChaser ? 1.0f : air_motion::MovementDamping(air, work.out.mFormationTopSpeed, steering.mDesired);
+      return air_motion::ControlFor(air, out.mBody, axes, force, turnGain, kLoadScale, damping, false, gravity);
+    }
+
+    /**
+     * `CUnitMotion::CalcMoveAir` for an aircraft in the air that has no target and doesn't land.
+     */
+    void Fly(
+      STickWork& work
+    )
+    {
+      const SUnitFlightInput& in = work.in.mFlight;
+      SUnitFlightRecord& out = work.out.mFlight;
+      const RUnitBlueprintAir& air = work.blueprint.Air;
+      const CHeightField& field = *work.in.mGround.heightField;
+      const float seaLevel = work.in.mGround.seaLevel;
+      const float topSpeed = work.out.mFormationTopSpeed;
+      const moho::math::Vector3f position = work.transform.pos_;
+      const moho::math::Vector3f& goal = work.in.mTargetPosition;
+
+      air_motion::SSteering steering;
+      steering.mHeading = air_motion::HeadingOf(work.transform.orient_);
+      const float groundSpeed = std::sqrt((in.mVelocity.x * in.mVelocity.x) + (in.mVelocity.z * in.mVelocity.z));
+      out.mBody.SetTransform(work.transform);
+
+      float ground = field.GetElevation(position.x, position.z);
+      if (air.FlyInWater == 0u && seaLevel > ground) {
+        ground = seaLevel;
+      }
+
+      moho::math::Vector3f& desired = steering.mDesired;
+      desired = {goal.x - position.x, 0.0f, goal.z - position.z};
+      const float distance = std::sqrt((desired.x * desired.x) + (desired.z * desired.z));
+      (void)VecSetLength(&desired, in.mAlwaysUseTopSpeed ? topSpeed : std::min(distance, topSpeed));
+
+      const bool isFar = distance > air.StartTurnDistance;
+      if (!isFar) { // also at a goal that is no number
+        const auto autoLandTicks = static_cast<std::int32_t>(air.AutoLandTime * 10.0f);
+        const std::int32_t since = work.motion.mPreparationTick;
+        if (
+          since > 0 && autoLandTicks > 0 &&
+          work.in.mCurTick > static_cast<std::uint32_t>(autoLandTicks) + static_cast<std::uint32_t>(since)
+        ) {
+          work.serial = EUnitTickSerial::Landing; // it looks for a place to land
+          return;
+        }
+        moho::math::Vector3f facing{0.0f, 0.0f, 0.0f};
+        if (work.in.mFormation.mFormation && work.in.mUsesFormationVector) {
+          facing = work.in.mFormation.mForwardVector;
+        }
+        if (facing != moho::math::Vector3f::ZERO) {
+          out.mFormationVec = facing;
+        } else if (out.mFormationVec != moho::math::Vector3f::ZERO) {
+          (void)NormalizeVectorInto(&facing, out.mFormationVec);
+        } else {
+          facing = steering.mHeading;
+        }
+        steering.mWhenTooSlow = facing;
+      } else {
+        steering.mWhenTooSlow = desired;
+        out.mStates &= ~StateBit(UNITSTATE_MovingDown);
+        if ((out.mStates & StateBit(UNITSTATE_CannotFindPlaceToLand)) != 0u) {
+          work.serial = EUnitTickSerial::Landing; // its command learns that it flies on
+          return;
+        }
+      }
+      out.mNewElevation = in.mOwnElevation;
+      out.mStates &= ~(StateBit(UNITSTATE_MovingUp) | StateBit(UNITSTATE_MakingAttackRun));
+
+      const float maxAirSpeed = work.in.mMoveSpeedMult * air.MaxAirspeed * 5.0f;
+      air_motion::FollowGround(
+        air,
+        position.y,
+        std::min(maxAirSpeed, distance),
+        false,
+        desired,
+        out.mTargetElevation,
+        [&](const float lookAhead) {
+        const float highest = ground::HighestAround(field, position, in.mLookAheadMult * lookAhead);
+        return air.FlyInWater == 0u && seaLevel > highest ? seaLevel : highest;
+      }
+      );
+      out.mCurElevation = position.y - ground;
+      desired.y = (out.mTargetElevation + out.mNewElevation) - position.y;
+      if (in.mCombatState == ACS_None) {
+        air_motion::SlowWhileLow(out.mNewElevation, out.mCurElevation, topSpeed, out.mBody.mVelocity, desired);
+      }
+      out.mSustainedTurnTicks = 0;
+      out.mCombatState = ACS_None;
+
+      (void)NormalizeVectorInto(&steering.mDirection, desired);
+      const air_motion::SControl control = SteerFlight(work, steering);
+      if (work.serial != EUnitTickSerial::None) {
+        return;
+      }
+      out.mForce = control.mForce;
+      out.mTorque = control.mBodyTorque;
+
+      const bool sinks = (out.mStates & StateBit(UNITSTATE_MovingDown)) != 0u;
+      if (in.mVertEvent != (sinks ? UMVE_Down : UMVE_Top)) {
+        work.serial = EUnitTickSerial::VertEvent;
+        return;
+      }
+      if (
+        work.motion.mHorzEvent !=
+        air_motion::HorzEventInFlight(isFar, in.mAlwaysUseTopSpeed, false, groundSpeed, topSpeed)
+      ) {
+        work.serial = EUnitTickSerial::HorzEvent;
+        return;
+      }
+
+      out.mPreviousVelocity = out.mBody.mVelocity;
+      out.mBody.IntegrateFreefallStep(control.mForce, air_motion::kStepSeconds, control.mTorque);
+      BuildTransformFromSPhysBody(&work.transform, &out.mBody);
+      MoveTo(work);
+    }
+
+    /**
+     * The fuel and the step of an aircraft.
+     */
+    void AdvanceFlight(
+      STickWork& work
+    )
+    {
+      const SUnitFlightInput& in = work.in.mFlight;
+      SUnitFlightRecord& out = work.out.mFlight;
+      out.mBody = in.mBody;
+      out.mPreviousVelocity = in.mPreviousVelocity;
+      out.mForce = in.mForce;
+      out.mTorque = in.mTorque;
+      out.mFormationVec = work.in.mFormationVec;
+      out.mStates = in.mStates;
+      out.mCurElevation = in.mCurElevation;
+      out.mTargetElevation = in.mTargetElevation;
+      out.mNewElevation = in.mNewElevation;
+      out.mFuelRatio = in.mFuelRatio;
+      out.mCombatState = in.mCombatState;
+      out.mCombatStateTimeoutTick = in.mCombatStateTimeoutTick;
+      out.mSustainedTurnTicks = in.mSustainedTurnTicks;
+
+      if (!(in.mFuelUseTime <= 0.0f)) {
+        out.mFuelRatio = air_motion::DrainedFuel(in.mFuelRatio, in.mFuelUseTime);
+        if (out.mFuelRatio == 0.0f && in.mFuelRatio > 0.0f) {
+          work.serial = EUnitTickSerial::FuelEmpty;
+          return;
+        }
+      }
+      if (!work.in.mImmobile && work.out.mStunTicks == 0) {
+        Fly(work);
+      } else if (work.motion.mHorzEvent != kStopped) {
+        work.serial = EUnitTickSerial::HorzEvent;
+      }
     }
 
     void AdvanceMotion(
@@ -388,6 +740,11 @@ namespace moho
         motion.mPreparationTick = static_cast<std::int32_t>(in.mCurTick);
       }
 
+      if (in.mFlies) {
+        AdvanceFlight(work);
+        return;
+      }
+
       const bool held = in.mImmobile || out.mStunTicks != 0;
       if (held) {
         out.mDropsWaypoints = true;
@@ -403,8 +760,23 @@ namespace moho
       if (work.serial != EUnitTickSerial::None) {
         return;
       }
-      if (!held && ((moved && !in.mTeleporting) || motion.mProcessSurfaceCollision)) {
-        SettleOnGround(work);
+      if (!held && in.mFloats) {
+        SettleOnWater(work, moved);
+      } else if (!held && in.mHovers) {
+        const SUnitContact* const platform =
+          moved || motion.mProcessSurfaceCollision ? FindPlatform(work) : nullptr; // it was on none
+        surface_motion::SHoverSway& sway = out.mSway;
+        surface_motion::LeanIntoAcceleration(work.physics, motion.mAcceleration, sway.mTilt);
+        out.mWobble.mDraws = in.mHover.mDrawsWobble;
+        if (!out.mWobble.mDraws) {
+          surface_motion::WobbleToward(work.physics, in.mHover.mWobbleTarget, sway.mWobbleOffset, sway.mWobbleVelocity);
+        }
+        if (!in.mTeleporting || motion.mProcessSurfaceCollision) {
+          SettleOnGround(work, platform);
+        }
+        motion.mProcessSurfaceCollision = false;
+      } else if (!held && ((moved && !in.mTeleporting) || motion.mProcessSurfaceCollision)) {
+        SettleOnGround(work, FindPlatform(work));
       }
 
       EUnitMotionHorzEvent event = kStopped;
@@ -426,14 +798,7 @@ namespace moho
       }
 
       if (!held) {
-        NormalizeQuatInPlace(&work.transform.orient_);
-        const float normDelta = platform::Abs(moho::math::Quaternionf::LengthSq(work.transform.orient_) - 1.0f);
-        if (!IsValidVector3f(work.transform.pos_) || normDelta >= 0.01f) {
-          work.serial = EUnitTickSerial::BadPosition;
-          return;
-        }
-        out.mMoves = true;
-        out.mPending = work.transform;
+        MoveTo(work);
       }
     }
 
@@ -536,6 +901,14 @@ namespace moho
       "health script",
       "bad position",
       "body turned to a moving target",
+      "target in flight",
+      "looks for a place to land",
+      "comes from or goes to a carrier",
+      "circles on at random",
+      "climb or landing script",
+      "out of fuel script",
+      "new wobble at random",
+      "dives or comes up",
     };
     static_assert(std::size(kNames) == static_cast<std::size_t>(EUnitTickSerial::Count));
     return reason < EUnitTickSerial::Count ? kNames[static_cast<std::size_t>(reason)] : "?";
@@ -562,6 +935,9 @@ namespace moho
     record.mLinksContacts = false;
     record.mNotesGather = false;
     record.mPushCount = 0u;
+    record.mSway = input.mHover.mSway;
+    record.mWobble = {};
+    record.mWater = input.mWater;
     record.mWakesSteering = false;
     record.mRelinksPlatform = false;
     record.mPlatform = {};
@@ -591,5 +967,21 @@ namespace moho
       AdvanceResources(work);
     }
     return work.serial;
+  }
+
+  bool UNIT_FinishWobble(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& target,
+    const SUnitWobbleRest& rest,
+    surface_motion::SHoverSway& sway,
+    VTransform& pending
+  ) noexcept
+  {
+    surface_motion::WobbleToward(physics, target, sway.mWobbleOffset, sway.mWobbleVelocity);
+    if (rest.mTilts) {
+      COORDS_Tilt(&pending.orient_, surface_motion::SwayingNormal(rest.mSurfaceNormal, sway.mTilt, sway.mWobbleOffset));
+    }
+    NormalizeQuatInPlace(&pending.orient_);
+    return platform::Abs(moho::math::Quaternionf::LengthSq(pending.orient_) - 1.0f) < 0.01f;
   }
 } // namespace moho

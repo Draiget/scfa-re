@@ -9,12 +9,14 @@
 
 #include "moho/render/lights/LightFieldHistory.h"
 
-// Added in our engine implementation (ren_LightFieldLean): which tiles of the light field a frame works out, and the
-// lights and shadow casters near each. A tile is 8 x 8 cells of one layer, a thread group of the field's pass. A tile
-// no light reaches holds the heights, the sun and zeroes: once it is written it stays until one of them changes or the
-// window moves. A tile the view doesn't show isn't read, so it can wait until it is shown.
-//
-// Pure C++, so the choice is tested without a device.
+/**
+ * Added in our engine implementation (ren_LightFieldLean): which tiles of the light field a frame works out, and the
+ * lights and shadow casters near each. A tile is 8 x 8 cells of one layer, a thread group of the field's pass. A tile
+ * no light reaches holds the heights, the sun and zeroes: once it is written it stays until one of them changes or the
+ * window moves. A tile the view doesn't show isn't read, so it can wait until it is shown.
+ *
+ * Pure C++, so the choice is tested without a device.
+ */
 namespace moho::lights
 {
   inline constexpr std::uint32_t kFieldLayers = 5U;
@@ -23,17 +25,33 @@ namespace moho::lights
   inline constexpr std::uint32_t kFieldBlockTiles =
     4U; // per side of a block, which has its lists of lights and casters
   inline constexpr std::uint32_t kFieldMaxBlocks = kFieldMaxTiles / kFieldBlockTiles;
-  // The work list: four words for each block (first light, lights, first caster, casters), then a word a group.
+  /**
+   * The work list: four words for each block (first light, lights, first caster, casters), then a word a group.
+   */
   inline constexpr std::uint32_t kFieldWorkItems = kFieldMaxBlocks * kFieldMaxBlocks * 4U;
-  // Heights of the layers over the ground (the first) and over the surface: kLH of the field's HLSL.
+  /**
+   * Heights of the layers over the ground (the first) and over the surface: kLH of the field's HLSL.
+   */
   inline constexpr float kFieldLayerHeights[kFieldLayers] = {0.5f, 0.3f, 3.0f, 10.0f, 30.0f};
-  // World units round the view in which lit tiles are kept up to date, every other frame: the least the window has
-  // round it. What enters the view has a shadow that came to rest, and a mirrored unit beside the view finds its light.
+  /**
+   * World units round the view in which lit tiles are kept up to date, every other frame: the least the window has
+   * round it. What enters the view has a shadow that came to rest, and a mirrored unit beside the view finds its light.
+   */
   inline constexpr float kFieldViewMargin = 24.0f;
-  // The field runs once for each large view of a frame. A shadow outlives this many runs for views that don't show it.
+  /**
+   * The field runs once for each large view of a frame. A shadow outlives this many runs for views that don't show it.
+   */
   inline constexpr std::uint8_t kFieldRunsAway = 3U;
 
-  // How much of ren_LightFieldLean a frame does.
+  /**
+   * Runs without a change to the lights that reach a tile and the casters near it after which its shadows, averaged
+   * over their turns, are final and it rests: first the old shadow goes, then 48 turns count alike.
+   */
+  inline constexpr std::uint8_t kFieldRunsToRest = kFieldFramesSettling + 96;
+
+  /**
+   * How much of ren_LightFieldLean a frame does.
+   */
   enum FieldLean : int
   {
     kFieldLeanOff = 0,
@@ -41,13 +59,18 @@ namespace moho::lights
     kFieldLeanLists = 2,   // and lists of lights and casters by blocks
     kFieldLeanHeights = 3, // and no light for the layers it is too low or too high for
     kFieldLeanView = 4,    // and only what the view shows
+    kFieldLeanRest = 5,    // and nothing whose lights and casters stay as they were
   };
 
-  /** The lowest and highest ground of any rectangle of the map, from squares of 8 samples and of 2, 4, .. of those. */
+  /**
+   * The lowest and highest ground of any rectangle of the map, from squares of 8 samples and of 2, 4, .. of those.
+   */
   class HeightBounds
   {
   public:
-    /** `words`: raw heights (1 / 128 world unit), two to a word, row by row. */
+    /**
+     * `words`: raw heights (1 / 128 world unit), two to a word, row by row.
+     */
     void Build(std::span<const std::uint32_t> words, std::uint32_t width, std::uint32_t height);
 
     struct Range
@@ -55,7 +78,9 @@ namespace moho::lights
       float low = 0.0f;
       float high = 0.0f;
     };
-    /** Bounds of the ground, bilinear between the samples and held at the map's edges, over a rectangle. */
+    /**
+     * Bounds of the ground, bilinear between the samples and held at the map's edges, over a rectangle.
+     */
     [[nodiscard]] Range Over(float x0, float z0, float x1, float z1) const;
 
   private:
@@ -71,7 +96,9 @@ namespace moho::lights
     std::uint32_t mHeight = 0;
   };
 
-  /** The rays through the view's corners, one corner after the other round the view. */
+  /**
+   * The rays through the view's corners, one corner after the other round the view.
+   */
   struct FieldView
   {
     float pos[4][3] = {};
@@ -110,23 +137,29 @@ namespace moho::lights
     bool sunOn = false;
     bool shadows = false;
     bool groundChanged = false; // the heights, the water, the sun's place in the field
-    int lean = kFieldLeanView;
+    int lean = kFieldLeanRest;
   };
 
   class FieldPlan
   {
   public:
-    /** Everything has to be worked out again: the field didn't run, or what it wrote is gone. */
+    /**
+     * Everything has to be worked out again: the field didn't run, or what it wrote is gone.
+     */
     void Forget() noexcept;
 
-    /** Fills the work list for a frame that will run it; returns the number of groups. */
+    /**
+     * Fills the work list for a frame that will run it; returns the number of groups.
+     */
     std::uint32_t Make(const FieldPlanInput& in);
 
     [[nodiscard]] std::span<const std::uint32_t> Words() const noexcept
     {
       return mWords;
     }
-    /** Where the window's first cell is in the memory of the visibility: a cell keeps its place as the window moves. */
+    /**
+     * Where the window's first cell is in the memory of the visibility: a cell keeps its place as the window moves.
+     */
     [[nodiscard]] std::uint32_t HomeX() const noexcept
     {
       return mHomeX * kFieldTileCells;
@@ -145,11 +178,16 @@ namespace moho::lights
       std::uint8_t history = 0;           // a bit a layer: its visibility was found lately
       std::uint8_t sun = 0;               // a bit for each of the two lowest layers: its sun is the present one
       std::uint8_t away = kFieldRunsAway; // how many runs, the last ones, were for views it isn't near
+      std::uint8_t beside = 0;            // how many, the last ones, were for a view it is near
     };
 
     void PutLights(const FieldPlanInput& in);
     void PutCasters(const FieldPlanInput& in);
     void PutLists();
+    /**
+     * For how many runs, this one included, a layer of a tile near the view has had the same lights and casters.
+     */
+    std::uint8_t CountRest(std::size_t place, bool same);
 
     std::array<Tile, kFieldMaxTiles * kFieldMaxTiles> mTiles{};
     std::array<std::uint8_t, kFieldMaxTiles * kFieldMaxTiles> mDark{}; // by place in the window: layers without light
@@ -158,6 +196,14 @@ namespace moho::lights
     FieldTileRows mWanted{}; // tiles of the view and round it
     std::array<std::vector<std::uint32_t>, kFieldMaxBlocks * kFieldMaxBlocks> mLights;
     std::array<std::vector<std::uint32_t>, kFieldMaxBlocks * kFieldMaxBlocks> mCasters;
+    std::array<std::uint64_t, kFieldMaxBlocks * kFieldMaxBlocks> mCastersHeld{}; // the values of the casters near each
+    struct Rest // of a layer of a tile, by place in the window
+    {
+      std::uint64_t held = 0; // the values of the lights that reach it, and of the casters of its block
+      std::uint64_t last = 0; // those of the run before
+      std::uint8_t runs = 0;  // how many runs they are the same
+    };
+    std::vector<Rest> mRest = std::vector<Rest>(kFieldMaxTiles * kFieldMaxTiles * kFieldLayers);
     std::vector<std::uint32_t> mWords;
     std::uint32_t mCells = 0;
     float mCellSize = 0.0f;
@@ -168,5 +214,7 @@ namespace moho::lights
     std::uint32_t mTilesPerSide = 0;
     std::uint32_t mBlocks = 0;
     bool mGroundKnown = false;
+    bool mShadowsLast = false;
+    bool mSunLast = false;
   };
 } // namespace moho::lights

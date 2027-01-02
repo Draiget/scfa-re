@@ -24,7 +24,9 @@ namespace
   using scfa_container_tests::TrackedCopyRelocated;
   using scfa_container_tests::Values;
 
-  /** A trivially copyable element wider than one word, for the memmove paths. */
+  /**
+   * A trivially copyable element wider than one word, for the memmove paths.
+   */
   struct Pod12
   {
     int value;
@@ -602,7 +604,9 @@ TEST(
 
 namespace
 {
-  /** As ChainLinked, and an assignment links again at the head, as WeakPtr's does for another owner. It has no move. */
+  /**
+   * As ChainLinked, and an assignment links again at the head, as WeakPtr's does for another owner. It has no move.
+   */
   struct ChainRelinked : ChainLinked
   {
     using ChainLinked::ChainLinked;
@@ -650,7 +654,9 @@ TEST(
 
 namespace
 {
-  /** Counts its copies; a move is free. */
+  /**
+   * Counts its copies; a move is free.
+   */
   struct CopyCounted
   {
     static inline long copies = 0;
@@ -856,8 +862,10 @@ TEST(
   EXPECT_EQ(Tracked::badAccesses, 0);
 }
 
-// emplace_back and push_back(T&&) grew the storage before they built the new element, so an
-// argument that refers into the vector was read after it was destroyed and freed.
+/**
+ * emplace_back and push_back(T&&) grew the storage before they built the new element, so an
+ * argument that refers into the vector was read after it was destroyed and freed.
+ */
 TEST(
   FaVector,
   EmplaceBackOfAnOwnElementAtCapacity

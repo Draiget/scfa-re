@@ -31,7 +31,9 @@ namespace
   using scfa::steam::Failure;
   using scfa::steam::Problem;
 
-  // The order of SteamDownload.java's Problem, which gets the number.
+  /**
+   * The order of SteamDownload.java's Problem, which gets the number.
+   */
   static_assert(
     static_cast<int>(Problem::kNetwork) == 0 && static_cast<int>(Problem::kPassword) == 1 &&
     static_cast<int>(Problem::kCode) == 2 && static_cast<int>(Problem::kTooMany) == 3 &&
@@ -40,14 +42,19 @@ namespace
     static_cast<int>(Problem::kStopped) == 8 && static_cast<int>(Problem::kRefused) == 9 &&
     static_cast<int>(Problem::kMalformed) == 10
   );
-  // SteamDownload.java's DONE and WAITING, beside the problems' numbers, and its GUARD_ bits.
+  /**
+   * SteamDownload.java's DONE and WAITING, beside the problems' numbers, and its GUARD_ bits.
+   */
   constexpr jint kDone = -1;
   constexpr jint kWaiting = -2;
   constexpr jint kGuardCode = 1;
   constexpr jint kGuardMail = 2;
   constexpr jint kGuardApproval = 4;
+  constexpr jint kGuardMailApproval = 8;
 
-  /** Overwrites a secret's bytes before they are given back. */
+  /**
+   * Overwrites a secret's bytes before they are given back.
+   */
   void Wipe(
     std::string& secret
   )
@@ -56,13 +63,16 @@ namespace
     secret.clear();
   }
 
-  /** What one SteamDownload.java holds. One thread calls everything but Stop. */
+  /**
+   * What one SteamDownload.java holds. One thread calls everything but Stop.
+   */
   struct Download
   {
     std::optional<scfa::steam::SignIn> signIn;
     std::optional<scfa::steam::Account> account;
     scfa::steam::Plan plan;
-    std::string detail; ///< why the last call failed, in English
+    std::string plannedLanguage; ///< language `plan` was built for; empty until planned
+    std::string detail;          ///< why the last call failed, in English
     std::atomic<bool> stop = false;
     std::mutex lock;
     scfa::steam::Session* session = nullptr; ///< while MakePlan talks to Steam; under `lock`
@@ -84,7 +94,9 @@ namespace
       }
     }
 
-    /** From any thread: ends what goes on, and what would begin after. */
+    /**
+     * From any thread: ends what goes on, and what would begin after.
+     */
     void Stop()
     {
       stop = true;
@@ -95,7 +107,9 @@ namespace
     }
   };
 
-  /** A connection that Stop can close for as long as it lives. */
+  /**
+   * A connection that Stop can close for as long as it lives.
+   */
   class StoppableSession
   {
   public:
@@ -132,7 +146,9 @@ namespace
     return *reinterpret_cast<Download*>(static_cast<std::intptr_t>(handle));
   }
 
-  /** The number Java gets for how `call` ended; no exception leaves for Java. */
+  /**
+   * The number Java gets for how `call` ended; no exception leaves for Java.
+   */
   template <typename Call>
   [[nodiscard]] jint Answer(
     Download& download,
@@ -164,7 +180,9 @@ namespace
     return kDone;
   }
 
-  /** Text for Java as bytes, which it decodes: an error's text needn't be the modified UTF-8 JNI's strings take. */
+  /**
+   * Text for Java as bytes, which it decodes: an error's text needn't be the modified UTF-8 JNI's strings take.
+   */
   [[nodiscard]] jbyteArray Bytes(
     JNIEnv* const env,
     const std::string_view text
@@ -192,14 +210,20 @@ namespace
     const std::string& language
   )
   {
+    const auto stopped = [] {
+      return std::unexpected(Failure{Problem::kStopped, "stopped"});
+    };
+    if (download.stop) {
+      return stopped();
+    }
+    if (!download.plan.files.empty() && download.plannedLanguage == language) {
+      return kDone;
+    }
     if (!download.account) {
       return std::unexpected(Failure{Problem::kExpired, "nobody is signed in"});
     }
     StoppableSession held(download);
     scfa::steam::Session& session = held.Get();
-    const auto stopped = [] {
-      return std::unexpected(Failure{Problem::kStopped, "stopped"});
-    };
     if (download.stop) {
       return stopped();
     }
@@ -221,11 +245,13 @@ namespace
       return std::unexpected(plan.error());
     }
     download.plan = std::move(*plan);
-    download.ForgetAccount(); // the content servers don't ask for it
+    download.plannedLanguage = language;
     return kDone;
   }
 
-  /** Removes the files an earlier try brought that the plan lacks: half of another language's, for one. */
+  /**
+   * Removes the files an earlier try brought that the plan lacks: half of another language's, for one.
+   */
   void RemoveOthers(
     const scfa::steam::Plan& plan,
     const std::filesystem::path& folder
@@ -249,7 +275,9 @@ namespace
   }
 } // namespace
 
-/** SteamDownload.make: what the other calls' `handle` names, until `free`. */
+/**
+ * SteamDownload.make: what the other calls' `handle` names, until `free`.
+ */
 extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_make(
   JNIEnv* /*env*/,
   jclass /*type*/
@@ -267,7 +295,9 @@ extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_free(
   delete &Of(handle);
 }
 
-/** SteamDownload.halt, the one call for any thread. */
+/**
+ * SteamDownload.halt, the one call for any thread.
+ */
 extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_halt(
   JNIEnv* /*env*/,
   jclass /*type*/,
@@ -277,7 +307,21 @@ extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_halt(
   Of(handle).Stop();
 }
 
-/** SteamDownload.whyFailed: the last failure in English, for the log. */
+/**
+ * SteamDownload.resume: clears a previous halt before starting another download or verification on this session.
+ */
+extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_resume(
+  JNIEnv* /*env*/,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  Of(handle).stop = false;
+}
+
+/**
+ * SteamDownload.whyFailed: the last failure in English, for the log.
+ */
 extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_whyFailed(
   JNIEnv* const env,
   jclass /*type*/,
@@ -287,7 +331,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_wh
   return Bytes(env, Of(handle).detail);
 }
 
-/** SteamDownload.beginQr: a new sign-in by QR code. */
+/**
+ * SteamDownload.beginQr: a new sign-in by QR code.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_beginQr(
   JNIEnv* /*env*/,
   jclass /*type*/,
@@ -300,7 +346,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_beginQr(
   });
 }
 
-/** SteamDownload.beginPassword: a new sign-in by the account's name and password, both UTF-8. */
+/**
+ * SteamDownload.beginPassword: a new sign-in by the account's name and password, both UTF-8.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_beginPassword(
   JNIEnv* const env,
   jclass /*type*/,
@@ -319,7 +367,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_beginPas
   return answer;
 }
 
-/** SteamDownload.sendCode: the Steam Guard code of the sign-in that waits. */
+/**
+ * SteamDownload.sendCode: the Steam Guard code of the sign-in that waits.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_sendCode(
   JNIEnv* const env,
   jclass /*type*/,
@@ -336,7 +386,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_sendCode
   });
 }
 
-/** SteamDownload.askOnce: DONE once Steam approved the sign-in, WAITING until then. */
+/**
+ * SteamDownload.askOnce: DONE once Steam approved the sign-in, WAITING until then.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_askOnce(
   JNIEnv* /*env*/,
   jclass /*type*/,
@@ -361,7 +413,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_askOnce(
   });
 }
 
-/** SteamDownload.link: what the QR code says now. */
+/**
+ * SteamDownload.link: what the QR code says now.
+ */
 extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_link(
   JNIEnv* const env,
   jclass /*type*/,
@@ -372,7 +426,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_li
   return Bytes(env, download.signIn ? std::string_view(download.signIn->QrLink()) : std::string_view());
 }
 
-/** SteamDownload.guards: how Steam wants the sign-in confirmed, the GUARD_ bits. */
+/**
+ * SteamDownload.guards: how Steam wants the sign-in confirmed, the GUARD_ bits.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_guards(
   JNIEnv* /*env*/,
   jclass /*type*/,
@@ -384,10 +440,39 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_guards(
     return 0;
   }
   return (download.signIn->WantsCode() ? kGuardCode : 0) | (download.signIn->CodeByMail() ? kGuardMail : 0) |
-    (download.signIn->WantsApproval() ? kGuardApproval : 0);
+    (download.signIn->WantsApproval() ? kGuardApproval : 0) |
+    (download.signIn->MailApproval() ? kGuardMailApproval : 0);
 }
 
-/** SteamDownload.pause: the milliseconds to leave between two questions. */
+/**
+ * SteamDownload.guardHint: Steam's hint for the confirmation (such as the masked e-mail domain), UTF-8.
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_guardHint(
+  JNIEnv* const env,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return Bytes(env, download.signIn ? std::string_view(download.signIn->GuardHint()) : std::string_view());
+}
+
+/**
+ * SteamDownload.hadInteraction: whether Steam saw the player scan the QR or interact on another device.
+ */
+extern "C" JNIEXPORT jboolean JNICALL Java_dev_draiget_scfare_SteamDownload_hadInteraction(
+  JNIEnv* /*env*/,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return download.signIn && download.signIn->HadRemoteInteraction() ? JNI_TRUE : JNI_FALSE;
+}
+
+/**
+ * SteamDownload.pause: the milliseconds to leave between two questions.
+ */
 extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_pause(
   JNIEnv* /*env*/,
   jclass /*type*/,
@@ -398,7 +483,22 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_pause(
   return download.signIn ? static_cast<jlong>(download.signIn->Pause().count()) : 0;
 }
 
-/** SteamDownload.makePlan: what to download, with `language` (Steam's name of it, ASCII) beside English. */
+/**
+ * SteamDownload.accountName: the signed-in account's name, UTF-8 (empty before sign-in).
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_accountName(
+  JNIEnv* const env,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return Bytes(env, download.account ? std::string_view(download.account->name) : std::string_view());
+}
+
+/**
+ * SteamDownload.makePlan: what to download, with `language` (Steam's name of it, ASCII) beside English.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_makePlan(
   JNIEnv* const env,
   jclass /*type*/,
@@ -412,7 +512,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_makePlan
   });
 }
 
-/** SteamDownload.planned: the bytes of all files in the plan. */
+/**
+ * SteamDownload.planned: the bytes of all files in the plan.
+ */
 extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_planned(
   JNIEnv* /*env*/,
   jclass /*type*/,
@@ -422,14 +524,17 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_planned
   return static_cast<jlong>(Of(handle).plan.size);
 }
 
-/** SteamDownload.fetch: the plan's files into `part`, with `kept` bytes of the device's room left free. */
+/**
+ * SteamDownload.fetch: the plan's files into `folder`, removing extra files only when `removeOthers` is true.
+ */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
   JNIEnv* const env,
   jclass /*type*/,
   const jlong handle,
   const jbyteArray part,
   const jlong kept,
-  const jobject watch
+  const jobject watch,
+  const jboolean removeOthers
 )
 {
   Download& download = Of(handle);
@@ -465,7 +570,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
     if (const auto done = scfa::steam::DownloadGame(download.plan, folder, how); !done) {
       return std::unexpected(done.error());
     }
-    RemoveOthers(download.plan, folder);
+    if (removeOthers == JNI_TRUE) {
+      RemoveOthers(download.plan, folder);
+    }
     return kDone;
   });
 }

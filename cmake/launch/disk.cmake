@@ -214,15 +214,18 @@ function(scfa_list_file path who)
   set_property(GLOBAL APPEND PROPERTY SCFA_LISTED_FILES "${path}")
 endfunction()
 
-# Sets <out> to the names of the configure presets behind this machine's build presets; each is a folder of build/.
+# Sets <out> to the names of the configure presets behind the build presets that this machine can build; each is a folder
+# of build/.
 function(scfa_configure_presets out)
+  scfa_made_here(systems)
+  list(JOIN systems "|" systems)
   file(READ "${SCFA_ROOT}/CMakePresets.json" json)
   string(JSON count LENGTH "${json}" buildPresets)
   math(EXPR last "${count} - 1")
   set(names "")
   foreach(index RANGE ${last})
     string(JSON name GET "${json}" buildPresets ${index} name)
-    if(name MATCHES "^${SCFA_HOST}-")
+    if(name MATCHES "^(${systems})-")
       string(JSON name GET "${json}" buildPresets ${index} configurePreset)
       list(APPEND names "${name}")
     endif()
@@ -663,7 +666,7 @@ function(scfa_list_checkout)
 
   # tests/launch/CleanRules.cpp fails when a command leaves its files elsewhere. Not the whole of tmp/: others
   # wait for the locks in it, and other tools keep their files there.
-  foreach(folder build-info build-settings coverage ctest-options docs-site linters logs perf python release replays with)
+  foreach(folder build-info build-settings coverage ctest-options docs-site fa-lua linters logs perf python release replays with)
     set(who "${user}")
     scfa_lock_file(lock "tmp/${folder}") # `check` and `test replays` have theirs while they work
     scfa_glob_pattern(pattern "${lock}")

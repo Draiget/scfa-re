@@ -28,7 +28,9 @@ namespace platform::speed
   {
     using linux_desktop::SystemBus;
 
-    /// The daemon's name, and the one of before version 0.20, which newer ones answer to as well.
+    /**
+     * The daemon's name, and the one of before version 0.20, which newer ones answer to as well.
+     */
     constexpr SystemBus::Service kProfiles[] = {
       {"org.freedesktop.UPower.PowerProfiles",
        "/org/freedesktop/UPower/PowerProfiles",
@@ -38,7 +40,9 @@ namespace platform::speed
     constexpr char kPerformance[] = "performance";
     constexpr char kSaving[] = "power-saver";
 
-    /** Fewer processors than the computer has are what is left to some thread of this program. */
+    /**
+     * Fewer processors than the computer has are what is left to some thread of this program.
+     */
     [[nodiscard]] bool SomeThreadHasFewerProcessors()
     {
       const long online = ::sysconf(_SC_NPROCESSORS_ONLN);
@@ -59,7 +63,9 @@ namespace platform::speed
       return false;
     }
 
-    /** The client library of GameMode; its daemon is another program. */
+    /**
+     * The client library of GameMode; its daemon is another program.
+     */
     class GameMode
     {
     public:
@@ -79,7 +85,9 @@ namespace platform::speed
       {
         return mStart != nullptr && mEnd != nullptr && mStatus != nullptr && mError != nullptr;
       }
-      /** 0 it is off, 1 it is on for others, 2 it is on for this program, below 0 no answer. */
+      /**
+       * 0 it is off, 1 it is on for others, 2 it is on for this program, below 0 no answer.
+       */
       [[nodiscard]] int Status() const
       {
         return mStatus();
@@ -107,7 +115,9 @@ namespace platform::speed
       Text mError = nullptr;
     };
 
-    /** The performance profile, held as long as the connection to the bus stays. */
+    /**
+     * The performance profile, held as long as the connection to the bus stays.
+     */
     class Profile
     {
     public:
@@ -148,7 +158,9 @@ namespace platform::speed
         }
       }
 
-      /** A player who picks a profile ends every hold. */
+      /**
+       * A player who picks a profile ends every hold.
+       */
       [[nodiscard]] Request::Answer Look()
       {
         const SystemBus::Answer<std::string> active = mBus->Text(*mService, "ActiveProfile");
@@ -168,7 +180,9 @@ namespace platform::speed
       std::uint32_t mCookie = 0;
     };
 
-    /** GameMode or the performance profile, never both, as GameMode sets the profile itself. */
+    /**
+     * GameMode or the performance profile, never both, as GameMode sets the profile itself.
+     */
     class FullSpeed final : public Request
     {
     public:
@@ -255,7 +269,9 @@ namespace platform::speed
         mAnswer = std::move(answer);
       }
 
-      /** Nothing when the performance profile is left to be asked for; mWhyNot says why then. */
+      /**
+       * Nothing when the performance profile is left to be asked for; mWhyNot says why then.
+       */
       [[nodiscard]] std::optional<Answer> AskGameMode()
       {
         mWhyNot.clear();

@@ -32,7 +32,9 @@ namespace
       R"("members":[{"uid":10,"name":"Ann","ready":true},{"uid":11,"name":"Bo","ready":false}]})";
   }
 
-  /** Answers by "METHOD /path"; what isn't there is refused with "no <call>". */
+  /**
+   * Answers by "METHOD /path"; what isn't there is refused with "no <call>".
+   */
   class Master
   {
   public:
@@ -45,7 +47,9 @@ namespace
       mAnswers[call] = answer;
     }
 
-    /** No call gets its answer while the lock is held. */
+    /**
+     * No call gets its answer while the lock is held.
+     */
     std::unique_lock<std::mutex> Hold()
     {
       return std::unique_lock<std::mutex>(mLock);
@@ -112,6 +116,7 @@ TEST(
   EXPECT_TRUE(room.needsCode);
   EXPECT_TRUE(room.member);
   EXPECT_FALSE(room.yours);
+  EXPECT_FALSE(room.lobby);
   ASSERT_EQ(room.members.size(), 2u);
   EXPECT_TRUE(room.members[0].owner);
   EXPECT_FALSE(room.members[1].owner);
@@ -122,7 +127,9 @@ TEST(
   EXPECT_FALSE(room.AllReady()) << "one player is no game";
 }
 
-// The room's window has a row for each place.
+/**
+ * The room's window has a row for each place.
+ */
 TEST(
   MasterRooms,
   NoAnswerGivesARoomMorePlacesThanAGameHas
@@ -163,6 +170,7 @@ TEST(
   ASSERT_EQ(master.Calls().size(), 1u);
   EXPECT_EQ(master.Calls()[0].find("\"code\""), std::string::npos) << "a room without a code has none";
   EXPECT_NE(master.Calls()[0].find("\"game_version\":3841"), std::string::npos);
+  EXPECT_NE(master.Calls()[0].find("\"handoff\":true"), std::string::npos);
 
   // The game stands on a server: the room is out of the list, and its own page has the player's line.
   master.Set(
@@ -218,7 +226,9 @@ TEST(
   EXPECT_NE(rooms.Look().refusal.find("no longer in the room"), std::string::npos);
 }
 
-// The code goes along with an invite to the room, so it has to be the one of the room the player is in.
+/**
+ * The code goes along with an invite to the room, so it has to be the one of the room the player is in.
+ */
 TEST(
   MasterRooms,
   TheOwnRoomsCodeIsKnownOnlyFromEnteringIt
@@ -236,6 +246,7 @@ TEST(
     return rooms.Look().own.has_value();
   }));
   EXPECT_EQ(rooms.Look().ownCode, "secret");
+  EXPECT_NE(master.Calls()[0].find("\"handoff\":true"), std::string::npos);
   rooms.SetReady(true);
   rooms.Join("cd34", "other", 3841); // refused: the player stays in the first room
   ASSERT_TRUE(Soon([&] {

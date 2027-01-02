@@ -86,7 +86,9 @@ namespace scfa::headless
     namespace nl = scfa::netlink;
     using Clock = std::chrono::steady_clock;
 
-    // Issue #720: a player inside the game says its lines in the game's log, a program's go to its output.
+    /**
+     * Issue #720: a player inside the game says its lines in the game's log, a program's go to its output.
+     */
     std::atomic<bool> sSaysInLog{false};
 
     template <class... Args>
@@ -104,7 +106,9 @@ namespace scfa::headless
       std::string name;
     };
 
-    // The game's datagrams to one peer go into its link (as moho/net/NetlinkPeers.cpp does it).
+    /**
+     * The game's datagrams to one peer go into its link (as moho/net/NetlinkPeers.cpp does it).
+     */
     struct SLinkTransport final : moho::INetPeerTransport
     {
       std::shared_ptr<nl::Link> link;
@@ -126,7 +130,9 @@ namespace scfa::headless
       }
     };
 
-    // Issue #720: the game's datagrams to one peer go to this PC's game, which carries them over its lobby's links.
+    /**
+     * Issue #720: the game's datagrams to one peer go to this PC's game, which carries them over its lobby's links.
+     */
     struct STunnelTransport final : moho::INetPeerTransport
     {
       std::shared_ptr<scfa::remote::net::CUdpSocket> socket; // the game port's thread may outlast the player's data
@@ -174,7 +180,9 @@ namespace scfa::headless
       }
     };
 
-    // One entry of the order schedule: at `at` seconds of play, `count` orders at once.
+    /**
+     * One entry of the order schedule: at `at` seconds of play, `count` orders at once.
+     */
     struct SScheduled
     {
       double at = 0.0;
@@ -199,8 +207,10 @@ namespace scfa::headless
       bool placed = false;
     };
 
-    // A player whose game doesn't simulate (issue #719). No process plays it here: the simulating player that
-    // carries it gives its orders, and when that player leaves, the first simulating player still in the game does.
+    /**
+     * A player whose game doesn't simulate (issue #719). No process plays it here: the simulating player that
+     * carries it gives its orders, and when that player leaves, the first simulating player still in the game does.
+     */
     struct SCarried
     {
       std::int32_t uid = 0;
@@ -229,8 +239,10 @@ namespace scfa::headless
       double elsewhereAt = -1.0; // issue #721: since when the game's stream has it elsewhere while it plays here
     };
 
-    // Issue #723 (`--live-keep-ejected`): a simulating player other than this one. When it is ejected it keeps its
-    // army and becomes a carried player; until then nothing is built or sent for it.
+    /**
+     * Issue #723 (`--live-keep-ejected`): a simulating player other than this one. When it is ejected it keeps its
+     * army and becomes a carried player; until then nothing is built or sent for it.
+     */
     struct SStandby
     {
       SCarried player;
@@ -238,11 +250,15 @@ namespace scfa::headless
       bool adopted = false;           // it is in `SLive::carried`
     };
 
-    // Issue #720: the carried players' network and views on this player. The seats outlive the network's thread and
-    // the views, which call them.
+    /**
+     * Issue #720: the carried players' network and views on this player. The seats outlive the network's thread and
+     * the views, which call them.
+     */
     struct SHosting
     {
-      // Issue #717: the driver is made and outlives the network, so the network's thread may ask it for beats.
+      /**
+       * Issue #717: the driver is made and outlives the network, so the network's thread may ask it for beats.
+       */
       std::atomic<bool> driverMade{false};
       std::vector<std::unique_ptr<remote::CCarriedSeat>> seats;
       std::unique_ptr<remote::COwnSeat> ownSeat; // --live-own-seat: this player's own game window
@@ -266,10 +282,14 @@ namespace scfa::headless
       std::unique_ptr<SHosting> hosting;
       std::unique_ptr<CGameWindow> window; // --live-window
       moho::CClientManagerImpl* manager = nullptr;
-      // Until the session has it: a setup that fails drops it with this.
+      /**
+       * Until the session has it: a setup that fails drops it with this.
+       */
       std::unique_ptr<moho::CClientManagerImpl> unusedManager;
-      // Issue #720, inside the game: this player's game port, which its peers' transports belong to; null in a program
-      // of its own, whose transports serve any port.
+      /**
+       * Issue #720, inside the game: this player's game port, which its peers' transports belong to; null in a program
+       * of its own, whose transports serve any port.
+       */
       moho::CNetUDPConnector* port = nullptr;
       bool portUnused = false; // no client manager has it yet
       bool finished = false;
@@ -303,7 +323,9 @@ namespace scfa::headless
       Clock::time_point playStart{};
       int shownBeat = -1;
       bool done = false;
-      // Issue #723: the simulating players' command sources with their uids, this player's first.
+      /**
+       * Issue #723: the simulating players' command sources with their uids, this player's first.
+       */
       std::vector<std::pair<std::int32_t, std::int32_t>> voters;
       bool outvoted = false;
       std::FILE* beatLog = nullptr;
@@ -311,7 +333,9 @@ namespace scfa::headless
       double nextLinkLog = 0.0;
     };
 
-    // Stopped before the end by `EndProcess` (HeadlessMain.cpp), after which nothing is destroyed.
+    /**
+     * Stopped before the end by `EndProcess` (HeadlessMain.cpp), after which nothing is destroyed.
+     */
     std::unique_ptr<SLive> sLive;
 
     [[nodiscard]] double SecondsSince(
@@ -334,8 +358,10 @@ namespace scfa::headless
       return text.str();
     }
 
-    // A message for `to` from this player: written whole under a temporary name, then renamed, so a reader never
-    // sees half of one.
+    /**
+     * A message for `to` from this player: written whole under a temporary name, then renamed, so a reader never
+     * sees half of one.
+     */
     void WriteSignal(
       SLive& live,
       SPeer& peer,
@@ -415,7 +441,9 @@ namespace scfa::headless
       }
     }
 
-    /** `--live-tunnel`: what the other simulating players' programs sent, as this PC's game hands it over. */
+    /**
+     * `--live-tunnel`: what the other simulating players' programs sent, as this PC's game hands it over.
+     */
     void TunnelLoop(
       SLive* const live
     )
@@ -582,7 +610,9 @@ namespace scfa::headless
       }
     }
 
-    // Issue #725: the match's `MatchSeatKeys = { [uid] = "<hex>" }`, each carried player's public key for its seat.
+    /**
+     * Issue #725: the match's `MatchSeatKeys = { [uid] = "<hex>" }`, each carried player's public key for its seat.
+     */
     [[nodiscard]] std::map<std::int32_t, moho::SRejoinPublicKey> ReadSeatKeys(
       LuaPlus::LuaState* const state
     )
@@ -620,8 +650,10 @@ namespace scfa::headless
       return keys;
     }
 
-    // Issue #725: this player is one of the match's carried players and takes the seat kept for it: it asks the
-    // simulating players for it, loads the save one of them sends, and plays from the beat they name.
+    /**
+     * Issue #725: this player is one of the match's carried players and takes the seat kept for it: it asks the
+     * simulating players for it, loads the save one of them sends, and plays from the beat they name.
+     */
     [[nodiscard]] std::expected<SLiveSetup, std::string> SetupTakeover(
       const SLiveOptions& options,
       LuaPlus::LuaObject& config,
@@ -1203,7 +1235,7 @@ namespace scfa::headless
     }
 
     setup.sessionInfo = std::make_unique<moho::SWldSessionInfo>();
-    setup.sessionInfo->mIsBeingRecorded = true;
+    setup.sessionInfo->mReplayWanted = true;
     setup.sessionInfo->mIsReplay = false;
     setup.sessionInfo->mIsMultiplayer = true;
     setup.sessionInfo->mSourceId = build.localSourceId;
@@ -1403,7 +1435,9 @@ namespace scfa::headless
 
   namespace
   {
-    // Issue #723: a settled vote of the simulating players that found a differing state.
+    /**
+     * Issue #723: a settled vote of the simulating players that found a differing state.
+     */
     void ActOnStateVote(
       SLive& live,
       const moho::SStateVoteNews& news
@@ -1461,8 +1495,10 @@ namespace scfa::headless
       std::fflush(stdout);
     }
 
-    // `--live-eject-seconds`: what a player's vote does in the game, for a player whose link stays down or who has
-    // held the game up that long (the game offers the vote then; a killed process's link takes far longer to fail).
+    /**
+     * `--live-eject-seconds`: what a player's vote does in the game, for a player whose link stays down or who has
+     * held the game up that long (the game offers the vote then; a killed process's link takes far longer to fail).
+     */
     void EjectSilentPlayers(
       SLive& live,
       const double now
@@ -1510,8 +1546,10 @@ namespace scfa::headless
       }
     }
 
-    // Issue #725 (`--live-takeover-seconds`): a kept seat whose player doesn't play it is ejected here, when the game
-    // has waited that long for it or another simulating player has asked to eject it.
+    /**
+     * Issue #725 (`--live-takeover-seconds`): a kept seat whose player doesn't play it is ejected here, when the game
+     * has waited that long for it or another simulating player has asked to eject it.
+     */
     void EjectStuckSeats(
       SLive& live
     )
@@ -1559,9 +1597,11 @@ namespace scfa::headless
       }
     }
 
-    // Issue #723 (`--live-keep-ejected`): a simulating player that was ejected is a carried player from here on. It
-    // has no host yet: `MoveCarriedPlayers` gives it the first simulating player still in the game, which ends its
-    // source if it doesn't come to anyone in time.
+    /**
+     * Issue #723 (`--live-keep-ejected`): a simulating player that was ejected is a carried player from here on. It
+     * has no host yet: `MoveCarriedPlayers` gives it the first simulating player still in the game, which ends its
+     * source if it doesn't come to anyone in time.
+     */
     void AdoptEjectedPlayers(
       SLive& live,
       const double now
@@ -1588,8 +1628,10 @@ namespace scfa::headless
       }
     }
 
-    // A carried player whose host has left goes to the first simulating player still in the game. Every simulating
-    // player works this out the same way, so exactly one of them gives its orders from then on.
+    /**
+     * A carried player whose host has left goes to the first simulating player still in the game. Every simulating
+     * player works this out the same way, so exactly one of them gives its orders from then on.
+     */
     void MoveCarriedPlayers(
       SLive& live,
       const double now
@@ -1628,8 +1670,10 @@ namespace scfa::headless
       }
     }
 
-    // Issue #721: tells a player that came over connection `session` how many of its orders are in the game, once no
-    // other can come in from here or from another host, so it gives the rest again.
+    /**
+     * Issue #721: tells a player that came over connection `session` how many of its orders are in the game, once no
+     * other can come in from here or from another host, so it gives the rest again.
+     */
     void TellOrdersIn(
       SLive& live,
       SCarried& carried,
@@ -1676,9 +1720,11 @@ namespace scfa::headless
       );
     }
 
-    // Issue #720: the simulating player that last spoke for a carried player serves it. A player that takes one in says
-    // so in the stream at once, and the one that serves a player it has had no link to for
-    // `--live-carried-gone-seconds` ends its command source, as a lockstep player that stays away is ejected.
+    /**
+     * Issue #720: the simulating player that last spoke for a carried player serves it. A player that takes one in says
+     * so in the stream at once, and the one that serves a player it has had no link to for
+     * `--live-carried-gone-seconds` ends its command source, as a lockstep player that stays away is ejected.
+     */
     void ServeCarriedPlayers(
       SLive& live,
       const double now
@@ -1790,8 +1836,10 @@ namespace scfa::headless
       std::fflush(stdout);
     }
 
-    // The carried players' orders that are due, for those this player carries: one unit moved per order, each order
-    // in place of the unit's earlier ones, so a unit walks for as long as orders for it arrive.
+    /**
+     * The carried players' orders that are due, for those this player carries: one unit moved per order, each order
+     * in place of the unit's earlier ones, so a unit walks for as long as orders for it arrive.
+     */
     void GiveCarriedOrders(
       SLive& live,
       const double now
@@ -1872,7 +1920,9 @@ namespace scfa::headless
       return client != nullptr && client->NoEjectionPending();
     }
 
-    /** This player's own window: a new one for one that crashed, and the end of the game for one that was closed. */
+    /**
+     * This player's own window: a new one for one that crashed, and the end of the game for one that was closed.
+     */
     void LookAtWindow(
       SLive& live
     )

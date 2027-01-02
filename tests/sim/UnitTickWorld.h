@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Two ground units on a small map without a game, for the tests of their ticks.
+// Two ground units on a small map without a game, for the tests of their ticks. `Flight` puts the first in the air.
 
 #include "scfa/core/reflection/Reflection.h"
 
@@ -22,9 +22,12 @@
 #include "moho/entity/EntityDb.h"
 #include "moho/path/PathTables.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/CArmyImpl.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/CRandomStream.h"
 #include "moho/sim/CSimConVarInstanceBase.h"
+#include "moho/sim/SPhysBody.h"
+#include "moho/sim/SPhysConstants.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/CUnitCommandQueue.h"
@@ -57,7 +60,9 @@ namespace unit_tick_world
     blueprint.mFootprint.mMaxSlope = 10.0f;
   }
 
-  /// A unit in no game, constructed as a load does it.
+  /**
+   * A unit in no game, constructed as a load does it.
+   */
   inline std::unique_ptr<moho::Unit> LoneUnit()
   {
     const auto noSim = std::make_shared<std::istringstream>("0"); // the null pointer's marker
@@ -72,7 +77,9 @@ namespace unit_tick_world
     return std::make_shared<moho::CAniPose>(moho::CAniSkel::GetDefaultSkeleton(), 1.0f);
   }
 
-  /// A land unit with everything its tick reads.
+  /**
+   * A land unit with everything its tick reads.
+   */
   struct GroundUnit
   {
     GroundUnit(
@@ -117,7 +124,9 @@ namespace unit_tick_world
       unit->SimulationRef = nullptr;
     }
 
-    /// Drives along x at `speed` from its place on.
+    /**
+     * Drives along x at `speed` from its place on.
+     */
     void Drive(
       const float speed
     )
@@ -131,7 +140,9 @@ namespace unit_tick_world
       motion.mHorzEvent = kCruising; // the push it gets keeps it below its top speed
     }
 
-    /// Stands where it is, as if it had never moved.
+    /**
+     * Stands where it is, as if it had never moved.
+     */
     void Settle()
     {
       motion.mNextWaypoint = motion.mFollowingWaypoint = nullptr;
@@ -152,8 +163,10 @@ namespace unit_tick_world
   constexpr float kTouching = 14.75f;
   constexpr float kApart = 20.0f;
 
-  /// A sloped map with a unit at x = 14 and one at `secondX`. A real Sim needs a map, rules and scripts to construct;
-  /// this one is zeroed storage with the fields set that a tick reads.
+  /**
+   * A sloped map with a unit at x = 14 and one at `secondX`. A real Sim needs a map, rules and scripts to construct;
+   * this one is zeroed storage with the fields set that a tick reads.
+   */
   struct World
   {
     explicit World(
@@ -217,7 +230,206 @@ namespace unit_tick_world
     std::unique_ptr<GroundUnit> second;
   };
 
-  /// `object`'s bytes, to see that nothing wrote into it.
+  /**
+   * An aircraft's blueprint. Not winged, it hovers.
+   */
+  inline void SetUpAirBlueprint(
+    moho::RUnitBlueprint& blueprint,
+    const bool winged
+  )
+  {
+    SetUpGroundBlueprint(blueprint);
+    blueprint.Physics.MotionType = moho::RULEUMT_Air;
+    blueprint.Physics.Elevation = 6.0f;
+    blueprint.mFootprint.mOccupancyCaps = moho::EOccupancyCaps::OC_AIR;
+    moho::RUnitBlueprintAir& air = blueprint.Air;
+    air.CanFly = 1u;
+    air.Winged = winged ? 1u : 0u;
+    air.MaxAirspeed = 12.0f;
+    air.TurnSpeed = 1.5f;
+    air.StartTurnDistance = 5.0f;
+    air.LiftFactor = 7.0f;
+    air.BankFactor = 2.0f;
+    air.KMove = 1.0f;
+    air.KMoveDamping = 1.0f;
+    air.KLift = 3.0f;
+    air.KLiftDamping = 2.5f;
+    air.KTurn = 2.0f;
+    air.KTurnDamping = 2.5f;
+    air.KRoll = 5.0f;
+    air.KRollDamping = 2.5f;
+    air.AutoLandTime = 1.0f;
+    air.MinAirspeed = 3.0f;
+    air.CirclingTurnMult = 1.5f;
+  }
+
+  /**
+   * The first unit of `world` in the air on its way to `goal` along x, with what an aircraft's step reads. It is
+   * 6 above the ground, and its fuel lasts for 100 seconds.
+   */
+  struct Flight
+  {
+    explicit Flight(
+      World& flownWorld,
+      const bool winged = true,
+      const float distance = 12.0f
+    )
+      : world(flownWorld)
+      , unit(*world.first->unit)
+      , motion(world.first->motion)
+      , ground(unit.BluePrint)
+    {
+      SetUpAirBlueprint(blueprint, winged);
+      unit.BluePrint = &blueprint;
+      world.sim->mPhysConstants = &constants;
+      body.mConstants = &constants;
+      body.mMass = 1.0f;
+      body.mInvInertiaTensor = Vector3f{2.0f, 1.5f, 3.0f};
+      body.mOrientation = unit.GetTransform().orient_;
+      body.mVelocity = Vector3f{0.2f, 0.0f, 1.0f};
+      unit.mPhysBody = &body;
+      unit.ArmyRef = &army;
+      unit.mIsAir = true;
+      unit.mVarDat.mLayerMask = moho::LAYER_Air;
+      unit.mVarDat.mCurTransform.pos_.y = 16.0f;
+      unit.mVarDat.mLastTransform.pos_ = unit.mVarDat.mCurTransform.pos_;
+      unit.mVarDat.mLastTransform.pos_.x -= 0.25f; // so it cruises
+      unit.mUnitVarDat.mAttributes.spawnElevationOffset = 6.0f;
+      unit.mUnitVarDat.mFuelRatio = 0.5f;
+      unit.mInfoCache.mFormationTopSpeed = 12.0f;
+      motion.mPos = unit.GetPosition();
+      motion.mTargetPosition = unit.GetPosition();
+      motion.mTargetPosition.x += distance;
+      motion.mTargetElevation = 10.0f;
+      motion.mFuelUseTime = 100.0f;
+      motion.mLayer = moho::LAYER_None;
+      motion.mHorzEvent = distance > 5.0f ? kCruising : kStopping;
+      motion.mVertEvent = moho::UMVE_Top;
+    }
+    ~Flight()
+    {
+      unit.FocusEntityRef.Set(nullptr);
+      unit.BluePrint = ground;
+      unit.mPhysBody = nullptr;
+      unit.ArmyRef = nullptr;
+      world.sim->mPhysConstants = nullptr;
+    }
+
+    /**
+     * It circles the second unit, which it works on, as it did when it last drew at random.
+     */
+    void Circle(
+      const moho::EUnitState work = moho::UNITSTATE_Building
+    )
+    {
+      unit.mUnitVarDat.mUnitStates |= std::uint64_t{1} << work;
+      unit.FocusEntityRef.Set(world.second->unit.get());
+      motion.mCirclingElevationOffset = 0.75f;
+      motion.mCirclingRadiusRatio = 0.6f;
+      motion.mCombatStateTimeoutTick = 1000u;
+    }
+
+    /**
+     * Takes over the transform its tick handed over, as the sim does after all turns.
+     */
+    void Advance()
+    {
+      unit.mVarDat.mLastTransform = unit.mVarDat.mCurTransform;
+      unit.mVarDat.mCurTransform = unit.mPendingTransform;
+    }
+
+    World& world;
+    moho::Unit& unit;
+    moho::CUnitMotion& motion;
+    decltype(moho::Unit::BluePrint) ground;
+    moho::RUnitBlueprint blueprint{nullptr, moho::RResId{}};
+    moho::SPhysConstants constants;
+    moho::SPhysBody body;
+    moho::CArmyImpl army;
+  };
+
+  /**
+   * The blueprint of a unit that hovers.
+   */
+  inline void SetUpHoverBlueprint(
+    moho::RUnitBlueprint& blueprint
+  )
+  {
+    SetUpGroundBlueprint(blueprint);
+    blueprint.Physics.MotionType = moho::RULEUMT_Hover;
+    blueprint.Physics.TurnFacingRate = 60.0f;
+    blueprint.Physics.BankingSlope = 1.0f;
+    blueprint.Physics.WobbleFactor = 0.02f;
+    blueprint.Physics.WobbleSpeed = 0.01f;
+  }
+
+  /**
+   * Has `ground` sway, half a unit above the surface.
+   */
+  inline void Sway(
+    GroundUnit& ground
+  )
+  {
+    ground.unit->mUnitVarDat.mAttributes.spawnElevationOffset = 0.5f;
+    ground.motion.mBodyTiltOffset = Vector3f{0.05f, 0.0f, -0.02f};
+    ground.motion.mWobbleOffset = Vector3f{0.01f, 0.0f, 0.005f};
+    ground.motion.mWobbleVelocity = Vector3f{-0.001f, 0.0f, 0.002f};
+    ground.motion.mWobbleTarget = Vector3f{0.015f, 0.0f, -0.01f};
+  }
+
+  /**
+   * The blueprint of a ship, of a submarine that comes up, or of a ground unit that floats.
+   */
+  inline void SetUpShipBlueprint(
+    moho::RUnitBlueprint& blueprint,
+    const moho::ERuleBPUnitMovementType type
+  )
+  {
+    SetUpGroundBlueprint(blueprint);
+    blueprint.Physics.MotionType = type;
+    blueprint.Physics.RollDamping = 0.1f;
+    blueprint.Physics.RollStability = 0.2f;
+    blueprint.mFootprint.mMinWaterDepth = 1.0f;
+    blueprint.mFootprint.mOccupancyCaps = type == moho::RULEUMT_SurfacingSub
+      ? static_cast<moho::EOccupancyCaps>(
+          std::to_underlying(moho::EOccupancyCaps::OC_SUB) | std::to_underlying(moho::EOccupancyCaps::OC_WATER)
+        )
+      : type == moho::RULEUMT_Water
+      ? moho::EOccupancyCaps::OC_WATER
+      : static_cast<moho::EOccupancyCaps>(
+          std::to_underlying(moho::EOccupancyCaps::OC_LAND) | std::to_underlying(moho::EOccupancyCaps::OC_WATER)
+        );
+  }
+
+  /**
+   * Puts the first unit of `world` on water 4 deep or `depth` under its surface, rolling from a shot of its guns.
+   */
+  inline void Float(
+    World& world,
+    const float depth = 0.0f
+  )
+  {
+    GroundUnit& ground = *world.first;
+    world.map.mWaterEnabled = 1u;
+    world.map.mWaterElevation = 15.0f;
+    ground.unit->mVarDat.mLayerMask = depth < 0.0f ? moho::LAYER_Sub : moho::LAYER_Water;
+    ground.unit->mVarDat.mCurTransform.pos_.y = 15.0f + depth;
+    ground.unit->mVarDat.mLastTransform.pos_.y = 15.0f + depth;
+    ground.unit->RevertCollisionShape();
+    ground.motion.mPos = ground.unit->GetPosition();
+    ground.motion.mSubElevation = depth;
+    ground.motion.mBodyTiltOffset = Vector3f{0.05f, 0.0f, -0.02f};
+    ground.motion.mRecoilImpulse = Vector3f{0.01f, 0.0f, 0.005f};
+    ground.motion.mDiveRoll = Vector3f{0.03f, 0.0f, 0.01f}; // it came up or dived a moment ago
+    if (ground.unit->GetBlueprint()->Physics.MotionType == moho::RULEUMT_SurfacingSub) {
+      ground.unit->mUnitVarDat.mAttributes.spawnElevationOffset = -2.0f;
+      ground.motion.mDivingSpeed = 0.1f;
+    }
+  }
+
+  /**
+   * `object`'s bytes, to see that nothing wrote into it.
+   */
   template <class T>
   [[nodiscard]] std::vector<unsigned char> BytesOf(
     const T& object

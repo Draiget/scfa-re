@@ -36,6 +36,14 @@ namespace scfa::remote
     return wire::SRoster::Decode(reader);
   }
 
+  float RosterPing(
+    const net::ChannelStats& stats
+  ) noexcept
+  {
+    const std::optional<net::SRoundTrip> measured = stats.RoundTrip();
+    return measured ? static_cast<float>(std::max<std::uint64_t>(measured->smoothedUs / 1000u, 1u)) : 0.0f;
+  }
+
   bool SameBesidesTimes(
     const wire::SRoster& a,
     const wire::SRoster& b

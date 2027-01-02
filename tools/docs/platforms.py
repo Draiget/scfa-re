@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import functools
+import itertools
 import json
 import os
 import re
@@ -81,7 +82,7 @@ WHOLE = "all of this file: "
 PROCESSOR = re.compile(r"^\s*#\s*if\b(?!.*(?:PLATFORM|SOFT_X87)).*(?:SCFA_ARCH_|INTPTR_MAX|__SIZEOF_INT128__)")
 IDLE = re.compile(r"\s*(?:$|//|#|static_assert\b|/\*(?!.*\*/\s*\S)|\*(?:\s|/|$))")  # a line that computes nothing
 VARIABLE = re.compile(r"\bTConVar<\s*\w+\s*>\s+[\w:]+[({]\s*\"(\w+)\"\s*,\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)*)")
-BEGINNING = 8  # the lines behind an #if in which a faster path names its switch
+BEGINNING = 8  # the lines behind an #if, a comment's /** and */ not counted, in which a faster path names its switch
 # What a class forbids in the simulation's files and in those that read the same texts: {class: (the raw form, what to
 # write, {file: (the one that it may have, why)})}.
 READERS = ("src/moho/net/", "src/scfa/core/containers/", "src/scfa/core/reflection/")
@@ -307,7 +308,8 @@ def switched(lines, number, known_ones):
     if not PROCESSOR.match(lines[number - 1]):
         return []
     named, depth = re.findall(r"\w+", lines[number - 1].partition("//")[2]), 0
-    for line in lines[number : number + BEGINNING]:
+    behind = (line for line in lines[number:] if line.strip() not in ("/**", "*/"))
+    for line in itertools.islice(behind, BEGINNING):
         word = re.match(r"\s*#\s*(if|else|elif|endif)", line)
         if word and not depth and word[1] != "if":
             break
@@ -864,26 +866,38 @@ def problems(texts):
     return found + raw_forms(texts)
 
 
-def commit_before():
-    """A function that gives a text of the commit before this change, or None when there is no such commit here."""
+class NoCommitBefore(Exception):
+    """A comparison was asked for, and there is no commit to compare with."""
 
-    def git(*words):
-        return subprocess.run(
-            ["git", "-C", ROOT, *words], capture_output=True, encoding="utf-8", errors="replace", check=False
-        )
 
-    named = os.environ.get(BASE, "").strip("0")
-    if named:
-        named = os.environ[BASE]
-        if git("cat-file", "-e", named + "^{commit}").returncode:  # a checkout of GitHub has one commit alone
-            git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", named).check_returncode()
-    else:
-        named = git("merge-base", "HEAD", "origin/master").stdout.strip()
-        if not named:
-            return None
+def git(*words):
+    return subprocess.run(
+        ["git", "-C", ROOT, *words], capture_output=True, encoding="utf-8", errors="replace", check=False
+    )
+
+
+def commit_before(asked):
+    """The commit before this change. `asked` is what BASE_COMMIT says, or None when nobody set it.
+
+    Without it, here on a computer, it is where the branch left origin/master, and None when that is not here either.
+    With it the comparison is a part of the check: a commit that cannot be had is an error, never a check less.
+    """
+    if asked is None:
+        return git("merge-base", "HEAD", "origin/master").stdout.strip() or None
+    if not re.fullmatch(r"[0-9a-f]{40}", asked) or not asked.strip("0"):
+        raise NoCommitBefore("%s is %r, which names no commit" % (BASE, asked))
+    if git("cat-file", "-e", asked + "^{commit}").returncode:  # a checkout of GitHub has one commit alone
+        got = git("fetch", "--quiet", "--no-tags", "--depth=1", "origin", asked)
+        if got.returncode:
+            raise NoCommitBefore("%s is %s, which origin does not give: %s" % (BASE, asked, got.stderr.strip()))
+    return asked
+
+
+def texts_of(commit):
+    """A function that gives a text as it was in that commit, and None for a file that it does not have."""
 
     def text(name):
-        shown_file = git("show", "%s:%s" % (named, name))
+        shown_file = git("show", "%s:%s" % (commit, name))
         return None if shown_file.returncode else shown_file.stdout.replace("\r\n", "\n")
 
     return functools.lru_cache(maxsize=None)(text)
@@ -896,11 +910,15 @@ def render(check):
     old = [name for name, text in made.items() if texts.get(name) != text]
     if check:
         found = problems(texts)
-        before = commit_before()
-        if before:
-            found += raised(texts, before)
-        else:
-            print("There is no origin/master here to compare the counts of what has no mark with.")
+        try:
+            before = commit_before(os.environ.get(BASE))
+            if before:
+                print("The counts of what has no mark are compared with those of %s." % before)
+                found += raised(texts, texts_of(before))
+            else:
+                print("There is no origin/master here to compare the counts of what has no mark with.")
+        except NoCommitBefore as error:
+            found.append("The counts of what has no mark were compared with nothing: %s." % error)
         # A branch that went is no fault of a change: the next `render` lowers its count, in both files.
         old = [name for name in old if name != COUNTS and without_counts(texts.get(name)) != without_counts(made[name])]
         found += ["%s is out of step with the marks: run `platforms.py render`" % name for name in old]

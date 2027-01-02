@@ -5,6 +5,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
@@ -23,6 +24,7 @@
 #include "legacy/algorithms/Sort.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/EFormationdStatusTypeInfo.h"
+#include "moho/ai/FormationSlotSearch.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTICommandVariableData.h"
@@ -49,6 +51,7 @@
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/sim/SimThreadRole.h"
 #include "moho/unit/SurfaceMotionMath.h"
 #include "moho/console/CConCommand.h"
 #include "moho/unit/UnitTickStamps.h"
@@ -802,7 +805,9 @@ namespace
   // function-local statics on purpose - see the descriptor-cache defects fixed
   // in 39bd696 / 322b105 / b20cc03.
 
-  /// One reflected field, skipped when its descriptor has not resolved.
+  /**
+   * One reflected field, skipped when its descriptor has not resolved.
+   */
   void WriteFormationField(
     scfa::WriteArchive* const archive,
     scfa::RType* const type,
@@ -925,9 +930,11 @@ namespace
 
   constexpr moho::math::Quaternionf kZeroQuaternion{0.0f, 0.0f, 0.0f, 0.0f};
 
-  /// Formation layer indices into `CFormationInstance::mOffsetInfo`. `GetLayer`
-  /// returns exactly one of these, and `UpdateFormation` drives its rebuild
-  /// loop over `[0, kFormationLayerCount)`.
+  /**
+   * Formation layer indices into `CFormationInstance::mOffsetInfo`. `GetLayer`
+   * returns exactly one of these, and `UpdateFormation` drives its rebuild
+   * loop over `[0, kFormationLayerCount)`.
+   */
   constexpr std::int32_t kGroundFormationLayer = 0;
   constexpr std::int32_t kAirFormationLayer = 1;
   constexpr std::int32_t kFormationLayerCount = 2;
@@ -935,8 +942,10 @@ namespace
   constexpr float kPi = 3.1415927f;
   constexpr float kTwoPi = 6.2831855f;
 
-  /// Wraps a heading difference into `(-pi, pi]`, the way every orientation
-  /// compare in this file does it.
+  /**
+   * Wraps a heading difference into `(-pi, pi]`, the way every orientation
+   * compare in this file does it.
+   */
   [[nodiscard]] float WrapAngle(
     const float angle
   ) noexcept
@@ -950,8 +959,10 @@ namespace
     return angle;
   }
 
-  /// Yaw of `q` (`atan2(2(xz + wy), 1 - 2(x^2 + y^2))`) minus the heading of
-  /// the direction `(dirX, dirZ)`.
+  /**
+   * Yaw of `q` (`atan2(2(xz + wy), 1 - 2(x^2 + y^2))`) minus the heading of
+   * the direction `(dirX, dirZ)`.
+   */
   [[nodiscard]] float HeadingDifference(
     const moho::math::Quaternionf& q,
     const float dirX,
@@ -961,8 +972,10 @@ namespace
     return fa::Atan2Difference((q.z * q.x + q.y * q.w) * 2.0f, 1.0f - (q.y * q.y + q.x * q.x) * 2.0f, dirX, dirZ);
   }
 
-  /// Rotation about the Y axis by `angle`, stored scalar-first: the shape `UpdateFormation` writes into
-  /// `mOrientationChange` and `Update` builds for each unit's heading correction.
+  /**
+   * Rotation about the Y axis by `angle`, stored scalar-first: the shape `UpdateFormation` writes into
+   * `mOrientationChange` and `Update` builds for each unit's heading correction.
+   */
   [[nodiscard]] moho::math::Quaternionf YawQuaternion(
     const float angle
   ) noexcept
@@ -972,7 +985,9 @@ namespace
     return moho::math::Quaternionf{fa::cos(halfAngle), sinHalf * 0.0f, sinHalf, sinHalf * 0.0f};
   }
 
-  /// Flat (XZ) distance between two positions, `sqrtf(dz*dz + dx*dx)`.
+  /**
+   * Flat (XZ) distance between two positions, `sqrtf(dz*dz + dx*dx)`.
+   */
   [[nodiscard]] float FlatDistance(
     const moho::math::Vector3f& a,
     const moho::math::Vector3f& b
@@ -1039,16 +1054,9 @@ namespace
     moho::SOffsetInfo& info
   )
   {
-    moho::Unit* leader = info.GetLeader();
-    if (layer == kAirFormationLayer) {
-      for (moho::SOffsetInfo& ground : formation.mOffsetInfo[kGroundFormationLayer]) {
-        if (ground.Overlaps(info)) {
-          leader = ground.GetLeader();
-          break;
-        }
-      }
-    }
-    return leader;
+    moho::Unit* const own = info.GetLeader(); // asked in any case: it elects the group's leader
+    moho::SOffsetInfo& followed = formation.GetFollowedGroup(layer, info);
+    return &followed == &info ? own : followed.GetLeader();
   }
 
   /**
@@ -1102,24 +1110,19 @@ namespace
   }
 
   /**
-   * The four-way slot test `CAiFormationInstance::FindSlotFor` runs on the requested position and on every spiral
-   * candidate: the footprint fits the occupancy grid, the unit may move there.
+   * What `CAiFormationInstance::FindSlotFor` asks of a position the unit's footprint fits on: the unit may move there,
+   * it lies in the unit's area, and no other unit of the formation has it.
    */
   [[nodiscard]] bool FormationSlotIsFree(
     const moho::CAiFormationInstance& formation,
     const moho::SCoordsVec2& position,
-    const moho::SFootprint& footprint,
     const std::int32_t maxSize,
     const bool useWholeMap,
     const std::int32_t layer,
     moho::Unit* const unit
   )
   {
-    moho::COGrid* const grid = formation.mSim->mOGrid;
-    if (std::to_underlying(footprint.FitsAt(position, *grid)) == 0u) {
-      return false;
-    }
-    if (!UnitCanMoveAt(unit, position, grid)) {
+    if (!UnitCanMoveAt(unit, position, formation.mSim->mOGrid)) {
       return false;
     }
     if (!formation.mSim->mMapData->IsWithin(
@@ -1861,6 +1864,21 @@ namespace moho
     return nullptr;
   }
 
+  SOffsetInfo& CFormationInstance::GetFollowedGroup(
+    const std::int32_t layer,
+    SOffsetInfo& info
+  )
+  {
+    if (layer == kAirFormationLayer) {
+      for (SOffsetInfo& ground : mOffsetInfo[kGroundFormationLayer]) {
+        if (ground.Overlaps(info)) {
+          return ground;
+        }
+      }
+    }
+    return info;
+  }
+
   /**
    * Base implementation: hands `pos` straight back through `dest` without
    * consulting the assigned-slot table.
@@ -1895,8 +1913,10 @@ namespace moho
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   namespace
   {
-    /// Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
-    /// its number, which is 0 once it is freed.
+    /**
+     * Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
+     * its number, which is 0 once it is freed.
+     */
     struct SFormationMemory
     {
       std::mutex mLock;
@@ -1908,17 +1928,6 @@ namespace moho
   void* CAiFormationInstance::operator new(
     const std::size_t size
   )
-  {
-    if (void* const block = operator new(size, std::nothrow)) {
-      return block;
-    }
-    throw std::bad_alloc();
-  }
-
-  void* CAiFormationInstance::operator new(
-    const std::size_t size,
-    const std::nothrow_t&
-  ) noexcept
   {
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     void* block = nullptr;
@@ -1932,12 +1941,10 @@ namespace moho
     if (block == nullptr) {
       block = SimBlockLane::AllocateObject(size);
     }
-    if (block != nullptr) {
-      SimBlockLane::SetNumber(block, SimBlockLane::Take());
-    }
+    SimBlockLane::SetNumber(block, SimBlockLane::Take());
     return block;
 #else
-    return ::operator new(size, std::nothrow);
+    return ::operator new(size);
 #endif
   }
 
@@ -1953,20 +1960,10 @@ namespace moho
     SimBlockLane::Return(SimBlockLane::NumberOf(block));
     SimBlockLane::SetNumber(block, SimBlockLane::kNone);
     const std::scoped_lock lock(sFormationMemory.mLock);
-    try {
-      sFormationMemory.mFree.push_back(block);
-    } catch (...) {} // kept for good
+    sFormationMemory.mFree.push_back(block);
 #else
     ::operator delete(block);
 #endif
-  }
-
-  void CAiFormationInstance::operator delete(
-    void* const block,
-    const std::nothrow_t&
-  ) noexcept
-  {
-    operator delete(block, sizeof(CAiFormationInstance));
   }
 
   /**
@@ -2218,7 +2215,9 @@ namespace moho
     return isAirLayer ? kAirFormationLayer : kGroundFormationLayer;
   }
 
-  /// `info`'s slot for `id` (sim_FormationIndex: from the formation's member index when it has one).
+  /**
+   * `info`'s slot for `id` (sim_FormationIndex: from the formation's member index when it has one).
+   */
   [[nodiscard]] static SUnitOffsetInfo* UnitSlotIn(
     const CFormationInstance& formation,
     SOffsetInfo* const info,
@@ -2237,7 +2236,8 @@ namespace moho
   bool sim_FormationIndex = true;
   TConVar<bool> gTConVar_sim_FormationIndex(
     "sim_FormationIndex",
-    "64-bit: a formation of 16 or more units answers which of its groups holds a unit, that group's slot for it, "
+    "64-bit: a formation of sim_FormationIndexMin or more units answers which of its groups holds a unit, that group's "
+    "slot for it, "
     "and whether it links the unit from two hash indexes instead of walking its groups' maps and its unit list; "
     "formation updates work out the leader's heading error and off-slot test once per group (same sim).",
     &sim_FormationIndex
@@ -2249,6 +2249,13 @@ namespace moho
     "FORMATIONINDEX mismatch lines when the two differ.",
     &sim_FormationIndexCheck
   );
+  int sim_FormationIndexMin = 2;
+  TConVar<int> gTConVar_sim_FormationIndexMin(
+    "sim_FormationIndexMin",
+    "With sim_FormationIndex: the smallest number of units a formation needs to answer from its indexes; a smaller "
+    "one walks its groups' maps and its unit list (same sim).",
+    &sim_FormationIndexMin
+  );
 
   bool sim_FormationAhead = true;
   TConVar<bool> gTConVar_sim_FormationAhead(
@@ -2259,9 +2266,11 @@ namespace moho
     &sim_FormationAhead
   );
 
-  /// Added in our engine implementation (sim_FormationAhead): the units a few places ahead of a walk over a
-  /// group's slot map, asked for early. It only loads: every value it reads decides nothing but which address
-  /// to ask for next.
+  /**
+   * Added in our engine implementation (sim_FormationAhead): the units a few places ahead of a walk over a
+   * group's slot map, asked for early. It only loads: every value it reads decides nothing but which address
+   * to ask for next.
+   */
   class CFormationWalkAhead
   {
   public:
@@ -2328,15 +2337,25 @@ namespace moho
 
   namespace
   {
-    /// Smaller formations keep the walks: a few entries cost less to walk than to index.
-    constexpr std::size_t kFormationIndexMinUnits = 16u;
+    /**
+     * Whether a formation of `units` answers from its indexes; a smaller one keeps the walks.
+     */
+    [[nodiscard]] bool WantsFormationIndex(
+      const std::size_t units
+    ) noexcept
+    {
+      return units >= static_cast<std::size_t>(std::max(sim_FormationIndexMin, 1));
+    }
 
-    /// Check mode: one progress line per 2^16 indexed answers compared, so a run shows the index was used.
+    /**
+     * Check mode: one progress line per 2^16 indexed answers compared, so a run shows the index was used.
+     */
     void CountFormationIndexCheck()
     {
-      static std::uint64_t sChecked = 0u;
-      if ((++sChecked & 0xFFFFu) == 0u) {
-        scfa::Logf("FORMATIONINDEX checked %llu indexed answers", static_cast<unsigned long long>(sChecked));
+      static constinit std::atomic<std::uint64_t> sChecked{0u}; // workers ask too, while they prepare the units' ticks
+      const std::uint64_t checked = sChecked.fetch_add(1u, std::memory_order_relaxed) + 1u;
+      if ((checked & 0xFFFFu) == 0u) {
+        scfa::Logf("FORMATIONINDEX checked %llu indexed answers", static_cast<unsigned long long>(checked));
       }
     }
 
@@ -2368,7 +2387,7 @@ namespace moho
         total += group.mUnitOffsets.size();
       }
     }
-    if (total < kFormationIndexMinUnits) {
+    if (!WantsFormationIndex(total)) {
       mMemberIndex.Release();
       mMemberIndexState = 2u;
       return;
@@ -2463,7 +2482,7 @@ namespace moho
 
   void CFormationInstance::RebuildLinkIndex() const
   {
-    if (mUnits.size() < kFormationIndexMinUnits) {
+    if (!WantsFormationIndex(mUnits.size())) {
       mLinkIndex.Release();
       mLinkIndexState = 2u;
       return;
@@ -3964,13 +3983,72 @@ namespace moho
     }
   }
 
+  bool sim_FormationSlotTable = true;
+  TConVar<bool> gTConVar_sim_FormationSlotTable(
+    "sim_FormationSlotTable",
+    "A unit that looks for a free place in its formation reads where its footprint fits from a table that all units of "
+    "that shape share, instead of testing the ground of up to 2,000 places itself (same places).",
+    &sim_FormationSlotTable
+  );
+  bool sim_FormationSlotTableCheck = false;
+  TConVar<bool> gTConVar_sim_FormationSlotTableCheck(
+    "sim_FormationSlotTableCheck",
+    "With sim_FormationSlotTable: every place found is compared with the one a search without the table finds "
+    "(FORMATIONSLOT mismatch lines; counts every 1024 searches).",
+    &sim_FormationSlotTableCheck
+  );
+
+  namespace
+  {
+    /**
+     * Added in our engine implementation (sim_FormationSlotTableCheck): the search again, every place tested.
+     */
+    template <class IsFree>
+    void CheckSlotSearch(
+      const COGrid& grid,
+      const SFootprint& footprint,
+      const SCoordsVec2& from,
+      const IsFree& isFree,
+      const bool found,
+      const SCoordsVec2& slot
+    )
+    {
+      static std::uint64_t searches = 0u;
+      static std::uint64_t mismatches = 0u;
+      SCoordsVec2 tested = from;
+      const bool testedFound = (std::to_underlying(footprint.FitsAt(from, grid)) != 0u && isFree(from)) ||
+        FORMATION_FindSlotAround(grid, nullptr, footprint, from, isFree, tested);
+      if (found != testedFound || (found && (slot.x != tested.x || slot.z != tested.z))) {
+        ++mismatches;
+        scfa::Warnf(
+          "FORMATIONSLOT mismatch around %g,%g: %d %g,%g, tested %d %g,%g",
+          from.x,
+          from.z,
+          found ? 1 : 0,
+          slot.x,
+          slot.z,
+          testedFound ? 1 : 0,
+          tested.x,
+          tested.z
+        );
+      }
+      if (++searches % 1024u == 0u) {
+        scfa::Logf(
+          "FORMATIONSLOT %llu searches compared, %llu mismatches, %llu tiles",
+          static_cast<unsigned long long>(searches),
+          static_cast<unsigned long long>(mismatches),
+          static_cast<unsigned long long>(grid.mFootprintFits.Filled())
+        );
+      }
+    }
+  } // namespace
+
   /**
    * Hands `pos` straight back for units that cannot take a grid slot (no
    * runtime unit, dead, no command queue, guard formations, a scale below
-   * one, or the air layer). Otherwise reserves `pos` itself when it is free
-   * (`FormationSlotIsFree`), else the first free cell of an expanding
-   * square spiral around it (ring by ring, at most 2000 probes, each
-   * ring's inner rows sampled only at their two ends). When the spiral
+   * one, or the air layer). Otherwise reserves `pos` itself when the footprint
+   * fits there and it is free (`FormationSlotIsFree`), else the first such
+   * place of the square rings around it (`FORMATION_FindSlotAround`). When that
    * finds nothing, a busy follow-up command keeps `pos` (without reserving
    * it), and anything else falls back to the unit's own position.
    */
@@ -3995,28 +4073,22 @@ namespace moho
     const std::int32_t maxSize = std::max<std::int32_t>(footprint.mSizeX, footprint.mSizeZ);
     const bool useWholeMap = runtimeUnit->ArmyRef->UseWholeMap();
 
-    if (FormationSlotIsFree(*this, *pos, footprint, maxSize, useWholeMap, layer, runtimeUnit)) {
-      mSlots.push_back(SAssignedLocInfo(*pos, maxSize, layer));
-      *dest = *pos;
-      return dest;
+    COGrid& grid = *mSim->mOGrid;
+    const auto isFree = [&](const SCoordsVec2& place) {
+      return FormationSlotIsFree(*this, place, maxSize, useWholeMap, layer, runtimeUnit);
+    };
+    // Added in our engine implementation (sim_FormationSlotTable): the table belongs to the sim thread.
+    CFootprintFits* const table = sim_FormationSlotTable && !IsSimWorkerThread() ? &grid.mFootprintFits : nullptr;
+    SCoordsVec2 slot = *pos;
+    const bool found = (std::to_underlying(footprint.FitsAt(slot, grid)) != 0u && isFree(slot)) ||
+      FORMATION_FindSlotAround(grid, table, footprint, *pos, isFree, slot);
+    if (table != nullptr && sim_FormationSlotTableCheck) {
+      CheckSlotSearch(grid, footprint, *pos, isFree, found, slot);
     }
-
-    std::int32_t attempts = 0;
-    for (std::int32_t radius = 1; attempts < 2000; ++radius) {
-      for (std::int32_t dx = -radius; dx <= radius; ++dx) {
-        const std::int32_t step = (dx == -radius || dx == radius) ? 1 : radius * 2;
-        for (std::int32_t dz = -radius; dz <= radius; dz += step) {
-          ++attempts;
-          const SCoordsVec2 candidate{static_cast<float>(dx) + pos->x, static_cast<float>(dz) + pos->z};
-          if (!FormationSlotIsFree(*this, candidate, footprint, maxSize, useWholeMap, layer, runtimeUnit)) {
-            continue;
-          }
-
-          mSlots.push_back(SAssignedLocInfo(candidate, maxSize, layer));
-          *dest = candidate;
-          return dest;
-        }
-      }
+    if (found) {
+      mSlots.push_back(SAssignedLocInfo(slot, maxSize, layer));
+      *dest = slot;
+      return dest;
     }
 
     if (

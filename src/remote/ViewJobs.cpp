@@ -14,8 +14,10 @@ namespace scfa::remote
 {
   namespace
   {
-    /// While one exists the caller counts as a thread of ours, so storage the jobs take takes no number from the sim's
-    /// list (ViewJobs.h). Also undone when a job throws.
+    /**
+     * While one exists the caller counts as a thread of ours, so storage the jobs take takes no number from the sim's
+     * list (ViewJobs.h). Also undone when a job throws.
+     */
     class CAsViewThread
     {
     public:

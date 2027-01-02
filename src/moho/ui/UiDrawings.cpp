@@ -26,7 +26,9 @@ namespace moho
       std::string_view faction;
       std::array<std::uint32_t, 5> colors; // in the order of kColors
     };
-    // The design's lights: vector.lua has the same ones, and `rim` is the edge of a pressed metal button.
+    /**
+     * The design's lights: vector.lua has the same ones, and `rim` is the edge of a pressed metal button.
+     */
     constexpr std::array<std::string_view, 5> kColors = {"core", "glow", "dim", "arrow", "rim"};
     constexpr std::array<Light, 4> kLights = {{
       {"uef", {0xf2fdff, 0x8ed3de, 0x6a98a2, 0xc9f6ff, 0x7fb9c4}},
@@ -41,7 +43,9 @@ namespace moho
       double bright = 1.0;
       double grey = 0.0;
     };
-    // A control under the pointer, pressed, and one that cannot be used now.
+    /**
+     * A control under the pointer, pressed, and one that cannot be used now.
+     */
     constexpr std::array<State, 3> kStates = {{{"-over", 1.45, 0.0}, {"-down", 1.2, 0.0}, {"-off", 1.0, 0.85}}};
 
     [[nodiscard]] const Light& LightOf(
@@ -71,7 +75,9 @@ namespace moho
       return text;
     }
 
-    /** What the pack is made of; the interface's thread alone uses it. */
+    /**
+     * What the pack is made of; the interface's thread alone uses it.
+     */
     struct Drawings
     {
       std::vector<std::pair<std::string, std::string>> icons;
@@ -87,7 +93,9 @@ namespace moho
       return drawings;
     }
 
-    /** Compiles `document` as picture `name`, or says in the log why it cannot be drawn as one. */
+    /**
+     * Compiles `document` as picture `name`, or says in the log why it cannot be drawn as one.
+     */
     void Add(
       std::string name,
       const std::string_view document
@@ -102,7 +110,9 @@ namespace moho
       All().pictures.emplace_back(std::move(name), std::move(*compiled));
     }
 
-    /** The drawings of /scfa/svg that fill their control, read once for all factions. */
+    /**
+     * The drawings of /scfa/svg that fill their control, read once for all factions.
+     */
     void ReadFiles(
       std::vector<std::pair<std::string, std::string>>& out
     )
@@ -131,7 +141,9 @@ namespace moho
       }
     }
 
-    /** The pack is sorted by name: a faction's "svg/" pictures come after every "icon_" and move none of them. */
+    /**
+     * The pack is sorted by name: a faction's "svg/" pictures come after every "icon_" and move none of them.
+     */
     void MakePack()
     {
       const Drawings& all = All();

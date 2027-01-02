@@ -33,12 +33,16 @@ namespace moho
     using scfa::online::SteamLink;
     using Clock = std::chrono::steady_clock;
 
-    /** Between tries while no Steam answers or no account is signed in. */
+    /**
+     * Between tries while no Steam answers or no account is signed in.
+     */
     constexpr std::chrono::seconds kRetry{30};
 
     struct SteamService
     {
-      /** Shared with the game's links, which may still hold it when this ends; made with `link`. */
+      /**
+       * Shared with the game's links, which may still hold it when this ends; made with `link`.
+       */
       std::shared_ptr<scfa::online::SteamNetwork> network;
       std::mutex networkMutex; ///< `network` alone: links ask for it from their own threads
       std::unique_ptr<SteamLink> link;
@@ -71,7 +75,9 @@ namespace moho
       return value != nullptr ? value : "";
     }
 
-    /** An on/off profile option; `fallback` when the profile never set it (a toggle never touched reads nil). */
+    /**
+     * An on/off profile option; `fallback` when the profile never set it (a toggle never touched reads nil).
+     */
     bool OptionOn(
       const char* const key,
       const bool fallback
@@ -92,7 +98,9 @@ namespace moho
       return fallback;
     }
 
-    /** The Steam client to use: the test's stand-in, else the one running on this computer. */
+    /**
+     * The Steam client to use: the test's stand-in, else the one running on this computer.
+     */
     std::optional<SteamClientFiles> FindSteam()
     {
       static const std::string client = Setting(SCFA_ENV("STEAM_CLIENT_LIBRARY"));
@@ -137,7 +145,9 @@ namespace moho
       return *s.link;
     }
 
-    /** Steam's networking of a connected client, for the game's links. */
+    /**
+     * Steam's networking of a connected client, for the game's links.
+     */
     void AttachNetwork(
       SteamLink& link,
       scfa::online::SteamNetwork& network
@@ -150,7 +160,9 @@ namespace moho
       );
     }
 
-    /** One try at the connection; the overlay with the first that works, while no device exists. */
+    /**
+     * One try at the connection; the overlay with the first that works, while no device exists.
+     */
     void TryConnect(
       SteamService& s,
       const bool loadOverlay
@@ -172,7 +184,9 @@ namespace moho
       }
     }
 
-    /** A later try (no overlay then: the device exists), on its own thread; the frame goes on meanwhile. */
+    /**
+     * A later try (no overlay then: the device exists), on its own thread; the frame goes on meanwhile.
+     */
     void StartRetry(
       SteamService& s
     )
@@ -193,7 +207,9 @@ namespace moho
       });
     }
 
-    /** True while a retry still runs; a finished one is collected. */
+    /**
+     * True while a retry still runs; a finished one is collected.
+     */
     bool RetryRunning(
       SteamService& s
     )
@@ -208,7 +224,9 @@ namespace moho
       return false;
     }
 
-    /** Waits for a running retry, before the link is changed from this thread. */
+    /**
+     * Waits for a running retry, before the link is changed from this thread.
+     */
     void FinishRetry(
       SteamService& s
     )
@@ -327,7 +345,9 @@ namespace moho
 
   namespace
   {
-    /** The connected client's friends, for the main thread; null without one, or while a retry has the link. */
+    /**
+     * The connected client's friends, for the main thread; null without one, or while a retry has the link.
+     */
     scfa::online::steamapi::ISteamFriends* Friends()
     {
       SteamService& s = Service();

@@ -61,7 +61,9 @@ namespace
     return missing;
   }
 
-  /** Where `text` (Source::text) gives SDL a display mode; `nullptr` there is full screen at the display's own. */
+  /**
+   * Where `text` (Source::text) gives SDL a display mode; `nullptr` there is full screen at the display's own.
+   */
   std::vector<std::size_t> CallsWithAMode(
     const std::string& text
   )
@@ -88,8 +90,10 @@ namespace
     EXPECT_EQ(places, std::vector<std::string>{"platform/sdl/WindowSdl.cpp"});
   }
 
-  // The start and the options (SC_PrimaryAdapter) go full screen through one function, which decides whether the
-  // display switches at all (APP_FitsResolution). FullscreenWindowTests runs that function.
+  /**
+   * The start and the options (SC_PrimaryAdapter) go full screen through one function, which decides whether the
+   * display switches at all (APP_FitsResolution). FullscreenWindowTests runs that function.
+   */
   TEST(
     DisplayModeRule,
     TheGameAsksForAModeInOnePlaceOnly
@@ -168,7 +172,9 @@ namespace
     }
   }
 
-  // A size or a rate that changes while the game runs has to reach the lists, and the list the mode in use.
+  /**
+   * A size or a rate that changes while the game runs has to reach the lists, and the list the mode in use.
+   */
   TEST(
     DisplayModeRule,
     TheWindowSystemTellsOfEveryChangeAndTheModeInUse
@@ -190,7 +196,9 @@ namespace
     FAIL() << "platform/sdl/WindowSdl.cpp was not read";
   }
 
-  /** The whitespace-free text of `path` between `from` and the next `to` after it; empty where either is missing. */
+  /**
+   * The whitespace-free text of `path` between `from` and the next `to` after it; empty where either is missing.
+   */
   [[nodiscard]] std::string RegionOf(
     const std::string_view path,
     const std::string_view from,
@@ -206,69 +214,57 @@ namespace
     return text.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
   }
 
-  // The old default key reads as borderless on one head (`EffectivePrimaryAdapter`, DefaultSize.h) at three
-  // places, all on the one head count this start made: startup decides it (`HeadsMadeAtStartup` in SetUpHeads),
-  // the console and the options list read the live count (`OneHeadMade`). Deleting a wiring leaves its region
-  // without the call. Read from the sources, as the paths need a display and a device.
+  /**
+   * The start and the command read Display mode and Resolution by the one rule that ScreenMode.h has and its tests
+   * hold. Read from the sources, as the paths need a display and a device.
+   */
   TEST(
     DisplayModeRule,
-    StartupReadsTheOldDefaultThroughTheHeadsItMakes
+    TheStartAndTheCommandReadTheModeByOneRule
   )
   {
     const std::string heads = RegionOf("moho/app/CScApp.cpp", "voidSetUpHeads(", "boolCScApp::CreateDevice()");
     ASSERT_FALSE(heads.empty()) << "SetUpHeads was not found in moho/app/CScApp.cpp";
-    EXPECT_NE(heads.find("OneHeadAtStartup("), std::string::npos);
-    EXPECT_NE(heads.find("EffectivePrimaryAdapter("), std::string::npos);
-    EXPECT_NE(heads.find("effectivePrimaryAdapter.assign_owned(moho::kBorderlessModeKey);"), std::string::npos);
-  }
-
-  TEST(
-    DisplayModeRule,
-    TheConsoleReadsTheOldDefaultThroughTheLiveHeadCount
-  )
-  {
+    EXPECT_NE(heads.find("saved=moho::APP_SavedScreenMode();"), std::string::npos);
+    EXPECT_NE(heads.find("ReadScreenMode(saved)"), std::string::npos);
+    EXPECT_NE(heads.find("HeadsMadeAtStartup(mode,"), std::string::npos);
     const std::string command =
       RegionOf("moho/app/ResolutionCommands.cpp", "voidSC_PrimaryAdapter(", "voidSC_SecondaryAdapter(");
     ASSERT_FALSE(command.empty()) << "SC_PrimaryAdapter was not found in moho/app/ResolutionCommands.cpp";
     EXPECT_NE(command.find("singleHead=OneHeadMade(deviceContext.GetHeadCount());"), std::string::npos);
-    EXPECT_NE(command.find("EffectivePrimaryAdapter("), std::string::npos);
-    EXPECT_NE(command.find("valueToken=&borderlessToken;"), std::string::npos);
+    EXPECT_NE(command.find("asked=ReadScreenMode(valueToken->view());"), std::string::npos);
+    EXPECT_NE(command.find("!asked.staysInSight)"), std::string::npos);
+    for (const Source& source : Sources()) {
+      if (source.path != "moho/app/ResolutionCommands.cpp" && source.path != "moho/app/StartupClientHelpers.cpp") {
+        EXPECT_EQ(source.text.find("OPTIONS_GetSavedString(\"primary_adapter\")"), std::string::npos)
+          << source.path << " reads one key of the three: use APP_SavedScreenMode";
+      }
+      for (const char* const key :
+           {"\"primary_adapter\"", "\"display_mode\"", "\"picture_resolution\"", "kResolutionKey"}) {
+        EXPECT_EQ(source.text.find(std::string("OPTIONS_GetString(") + key), std::string::npos)
+          << source.path << " gets the default of " << key
+          << " where the profile holds none, and a profile of an older build holds `primary_adapter` alone";
+      }
+    }
   }
 
   TEST(
     DisplayModeRule,
-    TheOptionsListLabelsTheOldDefaultThroughTheLiveHeadCount
-  )
-  {
-    const std::string settings = RegionOf(
-      "moho/app/StartupClientHelpers.cpp",
-      "voidmoho::SetupPrimaryAdapterSettings()",
-      "voidmoho::SetupDisplayAndCardSettings()"
-    );
-    ASSERT_FALSE(settings.empty()) << "SetupPrimaryAdapterSettings was not found in moho/app/StartupClientHelpers.cpp";
-    EXPECT_NE(settings.find("OneHeadMadeNow()"), std::string::npos);
-    EXPECT_NE(settings.find("LegacyPictureDefaultLabel("), std::string::npos);
-    EXPECT_NE(settings.find("label.assign_owned(oldDefaultLabel);"), std::string::npos);
-  }
-
-  // The size's own row and the held old key are split in `CollectAdapterModes`, on the same one-head count.
-  TEST(
-    DisplayModeRule,
-    TheListGivesTheOldDefaultsSizeItsOwnRow
+    TheListHoldsTheChosenResolutionAndThePictureSizes
   )
   {
     const std::string modes = RegionOf("moho/app/StartupClientHelpers.cpp", "CollectAdapterModes(", "ScfaSofDecError(");
     ASSERT_FALSE(modes.empty()) << "CollectAdapterModes was not found in moho/app/StartupClientHelpers.cpp";
-    EXPECT_NE(modes.find("WithSizeRowRate("), std::string::npos);
+    EXPECT_NE(modes.find("saved.FullscreenResolution()"), std::string::npos);
     EXPECT_NE(modes.find("mayBeSwitchedTo=platform::window::ChangesDisplayMode();"), std::string::npos);
     EXPECT_NE(modes.find("PictureSizes(choices,chosen,mayBeSwitchedTo);"), std::string::npos);
-    EXPECT_NE(modes.find("OneHeadMadeNow()&&!(legacyHeld&&mayBeSwitchedTo)"), std::string::npos);
-    EXPECT_NE(modes.find("OneHeadMadeNow()"), std::string::npos);
-    EXPECT_NE(modes.find("kLegacyPictureDefaultKey"), std::string::npos);
+    EXPECT_NE(modes.find("WithSizeRowRate("), std::string::npos);
   }
 
-  // With Display on Automatic the list is the window's display's: moving the main window to another display
-  // makes it anew, though no display event fires.
+  /**
+   * With Display on Automatic the list is the window's display's: moving the main window to another display
+   * makes it anew, though no display event fires.
+   */
   TEST(
     DisplayModeRule,
     MovingTheWindowOnAutomaticMakesTheListsAnew
@@ -295,9 +291,11 @@ namespace
     EXPECT_NE(follow.find("SetupPrimaryAdapterSettings();"), std::string::npos);
   }
 
-  // Alt+Tab minimizes full screen, also in a lobby. The main loop then waits for a message without an end, unless its
-  // rule for a minimized game asks to be woken, and the lobby's Lua stands still meanwhile. The loop needs the whole
-  // game, so the rule is read here.
+  /**
+   * Alt+Tab minimizes full screen, also in a lobby. The main loop then waits for a message without an end, unless its
+   * rule for a minimized game asks to be woken, and the lobby's Lua stands still meanwhile. The loop needs the whole
+   * game, so the rule is read here.
+   */
   TEST(
     MinimizedGame,
     TheFrontEndGoesOn

@@ -100,7 +100,9 @@ namespace
     return static_cast<bool>(value);
   }
 
-  /** A weak link that no longer resolves becomes Lua `nil` -- never an unbound `LuaObject`. */
+  /**
+   * A weak link that no longer resolves becomes Lua `nil` -- never an unbound `LuaObject`.
+   */
   [[nodiscard]] LuaPlus::LuaObject MakeNilLuaObject(
     const LuaPlus::LuaObject& stateOwner
   )
@@ -582,7 +584,9 @@ void CScriptObject::LogScriptWarning(
   }
 }
 
-/** See the declaration. */
+/**
+ * See the declaration.
+ */
 bool CScriptObject::RunScriptBool(
   const char* const name,
   const LuaPlus::LuaObject& arg
@@ -2440,8 +2444,10 @@ namespace moho
 
 namespace
 {
-  /// Every engine call from a script gets its units, props, weapons, navigators and attackers here, so one call covers
-  /// them (sim_UnitTicksAhead). What has a lookup of its own (economy events, categories, sounds) changes no such tick.
+  /**
+   * Every engine call from a script gets its units, props, weapons, navigators and attackers here, so one call covers
+   * them (sim_UnitTicksAhead). What has a lookup of its own (economy events, categories, sounds) changes no such tick.
+   */
   [[nodiscard]] moho::CScriptObject** HandedToScript(
     moho::CScriptObject** const slot
   ) noexcept

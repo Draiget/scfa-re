@@ -32,6 +32,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **Replay parity**: uses the upstream replay cache and protected game data.
 - **Scam comments**: hides comments on upstream issues and pull requests.
 - **Shipped form**: opens and closes the upstream issue about builds that fail on master.
+- **Sign a release**: signs an upstream release with the project's key.
 - **Tool updates**: updates the upstream issue that tracks new tool releases.
 
 ## Build, test and check with the commands
@@ -53,6 +54,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
 - [A command says what it does and guesses nothing](docs/rules/a-command-says-what-it-does-and-guesses-nothing.md)
 - [A document links what changes](docs/rules/a-document-links-what-changes.md)
+- [A module stays within its declared architecture](docs/rules/a-module-stays-within-its-declared-architecture.md): where a file goes, and what it may use.
 - [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
@@ -134,6 +136,16 @@ scfa format
 ```
 
 It fetches that clang-format by its digest, once, and leaves the one of your computer alone. New files are included once `git add` knows them.
+
+A comment above a declaration is a block, also when it is one line long:
+
+```cpp
+/**
+ * How many threads this process has.
+ */
+```
+
+Not `/** ... */` on one line, `///` or `//`. Notes inside a function stay `//`, and a comment beside a member stays `///<`.
 
 ### Language level
 

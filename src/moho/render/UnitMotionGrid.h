@@ -3,9 +3,9 @@
 #pragma once
 
 // Added in our engine implementation (`ren_TaaMotion`): the units that moved since the last frame, as the temporal
-// anti-aliasing's shader reads them (TemporalAAShader.h, `Units` and `UnitTiles`). Each is the box round its mesh with
-// what takes a point in it to where that point was a frame ago; the view is divided into squares, and each square lists
-// the units that may show in it, so a pixel asks only those.
+// anti-aliasing's shader reads them (TemporalUpscalerShader.h, `Units` and `UnitTiles`). Each is the box round its mesh
+// with what takes a point in it to where that point was a frame ago; the view is divided into squares, and each square
+// lists the units that may show in it, so a pixel asks only those.
 //
 // Numbers only, no device and no mesh: the caller hands the boxes in. Places are kept relative to the camera, because
 // a unit moves by thousandths of a world unit a frame and a float is no finer at a map's far corner.
@@ -18,7 +18,9 @@
 
 namespace moho
 {
-  /** One moving unit as the shader reads it, each row for a point (x, y, z, 1) relative to the camera. */
+  /**
+   * One moving unit as the shader reads it, each row for a point (x, y, z, 1) relative to the camera.
+   */
   struct MovingUnitRows
   {
     float toBox[3][4];  // the point in the unit's box, -1 to 1 along each side
@@ -27,7 +29,9 @@ namespace moho
   };
   static_assert(sizeof(MovingUnitRows) == 112, "MovingUnitRows matches the shader's MovingUnit");
 
-  /** A mesh's place: its origin, and where its own three axes point (the second is up). */
+  /**
+   * A mesh's place: its origin, and where its own three axes point (the second is up).
+   */
   struct UnitPlace
   {
     std::array<float, 3> origin{};
@@ -45,7 +49,9 @@ namespace moho
     static constexpr float kGroundShare = 0.04f;
     static constexpr float kGroundOver = 0.04f;
 
-    /** Starts a frame: `viewProjection` as rows for (x, y, z, 1), the camera's place, and the view's size in pixels. */
+    /**
+     * Starts a frame: `viewProjection` as rows for (x, y, z, 1), the camera's place, and the view's size in pixels.
+     */
     void Begin(
       const float (&viewProjection)[4][4],
       const float (&eye)[3],
@@ -72,7 +78,9 @@ namespace moho
       mSpans.clear();
     }
 
-    /** Where the box's four lower corners lie on the map (x, z): -x -z, +x -z, -x +z, +x +z along the unit's axes. */
+    /**
+     * Where the box's four lower corners lie on the map (x, z): -x -z, +x -z, -x +z, +x +z along the unit's axes.
+     */
     [[nodiscard]] static std::array<std::array<float, 2>, 4> Corners(
       const UnitPlace& now,
       const std::array<float, 3>& middle,
@@ -151,7 +159,9 @@ namespace moho
       mUnits.push_back(RowsOf(now, before, middle, half, heights));
     }
 
-    /** Ends the frame: the squares' lists. False when no unit moved. */
+    /**
+     * Ends the frame: the squares' lists. False when no unit moved.
+     */
     [[nodiscard]] bool Finish()
     {
       if (mUnits.empty()) {

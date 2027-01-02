@@ -17,6 +17,8 @@
 
 namespace scfa::headless
 {
-  /** Reads the plan and asks the sim for its thread at the plan's beat; the program ends when the calls are done. */
+  /**
+   * Reads the plan and asks the sim for its thread at the plan's beat; the program ends when the calls are done.
+   */
   [[nodiscard]] std::expected<void, std::string> LUABAD_Start(const std::string& planPath);
 } // namespace scfa::headless

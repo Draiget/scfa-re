@@ -5,6 +5,7 @@
 // reads (src/moho/render/UnitMotionGrid.h). What the shader does with a unit is written out here on the processor:
 // `Before` is its WasOnUnit. The picture itself: FrameChainShaderTests.cpp, ADrivingUnitKeepsItsLines.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -24,7 +25,9 @@ namespace
   constexpr int kWidth = 1920;
   constexpr int kHeight = 1080;
 
-  /** A camera that looks straight down from `eye`: rows for (x, y, z, 1), 45 degrees to each side. */
+  /**
+   * A camera that looks straight down from `eye`: rows for (x, y, z, 1), 45 degrees to each side.
+   */
   struct Camera
   {
     float rows[4][4]{};
@@ -44,7 +47,9 @@ namespace
       rows[3][3] = at[1];
     }
 
-    /** The pixel that shows a point. */
+    /**
+     * The pixel that shows a point.
+     */
     [[nodiscard]] std::array<float, 2> Pixel(
       const Point& p
     ) const
@@ -66,7 +71,9 @@ namespace
     return {origin, {{{c, 0.0f, -s}, {0.0f, 1.0f, 0.0f}, {s, 0.0f, c}}}};
   }
 
-  /** A point given along a place's axes, in the world. */
+  /**
+   * A point given along a place's axes, in the world.
+   */
   [[nodiscard]] Point At(
     const UnitPlace& place,
     const Point& own
@@ -81,7 +88,9 @@ namespace
     return p;
   }
 
-  /** The shader's WasOnUnit over one unit: whether `p` is on it, and where that point was. */
+  /**
+   * The shader's WasOnUnit over one unit: whether `p` is on it, and where that point was.
+   */
   [[nodiscard]] bool Before(
     const MovingUnitRows& unit,
     const Camera& camera,
@@ -110,7 +119,9 @@ namespace
     return inside && own[1] > ground;
   }
 
-  /** The numbers of the units that a pixel asks. */
+  /**
+   * The numbers of the units that a pixel asks.
+   */
   [[nodiscard]] std::vector<std::uint32_t> Listed(
     const UnitMotionGrid& grid,
     const std::array<float, 2>& pixel
@@ -127,7 +138,9 @@ namespace
 
   constexpr float kSlope = 0.2f;
 
-  /** Adds a unit whose box stands on its origin, on ground that rises to +x and falls to +z. */
+  /**
+   * Adds a unit whose box stands on its origin, on ground that rises to +x and falls to +z.
+   */
   void AddUnit(
     UnitMotionGrid& grid,
     const UnitPlace& now,
@@ -191,7 +204,9 @@ TEST(
   }
 }
 
-// What the camera's movement already explains, or nobody could see, costs nothing.
+/**
+ * What the camera's movement already explains, or nobody could see, costs nothing.
+ */
 TEST(
   UnitMotionTests,
   WhatNeedNotBeAskedIsLeftOut
@@ -219,7 +234,9 @@ TEST(
   EXPECT_FALSE(grid.Finish()) << "smaller than a pixel";
 }
 
-// A unit that the camera stands in may show anywhere.
+/**
+ * A unit that the camera stands in may show anywhere.
+ */
 TEST(
   UnitMotionTests,
   AUnitAtTheCameraIsAskedEverywhere
@@ -234,7 +251,9 @@ TEST(
   EXPECT_EQ(Listed(grid, {kWidth - 1.0f, kHeight - 1.0f}).size(), 1U);
 }
 
-// A square full of units lists so many and no more, and each list holds units of its own.
+/**
+ * A square full of units lists so many and no more, and each list holds units of its own.
+ */
 TEST(
   UnitMotionTests,
   ACrowdedSquareListsAsManyAsItMay

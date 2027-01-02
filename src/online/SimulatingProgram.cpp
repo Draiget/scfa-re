@@ -17,7 +17,9 @@ namespace scfa::online
 {
   namespace
   {
-    // A game of a whole day still ends by itself; the program's own limit is for runs nobody watches.
+    /**
+     * A game of a whole day still ends by itself; the program's own limit is for runs nobody watches.
+     */
     constexpr int kLimitMinutes = 24 * 60;
     constexpr int kBeatMs = 100; // the game's ten beats a second
 
@@ -70,6 +72,10 @@ namespace scfa::online
       "--record",
       spec.recording.empty() ? InFolder(spec, "game.scfareplay") : spec.recording,
     };
+    if (!spec.recordingSeal.empty()) {
+      args.push_back("--record-seal");
+      args.push_back(spec.recordingSeal);
+    }
     if (!spec.bindAddress.empty()) {
       args.push_back("--live-bind");
       args.push_back(spec.bindAddress);

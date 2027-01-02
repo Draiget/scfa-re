@@ -61,6 +61,7 @@
 #include "online/FafChat.h"
 #include "online/Zip.h"
 #include "online/FafServerSession.h"
+#include "online/FafMatchmaker.h"
 #include "online/FafSocial.h"
 #include "online/FafUid.h"
 #include "online/FafReplay.h"
@@ -96,17 +97,23 @@ namespace
     }
   }
 
-  /** Shorter than the wait that Close has to end: 21 s for a connect on Windows, 30 s for an answer. */
+  /**
+   * Shorter than the wait that Close has to end: 21 s for a connect on Windows, 30 s for an answer.
+   */
   constexpr std::chrono::seconds kClosedInTime{10};
 
-  /** A server that takes connections and never answers; the caller closes it. */
+  /**
+   * A server that takes connections and never answers; the caller closes it.
+   */
   net::SocketHandle SilentServer()
   {
     (void)net::SocketsInit();
     return net::ListenTcp("127.0.0.1", 0);
   }
 
-  /** A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never). */
+  /**
+   * A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never).
+   */
   net::SocketHandle ConnectLocal(
     const std::uint16_t port,
     const int receiveMs = 0
@@ -199,7 +206,9 @@ namespace
     return true;
   }
 
-  /** For a scripted server: the text messages to send back for one received (each a frame of its own). */
+  /**
+   * For a scripted server: the text messages to send back for one received (each a frame of its own).
+   */
   using Reply = std::function<std::vector<std::string>(const std::string& received)>;
 
   /**
@@ -251,7 +260,9 @@ namespace
     }
 
     std::string requestHead;
-    /** What the server does with a client's close frame; set it before the client connects. */
+    /**
+     * What the server does with a client's close frame; set it before the client connects.
+     */
     enum class AtClose
     {
       Answers,
@@ -263,7 +274,9 @@ namespace
     std::string rawBeforeClose;            ///< bytes sent as they are before a client's close is answered
     std::atomic<std::int64_t> mayRead{-1}; ///< the bytes that it still takes; 0: it stalls, -1: all that comes
 
-    /** The system keeps only little for this server, so that the rest waits at the client. Before a client comes. */
+    /**
+     * The system keeps only little for this server, so that the rest waits at the client. Before a client comes.
+     */
     void KeepLittle()
     {
       mKeepsLittle = true;
@@ -411,7 +424,9 @@ namespace
       ::setsockopt(socket, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&bytes), sizeof(bytes));
     }
 
-    /** ReadExactly as far as `mayRead` lets it. */
+    /**
+     * ReadExactly as far as `mayRead` lets it.
+     */
     bool Read(
       const net::SocketHandle client,
       char* out,
@@ -472,7 +487,9 @@ namespace
       return mReceived;
     }
 
-    /** Every binary message's bytes, in order. */
+    /**
+     * Every binary message's bytes, in order.
+     */
     [[nodiscard]] std::string ReceivedBinary()
     {
       std::lock_guard<std::mutex> guard(mLock);
@@ -497,7 +514,9 @@ namespace
 
   // --- Canned answers for FafAuth -----------------------------------------------------------------------------------
 
-  /** Answers each request by its URL's path and its form body; records every request it saw. */
+  /**
+   * Answers each request by its URL's path and its form body; records every request it saw.
+   */
   struct FakeFaf
   {
     std::mutex lock;
@@ -1146,9 +1165,11 @@ TEST(
 }
 
 #if SCFA_PLATFORM_LINUX // macOS runs /usr/bin/open, which would open a real browser
-// FAF's sign-in page on Linux: xdg-open from the first absolute PATH folder that holds it as a program, never from the
-// working folder or a folder of that name; its exit code is the answer, and one still running (it runs the browser
-// itself) has taken the page and is left running.
+/**
+ * FAF's sign-in page on Linux: xdg-open from the first absolute PATH folder that holds it as a program, never from the
+ * working folder or a folder of that name; its exit code is the answer, and one still running (it runs the browser
+ * itself) has taken the page and is left running.
+ */
 TEST(
   OnlinePlatformProcess,
   OpensAPageWithTheXdgOpenAShellWouldFind
@@ -1263,7 +1284,9 @@ TEST(
 }
 #endif
 
-// FAF's .fafreplay: a JSON header line, then the replay stream as zstd or as base64 of a big-endian length and zlib.
+/**
+ * FAF's .fafreplay: a JSON header line, then the replay stream as zstd or as base64 of a big-endian length and zlib.
+ */
 TEST(
   OnlineFafReplay,
   DecodesBothBodiesAndRefusesDamage
@@ -1334,8 +1357,10 @@ TEST(
   EXPECT_FALSE(scfa::online::DecodeFafReplay("{\"uid\": 1}\n!!!not base64!!!"));
 }
 
-// The replay vault's filters (#634): FAF's Java and Rust clients' clauses, a name typed in part looked up among the
-// players first and searched by their ids, the dates (none for one game by its id), and the orders allowed.
+/**
+ * The replay vault's filters (#634): FAF's Java and Rust clients' clauses, a name typed in part looked up among the
+ * players first and searched by their ids, the dates (none for one game by its id), and the orders allowed.
+ */
 TEST(
   OnlineFafVault,
   ReplaySearchFilters
@@ -1450,7 +1475,90 @@ TEST(
   EXPECT_EQ(scfa::online::IsoTime(scfa::online::IsoSeconds("2026-12-14T07:08:09Z")), "2026-12-14T07:08:09Z");
 }
 
-// FAF's replay and mod vaults: the queries as the FAF clients send them, and their JSON:API answers read into rows.
+/**
+ * FAF's API has no order by the players' rating: the games read are put in it here.
+ */
+TEST(
+  OnlineFafVault,
+  GamesAreOrderedByTheirPlayersAverageRating
+)
+{
+  using namespace scfa::online;
+  const auto game = [](const std::string& id, const std::vector<int>& ratings) {
+    VaultReplay replay;
+    replay.id = id;
+    for (const int rating : ratings) {
+      VaultReplayPlayer player;
+      player.rated = true;
+      player.rating = rating;
+      replay.players.push_back(player);
+    }
+    replay.players.emplace_back(); // somebody without a rating doesn't count
+    return replay;
+  };
+  const auto order = [](const std::vector<VaultReplay>& rows) {
+    std::string ids;
+    for (const VaultReplay& row : rows) {
+      ids += row.id;
+    }
+    return ids;
+  };
+  EXPECT_TRUE(IsRatingSort("-averageRating"));
+  EXPECT_TRUE(IsRatingSort("averageRating"));
+  EXPECT_FALSE(IsRatingSort("-startTime"));
+  EXPECT_EQ(AverageRating(game("a", {1000, 1501})), std::optional<int>(1251));
+  EXPECT_EQ(AverageRating(game("a", {-101, -100})), std::optional<int>(-100));
+  EXPECT_EQ(AverageRating(game("a", {})), std::nullopt);
+
+  std::vector<VaultReplay> rows;
+  AddReplayPage(rows, {game("a", {1200}), game("b", {}), game("c", {2000, 1000})});
+  AddReplayPage(rows, {game("c", {2000, 1000}), game("d", {-50}), game("e", {1500})}); // c moved on by a new game
+  EXPECT_EQ(order(rows), "abcde");
+  SortByAverageRating(rows, true);
+  EXPECT_EQ(order(rows), "ceadb"); // c and e are equal and stay as they were; b has no rating
+  SortByAverageRating(rows, false);
+  EXPECT_EQ(order(rows), "daceb");
+
+  // Only the first answer has to count all the games.
+  ReplayQuery query;
+  query.totals = false;
+  query.sort = "-averageRating"; // nothing FAF's API knows
+  const std::string url = ReplaySearchUrl("https://api.example", query);
+  EXPECT_EQ(url.find("totals"), std::string::npos) << url;
+  EXPECT_TRUE(url.starts_with("https://api.example/data/game?sort=-startTime&")) << url;
+}
+
+/**
+ * Who searches in a queue: one range of ratings for each search, which the lobby puts around its mean.
+ */
+TEST(
+  OnlineFafMatchmaker,
+  ReadsTheRatingOfEachSearch
+)
+{
+  using scfa::online::ParseJson;
+  using scfa::online::ReadSearchRatings;
+  const auto read = [](const std::string& text) {
+    const auto queue = ParseJson(text);
+    return queue ? ReadSearchRatings(*queue) : std::vector<int>{-1};
+  };
+  EXPECT_EQ(
+    read(
+      R"({"queue_name":"ladder1v1","num_players":3,"boundary_80s":[[1500,1900],[300,700],[2000,2400]],)"
+      R"("boundary_75s":[[1600,1800],[400,600],[2100,2300]]})"
+    ),
+    (std::vector<int>{1900, 1400, 200})
+  );
+  EXPECT_EQ(read(R"({"boundary_75s":[[1600,1800]]})"), std::vector<int>{1400});
+  EXPECT_EQ(read(R"({"boundary_80s":[],"boundary_75s":[]})"), std::vector<int>{});
+  EXPECT_EQ(read(R"({"num_players":4})"), std::vector<int>{});
+  // Nothing a server could send makes more of it than a rating.
+  EXPECT_EQ(read(R"({"boundary_80s":[[1],["a","b"],5,null,[1e300,1e300],[1500,1900]]})"), std::vector<int>{1400});
+}
+
+/**
+ * FAF's replay and mod vaults: the queries as the FAF clients send them, and their JSON:API answers read into rows.
+ */
 TEST(
   OnlineFafVault,
   BuildsQueriesAndReadsPages
@@ -1571,8 +1679,10 @@ TEST(
   EXPECT_FALSE(scfa::online::ReadReplayPage(R"({"errors":[{"detail":"bad filter"}]})"));
 }
 
-// A match's map from FAF's content server, named as FAF's client names it (MapService.getDownloadUrl: lower case,
-// escaped, <content>/maps/<folder>.zip); a generated map isn't there.
+/**
+ * A match's map from FAF's content server, named as FAF's client names it (MapService.getDownloadUrl: lower case,
+ * escaped, <content>/maps/<folder>.zip); a generated map isn't there.
+ */
 TEST(
   OnlineVault,
   AMapDownloadsFromTheContentServerByItsFolderName
@@ -1599,7 +1709,9 @@ TEST(
   EXPECT_EQ(MapContentUrl("https://c", std::string(201, 'a'), "", ".zip"), "");
 }
 
-// The game starting itself again on another featured mod: its own path and switches, and a start that doesn't wait.
+/**
+ * The game starting itself again on another featured mod: its own path and switches, and a start that doesn't wait.
+ */
 TEST(
   OnlinePlatformProcess,
   StartsAProgramWithoutWaitingAndKnowsItsOwnPath
@@ -1820,7 +1932,9 @@ TEST(
   );
 }
 
-// FAF's message broker and game service refuse a request to host or join with messages of their own.
+/**
+ * FAF's message broker and game service refuse a request to host or join with messages of their own.
+ */
 TEST(
   OnlineFafLobby,
   ReadsWhyFafRefusedAGame
@@ -1900,8 +2014,10 @@ TEST(
   EXPECT_FALSE(lobby.GameListReady());
 }
 
-// The launcher keeps its list of games as long as nothing in it changed, and each player in it is marked as a friend or
-// not. Who is a friend can come after the games.
+/**
+ * The launcher keeps its list of games as long as nothing in it changed, and each player in it is marked as a friend or
+ * not. Who is a friend can come after the games.
+ */
 TEST(
   OnlineFafSocial,
   FriendsThatComeAfterTheGamesAreANewRevision
@@ -2008,7 +2124,9 @@ TEST(
   EXPECT_EQ(lobby.Message(), "a test unique_id is never sent to FAF's own servers");
 }
 
-// makeUniqueId makes auth's unique_id from the session number, on the session's thread; its error fails the sign-in.
+/**
+ * makeUniqueId makes auth's unique_id from the session number, on the session's thread; its error fails the sign-in.
+ */
 TEST(
   OnlineFafLobby,
   SignsInWithTheUniqueIdMadeForTheSession
@@ -2194,8 +2312,10 @@ TEST(
   EXPECT_EQ(scfa::online::FafUid_Json("4242", SampleMachine()), expected);
 }
 
-// Escapes as faf-uid's jsoncpp writes them: faf-uid.exe printed "q\"b\\c/d\t\ufffd" for the session q"b\c/d<TAB>
-// followed by a lone 0xE9 byte; text past ASCII is \u with lowercase hex, beyond U+FFFF a surrogate pair.
+/**
+ * Escapes as faf-uid's jsoncpp writes them: faf-uid.exe printed "q\"b\\c/d\t\ufffd" for the session q"b\c/d<TAB>
+ * followed by a lone 0xE9 byte; text past ASCII is \u with lowercase hex, beyond U+FFFF a surrogate pair.
+ */
 TEST(
   OnlineFafUid,
   EscapesTextAsFafUidDoes
@@ -2224,8 +2344,10 @@ TEST(
   EXPECT_EQ(sessionText("\r\n\b\f"), "\"\\r\\n\\b\\f\"");
 }
 
-// FAF's key as PEM text (as the release's secret holds it) gives the modulus the encryption takes; a key faf-uid
-// couldn't have (another size or exponent) or text that isn't a key is refused.
+/**
+ * FAF's key as PEM text (as the release's secret holds it) gives the modulus the encryption takes; a key faf-uid
+ * couldn't have (another size or exponent) or text that isn't a key is refused.
+ */
 TEST(
   OnlineFafUid,
   ReadsTheKeyFromPem
@@ -2304,8 +2426,10 @@ TEST(
   mbedtls_entropy_free(&entropy);
 }
 
-// The answer decrypts with the private half of the key it was made for, in faf-uid's layout: the padding's length,
-// the IV (24 base64 characters), the AES-CBC text and the RSA-wrapped AES key (344 characters).
+/**
+ * The answer decrypts with the private half of the key it was made for, in faf-uid's layout: the padding's length,
+ * the IV (24 base64 characters), the AES-CBC text and the RSA-wrapped AES key (344 characters).
+ */
 TEST(
   OnlineFafUid,
   EncryptsLikeFafUid
@@ -2379,8 +2503,10 @@ TEST(
   mbedtls_entropy_free(&entropy);
 }
 
-// The build's own key (from the release's secret, or from FAF's program) makes a unique_id in faf-uid's layout. A
-// build that has neither skips: it needs a faf-uid program instead.
+/**
+ * The build's own key (from the release's secret, or from FAF's program) makes a unique_id in faf-uid's layout. A
+ * build that has neither skips: it needs a faf-uid program instead.
+ */
 TEST(
   OnlineFafUid,
   MakesAUniqueIdWithTheBuiltInKey
@@ -2409,9 +2535,11 @@ TEST(
   EXPECT_LE(padding, 16u);
 }
 
-// On a computer where FAF's own faf-uid ran with a test key and its output was decrypted: this computer's text, read
-// the game's way, equals what faf-uid encrypted there. SCFA_FAFUID_GOLDEN names the decrypted file and
-// SCFA_FAFUID_GOLDEN_SESSION the session it ran with; skipped without them.
+/**
+ * On a computer where FAF's own faf-uid ran with a test key and its output was decrypted: this computer's text, read
+ * the game's way, equals what faf-uid encrypted there. SCFA_FAFUID_GOLDEN names the decrypted file and
+ * SCFA_FAFUID_GOLDEN_SESSION the session it ran with; skipped without them.
+ */
 TEST(
   OnlineFafUid,
   ReadsThisComputerAsFafUidDid
@@ -2446,8 +2574,10 @@ TEST(
 
 namespace
 {
-  /** One connection: reads the request head, answers `head`, then each part of `parts` after `pause`, then waits
-   *  `hold` before it closes. */
+  /**
+   * One connection: reads the request head, answers `head`, then each part of `parts` after `pause`, then waits
+   * `hold` before it closes.
+   */
   class PlainHttpServer
   {
   public:
@@ -2651,7 +2781,9 @@ TEST(
   EXPECT_TRUE(server.RequestHead().contains("Authorization: Bearer ACCESS"));
 }
 
-// The status bar's game hosts: the snapshot's hosts, then a host that changed and one taken out of the configuration.
+/**
+ * The status bar's game hosts: the snapshot's hosts, then a host that changed and one taken out of the configuration.
+ */
 TEST(
   OnlineControlService,
   FollowsTheHostsFromTheEventStream
@@ -2697,7 +2829,9 @@ TEST(
   EXPECT_TRUE(hosts[0].playerHosting);
 }
 
-// A host object as the service sends it; missing fields read as empty, false and 0.
+/**
+ * A host object as the service sends it; missing fields read as empty, false and 0.
+ */
 TEST(
   OnlineControlService,
   ReadsAHost
@@ -2729,7 +2863,9 @@ TEST(
   EXPECT_EQ(scfa::online::ReadServerHost(*negative).lobbies, 0);
 }
 
-// A real service keeps the event stream open: the snapshot has to arrive while it stays open, not when it closes.
+/**
+ * A real service keeps the event stream open: the snapshot has to arrive while it stays open, not when it closes.
+ */
 TEST(
   OnlineControlService,
   SeesTheSnapshotWhileTheStreamStaysOpen
@@ -2874,8 +3010,10 @@ TEST(
   }
 }
 
-// #352: an open seat of a player's lobby on our servers comes with the host's stand-in uid (1001 and up) and `open`;
-// the launcher counts it open (no FAF id), so the games list offers it to others. A player's seat keeps its id.
+/**
+ * #352: an open seat of a player's lobby on our servers comes with the host's stand-in uid (1001 and up) and `open`;
+ * the launcher counts it open (no FAF id), so the games list offers it to others. A player's seat keeps its id.
+ */
 TEST(
   OnlineControlService,
   OpenSeatsStandInUidIsNoPlayer
@@ -2933,8 +3071,10 @@ TEST(
   }
 }
 
-// The built-in service off its network: a name that doesn't resolve leaves a quiet client Unavailable (the launcher
-// shows nothing of it), a client that isn't quiet Failed; Stop returns at once from the 60 s wait.
+/**
+ * The built-in service off its network: a name that doesn't resolve leaves a quiet client Unavailable (the launcher
+ * shows nothing of it), a client that isn't quiet Failed; Stop returns at once from the 60 s wait.
+ */
 TEST(
   OnlineControlService,
   QuietServiceNotReachedStaysOutOfSight
@@ -3094,7 +3234,9 @@ TEST(
   EXPECT_NE(refused.find("player of this match"), std::string::npos);
 }
 
-// FAF answers a restore only when it refuses, and refuses a second one: the player is in that game already.
+/**
+ * FAF answers a restore only when it refuses, and refuses a second one: the player is in that game already.
+ */
 TEST(
   OnlineFafLobby,
   AMatchIsAskedBackOnceAndGivenUpOnce
@@ -3282,8 +3424,10 @@ TEST(
   );
 }
 
-// A game on our server gets the player's own switches alone (FAF's lobby script puts them in the player's slot: the
-// flag, clan and rating the other players see), with no launcher link, replay or network switch.
+/**
+ * A game on our server gets the player's own switches alone (FAF's lobby script puts them in the player's slot: the
+ * flag, clan and rating the other players see), with no launcher link, replay or network switch.
+ */
 TEST(
   OnlineLaunchArgs,
   AServerGameGetsThePlayersOwnSwitches
@@ -3304,7 +3448,9 @@ TEST(
   EXPECT_EQ(BuildPlayerArgs(nullptr, "global"), (std::vector<std::string>{"/mean", "1500", "/deviation", "500"}));
 }
 
-// FAF's game service names the faction; its lobby server sent the number.
+/**
+ * FAF's game service names the faction; its lobby server sent the number.
+ */
 TEST(
   OnlineLaunchArgs,
   ReadsTheFactionAsANameAndAsANumber
@@ -3321,6 +3467,32 @@ TEST(
   EXPECT_EQ(faction(R"("seraphim")"), 4);
   EXPECT_EQ(faction("3"), 3);
   EXPECT_EQ(faction("null"), 0);
+}
+
+/**
+ * FAF's server sends the id as a number, and null when it made no game (ladder_service.py).
+ */
+TEST(
+  OnlineLaunchArgs,
+  ACancelIsForTheMatchItNames
+)
+{
+  using namespace scfa::online;
+  const auto cancels = [](const std::string& cancel, const GameLaunch& launch) {
+    const auto message = ParseJson(cancel);
+    EXPECT_TRUE(message) << cancel;
+    return message && CancelsLaunch(*message, launch);
+  };
+  const auto launchMessage = ParseJson(R"({"command":"game_launch","uid":28350905,"mod":"faf"})");
+  ASSERT_TRUE(launchMessage);
+  const GameLaunch launch = ReadGameLaunch(*launchMessage);
+  EXPECT_TRUE(cancels(R"({"command":"match_cancelled","game_id":28350905})", launch));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":28350893})", launch));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":null})", launch));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled"})", launch));
+  // No match here yet: a cancel names none, whatever it carries.
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":null})", GameLaunch{}));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":""})", GameLaunch{}));
 }
 
 TEST(
@@ -3521,7 +3693,9 @@ TEST(
   EXPECT_TRUE(*answered);
 }
 
-/** Waits until `count` is above 0 and has stood for half a second: who counts there is stuck. */
+/**
+ * Waits until `count` is above 0 and has stood for half a second: who counts there is stuck.
+ */
 template <class Count>
 bool WaitUntilItStands(
   Count count
@@ -3537,7 +3711,9 @@ bool WaitUntilItStands(
   });
 }
 
-/** Close on a thread of its own; whether it came back, and `sender` ended, while the server still reads nothing. */
+/**
+ * Close on a thread of its own; whether it came back, and `sender` ended, while the server still reads nothing.
+ */
 bool ClosesWhileTheServerStalls(
   platform::http::WebSocket& socket,
   EchoServer& server,
@@ -3777,7 +3953,9 @@ TEST(
 
 namespace
 {
-  /** A game that sends `stream` to the relay at `port` and ends. */
+  /**
+   * A game that sends `stream` to the relay at `port` and ends.
+   */
   void PlayGame(
     const std::uint16_t port,
     const std::string& stream
@@ -3957,7 +4135,9 @@ TEST(
 
 namespace
 {
-  /** Counts every request and gives `answer` to it after `delay`: FAF's user service. */
+  /**
+   * Counts every request and gives `answer` to it after `delay`: FAF's user service.
+   */
   class UserServiceStub
   {
   public:
@@ -4024,7 +4204,9 @@ namespace
     std::thread mThread;
   };
 
-  /** The user service's answer with the address of a server on this computer. */
+  /**
+   * The user service's answer with the address of a server on this computer.
+   */
   std::string AddressAnswer(
     const unsigned short port
   )
@@ -4061,8 +4243,10 @@ TEST(
   net::CloseSocket(silent);
 }
 
-// The player leaves FAF's lobby and comes back while the first connection still makes its unique_id: leaving doesn't
-// wait for it, nothing of the first session is left, and the new connection gets only its own messages.
+/**
+ * The player leaves FAF's lobby and comes back while the first connection still makes its unique_id: leaving doesn't
+ * wait for it, nothing of the first session is left, and the new connection gets only its own messages.
+ */
 TEST(
   OnlineFafLobby,
   LeavingAndComingBackKeepsTheConnectionsApart
@@ -4145,8 +4329,10 @@ TEST(
   EXPECT_NE(received[1].find("uid-of-2"), std::string::npos) << received[1];
 }
 
-// A message that FAF's server doesn't take keeps the sending thread waiting; leaving the lobby ends that send, and
-// waits for nothing.
+/**
+ * A message that FAF's server doesn't take keeps the sending thread waiting; leaving the lobby ends that send, and
+ * waits for nothing.
+ */
 TEST(
   OnlineFafLobby,
   LeavingEndsASendThatIsStuck
@@ -4183,7 +4369,9 @@ TEST(
   EXPECT_FALSE(sent.get().has_value());
 }
 
-// The game's log sink may read the session's state (what the launcher shows comes from there).
+/**
+ * The game's log sink may read the session's state (what the launcher shows comes from there).
+ */
 TEST(
   OnlineFafLobby,
   TheLogSinkMayAskTheSession
@@ -4313,7 +4501,9 @@ TEST(
   EXPECT_EQ(result.error(), "FAF has no live replay available for this game yet.");
 }
 
-// Added in our engine implementation: a text message after the replay started is skipped, not the end of it.
+/**
+ * Added in our engine implementation: a text message after the replay started is skipped, not the end of it.
+ */
 TEST(
   OnlineReplayRelay,
   LiveViewerSkipsATextFrameInTheMiddleOfTheStream
@@ -4658,7 +4848,9 @@ TEST(
   }
 }
 
-// An archive's own numbers decide where the reader looks and how much it copies: wrong ones are refused.
+/**
+ * An archive's own numbers decide where the reader looks and how much it copies: wrong ones are refused.
+ */
 TEST(
   OnlineZip,
   RefusesOffsetsAndSizesThatDontFit
@@ -4693,7 +4885,9 @@ TEST(
   EXPECT_FALSE(ReadZip(changed(directory + 24, 0xFFFFFFFFu)));
 }
 
-// 65535 entries that all name the same bytes would unpack those that often: hours, for an archive of some MB.
+/**
+ * 65535 entries that all name the same bytes would unpack those that often: hours, for an archive of some MB.
+ */
 TEST(
   OnlineZip,
   RefusesEntriesThatShareTheirBytes

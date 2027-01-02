@@ -903,12 +903,7 @@ INetConnector* moho::NET_MakeTCPConnector(
     return nullptr;
   }
 
-  const auto connector = new (std::nothrow) CNetTCPConnector(sock);
-  if (!connector) {
-    // FA/Moho behavior: allocation failure returns null without closing opened socket.
-    return nullptr;
-  }
-  return connector;
+  return platform::net::SocketOwner(sock).GiveTo<CNetTCPConnector>();
 }
 
 /**

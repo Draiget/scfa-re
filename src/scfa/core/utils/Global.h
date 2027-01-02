@@ -31,7 +31,9 @@ namespace scfa
   using die_handler_t = void (*)(const char*);
   using mem_hook_t = void (*)(int, int, ...);
 
-  /// Byte counters of the engine heap.
+  /**
+   * Byte counters of the engine heap.
+   */
   struct HeapStats
   {
     std::size_t reserved;

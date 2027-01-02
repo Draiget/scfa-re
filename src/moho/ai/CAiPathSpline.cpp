@@ -368,14 +368,20 @@ namespace
 
 namespace
 {
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::ECollisionType, int> gECollisionTypePrimitiveSerializer;
 
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
 
-  // Constructing it runs MSVC's compiler-generated dynamic initializer for this
-  // global (__xc_a-reachable).
+  /**
+   * Constructing it runs MSVC's compiler-generated dynamic initializer for this
+   * global (__xc_a-reachable).
+   */
   moho::CPathPointSerializer gCPathPointSerializer;
 
   scfa::RType* gFastVectorCPathPointType = nullptr;
@@ -1485,7 +1491,9 @@ const scfa::RIndexed* FastVectorCPathPointTypeInfo::IsIndexed() const
   return this;
 }
 
-/** Records the element byte-size (16 = `sizeof(scfa::fastvector< moho::CPathPoint>)`), version 1. */
+/**
+ * Records the element byte-size (16 = `sizeof(scfa::fastvector< moho::CPathPoint>)`), version 1.
+ */
 void FastVectorCPathPointTypeInfo::Init()
 {
   size_ = sizeof(scfa::core::FastVectorInline<moho::CPathPoint>);
@@ -1641,11 +1649,13 @@ void moho::register_FastVectorCPathPointType()
 
 namespace
 {
-  // `ECollisionTypePrimitiveSerializer`, `SCollisionInfoSerializer`,
-  // `EPathPointStatePrimitiveSerializer`, and `CPathPointSerializer` are now
-  // genuine namespace-scope globals (declared above), so their constructors
-  // already run unconditionally at static-init time; this bootstrap no
-  // longer needs to force them.
+  /**
+   * `ECollisionTypePrimitiveSerializer`, `SCollisionInfoSerializer`,
+   * `EPathPointStatePrimitiveSerializer`, and `CPathPointSerializer` are now
+   * genuine namespace-scope globals (declared above), so their constructors
+   * already run unconditionally at static-init time; this bootstrap no
+   * longer needs to force them.
+   */
   struct CPathPointReflectionBootstrap
   {
     CPathPointReflectionBootstrap()

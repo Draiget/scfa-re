@@ -180,7 +180,11 @@ int LuaTableSort(
   const int count = luaL_getn(state, 1);
   luaL_checkstack(state, 40, "");
   lua_settop(state, 2);
-  LuaTableAuxSort(state, 1, count);
+  if (moho::lua_FastSort) {
+    LuaTableFastSort(state, count);
+  } else {
+    LuaTableAuxSort(state, 1, count);
+  }
   return 0;
 }
 
@@ -752,10 +756,14 @@ int math_max(
   return 1;
 }
 
-/// Where math.random is on this thread. Windows' rand starts each thread from 1.
+/**
+ * Where math.random is on this thread. Windows' rand starts each thread from 1.
+ */
 thread_local std::uint32_t sRandomState = 1u;
 
-/// The next number of Windows' rand, on every system: 0 to 0x7FFF.
+/**
+ * The next number of Windows' rand, on every system: 0 to 0x7FFF.
+ */
 [[nodiscard]] int NextRandom() noexcept
 {
   sRandomState = sRandomState * 214013u + 2531011u;

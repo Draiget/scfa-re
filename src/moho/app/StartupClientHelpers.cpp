@@ -20,6 +20,7 @@
 #include "moho/app/CScApp.h"
 #include "moho/app/DefaultSize.h"
 #include "moho/app/LauncherPaths.h"
+#include "moho/app/ScreenMode.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Set.h"
 #include <algorithm>
@@ -92,8 +93,10 @@ extern char** __argv;
 
 using namespace moho;
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   constexpr char kApplyMethodName[] = "Apply";
@@ -143,18 +146,6 @@ namespace
     }
   }
   /**
-   * Out-of-line specialization of `std::map<std::string, std::vector<std::string>>::operator[]`. Calls
-   * `_Tree::lower_bound` on the key.
-   */
-  fa::vector<fa::string>& SubscriptStringToStringVectorMap(
-    fa::map<fa::string, fa::vector<fa::string>>& map,
-    const fa::string& key
-  )
-  {
-    return map[key];
-  }
-
-  /**
    * Ordering for the adapter-mode dedup tree: width, then height, then refresh
    * rate.
    */
@@ -175,10 +166,12 @@ namespace
     }
   };
 
-  // The dedup is an RB-tree of `Resolution`, built on the stack by
-  // `SetupPrimaryAdapterSettings` and `SetupSecondaryAdapterSettings` and torn
-  // down when they return. The tree only suppresses repeats -- the option
-  // states are published in the adapter's own order as the scan walks it.
+  /**
+   * The dedup is an RB-tree of `Resolution`, built on the stack by
+   * `SetupPrimaryAdapterSettings` and `SetupSecondaryAdapterSettings` and torn
+   * down when they return. The tree only suppresses repeats -- the option
+   * states are published in the adapter's own order as the scan walks it.
+   */
   using AdapterModeDedup = fa::set<moho::Resolution, ResolutionLess>;
 
   [[nodiscard]] bool IsModeAboveWindowMinimum(
@@ -261,14 +254,11 @@ namespace
 
     return root;
   }
-  /**
-   * @brief Whether this start runs on one head, for the options list: the live head count where the device has
-   * one, else the count startup makes from the kept texts (`moho::HeadsMadeAtStartup`) — the same number, and
-   * the one reading `SC_PrimaryAdapter` acts on (`moho::OneHeadMade` in ResolutionCommands.cpp).
-   */
-  [[nodiscard]] bool OneHeadMadeNow();
+  constexpr char kResolutionKey[] = "picture_resolution";
 
-  /** Whether full screen at a resolution switches the display to it, or the display keeps its mode. */
+  /**
+   * Whether full screen at a resolution switches the display to it, or the display keeps its mode.
+   */
   [[nodiscard]] bool FullscreenSwitchesDisplay()
   {
     return platform::window::ChangesDisplayMode() && !moho::APP_FitsResolution();
@@ -285,7 +275,7 @@ namespace
     fa::vector<scfa::gal::HeadAdapterMode> adapterModes;
     // Changed in our engine implementation (issue #566): the first head's modes are the window system's for the
     // display the game goes full screen on (the Display option, else the one the window is on), on every renderer.
-    // Vulkan lists no modes of its own, so its Primary Adapter list held only Windowed and full screen could not
+    // Vulkan lists no modes of its own, so its list held only Windowed and full screen could not
     // be chosen again; DXGI's list joined every output of the card. The device's own list stays for the second
     // head, for Direct3D 9 and 10, whose exclusive full screen takes only a mode (refresh rate included) its
     // adapter lists, and for the first head when the window system knows no modes.
@@ -302,29 +292,23 @@ namespace
       std::vector<platform::window::DisplayMode> choices = platform::window::ListDisplayModes(display);
       // The profile's choice is listed also when the display has no such mode any more: the options screen puts another
       // one in place of a choice it can't find.
+      const fa::string primaryAdapter = moho::OPTIONS_GetSavedString("primary_adapter");
+      const fa::string displayMode = moho::OPTIONS_GetSavedString("display_mode");
+      const fa::string resolution = moho::OPTIONS_GetSavedString(kResolutionKey);
+      const moho::SavedScreenMode saved{primaryAdapter.view(), displayMode.view(), resolution.view()};
       moho::ResolutionTriple held{};
-      (void)moho::CFG_ParseResolutionTriple(moho::OPTIONS_GetString("primary_adapter").c_str(), &held);
+      (void)moho::CFG_ParseResolutionTriple(std::string(saved.FullscreenResolution()).c_str(), &held);
       const platform::window::DisplayMode chosen{held.width, held.height, held.framesPerSecond};
       if (FullscreenSwitchesDisplay()) {
         choices = platform::window::WithHeldMode(std::move(choices), chosen);
       } else {
         const bool mayBeSwitchedTo = platform::window::ChangesDisplayMode();
         choices = platform::window::PictureSizes(choices, chosen, mayBeSwitchedTo);
-        // Where the old default key means borderless (one head, `OneHeadMadeNow`), the real 1024x768 stays
-        // selectable under `1024,768,0`; the old key gets its own row only where the profile holds it. On Windows and
-        // Linux the old key still is that size, so its row is the size's own. A profile without it gets `1024,768,0`
-        // for the size there too: it tells a player's choice from the default that FAF writes into each new profile.
-        const bool legacyHeld = moho::OPTIONS_GetString("primary_adapter").view() == moho::kLegacyPictureDefaultKey;
-        if (OneHeadMadeNow() && !(legacyHeld && mayBeSwitchedTo)) {
+        // 1024x768 is listed as `1024,768,0`: older builds read `1024,768,60`, which FAF writes into each new profile,
+        // as nobody's choice.
+        if (chosen.width != moho::kSmallestScreen.width || chosen.height != moho::kSmallestScreen.height) {
           choices = platform::window::WithSizeRowRate(
-            std::move(choices),
-            moho::kSmallestScreen.width,
-            moho::kSmallestScreen.height,
-            0,
-            legacyHeld
-              ? platform::window::
-                  DisplayMode{moho::kSmallestScreen.width, moho::kSmallestScreen.height, platform::window::kPictureSizeRate}
-              : platform::window::DisplayMode{}
+            std::move(choices), moho::kSmallestScreen.width, moho::kSmallestScreen.height, 0
           );
         }
       }
@@ -374,7 +358,9 @@ namespace
     return 0;
   }
 
-  /** SCFA_HRTIMER=0 turns the 1 ms timer off; without it the number after /hrtimer decides, and the default is on. */
+  /**
+   * SCFA_HRTIMER=0 turns the 1 ms timer off; without it the number after /hrtimer decides, and the default is on.
+   */
   [[nodiscard]] bool FineTimerWanted()
   {
     const char* const variable = std::getenv(SCFA_ENV("HRTIMER"));
@@ -387,7 +373,9 @@ namespace
     return !given || values.empty() || std::atoi(values[0].c_str()) != 0;
   }
 
-  /** Asks Windows for 1 ms waits, once per process; our movie backend's ADXM_SetupThrd leaves that to its caller. */
+  /**
+   * Asks Windows for 1 ms waits, once per process; our movie backend's ADXM_SetupThrd leaves that to its caller.
+   */
   void UseFineTimer()
   {
     static std::once_flag sAsked;
@@ -415,30 +403,16 @@ namespace
   constexpr char kHasCommandLineArgHelpText[] = "HasCommandLineArg(option)";
   constexpr char kLuaExpectedArgRangeWarning[] = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr float kMovieSofdecVideoRefreshHz = 59.939999f;
-  /** The top of `SetMovieVolume`'s "0.0 - 2.0" range. */
+  /**
+   * The top of `SetMovieVolume`'s "0.0 - 2.0" range.
+   */
   constexpr float kMovieVolumeScriptMax = 2.0f;
-  constexpr char kPrimaryAdapterKey[] = "primary_adapter";
   constexpr char kSavePreferencesHelpText[] = "SavePreferences()";
   constexpr char kSecondaryAdapterKey[] = "secondary_adapter";
 
-  bool OneHeadMadeNow()
-  {
-    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
-    if (device != nullptr) {
-      if (const scfa::gal::DeviceContext* const context = device->GetDeviceContext(); context != nullptr) {
-        return moho::OneHeadMade(context->GetHeadCount());
-      }
-    }
-    return moho::OneHeadAtStartup(
-      moho::ClassifyPrimaryAdapter(moho::OPTIONS_GetString(kPrimaryAdapterKey).view()),
-      !moho::OPTIONS_GetString(kSecondaryAdapterKey).equals_no_case(kDisabledModeKey),
-      platform::window::ListDisplays().size() >= 2
-    );
-  }
   constexpr char kSetMovieVolumeHelpText[] = "SetMovieVolume(volume): 0.0 - 2.0";
   constexpr char kSetPreferenceHelpText[] = "SetPreference(string, obj)";
   constexpr char kShadowQualityKey[] = "shadow_quality";
-  constexpr char kWindowedModeKey[] = "windowed";
   void RefreshFidelitySupportLanes(
     const scfa::gal::DeviceContext* const context
   )
@@ -476,13 +450,17 @@ std::int32_t moho::wnd_MinCmdLineWidth = 1024;
 std::int32_t moho::wnd_MinCmdLineHeight = 720;
 std::int32_t moho::wnd_MinDragWidth = 1024;
 std::int32_t moho::wnd_MinDragHeight = 768;
-// Changed in our engine implementation: 1024x768 in the original game, which used the pair as the smallest size of a
-// full screen too (kSmallestScreen).
+/**
+ * Changed in our engine implementation: 1024x768 in the original game, which used the pair as the smallest size of a
+ * full screen too (kSmallestScreen).
+ */
 std::int32_t moho::wnd_DefaultCreateWidth = moho::kDefaultScreen.width;
 std::int32_t moho::wnd_DefaultCreateHeight = moho::kDefaultScreen.height;
 
-// graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
-// Device caps and the options apply later.
+/**
+ * graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
+ * Device caps and the options apply later.
+ */
 std::int32_t moho::graphics_FidelitySupported = 2;
 std::int32_t moho::shadow_Fidelity = 2;
 std::int32_t moho::shadow_FidelitySupported = 3;
@@ -1288,8 +1266,7 @@ void moho::CMovieManager::SetVolume(
 }
 
 /**
- * Publishes primary-adapter option states and default selection data for the
- * startup options UI.
+ * Publishes the states and the defaults of the options Display mode and Resolution.
  */
 void moho::SetupPrimaryAdapterSettings()
 {
@@ -1302,52 +1279,45 @@ void moho::SetupPrimaryAdapterSettings()
     RefreshFidelitySupportLanes(device->GetDeviceContext());
   }
 
-  LuaPlus::LuaObject optionRoot = BuildOptionRoot(state);
-  LuaPlus::LuaObject statesTable = optionRoot.GetByName("states");
+  LuaPlus::LuaObject modeRoot = BuildOptionRoot(state);
+  LuaPlus::LuaObject modeStates = modeRoot.GetByName("states");
+  LuaPlus::LuaObject resolutionRoot = BuildOptionRoot(state);
+  LuaPlus::LuaObject resolutionStates = resolutionRoot.GetByName("states");
+  LuaPlus::LuaObject modeDefault(state);
+  LuaPlus::LuaObject resolutionDefault(state);
 
   if (sAdapterNotCLOverridden != 0) {
-    AddOptionStateString(state, &statesTable, 1, "<LOC OPTIONS_0070>Windowed", kWindowedModeKey);
-    // Added in our engine implementation (issue #566): full screen at the display's own mode,
-    // without a mode change.
-    AddOptionStateString(state, &statesTable, 2, "Borderless window (desktop resolution)", moho::kBorderlessModeKey);
+    AddOptionStateString(state, &modeStates, 1, "<LOC OPTIONS_0070>Windowed", kWindowedMode.data());
+    AddOptionStateString(state, &modeStates, 2, "Borderless window", kBorderlessMode.data());
+    AddOptionStateString(state, &modeStates, 3, "Full screen", kFullscreenMode.data());
 
-    fa::vector<scfa::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
-    // Where the display keeps its mode, the old default on one head is borderless: its entry stays, labelled
-    // so (asked for only behind this gate, so other systems call as before). One head is the heads this start
-    // made (`OneHeadMadeNow`), the same count `SC_PrimaryAdapter` reads — not the kept second adapter alone,
-    // which decides the count only at startup.
-    const bool oneHeadMade = !platform::window::ChangesDisplayMode() && OneHeadMadeNow();
-    std::int32_t nextStateIndex = 3;
-    const scfa::gal::HeadAdapterMode* const begin = modes.begin();
-    const scfa::gal::HeadAdapterMode* const end = modes.end();
-    if (begin != nullptr && end != nullptr) {
-      for (const scfa::gal::HeadAdapterMode* it = begin; it != end; ++it) {
-        const fa::string value = BuildModeKey(*it);
-        fa::string label = BuildModeLabel(*it, FullscreenSwitchesDisplay());
-        const std::string_view oldDefaultLabel =
-          moho::LegacyPictureDefaultLabel(value.view(), oneHeadMade, !platform::window::ChangesDisplayMode());
-        if (!oldDefaultLabel.empty()) {
-          label.assign_owned(oldDefaultLabel);
-        }
-        AddOptionStateString(state, &statesTable, nextStateIndex, label.c_str(), value.c_str());
-        ++nextStateIndex;
-      }
+    AddOptionStateString(state, &resolutionStates, 1, "The display's own", kDisplayResolution.data());
+    std::int32_t nextStateIndex = 2;
+    const fa::vector<scfa::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
+    for (const scfa::gal::HeadAdapterMode& mode : modes) {
+      AddOptionStateString(
+        state,
+        &resolutionStates,
+        nextStateIndex,
+        BuildModeLabel(mode, FullscreenSwitchesDisplay()).c_str(),
+        BuildModeKey(mode).c_str()
+      );
+      ++nextStateIndex;
     }
 
-    // Changed in our engine implementation (issue #566): a new profile starts
-    // borderless at the display's own resolution, 1024x768 full screen, changes
-    // the display's mode.
-    LuaPlus::LuaObject defaultValue(state);
-    defaultValue.AssignString(state, moho::kBorderlessModeKey);
-    OPTIONS_SetCustomData(kPrimaryAdapterKey, optionRoot, defaultValue);
-    return;
+    // Changed in our engine implementation (issue #566): a new profile starts at the display's own resolution;
+    // 1024x768 full screen changes the display's mode.
+    modeDefault.AssignString(state, kFullscreenMode.data());
+    resolutionDefault.AssignString(state, kDisplayResolution.data());
+  } else {
+    for (LuaPlus::LuaObject* const states : {&modeStates, &resolutionStates}) {
+      AddOptionStateString(state, states, 1, "<LOC _Command_Line_Override>", kCommandLineOverrideModeKey);
+    }
+    modeDefault.AssignString(state, kCommandLineOverrideModeKey);
+    resolutionDefault.AssignString(state, kCommandLineOverrideModeKey);
   }
-
-  AddOptionStateString(state, &statesTable, 1, "<LOC _Command_Line_Override>", kCommandLineOverrideModeKey);
-
-  LuaPlus::LuaObject defaultValue(state);
-  defaultValue.AssignString(state, kCommandLineOverrideModeKey);
-  OPTIONS_SetCustomData(kPrimaryAdapterKey, optionRoot, defaultValue);
+  OPTIONS_SetCustomData("display_mode", modeRoot, modeDefault);
+  OPTIONS_SetCustomData(kResolutionKey, resolutionRoot, resolutionDefault);
 }
 
 /**
@@ -1570,9 +1540,11 @@ void moho::SetupAntiAliasingSettings()
  */
 namespace moho
 {
-  // Declared in StartupHelpers.h. Derived by Sim::Create_exxt from the loaded
-  // heightmap's sample range and read by RangeRenderer::Init and
-  // VisionRenderer::Init when they build their ring geometry.
+  /**
+   * Declared in StartupHelpers.h. Derived by Sim::Create_exxt from the loaded
+   * heightmap's sample range and read by RangeRenderer::Init and
+   * VisionRenderer::Init when they build their ring geometry.
+   */
   float patch_maxMapHeight = 0.0f;
   float patch_minMapHeight = 0.0f;
 
@@ -1675,7 +1647,9 @@ namespace
      moho::sMapHeightsRenderHook = &InitRenderersForMapHeights,
      true);
 
-  /** MOV_GetDuration's `sMovieManager.get() != nullptr` (StartupHelpers.cpp). */
+  /**
+   * MOV_GetDuration's `sMovieManager.get() != nullptr` (StartupHelpers.cpp).
+   */
   bool MovieManagerPresent()
   {
     return sMovieManager.get() != nullptr;
@@ -1834,14 +1808,13 @@ fa::string moho::USER_GetScreenshotDir()
 }
 
 /**
- * ESpecialFileType, std::string &, std::string &, std::map<std::string,std::vector<std::string>> & Resolves the
- * special-file directory/extension pair, ensures the root folder exists.
+ * Resolves the special-file directory/extension pair, ensures the root folder exists and lists its files by profile.
  */
 void moho::USER_GetSpecialFiles(
   const ESpecialFileType specialFileType,
   std::string& outDirectory,
   std::string& outExtension,
-  fa::map<fa::string, fa::vector<fa::string>>& outFilesByProfile
+  fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
 )
 {
   switch (specialFileType) {
@@ -1868,48 +1841,7 @@ void moho::USER_GetSpecialFiles(
   }
 
   TryMakeFolder(outDirectory); // without it there are no files in it, which is no error
-
-  const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
-  WIN32_FIND_DATAW profileFindData{};
-  const HANDLE profileFindHandle = ::FindFirstFileW(profilePattern.c_str(), &profileFindData);
-  if (profileFindHandle == INVALID_HANDLE_VALUE) {
-    return;
-  }
-
-  do {
-    if ((profileFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0u) {
-      continue;
-    }
-
-    const std::string profileName = scfa::STR_WideToUtf8(profileFindData.cFileName).to_std();
-    const std::string filePattern = outDirectory + profileName + "\\*." + outExtension;
-    const std::wstring wideFilePattern = scfa::STR_Utf8ToWide(filePattern.c_str());
-
-    WIN32_FIND_DATAW fileFindData{};
-    const HANDLE fileFindHandle = ::FindFirstFileW(wideFilePattern.c_str(), &fileFindData);
-    if (fileFindHandle == INVALID_HANDLE_VALUE) {
-      continue;
-    }
-
-    do {
-      const std::string fileName = scfa::STR_WideToUtf8(fileFindData.cFileName).to_std();
-      SubscriptStringToStringVectorMap(outFilesByProfile, profileName.c_str()).push_back(fileName.c_str());
-    } while (::FindNextFileW(fileFindHandle, &fileFindData) != FALSE);
-
-    if (::GetLastError() != ERROR_NO_MORE_FILES) {
-      ::FindClose(fileFindHandle);
-      throw std::runtime_error("Failed while finding files");
-    }
-
-    ::FindClose(fileFindHandle);
-  } while (::FindNextFileW(profileFindHandle, &profileFindData) != FALSE);
-
-  if (::GetLastError() != ERROR_NO_MORE_FILES) {
-    ::FindClose(profileFindHandle);
-    throw std::runtime_error("Failed while finding prefs directories");
-  }
-
-  ::FindClose(profileFindHandle);
+  USER_ListSpecialFiles(outDirectory, outExtension, outFilesByProfile);
 }
 
 /**
@@ -1962,8 +1894,12 @@ fa::string moho::OPTIONS_GetString(
     LuaPlus::LuaObject optionValue = getOptionFn(key);
     // An option the profile never set is nil (a new profile, a feature added since): the empty string, not an error in
     // the log each time the renderer asks for the level of a feature.
-    const char* const optionText = !optionValue.IsNil() ? optionValue.GetString() : nullptr;
     fa::string result;
+    if (optionValue.IsNumber()) { // the options screen stores a key such as "0" or "-1" as a number
+      result = scfa::STR_Printf("%.14g", optionValue.GetNumber());
+      return result;
+    }
+    const char* const optionText = !optionValue.IsNil() ? optionValue.GetString() : nullptr;
     result.assign_owned(optionText != nullptr ? optionText : "");
     return result;
   } catch (const std::exception& exception) {
@@ -1972,6 +1908,24 @@ fa::string moho::OPTIONS_GetString(
     fallback.assign_owned("");
     return fallback;
   }
+}
+
+fa::string moho::OPTIONS_GetSavedString(
+  const scfa::StrArg key
+)
+{
+  fa::string result;
+  result.assign_owned("");
+  IUserPrefs* const preferences = USER_GetPreferences();
+  if (preferences == nullptr) {
+    return result;
+  }
+  const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock());
+  const LuaPlus::LuaObject value = preferences->LookupCurrentOption(fa::string(key));
+  if (value.IsString()) {
+    result.assign_owned(value.GetString());
+  }
+  return result;
 }
 
 /**

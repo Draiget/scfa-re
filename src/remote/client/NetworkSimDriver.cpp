@@ -78,7 +78,9 @@ namespace scfa::remote::client
 {
   namespace
   {
-    /** One line of the network stats panel (ren_ShowNetworkStats in a server game), formatted, in `color` (ARGB). */
+    /**
+     * One line of the network stats panel (ren_ShowNetworkStats in a server game), formatted, in `color` (ARGB).
+     */
     [[gnu::format(printf, 3, 4)]] void AddStatsLine(
       std::vector<moho::SNetworkStatsLine>& lines,
       const std::uint32_t color,
@@ -140,8 +142,10 @@ namespace scfa::remote::client
       &net_ClientExtrapolateBeats
     );
 
-    // docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
-    // (docs/reference/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
+    /**
+     * docs/servers/CLIENT_SERVER.md "Own units on the client": the player's own units shown ahead of the rest
+     * (docs/reference/SWITCHES.md, server mode), read live. Only what this client shows changes, never what it sends.
+     */
     std::int32_t net_ClientPredict = 1;
     std::int32_t net_ClientPredictMode = 4;
     std::int32_t net_ClientPredictMaxLead = 8;
@@ -255,7 +259,9 @@ namespace scfa::remote::client
       out.orient_.z = transform.qz;
     }
 
-    /** The client's real data of a live entity, as the session was last given it. */
+    /**
+     * The client's real data of a live entity, as the session was last given it.
+     */
     [[nodiscard]] CBeatSynthesizer::Lookup HeldLookup(
       const CSyncRebuilder& rebuilder
     )
@@ -271,7 +277,9 @@ namespace scfa::remote::client
       };
     }
 
-    /** Issue #529: whether a held entity is an air unit (its blueprint's motion type), for the made-up beats' stats. */
+    /**
+     * Issue #529: whether a held entity is an air unit (its blueprint's motion type), for the made-up beats' stats.
+     */
     [[nodiscard]] std::function<bool(std::uint32_t)> AirLookup(
       const CSyncRebuilder& rebuilder
     )
@@ -285,7 +293,9 @@ namespace scfa::remote::client
       };
     }
 
-    /** A packet's entity updates as transforms, in its order. */
+    /**
+     * A packet's entity updates as transforms, in its order.
+     */
     [[nodiscard]] std::vector<SSynthUpdate> UpdatesOf(
       const moho::SSyncData& packet
     )
@@ -302,7 +312,9 @@ namespace scfa::remote::client
       return out;
     }
 
-    /** The bytes `LuaObject::ToByteStream` writes for an empty table: a beat whose Lua lane carries nothing. */
+    /**
+     * The bytes `LuaObject::ToByteStream` writes for an empty table: a beat whose Lua lane carries nothing.
+     */
     [[nodiscard]] std::vector<std::uint8_t> EmptyTableBytes(
       LuaPlus::LuaState& state
     )
@@ -322,7 +334,9 @@ namespace scfa::remote::client
                                  : std::vector<std::uint8_t>{};
     }
 
-    /** Whether two poses hold the same bones, each in the same place on its skeleton. */
+    /**
+     * Whether two poses hold the same bones, each in the same place on its skeleton.
+     */
     [[nodiscard]] bool SameBones(
       const moho::CAniPose& a,
       const moho::CAniPose& b
@@ -337,7 +351,9 @@ namespace scfa::remote::client
       return same;
     }
 
-    /** The map the active session shows; null without one. */
+    /**
+     * The map the active session shows; null without one.
+     */
     [[nodiscard]] moho::STIMap* SessionMap() noexcept
     {
       moho::CWldSession* const session = moho::WLD_GetActiveSession();
@@ -365,7 +381,9 @@ namespace scfa::remote::client
     SCarried& operator=(const SCarried&) = delete;
   };
 
-  // A blueprint's walk clip (`Display.AnimationWalk`, `AnimationWalkRate`), bound to the skeleton last used.
+  /**
+   * A blueprint's walk clip (`Display.AnimationWalk`, `AnimationWalkRate`), bound to the skeleton last used.
+   */
   struct CNetworkSimDriver::SWalkClip
   {
     bool walks = false;
@@ -375,28 +393,42 @@ namespace scfa::remote::client
     SAnimBinding binding;
   };
 
-  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
+  /**
+   * docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it.
+   */
   struct CNetworkSimDriver::SOwnDelivered
   {
-    // Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the
-    // newest view, beats ahead of the session, and the sim reuses a dead unit's id: an update made up for an id the
-    // session doesn't hold (yet, or any more) crashed `DoBeat`.
+    /**
+     * Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the
+     * newest view, beats ahead of the session, and the sim reuses a dead unit's id: an update made up for an id the
+     * session doesn't hold (yet, or any more) crashed `DoBeat`.
+     */
     std::unordered_set<std::uint32_t> sessionUnits;
     std::unordered_map<std::uint32_t, moho::SSTIEntityVariableData> units;
-    // Own units' unit data as the views last gave it, and the pose each led unit was last shown with (its world
-    // transform where the predictor put it): the next tick blends from there.
+    /**
+     * Own units' unit data as the views last gave it, and the pose each led unit was last shown with (its world
+     * transform where the predictor put it): the next tick blends from there.
+     */
     std::unordered_map<std::uint32_t, moho::SSTIUnitVariableData> unitData;
-    // What the focus army knows of each (the word a unit update carries beside its data): a led unit's own update
-    // has to carry it too, or its panel says "Unknown Unit".
+    /**
+     * What the focus army knows of each (the word a unit update carries beside its data): a led unit's own update
+     * has to carry it too, or its panel says "Unknown Unit".
+     */
     std::unordered_map<std::uint32_t, std::int32_t> unitRecon;
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> shownPose;
-    // The led pose of a unit no longer led, still on the screen until the data's next pose goes on from it.
+    /**
+     * The led pose of a unit no longer led, still on the screen until the data's next pose goes on from it.
+     */
     std::unordered_map<std::uint32_t, std::shared_ptr<moho::CAniPose>> endedPose;
-    // Each own unit's last/current transforms as the data last gave them (`units` holds the led place the session was
-    // given).
+    /**
+     * Each own unit's last/current transforms as the data last gave them (`units` holds the led place the session was
+     * given).
+     */
     std::unordered_map<std::uint32_t, std::pair<moho::VTransform, moho::VTransform>> dataTransforms;
-    // The walk clip of each led unit that walks (docs/servers/CLIENT_SERVER.md "Own units on the client"): its time on
-    // the screen, and the data's as read from the views whose bones it was shown with.
+    /**
+     * The walk clip of each led unit that walks (docs/servers/CLIENT_SERVER.md "Own units on the client"): its time on
+     * the screen, and the data's as read from the views whose bones it was shown with.
+     */
     struct SWalkLead
     {
       CWalkPhase phase;
@@ -406,9 +438,11 @@ namespace scfa::remote::client
       float dataTime = 0.0f; // the data's clip time there, from the distance it walked
     };
     std::unordered_map<std::uint32_t, SWalkLead> walk;
-    // Own shots made while units were led (docs/servers/CLIENT_SERVER.md): the lead of the unit that fired each (the
-    // nearest led own unit where it appeared) and the ticks it has been shown; the lead fades over
-    // net_ClientPredictShotsMs.
+    /**
+     * Own shots made while units were led (docs/servers/CLIENT_SERVER.md): the lead of the unit that fired each (the
+     * nearest led own unit where it appeared) and the ticks it has been shown; the lead fades over
+     * net_ClientPredictShotsMs.
+     */
     std::unordered_map<std::uint32_t, CShotLead> shots;
     std::unordered_map<const moho::REntityBlueprint*, SWalkClip> walkClips;
   };
@@ -2697,8 +2731,10 @@ namespace scfa::remote::client
     }
   }
 
-  // The sync filters choose what a local sim passes to the UI; a server game's views are the server's (plan WP4), so
-  // nothing here changes what it sends.
+  /**
+   * The sync filters choose what a local sim passes to the UI; a server game's views are the server's (plan WP4), so
+   * nothing here changes what it sends.
+   */
   void CNetworkSimDriver::SetSyncFilterMaskA(
     const moho::SSyncFilterMaskBlock&
   )
@@ -2733,8 +2769,10 @@ namespace scfa::remote::client
     }
   }
 
-  // Commands as a lockstep client sends them; the server refuses those a player may not give (single step, creating,
-  // destroying and warping entities, Lua in the sim, debug commands: remote/ServerClient.cpp).
+  /**
+   * Commands as a lockstep client sends them; the server refuses those a player may not give (single step, creating,
+   * destroying and warping entities, Lua in the sim, debug commands: remote/ServerClient.cpp).
+   */
   moho::CmdId CNetworkSimDriver::SingleStep()
   {
     mMarshaller.SingleStep();
@@ -3039,13 +3077,12 @@ namespace scfa::remote::client
     if (const std::optional<SServerLinkView> link = ServerSessionLinkView()) {
       AddStatsLine(
         lines,
-        link->queueing ? kWarn : kPlain,
-        "server: ping %.0f ms (lowest %.0f), loss %.1f %%, %u reconnects%s",
-        link->rttMs,
-        link->rttMinMs,
+        link->queueMs ? kWarn : kPlain,
+        "server: ping %s, loss %.1f %%, %u reconnects%s",
+        RoundTripText(*link).c_str(),
         link->lossPercent,
         static_cast<unsigned>(link->reconnects),
-        link->queueing ? ", a queue on the line" : ""
+        link->queueMs ? ", a queue on the line" : ""
       );
     } else {
       AddStatsLine(lines, kBad, "server: no link");
@@ -3116,11 +3153,11 @@ namespace scfa::remote::client
       AddStatsLine(
         lines,
         severity(behind),
-        "%2d%s %-20.20s %5.0f %6.1f s %5.1f s%s",
+        "%2d%s %-20.20s %5s %6.1f s %5.1f s%s",
         static_cast<int>(entry.index),
         static_cast<int>(entry.index) == localIndex ? "*" : " ",
         entry.name.c_str(),
-        static_cast<double>(entry.ping),
+        RosterPingText(entry.ping).c_str(),
         static_cast<double>(entry.quiet) / 1000.0,
         behind,
         behind >= kBadSeconds ? " stalled?" : ""

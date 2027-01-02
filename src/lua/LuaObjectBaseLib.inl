@@ -196,7 +196,9 @@ int luaB_loadfile_mounted(
   return 2;
 }
 
-/** Added in our engine implementation: `dofile` beside `luaB_loadfile_mounted`. */
+/**
+ * Added in our engine implementation: `dofile` beside `luaB_loadfile_mounted`.
+ */
 int luaB_dofile_mounted(
   lua_State* const state
 )
@@ -360,7 +362,9 @@ constexpr int kCallInfoStateInC = 2;
  */
 constexpr int kCallInfoStateRunningLuaFrame = 3;
 
-/** Argument C of an instruction: bits 6..14. */
+/**
+ * Argument C of an instruction: bits 6..14.
+ */
 [[nodiscard]] constexpr int GetInstructionArgC(
   const Instruction instruction
 )
@@ -492,6 +496,10 @@ extern "C" int lua_resume(
   } catch (const lua::lua_Error& error) {
     RestoreCoroutineAfterError(state, error.what(), savedAllowHook);
     return error.code;
+  } catch (const std::bad_alloc& refusal) { // Added in our engine implementation (issue #1415)
+    scfa::RefusalRule::Meet(refusal);
+    RestoreCoroutineAfterError(state, refusal.what(), savedAllowHook);
+    return LUA_ERRRUN;
   } catch (const std::exception& error) {
     RestoreCoroutineAfterError(state, error.what(), savedAllowHook);
     return LUA_ERRRUN;
@@ -1226,8 +1234,10 @@ void lua_settable(
 
 namespace
 {
-  // LUA_CFUNCTION (6) and LUA_TFUNCTION (7) are adjacent tags differing only in
-  // the low bit.
+  /**
+   * LUA_CFUNCTION (6) and LUA_TFUNCTION (7) are adjacent tags differing only in
+   * the low bit.
+   */
   [[nodiscard]] constexpr bool IsCallableTag(
     const int tag
   ) noexcept
@@ -1390,7 +1400,9 @@ namespace moho
     &lua_GlobalCache
   );
 
-  /// Added in our engine implementation: a test mode of lua_GlobalCache.
+  /**
+   * Added in our engine implementation: a test mode of lua_GlobalCache.
+   */
   bool lua_GlobalCacheCheck = false;
 
   TConVar<bool> gTConVar_lua_GlobalCacheCheck(
@@ -1419,6 +1431,33 @@ namespace moho
     "table.insert reads and writes a table's recorded length with one lookup each (same length, same side-table "
     "write, same collection check).",
     &lua_FastTableLength
+  );
+
+  /**
+   * Added in our engine implementation: `lua_FastSort`. table.sort reads the array and the stack itself and opens the
+   * frame of an order function written in Lua, instead of up to eight API calls per comparison (LuaTableSort.inl).
+   */
+  bool lua_FastSort = true;
+
+  TConVar<bool> gTConVar_lua_FastSort(
+    "lua_FastSort",
+    "table.sort compares and moves the values without a Lua API call for each step (the same comparisons in the same "
+    "order, and the same result).",
+    &lua_FastSort
+  );
+
+  /**
+   * Added in our engine implementation: `lua_SortByKeys`. With lua_FastSort: an order function that only compares the
+   * same number of its two arguments is read, not run, and each number once (LuaTableSortKeys.inl).
+   */
+  bool lua_SortByKeys = true;
+  std::atomic<std::uint32_t> gLuaSortsByKeys{0u}; // sorts done that way, for the tests
+
+  TConVar<bool> gTConVar_lua_SortByKeys(
+    "lua_SortByKeys",
+    "With lua_FastSort: table.sort reads each element's number once when its order function only compares that number "
+    "(the same table and the same comparisons, without running the function for each).",
+    &lua_SortByKeys
   );
 
   TConVar<bool> gTConVar_lua_LeanCCall(
@@ -1469,6 +1508,131 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_QuickCalls`, with `lua_TailDispatch`: calls of engine functions have an
+   * instruction of their own, and more built-ins run in place (LuaExecuteCalls.inl).
+   */
+  bool lua_QuickCalls = true;
+
+  TConVar<bool> gTConVar_lua_QuickCalls(
+    "lua_QuickCalls",
+    "With lua_TailDispatch, call engine functions the short way, and run pairs, math.sin, cos, atan, sqrt, min and max "
+    "and the loops over a table inside the interpreter (the same results).",
+    &lua_QuickCalls
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickTables`: a list that gets its next element grows without a count of
+   * its elements by size, the engine changes a number that a table's array part holds in place, a new list takes its
+   * elements at once, and a read of a number that a table lacks fetches the next number's place ahead.
+   */
+  bool lua_QuickTables = true;
+
+  TConVar<bool> gTConVar_lua_QuickTables(
+    "lua_QuickTables",
+    "Grow a full list by its next element without counting it by size first, have the engine change numbers in lists "
+    "in place, fill new lists at once, and fetch ahead where a script looks through numbers that a table lacks (the "
+    "same tables and values).",
+    &lua_QuickTables
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickRehash`: a table that gets another size puts its entries into the new
+   * nodes without looking for each there first (LuaObjectCode.inl, resize).
+   */
+  bool lua_QuickRehash = true;
+
+  TConVar<bool> gTConVar_lua_QuickRehash(
+    "lua_QuickRehash",
+    "When a table's hash part gets another size, put its entries into the new one without looking for each there first "
+    "(the same tables, node for node).",
+    &lua_QuickRehash
+  );
+
+  bool lua_QuickRehashCheck = false;
+
+  TConVar<bool> gTConVar_lua_QuickRehashCheck(
+    "lua_QuickRehashCheck",
+    "With lua_QuickRehash, also look for each entry in the new hash part and log a REHASH mismatch when it is there "
+    "already (for tests).",
+    &lua_QuickRehashCheck
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickReturns`: a script function also returns by the short way while a
+   * function further out has a local that a closure uses, as most of a long-running coroutine does.
+   */
+  bool lua_QuickReturns = true;
+
+  TConVar<bool> gTConVar_lua_QuickReturns(
+    "lua_QuickReturns",
+    "With lua_TailDispatch, return the short way also while a closure uses a local of a function further out (the same "
+    "results).",
+    &lua_QuickReturns
+  );
+
+  /**
+   * Added in our engine implementation: `lua_LoopAhead`: a loop over a list of tables asks for the memory of the next
+   * ones while its body still works on this one.
+   */
+  bool lua_LoopAhead = true;
+
+  TConVar<bool> gTConVar_lua_LoopAhead(
+    "lua_LoopAhead",
+    "With lua_JoinedOps and lua_QuickCalls: a script's loop over a list of tables (units, mostly) loads the next "
+    "entries ahead, and where the names that its body reads first lie in them (the same results).",
+    &lua_LoopAhead
+  );
+
+  /**
+   * Added in our engine implementation: `lua_TypeTests`: `type(x) == 'text'` is done by one function.
+   */
+  bool lua_TypeTests = true;
+
+  TConVar<bool> gTConVar_lua_TypeTests(
+    "lua_TypeTests",
+    "With lua_JoinedOps and lua_FastBuiltins, make a script's type(x) and its comparison with a text in one go (the "
+    "same results and stack slots).",
+    &lua_TypeTests
+  );
+
+  /**
+   * Added in our engine implementation: `lua_DeepIndex`: a name that an object and its class both lack is looked for in
+   * the tables behind them without the calls of the general way.
+   */
+  bool lua_DeepIndex = true;
+
+  TConVar<bool> gTConVar_lua_DeepIndex(
+    "lua_DeepIndex",
+    "With lua_LeanIndex and lua_TailDispatch, follow a chain of __index tables to its end in place (the same values).",
+    &lua_DeepIndex
+  );
+
+  /**
+   * Added in our engine implementation: `lua_Profile`, what `debug.profiledata` does (LuaProfile.h).
+   */
+  bool lua_Profile = false;
+
+  TConVar<bool> gTConVar_lua_Profile(
+    "lua_Profile",
+    "The next debug.profiledata() of a script begins to count and time all calls of functions, and later ones report "
+    "them, for the reports of /lua/system/profile.lua. Off, it returns an empty table and nothing is measured.",
+    &lua_Profile
+  );
+
+  /**
+   * Added in our engine implementation: `lua_NameRecords`, with `lua_TailDispatch`: a constant name's hash lies beside
+   * it (LuaNameRecords.h). It is read when a function is loaded.
+   */
+  bool lua_NameRecords = true;
+
+  TConVar<bool> gTConVar_lua_NameRecords(
+    "lua_NameRecords",
+    "With lua_TailDispatch, a script function keeps what a lookup needs of each name it uses beside the name (the same "
+    "results). Holds for the scripts loaded from then on.",
+    &lua_NameRecords
+  );
+
+  /**
    * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
    * instead of one loop (LuaExecuteTail.inl). 32-bit x86 has only the loop.
    */
@@ -1479,6 +1643,19 @@ namespace moho
     "With lua_LeanInterpreter, run each instruction in a function of its own that jumps to the next one's, so that the "
     "interpreter's state stays in processor registers (the same results).",
     &lua_TailDispatch
+  );
+
+  /**
+   * Added in our engine implementation: `lua_JoinedOps`, with `lua_TailDispatch`: common sequences of instructions
+   * run as one (LuaJoinedOps.h). It is read when a function is loaded.
+   */
+  bool lua_JoinedOps = SCFA_ARCH_X86 == 0;
+
+  TConVar<bool> gTConVar_lua_JoinedOps(
+    "lua_JoinedOps",
+    "With lua_TailDispatch, run common sequences of script instructions as one (the same results). Holds for the "
+    "scripts loaded from then on.",
+    &lua_JoinedOps
   );
 
   /**
@@ -1642,12 +1819,14 @@ namespace moho
 
   TConVar<bool> gTConVar_lua_GcUpdate(
     "lua_GcUpdate",
-    "64-bit, with sim workers: a sim Lua collection updates the last collection's marks instead of marking the heap "
-    "again (same objects kept, same frees and order).",
+    "64-bit, with sim workers (or lua_GcUpdateAlone): a sim Lua collection updates the last collection's marks instead "
+    "of marking the heap again (same objects kept, same frees and order).",
     &lua_GcUpdate
   );
 
-  /// Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
+  /**
+   * Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
+   */
   bool lua_GcSetFinalizers = true;
   std::atomic<std::size_t> gLuaGcSetsFinalized{0};
 
@@ -1658,7 +1837,20 @@ namespace moho
     &lua_GcSetFinalizers
   );
 
-  /// Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
+  /**
+   * Added in our engine implementation: `lua_GcUpdateAlone`, see LuaGcSwitches.h. Live (next collection).
+   */
+  bool lua_GcUpdateAlone = true;
+
+  TConVar<bool> gTConVar_lua_GcUpdateAlone(
+    "lua_GcUpdateAlone",
+    "lua_GcUpdate also without sim workers, on the sim's thread alone (same objects kept, same frees and order).",
+    &lua_GcUpdateAlone
+  );
+
+  /**
+   * Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
+   */
   int lua_GcSweepAfter = 2;
   std::atomic<std::size_t> gLuaGcSweepsAfter{0};
   std::atomic<int> gLuaGcSweepAfterFails{0};
@@ -1668,6 +1860,30 @@ namespace moho
     "With lua_GcUpdate: a thread frees what a sim Lua collection found dead after the step that collects, and the "
     "memory goes back at the end of the so many-th step after it. 0: in the step that collects.",
     &lua_GcSweepAfter
+  );
+
+  /**
+   * Added in our engine implementation: `lua_GcMarkAtLoad`, see LuaGcSwitches.h. Live (next load).
+   */
+  bool lua_GcMarkAtLoad = true;
+
+  TConVar<bool> gTConVar_lua_GcMarkAtLoad(
+    "lua_GcMarkAtLoad",
+    "With lua_GcUpdate: the load of a keyframe or a saved match ends with the marks the first two sim Lua collections "
+    "would else make in full, each in its step (same objects kept, same frees and order).",
+    &lua_GcMarkAtLoad
+  );
+
+  /**
+   * Added in our engine implementation: `lua_GcBetweenYields`, see LuaGcSwitches.h. Live (its next work).
+   */
+  bool lua_GcBetweenYields = true;
+
+  TConVar<bool> gTConVar_lua_GcBetweenYields(
+    "lua_GcBetweenYields",
+    "With lua_GcUpdate, on Linux: the thread that works between two sim Lua collections doesn't push the sim's thread "
+    "aside when that one wakes it (same work, same results).",
+    &lua_GcBetweenYields
   );
 
   /**
@@ -1768,7 +1984,9 @@ namespace moho
 } // namespace moho
 
 extern "C++" {
-/** Added in our engine implementation. */
+/**
+ * Added in our engine implementation.
+ */
 void LuaLeanCheckFrame(
   const CallInfo* const ci,
   const char* const where
@@ -1797,7 +2015,9 @@ void LuaLeanCheckFrame(
         (proto->lineinfo != nullptr && expected >= 0 && expected < proto->sizelineinfo) ? proto->lineinfo[expected]
                                                                                         : -1,
         expected,
-        (expected >= 0 && expected < proto->sizecode) ? static_cast<int>(proto->code[expected] & 0x3Fu) : -1,
+        (expected >= 0 && expected < proto->sizecode)
+          ? static_cast<int>(lua::joined_ops::Plain(proto->code[expected]) & 0x3Fu)
+          : -1,
         static_cast<int>(saved)
       );
     }
@@ -1868,8 +2088,10 @@ namespace
     }
   };
 
-  /// The sim's pool for a collection: the collectors' own when `lua_GcWorkers` asks for more threads than the sim
-  /// workers have (added in our engine implementation), else the sim workers.
+  /**
+   * The sim's pool for a collection: the collectors' own when `lua_GcWorkers` asks for more threads than the sim
+   * workers have (added in our engine implementation), else the sim workers.
+   */
   [[nodiscard]] GcWorkerPoolInfo SimGcPool() noexcept
   {
     const unsigned int simWorkers = moho::CSimWorkerPool::Get().WorkerCount();
@@ -1882,7 +2104,9 @@ namespace
 
   namespace gc_verify
   {
-    /// Whether this thread's collection is checked: only the sim's are, as the reference below is one per process.
+    /**
+     * Whether this thread's collection is checked: only the sim's are, as the reference below is one per process.
+     */
     constinit thread_local bool tEnabled = false;
 
     [[nodiscard]] bool Enabled() noexcept
@@ -1990,7 +2214,9 @@ namespace
       }
     }
 
-    /// The serial reference of one propagation, taken before the parallel one runs.
+    /**
+     * The serial reference of one propagation, taken before the parallel one runs.
+     */
     struct MarkReference
     {
       std::vector<GCObject*> objects;

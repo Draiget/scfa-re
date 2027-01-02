@@ -84,17 +84,23 @@
 
 using namespace moho;
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
-  // Per-tick economy value → per-second UI rate.
+  /**
+   * Per-tick economy value → per-second UI rate.
+   */
   constexpr float kRolloverEconomyPerSecondToUiRate = 10.0f;
-  // The rollover builders read the UI unit's own members: `mParams.mEntityId`,
-  // `mVariableData.mHealth/mMaxHealth`, `mArmy`, the replicated `mUnitVarDat`
-  // block (shield, work, silo counters, custom name, produced / spent /
-  // maintenance pairs, focus / guarded / target-blip ids), and
-  // `mIntelStateFlags` (0x10 = has unit data, 0x08 = health valid).
+  /**
+   * The rollover builders read the UI unit's own members: `mParams.mEntityId`,
+   * `mVariableData.mHealth/mMaxHealth`, `mArmy`, the replicated `mUnitVarDat`
+   * block (shield, work, silo counters, custom name, produced / spent /
+   * maintenance pairs, focus / guarded / target-blip ids), and
+   * `mIntelStateFlags` (0x10 = has unit data, 0x08 = health valid).
+   */
   constexpr std::uint32_t kRolloverHasUnitDataFlag = 0x10u;
   constexpr std::uint32_t kRolloverHealthValidFlag = 0x08u;
 
@@ -250,7 +256,9 @@ namespace
   // Radius padding (world units) added to the nearest-platform distance when the
   // whole selection cannot dock at a single platform (binary literal 100.0f).
   constexpr float kMultiDockRadiusPadding = 100.0f;
-  // RULEUCC_Dock command capability bit tested against UnitAttributes::commandCapsMask.
+  /**
+   * RULEUCC_Dock command capability bit tested against UnitAttributes::commandCapsMask.
+   */
   constexpr std::uint32_t kRuleUccDock = 0x400000u;
 
   /**
@@ -654,7 +662,9 @@ namespace
 
 namespace moho
 {
-  // child wrappers call these deeper callback lanes.
+  /**
+   * child wrappers call these deeper callback lanes.
+   */
   int cfunc_UISelectionByCategoryL(LuaPlus::LuaState* state);
 
   int cfunc_UISelectAndZoomToL(LuaPlus::LuaState* state);
@@ -2055,7 +2065,9 @@ namespace moho
     return cfunc_GetRolloverInfoL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Lua worker for UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle). */
+  /**
+   * Lua worker for UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle).
+   */
   int cfunc_UISelectionByCategoryL(
     LuaPlus::LuaState* const state
   )

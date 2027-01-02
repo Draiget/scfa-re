@@ -8,14 +8,22 @@
 
 namespace scfa::remote
 {
-  /** How a game on a game server ended for this end of the link. */
+  /**
+   * How a game on a game server ended for this end of the link.
+   */
   enum class EServerGameEnd : std::uint8_t
   {
-    /** It runs, or the link is still being won back. */
+    /**
+     * It runs, or the link is still being won back.
+     */
     None,
-    /** The server closed the game's link for good and said why. */
+    /**
+     * The server closed the game's link for good and said why.
+     */
     Closed,
-    /** The link is lost and isn't tried again; the server may still run the game. */
+    /**
+     * The link is lost and isn't tried again; the server may still run the game.
+     */
     Lost,
   };
 
@@ -23,7 +31,9 @@ namespace scfa::remote
   inline constexpr std::string_view kGameStopped = "the game stopped";
   inline constexpr std::string_view kGameStoppedBy = "stopped by ";
 
-  /** The words a server closes its game with (`ESeatMessage::Closing`): the fault itself when one ended it. */
+  /**
+   * The words a server closes its game with (`ESeatMessage::Closing`): the fault itself when one ended it.
+   */
   [[nodiscard]] inline std::string ClosingWords(
     const bool ended,
     const std::string& error,
@@ -50,16 +60,24 @@ namespace scfa::remote
     return words == kGameDone || words == kGameStopped || words.starts_with(kGameStoppedBy);
   }
 
-  /** Added in our engine implementation: when a player reads that their game's server is gone for good. */
+  /**
+   * Added in our engine implementation: when a player reads that their game's server is gone for good.
+   */
   class CServerGameEndRule
   {
   public:
-    /** The game's own end, and the score screen with it, comes in the last views: they go first. */
+    /**
+     * The game's own end, and the score screen with it, comes in the last views: they go first.
+     */
     static constexpr std::uint64_t kQuietUs = 3'000'000;
-    /** Views that still wait to be shown hold it up for this long at the most. */
+    /**
+     * Views that still wait to be shown hold it up for this long at the most.
+     */
     static constexpr std::uint64_t kViewsWaitUs = 10'000'000;
 
-    /** Called every frame. `left`: the player ended their game themselves. True once. */
+    /**
+     * Called every frame. `left`: the player ended their game themselves. True once.
+     */
     [[nodiscard]] bool Due(
       const EServerGameEnd end,
       const std::uint64_t quietUs,

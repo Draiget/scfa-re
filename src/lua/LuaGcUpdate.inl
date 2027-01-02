@@ -3,9 +3,10 @@
 // Part of LuaObject.cpp, included from LuaObjectVm.inl: `lua_GcUpdate`.
 
 /**
- * Added in our engine implementation (`lua_GcUpdate`, 64-bit, with sim workers): a sim collection brings the last
- * collection's marks up to date instead of marking the heap again. The objects kept, set aside for their finalizer and
- * freed, their order, the weak-table entries cleared and the removed keys forgotten are those of the full mark.
+ * Added in our engine implementation (`lua_GcUpdate`, 64-bit, with sim workers or `lua_GcUpdateAlone`): a sim
+ * collection brings the last collection's marks up to date instead of marking the heap again. The objects kept, set
+ * aside for their finalizer and freed, their order, the weak-table entries cleared and the removed keys forgotten are
+ * those of the full mark.
  *
  * Kept beside the heap between collections, for the one heap this names (`sHeap`):
  * - a mark bit per object, set for what the last collection kept through a reference;
@@ -25,9 +26,13 @@
  *    child, so parents never form a ring, and everything still marked hangs on a chain of references that exist now.
  *    Call that set K.
  * 3. An unmarked object with a count, or that a LuaObject names, is marked again. Those are found first, all of
- *    them, against K's counts alone; only then does marking go on from them and from the roots.
+ *    them, against K's counts alone; only then does marking go on from them and from the roots. They are all marked
+ *    before anything is walked: a coroutine reached first would else become the parent of what it only has on its stack
+ *    now, and all below that would lose its mark again when it goes on. The search in 6 prefers other parents as well.
  * 4. The weak-table clears, the userdata set aside and their marks, as the shipped mark orders them. After both
- * markings `KeepDroppedValues` asks for locals of dropped coroutines that functions use.
+ *    markings `KeepDroppedValues` asks for locals of dropped coroutines that functions use. The sets of unit types,
+ *    which die by the thousands, get no mark or count of their own (`HoldSet`), and finalized they go straight into the
+ *    kept list, from where the next collection frees them without reading them.
  * 5. The sweep asks only what lost its mark, what is new and what its header kept: everything else is marked, and stays
  *    where it is. New survivors are linked in front and get their slots in the array, those gone leave holes. The
  *    collectors free what goes together, and `ArenaFreeGathered` leaves the allocator's free lists as one free after
@@ -112,7 +117,9 @@ namespace gc_update
   constexpr std::size_t kSentinels = 32u;
   constexpr std::size_t kSmallWork = 2000u; // items of about 50 ns: below it the threads take longer to wake
 
-  /// What the entries and lists may take together; the shipped mark runs beyond it.
+  /**
+   * What the entries and lists may take together; the shipped mark runs beyond it.
+   */
   [[nodiscard]] std::size_t MaxSideBytes() noexcept
   {
     static const std::size_t bytes = moho::LuaGcUpdateMaxBytes(platform::process::MemoryOfTheComputer());
@@ -122,7 +129,9 @@ namespace gc_update
 
   std::atomic<std::size_t> sVectorBytes{0}; // of all `Vector`s
 
-  /// Counts what the vectors here take. Large blocks are the system's own, so that they go back to it at once.
+  /**
+   * Counts what the vectors here take. Large blocks are the system's own, so that they go back to it at once.
+   */
   template <class T>
   struct CountedAllocator
   {
@@ -143,7 +152,7 @@ namespace gc_update
       T* const block =
         bytes >= kLarge ? static_cast<T*>(lua::LargeBufferAllocate(bytes)) : std::allocator<T>().allocate(count);
       if (block == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(bytes);
       }
       sVectorBytes.fetch_add(bytes, std::memory_order_relaxed);
       return block;
@@ -203,7 +212,9 @@ namespace gc_update
     Bits owner;
   };
 
-  /// An object without a mark that `parent` names (0 or kParentUnknown: not known which container does).
+  /**
+   * An object without a mark that `parent` names (0 or kParentUnknown: not known which container does).
+   */
   struct Named
   {
     Bits edge;
@@ -212,7 +223,9 @@ namespace gc_update
 
   [[nodiscard]] bool MoreGatherMemory(lua::ArenaFreeMemory& memory) noexcept;
 
-  /// Changes of counts on their way: most go to a few objects (class tables, common strings), and those add up here.
+  /**
+   * Changes of counts on their way: most go to a few objects (class tables, common strings), and those add up here.
+   */
   class CountChanges
   {
   public:
@@ -231,7 +244,9 @@ namespace gc_update
     bool mDirty = false;
   };
 
-  /// One thread's share of a collection; its writer stays open between collections.
+  /**
+   * One thread's share of a collection; its writer stays open between collections.
+   */
   struct alignas(
     128
   ) Participant
@@ -246,6 +261,8 @@ namespace gc_update
     Vector<Bits> twice;     // named by one more LuaObject
     Vector<Bits> staticChildren;
     Vector<Bits> held;
+    Vector<Bits> aside;                                              // userdata set aside, but for sets of unit types
+    Vector<Bits> heldMetatables;                                     // of those sets
     Vector<Bits> functions;                                          // functions that name an open upvalue
     Vector<Bits> weakWritten;                                        // weak tables a clear took a strong edge from
     Vector<Bits> shrink;                                             // threads whose stack is to be trimmed
@@ -272,16 +289,20 @@ namespace gc_update
     long long busy = 0; // SCFA_LUAGC_TIMING: this round's ticks, without the waits
     long long waited = 0;
     bool modeChanged = false;
+    std::size_t asideBytes = 0; // of the sets of unit types this thread set aside
   };
 
-  /// One of the collector's lists as an array, oldest object first. An object keeps its slot until it goes.
+  /**
+   * One of the collector's lists as an array, oldest object first. An object keeps its slot until it goes.
+   */
   struct KeptList
   {
     Vector<Bits> slots;          // 0: a hole; the last one is not
     Vector<std::uint64_t> going; // a bit per slot, all clear between uses
     Vector<Bits> byHeader;       // unmarked objects their header kept
     std::size_t holes = 0;
-    std::size_t asked = 0; // this collection asks every slot from here on
+    std::size_t asked = 0;     // this collection asks every slot from here on
+    std::size_t finalized = 0; // of those so many hold sets of unit types that the last one finalized: no place yet
 
     [[nodiscard]] Bits Top() const noexcept
     {
@@ -291,7 +312,9 @@ namespace gc_update
 
   // What `sBackground`'s thread works with is `no_destroy`: the thread may still run when the program ends.
 
-  // The heap the kept data is about. Null, set under `sBackground`'s lock: the memory they take is given back.
+  /**
+   * The heap the kept data is about. Null, set under `sBackground`'s lock: the memory they take is given back.
+   */
   std::atomic<const global_State*> sHeap{nullptr};
   lu_mem sHeapBlocks = 0;              // its `nblocks` at its last collection
   const global_State* sLast = nullptr; // the last heap a sim collection was about; only compared
@@ -335,6 +358,8 @@ namespace gc_update
   [[clang::no_destroy]] Vector<Participant> sParticipants;
   [[clang::no_destroy]] std::array<KeptList, sweep_boundaries::kListCount> sKept;
   std::size_t sStringCount = 0; // interned after the last collection
+  bool sAskAll = false;         // `MarkLoaded` made the marks: the next collection asks every object whether it goes
+  std::size_t sWalked = 0;      // containers it gave a mark
   [[clang::no_destroy]] Vector<Bits> sStringsByHeader;
   [[clang::no_destroy]] Vector<Bits> sStringSuspects;
   [[clang::no_destroy]] std::array<Vector<Bits>, sweep_boundaries::kListCount> sSuspects;
@@ -367,6 +392,8 @@ namespace gc_update
   std::atomic<long> sFullMarks{0};
   std::atomic<long> sFailures{0};
   std::atomic<long> sSpreads{0};
+  std::atomic<std::int64_t> sAlone{0};
+  std::atomic<std::int64_t> sLost{0};
   std::atomic<long> sRereads{0};
   std::atomic<std::int64_t> sByKeys{0};
   std::atomic<long> sChecked{0};
@@ -379,7 +406,9 @@ namespace gc_update
   // The compiler's own atomics where every object passes: Microsoft's <atomic> gives its functions a processor feature
   // that our x64 build does not name (cmpxchg16b), so LLVM 23 inlines none of them and each access would be a call.
 
-  /// Zeroed memory for the tables and lists beside the heap; null when there is none.
+  /**
+   * Zeroed memory for the tables and lists beside the heap; null when there is none.
+   */
   template <class T>
   [[nodiscard]] T* TakeMemory(
     const std::size_t bytes
@@ -390,8 +419,10 @@ namespace gc_update
     return static_cast<T*>(block);
   }
 
-  /// Puts the pages of `count` items in memory and changes nothing: other threads may be writing there. A page has no
-  /// memory before its first write, and compilers may drop a plain store of 0 or make a load of an atomic `or` with 0.
+  /**
+   * Puts the pages of `count` items in memory and changes nothing: other threads may be writing there. A page has no
+   * memory before its first write, and compilers may drop a plain store of 0 or make a load of an atomic `or` with 0.
+   */
   template <class T>
   void MakePages(
     T* const items,
@@ -455,6 +486,18 @@ namespace gc_update
     __atomic_store_n(&entry.parent, parent, __ATOMIC_RELAXED);
   }
 
+  /**
+   * A new list for a container while other threads ask for its memory ahead (`AskForReread`): whoever sees the list
+   * sees its segment, too.
+   */
+  inline void StoreList(
+    Ref& list,
+    const Ref now
+  ) noexcept
+  {
+    __atomic_store_n(&list, now, __ATOMIC_RELEASE);
+  }
+
   [[nodiscard]] inline bool TestBit(
     std::uint64_t* const words,
     const std::size_t index
@@ -463,7 +506,11 @@ namespace gc_update
     return (__atomic_load_n(&words[index >> 6], __ATOMIC_RELAXED) >> (index & 63u) & 1u) != 0u;
   }
 
-  /// True for the one caller that set it.
+  bool sHelped = false; // this collection has workers: a round can call them
+
+  /**
+   * True for the one caller that set it.
+   */
   [[nodiscard]] inline bool SetBit(
     std::uint64_t* const words,
     const std::size_t index
@@ -513,7 +560,9 @@ namespace gc_update
     slot.change += change;
   }
 
-  /// Every participant flushes before anyone reads a count.
+  /**
+   * Every participant flushes before anyone reads a count.
+   */
   void CountChanges::Flush() noexcept
   {
     if (!mDirty) {
@@ -528,7 +577,9 @@ namespace gc_update
     mDirty = false;
   }
 
-  /// The sweep's rule (sweeplist with limit 0, FAF's weak-mode mask) with the bitmap's mark.
+  /**
+   * The sweep's rule (sweeplist with limit 0, FAF's weak-mode mask) with the bitmap's mark.
+   */
   [[nodiscard]] bool KeptBySweep(
     const GCObject* const object
   ) noexcept
@@ -538,8 +589,10 @@ namespace gc_update
 
   // ---- the write hooks
 
-  /// Reports `object`, of any heap and on any thread, as written. Only objects of the kept heap have a mark: another
-  /// heap never touches what is shared, and what has no mark is read whole when it is reached.
+  /**
+   * Reports `object`, of any heap and on any thread, as written. Only objects of the kept heap have a mark: another
+   * heap never touches what is shared, and what has no mark is read whole when it is reached.
+   */
   void NoteWritten(
     const void* const object
   ) noexcept
@@ -561,7 +614,9 @@ namespace gc_update
     }
   }
 
-  /// A userdata of `g` got another metatable. A call of its own, as lua::gc_log::Note.
+  /**
+   * A userdata of `g` got another metatable. A call of its own, as lua::gc_log::Note.
+   */
   [[gnu::noinline]] void NoteUserdataWritten(
     const global_State* const g,
     const GCObject* const userdata
@@ -572,14 +627,18 @@ namespace gc_update
     }
   }
 
-  /// Any thread: the kept data no longer describes the heap; the next collection marks it in full.
+  /**
+   * Any thread: the kept data no longer describes the heap; the next collection marks it in full.
+   */
   void Invalidate() noexcept
   {
     sValid.store(false, std::memory_order_relaxed);
   }
 
-  /// Any thread, before other code than this file's frees objects of `g` or takes them off their list. Whoever hands
-  /// the heap back to the sim thread orders this before its next collection, as it does the heap's own words.
+  /**
+   * Any thread, before other code than this file's frees objects of `g` or takes them off their list. Whoever hands
+   * the heap back to the sim thread orders this before its next collection, as it does the heap's own words.
+   */
   void ObjectsGoUnseen(
     const global_State* const g
   ) noexcept
@@ -606,7 +665,9 @@ namespace gc_update
     Vector<Bits> added; // new keys since the last clear
     int searches = 0;   // of the whole table in this heap, for what else it may hold
 
-    /// Any thread: the next clear reads it whole.
+    /**
+     * Any thread: the next clear reads it whole.
+     */
     void Drop() noexcept
     {
       gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
@@ -616,7 +677,9 @@ namespace gc_update
   };
   [[clang::no_destroy]] Lengths sLengths;
 
-  /// `luaL_setn` stored a length for a table that had none. False: it isn't followed any more.
+  /**
+   * `luaL_setn` stored a length for a table that had none. False: it isn't followed any more.
+   */
   [[nodiscard]] bool NoteNewLength(
     const Table* const lengths,
     const TObject& key
@@ -628,11 +691,12 @@ namespace gc_update
       return false;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (key.tt == LUA_TTABLE && sLengths.added.size() < kMost) {
         sLengths.added.push_back(lua::PointerBits(key.value.p));
         return true;
       }
-    } catch (const std::bad_alloc&) {}
+    } catch (const std::bad_alloc&) {} // not followed any more, as with a full list
     gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
     sLengths.added.clear();
     return false;
@@ -663,28 +727,37 @@ namespace gc_update
     }
   }
 
-  /// With the clears begun there is no way back to the shipped mark, so the limit no longer counts.
+  /**
+   * With the clears begun there is no way back to the shipped mark, so the limit no longer counts.
+   */
   [[nodiscard]] std::size_t SegmentLimit() noexcept
   {
     return sClearing ? kMaxSegments : sSegmentLimit;
   }
 
-  /// One more segment, on no list yet. The caller holds the lock, or is alone.
+  /**
+   * One more segment, on no list yet. The caller holds the lock, or is alone.
+   */
   [[nodiscard]] std::uint32_t NewSegment()
   {
     if (sSegmentCount >= SegmentLimit()) {
-      throw std::bad_alloc();
+      if (sClearing) { // half of the weak tables are cleared: there is no way back, and it is not the memory
+        scfa::Die("lua_GcUpdate: the lists of the marks are full");
+      }
+      scfa::MemoryRefused::Throw(0);
     }
     auto segment = std::make_unique<Segment>();
     segment->words = TakeMemory<std::uint32_t>(kSegmentBytes);
     if (segment->words == nullptr) {
-      throw std::bad_alloc();
+      scfa::MemoryRefused::Throw(kSegmentBytes);
     }
     sSegments[sSegmentCount] = segment.release();
     return sSegmentCount++;
   }
 
-  /// One more segment to write to, its pages in memory. The caller is alone.
+  /**
+   * One more segment to write to, its pages in memory. The caller is alone.
+   */
   void AddFreeSegment()
   {
     const std::uint32_t index = NewSegment();
@@ -715,7 +788,9 @@ namespace gc_update
     p.segment = index;
   }
 
-  /// Writes one container's edge list, in as many pieces as segments ask for.
+  /**
+   * Writes one container's edge list, in as many pieces as segments ask for.
+   */
   class ListWriter
   {
   public:
@@ -737,7 +812,9 @@ namespace gc_update
       *mNext++ = edge;
     }
 
-    /// The list's first piece; `last` gets the last one.
+    /**
+     * The list's first piece; `last` gets the last one.
+     */
     [[nodiscard]] Ref Finish(
       Ref* const last = nullptr
     )
@@ -749,7 +826,9 @@ namespace gc_update
       return mFirst != kNoList ? mFirst : kEmptyList;
     }
 
-    /// Whether what was written is `list` again: then its place is free again, and there is nothing to finish.
+    /**
+     * Whether what was written is `list` again: then its place is free again, and there is nothing to finish.
+     */
     [[nodiscard]] bool TakeBackIfSame(
       const Ref list
     ) noexcept
@@ -852,7 +931,9 @@ namespace gc_update
     return bits == 0u ? 0u : (slot.tt == LUA_TSTRING ? bits | kEdgeString : bits);
   }
 
-  /// `luaT_gettm(metatable, TM_MODE)` as the parallel mark asks it: a miss is remembered in the metatable's flags.
+  /**
+   * `luaT_gettm(metatable, TM_MODE)` as the parallel mark asks it: a miss is remembered in the metatable's flags.
+   */
   [[nodiscard]] std::uint32_t ModeOf(
     const global_State* const g,
     Table* const metatable
@@ -882,7 +963,9 @@ namespace gc_update
     return h->sizearray + (1 << h->lsizenode);
   }
 
-  /// The strong references of the slots [begin, end), array first, and the slots with a removed key.
+  /**
+   * The strong references of the slots [begin, end), array first, and the slots with a removed key.
+   */
   template <class Sink>
   void ReadSlots(
     Participant& p,
@@ -924,7 +1007,9 @@ namespace gc_update
     }
   }
 
-  /// What reading a table does besides its slots: the metatable, the weak modes, the written flag. Returns the mode.
+  /**
+   * What reading a table does besides its slots: the metatable, the weak modes, the written flag. Returns the mode.
+   */
   template <class Sink>
   std::uint32_t ReadTableHead(
     const global_State* const g,
@@ -954,7 +1039,9 @@ namespace gc_update
     return mode;
   }
 
-  /// Every reference of a container that is not a table.
+  /**
+   * Every reference of a container that is not a table.
+   */
   template <class Sink>
   void ReadOther(
     GCObject* const object,
@@ -1038,7 +1125,9 @@ namespace gc_update
     }
   }
 
-  /// Every reference of a container, and what reading a table notes besides.
+  /**
+   * Every reference of a container, and what reading a table notes besides.
+   */
   template <class Sink>
   void ReadInto(
     const global_State* const g,
@@ -1056,7 +1145,9 @@ namespace gc_update
     }
   }
 
-  /// Reads a container whole into a new list, telling `sink` every edge.
+  /**
+   * Reads a container whole into a new list, telling `sink` every edge.
+   */
   template <class Sink>
   [[nodiscard]] Ref ReadContainer(
     const global_State* const g,
@@ -1075,7 +1166,9 @@ namespace gc_update
   }
   // ---- marking
 
-  /// `if (!ismarked(o)) mark(o)`: the one caller that marks it becomes its parent and walks it.
+  /**
+   * `if (!ismarked(o)) mark(o)`: the one caller that marks it becomes its parent and walks it.
+   */
   [[gnu::always_inline]] inline bool Claim(
     Participant& p,
     const Bits edge,
@@ -1100,7 +1193,9 @@ namespace gc_update
     return true;
   }
 
-  /// `traversestack` for a marked thread (or the main one): the nil tail, and whether to trim it later.
+  /**
+   * `traversestack` for a marked thread (or the main one): the nil tail, and whether to trim it later.
+   */
   void ClearThreadTail(
     Participant& p,
     lua_State* const thread
@@ -1111,7 +1206,9 @@ namespace gc_update
     }
   }
 
-  /// Walks a marked object, from its list if it has one, else from the object; its edges count from now on.
+  /**
+   * Walks a marked object, from its list if it has one, else from the object; its edges count from now on.
+   */
   void Walk(
     const global_State* const g,
     Participant& p,
@@ -1151,7 +1248,9 @@ namespace gc_update
 
   [[clang::no_destroy]] Vector<Bits> sPool;
 
-  /// Work shared between the participants of one round.
+  /**
+   * Work shared between the participants of one round.
+   */
   struct Shared
   {
     std::mutex mutex;
@@ -1168,7 +1267,9 @@ namespace gc_update
       pool.clear();
     }
 
-    /// True when there is a round to run: the first one, and one after each that ended early.
+    /**
+     * True when there is a round to run: the first one, and one after each that ended early.
+     */
     [[nodiscard]] bool NextRound() noexcept
     {
       if (rounds++ == 0) {
@@ -1179,7 +1280,9 @@ namespace gc_update
       return early;
     }
 
-    /// `work` for ForAll: what an early end left is for all threads.
+    /**
+     * `work` for ForAll: what an early end left is for all threads.
+     */
     [[nodiscard]] std::size_t Work(
       const std::size_t work
     ) const noexcept
@@ -1187,7 +1290,9 @@ namespace gc_update
       return rounds == 1 ? work : kSmallWork;
     }
 
-    /// Puts what every participant's `member` holds into the pool, before a round.
+    /**
+     * Puts what every participant's `member` holds into the pool, before a round.
+     */
     void Fill(
       Vector<Bits> Participant::* const member
     )
@@ -1200,8 +1305,10 @@ namespace gc_update
     }
   };
 
-  /// One participant of a round: `source(p)` hands out the round's own work until it returns false, `visit(p, bits)`
-  /// takes an object off the gray stack.
+  /**
+   * One participant of a round: `source(p)` hands out the round's own work until it returns false, `visit(p, bits)`
+   * takes an object off the gray stack.
+   */
   template <class Source, class Visit>
   void ParticipateUnguarded(
     Participant& p,
@@ -1299,7 +1406,7 @@ namespace gc_update
       }
       visited += count;
 
-      if (gray.size() <= kShareAbove) {
+      if (gray.size() <= kShareAbove || !sHelped) {
         continue;
       }
       if (shared.poolSize.load(std::memory_order_relaxed) != 0u) {
@@ -1319,7 +1426,9 @@ namespace gc_update
     }
   }
 
-  /// `ParticipateUnguarded`; what it throws (memory for a list) ends the round for everyone and goes to the caller.
+  /**
+   * `ParticipateUnguarded`; what it throws (memory for a list) ends the round for everyone and goes to the caller.
+   */
   template <class Source, class Visit>
   void Participate(
     Participant& p,
@@ -1337,7 +1446,9 @@ namespace gc_update
     }
   }
 
-  /// Hands out [0, count) in runs of `grain` to whoever asks.
+  /**
+   * Hands out [0, count) in runs of `grain` to whoever asks.
+   */
   struct Counter
   {
     std::size_t count = 0;
@@ -1372,7 +1483,9 @@ namespace gc_update
     }
   };
 
-  /// One collection; its times are for SCFA_LUAGC_TIMING only.
+  /**
+   * One collection; its times are for SCFA_LUAGC_TIMING only.
+   */
   struct Collection
   {
     global_State* g = nullptr;
@@ -1417,8 +1530,10 @@ namespace gc_update
   };
   Collection sNow;
 
-  /// A round: `body` runs once per participant, on as many threads as are free; with little `work` (items of about
-  /// 50 ns) only once, so it takes everything from what the participants share.
+  /**
+   * A round: `body` runs once per participant, on as many threads as are free; with little `work` (items of about
+   * 50 ns) only once, so it takes everything from what the participants share.
+   */
   template <class Body>
   void ForAll(
     Collection& now,
@@ -1438,7 +1553,7 @@ namespace gc_update
       p.busy = lua::GcTimer::Now() - p.busy - p.waited;
     };
     ++now.rounds;
-    if (work < kSmallWork || now.after) {
+    if (now.after || !now.pool.IsParallel() || work < kSmallWork) {
       ++now.alone;
       run(sParticipants[0]);
       now.busy += sParticipants[0].busy;
@@ -1463,7 +1578,9 @@ namespace gc_update
     }
   }
 
-  /// Moves every participant's `member` behind `target`.
+  /**
+   * Moves every participant's `member` behind `target`.
+   */
   template <class T>
   void Gather(
     Vector<T>& target,
@@ -1477,7 +1594,9 @@ namespace gc_update
     }
   }
 
-  /// `Participate` on every participant's gray stack; `work` is the source's, see ForAll.
+  /**
+   * `Participate` on every participant's gray stack; `work` is the source's, see ForAll.
+   */
   template <class Source>
   void MarkRound(
     Collection& now,
@@ -1499,7 +1618,9 @@ namespace gc_update
 
   // ---- step 1: what changed
 
-  /// A list's edges in one piece; `flat` takes them when it lies in several.
+  /**
+   * A list's edges in one piece; `flat` takes them when it lies in several.
+   */
   [[nodiscard]] std::span<const Bits> EdgesOf(
     const Ref list,
     Vector<Bits>& flat
@@ -1519,7 +1640,9 @@ namespace gc_update
     return flat;
   }
 
-  /// `owner`, which is marked, has the edges of `now` in place of those of `old`: only what differs is touched.
+  /**
+   * `owner`, which is marked, has the edges of `now` in place of those of `old`: only what differs is touched.
+   */
   void Exchange(
     Participant& p,
     const Ref old,
@@ -1584,7 +1707,9 @@ namespace gc_update
     }
   }
 
-  /// Reads a marked container again.
+  /**
+   * Reads a marked container again.
+   */
   void Reread(
     const global_State* const g,
     Participant& p,
@@ -1609,13 +1734,16 @@ namespace gc_update
     if (writer.TakeBackIfSame(old)) {
       return;
     }
-    list = writer.Finish();
-    Exchange(p, old, list, bits);
+    const Ref now = writer.Finish();
+    StoreList(list, now);
+    Exchange(p, old, now, bits);
     DropList(old);
   }
 
-  /// Whether a function, upvalue or prototype still has exactly the edges of its list. `open(edge)`: an upvalue without
-  /// a mark.
+  /**
+   * Whether a function, upvalue or prototype still has exactly the edges of its list. `open(edge)`: an upvalue without
+   * a mark.
+   */
   template <class Open>
   [[nodiscard]] bool SameEdges(
     GCObject* const object,
@@ -1642,7 +1770,9 @@ namespace gc_update
     return list <= kEmptyList || (at == ListAt(list)[1] && ListAt(list)[2] == kNoList);
   }
 
-  /// A big table, read in ranges of slots by whoever has time; the last one to finish a range compares the lists.
+  /**
+   * A big table, read in ranges of slots by whoever has time; the last one to finish a range compares the lists.
+   */
   struct BigTable
   {
     struct SRange
@@ -1683,7 +1813,9 @@ namespace gc_update
       big.left.store(big.ranges.size(), std::memory_order_relaxed);
     }
 
-    /// Whoever adds a table also runs this afterwards, so none is left.
+    /**
+     * Whoever adds a table also runs this afterwards, so none is left.
+     */
     void Run(
       Participant& p
     )
@@ -1737,10 +1869,49 @@ namespace gc_update
       Entry& entry = EntryOf(big.table);
       const Ref old = entry.list;
       Exchange(p, old, first, big.table);
-      entry.list = first;
+      StoreList(entry.list, first);
       DropList(old);
     }
   };
+
+  /**
+   * Asks for a container that is read again soon: its entry and header first, then with `further` what those lead to.
+   */
+  inline void AskForReread(
+    const Bits bits,
+    const bool further
+  ) noexcept
+  {
+    if (!moho::lua_GcPrefetch) {
+      return;
+    }
+    const Entry& entry = EntryOf(bits);
+    const GCObject* const object = ObjectOf(bits);
+    if (!further) {
+      __builtin_prefetch(&entry);
+      __builtin_prefetch(object);
+      __builtin_prefetch(reinterpret_cast<const char*>(object) + 64);
+      return;
+    }
+    // Another thread may be giving the container a new list (`StoreList`); either one's memory will do.
+    if (const Ref list = __atomic_load_n(&entry.list, __ATOMIC_ACQUIRE); list > kEmptyList) {
+      const std::uint32_t* const words = ListAt(list);
+      __builtin_prefetch(words);
+      __builtin_prefetch(words + 16);
+    }
+    if (object->gch.tt == LUA_TTABLE) {
+      __builtin_prefetch(object->h.node);
+      __builtin_prefetch(object->h.array);
+    } else if (object->gch.tt == LUA_TTHREAD) {
+      const char* const stack = reinterpret_cast<const char*>(object->th.stack);
+      for (std::size_t line = 0; line < 4u; ++line) {
+        __builtin_prefetch(stack + line * 64u, 1);
+      }
+      __builtin_prefetch(object->th.base_ci);
+      __builtin_prefetch(reinterpret_cast<const char*>(object->th.base_ci) + 64);
+      __builtin_prefetch(object->th.stateUserData);
+    }
+  }
 
   void RereadWritten(
     const global_State* const g,
@@ -1770,7 +1941,9 @@ namespace gc_update
     Reread(g, p, object, EntryOf(bits).list);
   }
 
-  /// Whether the write hooks reported `bits` since the last collection (its slots may be gone).
+  /**
+   * Whether the write hooks reported `bits` since the last collection (its slots may be gone).
+   */
   [[nodiscard]] inline bool WasWritten(
     const Bits bits
   ) noexcept
@@ -1788,7 +1961,9 @@ namespace gc_update
     return g->userGCFunction != nullptr && root != nullptr && root == root->m_rootState ? root : nullptr;
   }
 
-  /// Another back link; the sign stays.
+  /**
+   * Another back link; the sign stays.
+   */
   void SetBackLink(
     LuaObject& object,
     LuaObject** const link
@@ -1836,8 +2011,10 @@ namespace gc_update
     }
   }
 
-  /// Leaves the marker and the sentinels in another state's list, which may be another thread's by now, for that state
-  /// to reset when it closes. They are few: a process has one sim, and heaps collected in turn never get here.
+  /**
+   * Leaves the marker and the sentinels in another state's list, which may be another thread's by now, for that state
+   * to reset when it closes. They are few: a process has one sim, and heaps collected in turn never get here.
+   */
   void LeaveObjectsOfAnother(
     const LuaState* const root
   ) noexcept
@@ -1848,8 +2025,10 @@ namespace gc_update
     }
   }
 
-  /// lua::object_links::UnlinkSigned. Only the collecting thread writes the list: another one, or no room for the list,
-  /// leaves the kept data unknown. A collection of another heap may miss that, as it keeps nothing of this one.
+  /**
+   * lua::object_links::UnlinkSigned. Only the collecting thread writes the list: another one, or no room for the list,
+   * leaves the kept data unknown. A collection of another heap may miss that, as it keeps nothing of this one.
+   */
   void NoteObjectGone(
     const LuaObject& object
   ) noexcept
@@ -1863,6 +2042,7 @@ namespace gc_update
     }
     if (const Bits edge = EdgeOf(object.m_object); edge != 0u) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         sGone.push_back(edge);
       } catch (const std::bad_alloc&) {
         sValid.store(false, std::memory_order_relaxed);
@@ -1870,7 +2050,9 @@ namespace gc_update
     }
   }
 
-  /// A second LuaObject that names something is rare: those are counted in a table of their own, one thread at a time.
+  /**
+   * A second LuaObject that names something is rare: those are counted in a table of their own, one thread at a time.
+   */
   void CountTwice()
   {
     for (Participant& p : sParticipants) {
@@ -1881,7 +2063,9 @@ namespace gc_update
     }
   }
 
-  /// Whether another LuaObject still names what one that has gone named.
+  /**
+   * Whether another LuaObject still names what one that has gone named.
+   */
   [[nodiscard]] bool StillNamed(
     const Bits object
   )
@@ -1897,7 +2081,9 @@ namespace gc_update
     return false;
   }
 
-  /// The list of LuaObjects, or the new ones of it, cut at the sentinels and walked in pieces.
+  /**
+   * The list of LuaObjects, or the new ones of it, cut at the sentinels and walked in pieces.
+   */
   struct RootWalk
   {
     LuaState* root = nullptr;
@@ -1912,7 +2098,9 @@ namespace gc_update
     Vector<Piece> pieces;
     static constexpr std::size_t kNoted = 128u;
 
-    /// `onlyNew`: what stands before `sMarker`.
+    /**
+     * `onlyNew`: what stands before `sMarker`.
+     */
     void Plan(
       const global_State* const g,
       const bool onlyNew
@@ -1983,7 +2171,9 @@ namespace gc_update
       return nodes;
     }
 
-    /// The next LuaObject stands before `sMarker`.
+    /**
+     * The next LuaObject stands before `sMarker`.
+     */
     void PlaceMarker()
     {
       sObjectsOf.store(root, std::memory_order_relaxed);
@@ -1999,7 +2189,9 @@ namespace gc_update
       LinkSentinel(sMarker, &root->m_headObject.m_next);
     }
 
-    /// Places the sentinels evenly again when the longest piece has grown to twice its share.
+    /**
+     * Places the sentinels evenly again when the longest piece has grown to twice its share.
+     */
     void Balance()
     {
       if (root == nullptr) {
@@ -2039,15 +2231,19 @@ namespace gc_update
 
   // ---- the object lists as arrays
 
-  /// A stretch of a list, newest first, read by one thread.
+  /**
+   * A stretch of a list, newest first, read by one thread.
+   */
   struct ListPart
   {
     Vector<Bits> objects;
     bool ended = true;
   };
 
-  /// The objects from `head` up to `stop`, from their links: a part from each of `starts`, which are on the way in this
-  /// order. False: they are not, and the parts say nothing.
+  /**
+   * The objects from `head` up to `stop`, from their links: a part from each of `starts`, which are on the way in this
+   * order. False: they are not, and the parts say nothing.
+   */
   [[nodiscard]] bool ReadLinks(
     const GcWorkerPoolInfo& pool,
     GCObject* const head,
@@ -2077,7 +2273,9 @@ namespace gc_update
     });
   }
 
-  /// `list` from its links, whole (after the kept data became unknown); this collection asks every slot.
+  /**
+   * `list` from its links, whole (after the kept data became unknown); this collection asks every slot.
+   */
   void ReadList(
     const GcWorkerPoolInfo& pool,
     const global_State* const g,
@@ -2099,6 +2297,7 @@ namespace gc_update
     kept.byHeader.clear();
     kept.holes = 0;
     kept.asked = 0;
+    kept.finalized = 0;
     Vector<std::size_t> ends; // one past the slot of each part's first object
     for (std::size_t at = size; const ListPart& part : parts) {
       ends.push_back(at);
@@ -2142,7 +2341,9 @@ namespace gc_update
 
   bool sLinkedElsewhere = false; // since the last collection, by another thread than the sim
 
-  /// How many objects every thread together linked into a list since the last sweep; -1: nobody counted them.
+  /**
+   * How many objects every thread together linked into a list since the last sweep; -1: nobody counted them.
+   */
   [[nodiscard]] std::size_t LinkedSinceSweep(
     const global_State* const g,
     const sweep_boundaries::EList list
@@ -2153,12 +2354,33 @@ namespace gc_update
                         : (b->linked[list].size() + 1u) * sweep_boundaries::kObjectsPerBoundary - b->countdown[list];
   }
 
-  /// The objects linked into one list since the last collection, newest first.
+  /**
+   * The objects linked into one list since the last collection, newest first.
+   */
   struct ListView
   {
     Vector<Bits> fresh;
+    std::vector<GCObject*> log; // instead of `fresh`: the log itself, oldest first
     GCObject* head = nullptr;
     std::atomic<bool> broken{false};
+
+    [[nodiscard]] std::size_t Size() const noexcept
+    {
+      return log.empty() ? fresh.size() : log.size();
+    }
+
+    [[nodiscard]] Bits At(
+      const std::size_t index
+    ) const noexcept
+    {
+      return log.empty() ? fresh[index] : lua::PointerBits(log[log.size() - 1u - index]);
+    }
+
+    void Clear() noexcept
+    {
+      fresh.clear();
+      log.clear();
+    }
 
     void Plan(
       const global_State* const g,
@@ -2166,6 +2388,7 @@ namespace gc_update
       GCObject* const listHead
     )
     {
+      Clear();
       head = listHead;
       broken.store(false, std::memory_order_relaxed);
       lua::gc_log::Log& made = lua::gc_log::Current();
@@ -2173,8 +2396,9 @@ namespace gc_update
       if (list == sweep_boundaries::kListObjects) {
         link_log::Log& log = link_log::tLog;
         elsewhere = elsewhere || log.g != g || log.objects.size() != LinkedSinceSweep(g, list);
-        fresh.resize(elsewhere ? 0u : log.objects.size());
-        std::transform(log.objects.rbegin(), log.objects.rbegin() + fresh.size(), fresh.begin(), lua::PointerBits);
+        if (!elsewhere) {
+          this->log.swap(log.objects);
+        }
         log.objects.clear();
       } else {
         elsewhere = elsewhere || sLinkedElsewhere;
@@ -2182,17 +2406,19 @@ namespace gc_update
         fresh.assign(linked.rbegin(), linked.rend());
         linked.clear();
       }
-      const Bits first = !fresh.empty() ? fresh.front() : sKept[list].Top();
+      const Bits first = Size() != 0u ? At(0u) : sKept[list].Top();
       broken.store(elsewhere || lua::PointerBits(head) != first, std::memory_order_relaxed);
       if (moho::lua_GcCheck && !elsewhere) {
-        Check(0u, fresh.size(), sKept[list]);
+        Check(0u, Size(), sKept[list]);
         if (broken.load(std::memory_order_relaxed)) {
           scfa::Warnf("[GCCHECK] lua_GcUpdate: the log of new objects of list %d misses some", static_cast<int>(list));
         }
       }
     }
 
-    /// lua_GcCheck: the links of fresh[begin, end), with which these and the array are the list.
+    /**
+     * lua_GcCheck: the links of fresh[begin, end), with which these and the array are the list.
+     */
     void Check(
       const std::size_t begin,
       const std::size_t end,
@@ -2201,18 +2427,20 @@ namespace gc_update
     {
       for (std::size_t index = begin; index < end; ++index) {
         if (index + 8u < end) {
-          __builtin_prefetch(ObjectOf(fresh[index + 8u]));
+          __builtin_prefetch(ObjectOf(At(index + 8u)));
         }
-        const Bits next = index + 1u < fresh.size() ? fresh[index + 1u] : kept.Top();
-        if (lua::PointerBits(ObjectOf(fresh[index])->gch.next) != next) {
+        const Bits next = index + 1u < Size() ? At(index + 1u) : kept.Top();
+        if (lua::PointerBits(ObjectOf(At(index))->gch.next) != next) {
           broken.store(true, std::memory_order_relaxed);
           return;
         }
       }
     }
 
-    /// The log does not have them all (another thread linked something, or it was full): the new objects from the
-    /// links.
+    /**
+     * The log does not have them all (another thread linked something, or it was full): the new objects from the
+     * links.
+     */
     void Repair(
       const GcWorkerPoolInfo& pool,
       const global_State* const g,
@@ -2222,7 +2450,7 @@ namespace gc_update
       if (!broken.load(std::memory_order_relaxed)) {
         return;
       }
-      fresh.clear();
+      Clear();
       const Bits top = sKept[list].Top();
       const GCObject* const stop = top != 0u ? ObjectOf(top) : nullptr;
       if (head == stop) {
@@ -2249,8 +2477,10 @@ namespace gc_update
 
   // ---- between two collections
 
-  /// How much scratch memory the collections need. What a load or a full mark made large goes back when none of the
-  /// next `kIdle` needs a quarter of it: soon enough to matter, and a second large one finds it still there.
+  /**
+   * How much scratch memory the collections need. What a load or a full mark made large goes back when none of the
+   * next `kIdle` needs a quarter of it: soon enough to matter, and a second large one finds it still there.
+   */
   struct ScratchNeeds
   {
     static constexpr int kIdle = 8;
@@ -2269,7 +2499,9 @@ namespace gc_update
       pieces = std::max(pieces, used);
     }
 
-    /// After a collection that dealt with so many objects.
+    /**
+     * After a collection that dealt with so many objects.
+     */
     void Note(
       const std::size_t objects
     ) noexcept
@@ -2291,7 +2523,9 @@ namespace gc_update
       }
     }
 
-    /// Everything went back. Until then a collection is measured by the one the memory is from.
+    /**
+     * Everything went back. Until then a collection is measured by the one the memory is from.
+     */
     void NoteGiven() noexcept
     {
       Restart(largest);
@@ -2307,7 +2541,9 @@ namespace gc_update
       giveBack = false;
     }
 
-    /// Half as much again, so that the next collections find enough.
+    /**
+     * Half as much again, so that the next collections find enough.
+     */
     [[nodiscard]] static std::size_t GatherBlocksFor(
       const std::size_t pieces
     ) noexcept
@@ -2317,14 +2553,18 @@ namespace gc_update
   };
   ScratchNeeds sNeeds;
 
-  /// How many of `sGatherMemory` are to stand ready now.
+  /**
+   * How many of `sGatherMemory` are to stand ready now.
+   */
   [[nodiscard]] std::size_t GatherBlocks() noexcept
   {
     const std::size_t chunks = sChunksReady.load(std::memory_order_relaxed);
     return std::min(sGatherWanted, (chunks + kChunksPerGather - 1u) / kChunksPerGather);
   }
 
-  /// One more block of gather memory; without `pages` they come with their first use. False: no room.
+  /**
+   * One more block of gather memory; without `pages` they come with their first use. False: no room.
+   */
   [[nodiscard]] bool PlaceGather(
     const bool pages
   ) noexcept
@@ -2341,13 +2581,17 @@ namespace gc_update
     return true;
   }
 
-  /// Gives back the memory of vectors that use under a quarter of it, from the `at`-th on. False: none left.
+  /**
+   * Gives back the memory of vectors that use under a quarter of it, from the `at`-th on. False: none left.
+   */
   [[nodiscard]] bool GiveBackVectors(std::size_t& at);
 
   [[clang::no_destroy]] Participant sTidier; // the background job's writer
 
-  /// The work of step 6 in pieces, each far below a millisecond. It reads no Lua object: only the side tables, which
-  /// nothing else touches until a collection takes them. What isn't done by then may stay undone.
+  /**
+   * The work of step 6 in pieces, each far below a millisecond. It reads no Lua object: only the side tables, which
+   * nothing else touches until a collection takes them. What isn't done by then may stay undone.
+   */
   class Between
   {
   public:
@@ -2361,7 +2605,9 @@ namespace gc_update
       }
     }
 
-    /// Only the memory of the lists and arrays.
+    /**
+     * Only the memory of the lists and arrays.
+     */
     void BeginTidying() noexcept
     {
       mStep = EStep::Segments;
@@ -2376,6 +2622,7 @@ namespace gc_update
     void RunPiece() noexcept
     {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         switch (mStep) {
         case EStep::Recent:
           NoteRecent();
@@ -2411,7 +2658,9 @@ namespace gc_update
       }
     }
 
-    /// `RunAll` for a collection's own thread, but for the memory to give back: that waits for the background thread.
+    /**
+     * `RunAll` for a collection's own thread, but for the memory to give back: that waits for the background thread.
+     */
     void RunTidying() noexcept
     {
       while (!Done() && mStep != EStep::Scratch) {
@@ -2420,7 +2669,9 @@ namespace gc_update
       mStep = EStep::Done;
     }
 
-    /// Ends the work where it is, with the side tables as a collection may find them.
+    /**
+     * Ends the work where it is, with the side tables as a collection may find them.
+     */
     void GiveUp() noexcept
     {
       if (mStep == EStep::Recent || mStep == EStep::Search) {
@@ -2458,6 +2709,7 @@ namespace gc_update
           mFilter[bit >> 6] |= std::uint64_t{1} << (bit & 63u);
         }
         mLeft = sUnknown.size();
+        mThreads = false;
       }
       const std::size_t end = std::min(sRecent.size(), mAt + kPiece);
       for (; mAt < end; ++mAt) {
@@ -2469,7 +2721,9 @@ namespace gc_update
       }
     }
 
-    /// Gives the objects marked by count that one segment names a parent: a container of K, so one marked before them.
+    /**
+     * Gives the objects marked by count that one segment names a parent: a container of K, so one marked before them.
+     */
     void SearchSegment()
     {
       if (mAt < sSegmentCount && mLeft != 0u) {
@@ -2478,11 +2732,12 @@ namespace gc_update
         ++mAt;
         while (words < stop) {
           const Bits owner = words[0] & kAddress;
+          const bool thread = (words[0] & 1u) != 0u;
           const std::uint32_t* const list = words + kListHeader;
           const std::uint32_t* const end = list + words[1];
           words = end;
-          if (owner == 0u) {
-            continue;
+          if (owner == 0u || (thread && !mThreads)) {
+            continue; // what a coroutine names it lets go soon: only when nothing else names it
           }
           for (const std::uint32_t* edge = list; edge < end; ++edge) {
             const std::size_t bit = IndexOf(*edge) & (kFilterBits - 1u);
@@ -2500,6 +2755,10 @@ namespace gc_update
         }
         return;
       }
+      if (!std::exchange(mThreads, true) && mLeft != 0u) {
+        mAt = 1;
+        return;
+      }
       ForgetRecent();
       BeginTidying();
     }
@@ -2510,7 +2769,9 @@ namespace gc_update
       sRecent.clear();
     }
 
-    /// Empties the next segment that is mostly dropped lists.
+    /**
+     * Empties the next segment that is mostly dropped lists.
+     */
     void TidySegment()
     {
       if (mAt == 0) {
@@ -2540,7 +2801,7 @@ namespace gc_update
             moho::gLuaGcUpdateTidyFails.load(std::memory_order_relaxed) > 0 &&
             moho::gLuaGcUpdateTidyFails.fetch_sub(1, std::memory_order_relaxed) == 1
           ) {
-            throw std::bad_alloc();
+            scfa::MemoryRefused::Throw(0);
           }
           list = copy.Finish();
           DropList(old); // with all its pieces, this one among them
@@ -2567,7 +2828,9 @@ namespace gc_update
       mAt = mOut = 0;
     }
 
-    /// Closes the holes of an array when they are a quarter of it, and leaves room for what comes.
+    /**
+     * Closes the holes of an array when they are a quarter of it, and leaves room for what comes.
+     */
     void TidyArray()
     {
       KeptList& kept = sKept[mList];
@@ -2602,7 +2865,9 @@ namespace gc_update
       }
     }
 
-    /// Gives back what only far larger collections used, one block per piece.
+    /**
+     * Gives back what only far larger collections used, one block per piece.
+     */
     void GiveBackScratch()
     {
       if (const int hold = moho::gLuaGcUpdateHoldGiveBackUs.load(std::memory_order_relaxed); hold > 0) {
@@ -2625,6 +2890,7 @@ namespace gc_update
     std::size_t mAt = 0; // the step's next object, segment or slot
     std::size_t mCount = 0;
     std::size_t mLeft = 0; // objects without a parent
+    bool mThreads = false; // the second pass, for those only coroutines name
     std::size_t mList = 0;
     std::size_t mOut = 0;
     Vector<std::uint64_t> mFilter;
@@ -2635,7 +2901,9 @@ namespace gc_update
   constexpr std::size_t kChunkBytes = kChunkEntries * sizeof(Entry);
   std::size_t sPagesTouched = 0; // of the chunk after the ready ones
 
-  /// Room for the side tables of one more chunk. False: none left.
+  /**
+   * Room for the side tables of one more chunk. False: none left.
+   */
   [[nodiscard]] bool PlaceChunk() noexcept
   {
     const std::size_t chunk = sChunksReady.load(std::memory_order_relaxed);
@@ -2654,7 +2922,9 @@ namespace gc_update
     sChunksReady.fetch_add(1u, std::memory_order_relaxed);
   }
 
-  /// Puts the next pages of the side tables ahead of the heap in memory. False: none left.
+  /**
+   * Puts the next pages of the side tables ahead of the heap in memory. False: none left.
+   */
   [[nodiscard]] bool TouchAhead() noexcept
   {
     constexpr std::size_t kPage = 4096u;
@@ -2672,6 +2942,7 @@ namespace gc_update
     }
     if (sSegmentCount <= (chunk + 1u) * kSegmentsPerChunk && sSegmentCount < SegmentLimit()) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         AddFreeSegment();
       } catch (const std::bad_alloc&) {
         return false;
@@ -2697,14 +2968,18 @@ namespace gc_update
   void ReleasePiece() noexcept;
   void SweepObjects() noexcept;
 
-  /// The thread between two collections: the work each one leaves, the side tables for a heap that grows, so that no
-  /// collection waits for thousands of page faults, and their release. A collection waits only for the piece this
-  /// thread is in. Nobody ends the thread: with no heap to follow it sleeps, until the next game or the program's end.
+  /**
+   * The thread between two collections: the work each one leaves, the side tables for a heap that grows, so that no
+   * collection waits for thousands of page faults, and their release. A collection waits only for the piece this
+   * thread is in. Nobody ends the thread: with no heap to follow it sleeps, until the next game or the program's end.
+   */
   class Background
   {
   public:
-    /// After a collection: the thread goes on with the work it leaves (`work`), or only with the side tables ahead of
-    /// the heap.
+    /**
+     * After a collection: the thread goes on with the work it leaves (`work`), or only with the side tables ahead of
+     * the heap.
+     */
     void Start(
       const bool work
     )
@@ -2722,8 +2997,10 @@ namespace gc_update
       }
     }
 
-    /// After a collection that left `SweepObjects`: the thread does that and nothing else until `TakeSweep`. False: it
-    /// doesn't run.
+    /**
+     * After a collection that left `SweepObjects`: the thread does that and nothing else until `TakeSweep`. False: it
+     * doesn't run.
+     */
     [[nodiscard]] bool StartSweep()
     {
       if (!HasThread()) {
@@ -2737,20 +3014,26 @@ namespace gc_update
       return true;
     }
 
-    /// `Take` after `StartSweep`: whether the thread has swept. It has not if it got no core by now.
+    /**
+     * `Take` after `StartSweep`: whether the thread has swept. It has not if it got no core by now.
+     */
     [[nodiscard]] bool TakeSweep()
     {
       (void)Take();
       return !std::exchange(mSweep, false);
     }
 
-    /// After a collection that left nothing new here.
+    /**
+     * After a collection that left nothing new here.
+     */
     void Rest() noexcept
     {
       Rest(mThread.joinable());
     }
 
-    /// After a collection that has no use for the memory, nor will the next ones.
+    /**
+     * After a collection that has no use for the memory, nor will the next ones.
+     */
     void RestWithoutHeap() noexcept
     {
       {
@@ -2760,7 +3043,9 @@ namespace gc_update
       Rest();
     }
 
-    /// Any thread: `g` closes. A collection of another heap that runs meanwhile may have taken the memory over.
+    /**
+     * Any thread: `g` closes. A collection of another heap that runs meanwhile may have taken the memory over.
+     */
     void Release(
       const global_State* const g
     ) noexcept
@@ -2776,8 +3061,10 @@ namespace gc_update
       mWake.notify_all();
     }
 
-    /// From here to `Start` or `Rest` the thread stands still. Returns whether its work was done; else the caller goes
-    /// on with it or gives it up.
+    /**
+     * From here to `Start` or `Rest` the thread stands still. Returns whether its work was done; else the caller goes
+     * on with it or gives it up.
+     */
     [[nodiscard]] bool Take()
     {
       mHurry.store(true, std::memory_order_relaxed);
@@ -2790,8 +3077,10 @@ namespace gc_update
       return sBetween.Done();
     }
 
-    /// `Take` for a collection. Parents that weren't looked for cost it some work, nothing else; the lists' memory is
-    /// tidied here when the thread has had no time for it several collections in a row.
+    /**
+     * `Take` for a collection. Parents that weren't looked for cost it some work, nothing else; the lists' memory is
+     * tidied here when the thread has had no time for it several collections in a row.
+     */
     void TakeForCollection()
     {
       constexpr int kMostMissed = 4;
@@ -2846,6 +3135,7 @@ namespace gc_update
       {
         const std::lock_guard lock(mMutex);
         mStarted = started;
+        mYield = moho::lua_GcBetweenYields;
         mState = EState::Runs;
         ReleaseWithoutThread();
       }
@@ -2887,6 +3177,23 @@ namespace gc_update
         sChunksReady.load(std::memory_order_relaxed) < sChunksWanted.load(std::memory_order_relaxed);
     }
 
+    /**
+     * `lua_GcBetweenYields`, asked before each piece. The sim's thread wakes this one inside its step, and on a full
+     * machine the system gives the woken one the processor at once: the step then waits for a whole piece of work.
+     */
+    void ChooseClaim(
+      [[maybe_unused]] const bool yields
+    ) noexcept
+    {
+#if SCFA_PLATFORM_LINUX // system/threads-and-programs#urgency-of-a-thread
+      // SCHED_BATCH: its share stays equal, only the claim at a wake goes.
+      using platform::posix::ThreadWork;
+      if (yields != mYields && platform::posix::SetThreadWork(yields ? ThreadWork::Loader : ThreadWork::Sim)) {
+        mYields = yields;
+      }
+#endif
+    }
+
     void Main(
       const moho::SThreadPlacement placement
     )
@@ -2909,7 +3216,9 @@ namespace gc_update
         mBusy = true;
         const bool release = HasMemoryToRelease();
         const bool sweep = !release && std::exchange(mSweep, false);
+        const bool yields = mYield;
         lock.unlock();
+        ChooseClaim(yields);
         if (release) {
           ReleasePiece();
         } else if (sweep) {
@@ -2934,13 +3243,20 @@ namespace gc_update
     bool mBusy = false;              // with a piece
     bool mStarted = false;
     bool mSweep = false; // to be done, before anything else
+    bool mYield = false; // `lua_GcBetweenYields` as the sim's thread last saw it
     int mMissed = 0;     // collections in a row that found the work undone
     EState mState = EState::Runs;
     std::thread mThread;
+    /**
+     * The thread's own: what `ChooseClaim` last asked for.
+     */
+    [[maybe_unused]] bool mYields = false;
   };
   [[clang::no_destroy]] Background sBackground;
 
-  /// The new objects are no longer noted.
+  /**
+   * The new objects are no longer noted.
+   */
   void DropLog() noexcept
   {
     lua::gc_log::Log& made = lua::gc_log::Current();
@@ -2952,8 +3268,10 @@ namespace gc_update
     lua::gc_log::gLog.store(nullptr, std::memory_order_relaxed);
   }
 
-  /// `g` closes: the memory of what was kept about it goes. Its marks stay behind, and what comes to those addresses
-  /// next must not be taken for its objects.
+  /**
+   * `g` closes: the memory of what was kept about it goes. Its marks stay behind, and what comes to those addresses
+   * next must not be taken for its objects.
+   */
   void Forget(
     const global_State* const g
   ) noexcept
@@ -2967,7 +3285,9 @@ namespace gc_update
     }
   }
 
-  /// `lua::gArenaGrown`
+  /**
+   * `lua::gArenaGrown`
+   */
   void NoteGrowth(
     const std::size_t committedBytes
   ) noexcept
@@ -2982,7 +3302,9 @@ namespace gc_update
 
   // ---- one collection
 
-  /// The tables that no hook uses.
+  /**
+   * The tables that no hook uses.
+   */
   void GiveBackTables() noexcept
   {
     GiveBack(sMode, kRangeBits / 8u);
@@ -3018,7 +3340,9 @@ namespace gc_update
     return true;
   }
 
-  /// The side tables over the range as far as it is used now. False when memory is short, or they would take too much.
+  /**
+   * The side tables over the range as far as it is used now. False when memory is short, or they would take too much.
+   */
   [[nodiscard]] bool CoverRange()
   {
     std::uintptr_t base = 0;
@@ -3045,7 +3369,9 @@ namespace gc_update
 
   // ---- what the sweep keeps beside the lists
 
-  /// What goes from one stretch of a list, in list order.
+  /**
+   * What goes from one stretch of a list, in list order.
+   */
   struct SweepPart
   {
     Vector<Bits> dead; // unless it is freed at once
@@ -3063,7 +3389,9 @@ namespace gc_update
   Bits* sStays = nullptr;                                                 // each part's survivors at the part's start
   std::size_t sStaysSize = 0;
 
-  /// Calls `visit` with every vector that a large collection makes large and a small one needs little of.
+  /**
+   * Calls `visit` with every vector that a large collection makes large and a small one needs little of.
+   */
   template <class Visit>
   void EachScratch(
     Visit&& visit
@@ -3085,7 +3413,7 @@ namespace gc_update
     }
     participant(sTidier);
     for (ListView& view : sViews) {
-      visit(view.fresh);
+      each(view.fresh, view.log);
     }
     for (Vector<Bits>& suspects : sSuspects) {
       visit(suspects);
@@ -3145,13 +3473,17 @@ namespace gc_update
     return given != 0u;
   }
 
-  /// What `Between` gives back when it was idle for long.
+  /**
+   * What `Between` gives back when it was idle for long.
+   */
   [[nodiscard]] std::size_t ScratchBytes() noexcept
   {
     return sVectorBytes.load(std::memory_order_relaxed) + sGatherReady.load(std::memory_order_relaxed) * kGatherBlock;
   }
 
-  /// Gives back some of the memory beside the heap, the last of it when `sMemory` is 0.
+  /**
+   * Gives back some of the memory beside the heap, the last of it when `sMemory` is 0.
+   */
   void ReleasePiece() noexcept
   {
     constexpr int kSegmentsPerPiece = 32;
@@ -3199,13 +3531,15 @@ namespace gc_update
       empty(sLengths.added);
     }
     for (ListView& view : sViews) {
-      empty(view.fresh);
+      empty(view.fresh, view.log);
     }
     GiveBackTables();
   }
 
-  // A mark found no room for its lists, or the side tables would take too much. A try can cost a full mark, so the next
-  // one waits until the heap is a quarter smaller, or the lists may take more.
+  /**
+   * A mark found no room for its lists, or the side tables would take too much. A try can cost a full mark, so the next
+   * one waits until the heap is a quarter smaller, or the lists may take more.
+   */
   lu_mem sNoRoomFrom = 0; // `nblocks` from which on none is made; 0: there was room
   std::size_t sNoRoomLimit = 0;
 
@@ -3224,7 +3558,9 @@ namespace gc_update
     sNoRoomLimit = moho::gLuaGcUpdateListSegments;
   }
 
-  /// Everything unknown: empty marks and lists, the arrays read from the heap's own lists.
+  /**
+   * Everything unknown: empty marks and lists, the arrays read from the heap's own lists.
+   */
   void Reset(
     Collection& now,
     const char* const reason
@@ -3232,6 +3568,8 @@ namespace gc_update
   {
     global_State* const g = now.g;
     now.full = reason;
+    sAskAll = false; // as everything is asked after such a mark anyway
+    sWalked = 0u;
     ++sFullMarks;
     now.pool.ParallelFor(sChunksWritten, 1u, [](const std::size_t begin, const std::size_t end) {
       for (std::size_t chunk = begin; chunk < end; ++chunk) {
@@ -3320,7 +3658,9 @@ namespace gc_update
     }
   }
 
-  /// Steps 1 and 2. False: a metatable's `__mode` changed, so this collection has to start over in full.
+  /**
+   * Steps 1 and 2. False: a metatable's `__mode` changed, so this collection has to start over in full.
+   */
   [[nodiscard]] bool TakeBack(
     Collection& now
   )
@@ -3328,7 +3668,7 @@ namespace gc_update
     global_State* const g = now.g;
     now.written = sWrittenCount.load(std::memory_order_relaxed);
     for (KeptList& kept : sKept) {
-      kept.asked = kept.slots.size();
+      kept.asked = sAskAll ? 0u : kept.slots.size() - kept.finalized;
     }
     sRootWalk.Plan(g, true);
 
@@ -3352,9 +3692,9 @@ namespace gc_update
     });
 
     const Vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
-    Counter written{now.written, 16u, {}};
+    Counter written{now.written, 32u, {}};
     Counter functions{sFunctions.size(), 64u, {}};
-    Counter threadNext{threads.size() + 1u, 8u, {}};
+    Counter threadNext{threads.size() + 1u, 32u, {}};
     Counter pieces{sRootWalk.pieces.size(), 1u, {}};
     Counter held{sHeld.size(), 1024u, {}};
     Counter unknown{sUnknown.size(), 1024u, {}};
@@ -3366,6 +3706,12 @@ namespace gc_update
         sRootWalk.Run(p, index);
       });
       threadNext.Run([&](const std::size_t index) {
+        if (index + 8u < threads.size() && threads[index + 8u] != 0u && Marked(threads[index + 8u])) {
+          AskForReread(threads[index + 8u], false);
+        }
+        if (index + 3u < threads.size() && threads[index + 3u] != 0u && Marked(threads[index + 3u])) {
+          AskForReread(threads[index + 3u], true);
+        }
         if (index == threads.size()) {
           Reread(g, p, valtogco(g->mainthread), sMainList);
           ClearThreadTail(p, g->mainthread);
@@ -3375,8 +3721,11 @@ namespace gc_update
         }
       });
       written.Run([&](const std::size_t index) {
-        if (index + 4u < now.written) {
-          __builtin_prefetch(ObjectOf(sWrittenList[index + 4u]));
+        if (index + 8u < now.written) {
+          AskForReread(sWrittenList[index + 8u], false);
+        }
+        if (index + 3u < now.written && Marked(sWrittenList[index + 3u])) {
+          AskForReread(sWrittenList[index + 3u], true);
         }
         RereadWritten(g, p, big, sWrittenList[index]);
       });
@@ -3473,11 +3822,14 @@ namespace gc_update
     });
     Gather(sUndecided, &Participant::undecided);
     now.undecided = sUndecided.size();
+    sLost += static_cast<std::int64_t>(now.undecided);
     now.Lap("take back");
     return true;
   }
 
-  /// Step 3: what K names, found before anything is marked, then the marking from there and from the roots.
+  /**
+   * Step 3: what K names, found before anything is marked, then the marking from there and from the roots.
+   */
   void MarkFromRoots(
     Collection& now
   )
@@ -3544,6 +3896,15 @@ namespace gc_update
     MarkRound(now, now.full != nullptr ? kSmallWork : rootWork + rescued.size() * 8u, [&](Participant& p) {
       std::size_t begin = 0;
       std::size_t end = 0;
+      // All of them before anything is walked: a coroutine reached first would become the parent of what it only has on
+      // its stack now, and when it goes on, all below that loses its mark again.
+      while (rescuedNext.Take(begin, end)) {
+        for (std::size_t index = begin; index < end; ++index) {
+          if (Claim(p, rescued[index].edge, rescued[index].parent) && rescued[index].parent == kParentUnknown) {
+            p.unknown.push_back(rescued[index].edge);
+          }
+        }
+      }
       if (pieces.Take(begin, end)) { // first: a root is a parent that needs no search
         if (now.full != nullptr) {
           sRootWalk.Run(p, begin);
@@ -3571,9 +3932,11 @@ namespace gc_update
     now.Lap("mark");
   }
 
-  /// NamedUpvalues::MarkValues with the counts in place of notes: whether a list names an upvalue. `search` once, after
-  /// the first marking; later marks only take threads away. In the thread list's order, as the shipped mark goes: that
-  /// is the order they are closed in, and so the one of the object list.
+  /**
+   * NamedUpvalues::MarkValues with the counts in place of notes: whether a list names an upvalue. `search` once, after
+   * the first marking; later marks only take threads away. In the thread list's order, as the shipped mark goes: that
+   * is the order they are closed in, and so the one of the object list.
+   */
   void KeepDroppedValues(
     Collection& now,
     const bool search
@@ -3617,7 +3980,9 @@ namespace gc_update
     }
   }
 
-  /// NamedUpvalues::Close, after the last marking: from here on they are objects like any other.
+  /**
+   * NamedUpvalues::Close, after the last marking: from here on they are objects like any other.
+   */
   void CloseDropped(
     Collection& now
   )
@@ -3650,7 +4015,9 @@ namespace gc_update
 
   // ---- the lists: what stays and what goes
 
-  // New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
+  /**
+   * New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
+   */
   constexpr std::size_t kPerSweepPart = 4096u;
   constexpr std::size_t kThreadsPerPart = 512u; // each is three blocks, and there are far fewer of them
 
@@ -3662,7 +4029,9 @@ namespace gc_update
     __atomic_store_n(&ObjectOf(object)->gch.next, next != 0u ? ObjectOf(next) : nullptr, __ATOMIC_RELAXED);
   }
 
-  /// Memory for the addresses of what is freed, from what stands ready beside the heap.
+  /**
+   * Memory for the addresses of what is freed, from what stands ready beside the heap.
+   */
   [[nodiscard]] bool MoreGatherMemory(
     lua::ArenaFreeMemory& memory
   ) noexcept
@@ -3672,6 +4041,7 @@ namespace gc_update
       memory.next = sGatherMemory[block] + piece % kGatherPieces * kGatherPiece;
     } else {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         const std::lock_guard lock(sGatherLock);
         memory.next = sGatherMore.emplace_back(std::make_unique_for_overwrite<std::byte[]>(kGatherPiece)).get();
       } catch (const std::bad_alloc&) {
@@ -3699,7 +4069,9 @@ namespace gc_update
 
   constexpr std::size_t kBlocksAhead = 8u;
 
-  /// `luaE_freethread` for what goes from one part, but for what other coroutines share: `FinishThreads` does that.
+  /**
+   * `luaE_freethread` for what goes from one part, but for what other coroutines share: `FinishThreads` does that.
+   */
   void FreeThreads(
     const Vector<Bits>& dead,
     SweepPart& part,
@@ -3733,12 +4105,26 @@ namespace gc_update
     }
   }
 
-  /// `freeobj` for what goes from one part, with an allocator that only gathers: these objects' freeing touches nothing
-  /// but their own blocks. `JoinFreed` gives the blocks back.
+  std::atomic<const scfa::RType*> sSetType{nullptr}; // of a set of unit types
+
+  /**
+   * Those among a part's dead objects that are finalized sets of unit types: they are freed without being read.
+   */
+  struct FinalizedRun
+  {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+  };
+
+  /**
+   * `freeobj` for what goes from one part, with an allocator that only gathers: these objects' freeing touches nothing
+   * but their own blocks. `JoinFreed` gives the blocks back.
+   */
   void FreePart(
     Participant& p,
     const std::size_t at,
-    const bool threads
+    const bool threads,
+    const FinalizedRun finalized
   )
   {
     global_State gathering{};
@@ -3753,6 +4139,17 @@ namespace gc_update
       dead.clear();
     }
     for (std::size_t index = 0; index < dead.size(); ++index) {
+      if (index == finalized.begin && index != finalized.end) {
+        const LuaBlockSize size = sizeudata(sSetType.load(std::memory_order_relaxed));
+        for (; index < finalized.end; ++index) {
+          if (index + 2u * kBlocksAhead < finalized.end) {
+            __builtin_prefetch(ObjectOf(dead[index + 2u * kBlocksAhead]), 1);
+          }
+          (void)luaM_reallocblock(&state, ObjectOf(dead[index]), size, {0u, 0u});
+        }
+        --index;
+        continue;
+      }
       if (index + 2u * kBlocksAhead < dead.size()) {
         __builtin_prefetch(ObjectOf(dead[index + 2u * kBlocksAhead]));
       }
@@ -3768,7 +4165,9 @@ namespace gc_update
     sSweepParts[at].refund = gathering.nblocks; // counted down from 0
   }
 
-  /// The blocks of the parts [0, parts) go back in the lists' order.
+  /**
+   * The blocks of the parts [0, parts) go back in the lists' order.
+   */
   void JoinFreed(
     const Collection& now,
     const std::size_t parts
@@ -3785,7 +4184,9 @@ namespace gc_update
     sGatherMore.clear();
   }
 
-  /// The rest of `FreeThreads` for the parts [0, parts), in the list's order.
+  /**
+   * The rest of `FreeThreads` for the parts [0, parts), in the list's order.
+   */
   void FinishThreads(
     lua_State* const state,
     const std::size_t parts
@@ -3804,29 +4205,75 @@ namespace gc_update
     }
   }
 
-  /// Splits one part of the new objects of a list: what goes, and what stays, linked to each other.
+  /**
+   * What `SplitList` is asked to do besides splitting.
+   */
+  struct SplitPlan
+  {
+    bool last = false;    // the collection's last question to this list: note what stays without a mark
+    bool freeing = false; // free what goes at once (`FreePart`)
+    bool chain = false;   // link what goes from each part, in its order
+  };
+
+  /**
+   * What goes joins its part, linked to the one before it if `chain` says so.
+   */
+  inline void AddDead(
+    Vector<Bits>& dead,
+    const Bits bits,
+    const bool chain
+  )
+  {
+    if (chain && !dead.empty()) {
+      ObjectOf(dead.back())->gch.next = ObjectOf(bits);
+    }
+    dead.push_back(bits);
+  }
+
+  /**
+   * Asks whether an object goes; some questions also do something with it, as `p`.
+   */
+  template <class Goes>
+  [[nodiscard]] inline bool Asks(
+    Goes&& goes,
+    Participant& p,
+    const Bits bits
+  )
+  {
+    if constexpr (std::is_invocable_v<Goes, Participant&, Bits>) {
+      return goes(p, bits);
+    } else {
+      return goes(bits);
+    }
+  }
+
+  /**
+   * Splits one part of the new objects of a list: what goes, and what stays, linked to each other.
+   */
   template <class Goes>
   void SplitFresh(
-    const Vector<Bits>& fresh,
+    Participant& p,
+    const ListView& fresh,
     const std::size_t at,
     const std::size_t perPart,
     Vector<Bits>& dead,
+    const bool chain,
     Goes&& goes
   )
   {
     SweepPart& part = sSweepParts[at];
     const std::size_t start = at * perPart;
-    const std::size_t stop = std::min(fresh.size(), start + perPart);
+    const std::size_t stop = std::min(fresh.Size(), start + perPart);
     Bits* out = sStays + start;
     Bits before = 0; // the last that stayed
     bool gap = false;
     for (std::size_t index = start; index < stop; ++index) {
-      if (index + 16u < stop && !Marked(fresh[index + 16u])) {
-        __builtin_prefetch(ObjectOf(fresh[index + 16u])); // its header decides
+      if (const Bits ahead = index + 16u < stop ? fresh.At(index + 16u) : 0u; ahead != 0u && !Marked(ahead)) {
+        __builtin_prefetch(ObjectOf(ahead)); // its header decides
       }
-      const Bits bits = fresh[index];
-      if (goes(bits)) {
-        dead.push_back(bits);
+      const Bits bits = fresh.At(index);
+      if (Asks(goes, p, bits)) {
+        AddDead(dead, bits, chain);
         gap = true;
         continue;
       }
@@ -3840,15 +4287,10 @@ namespace gc_update
     part.live = static_cast<std::size_t>(out - sStays) - start;
   }
 
-  /// What `SplitList` is asked to do besides splitting.
-  struct SplitPlan
-  {
-    bool last = false;    // the collection's last question to this list: note what stays without a mark
-    bool freeing = false; // free what goes at once (`FreePart`)
-  };
-
-  /// Splits a list into what stays and what `goes`. Returns how many of `sSweepParts` hold, in list order, what goes.
-  /// `also(p)` runs in the first round.
+  /**
+   * Splits a list into what stays and what `goes`. Returns how many of `sSweepParts` hold, in list order, what goes.
+   * `also(p)` runs in the first round.
+   */
   template <class Goes, class Also>
   std::size_t SplitList(
     Collection& now,
@@ -3862,13 +4304,14 @@ namespace gc_update
   {
     KeptList& kept = sKept[list];
     Vector<Bits>& slots = kept.slots;
-    Vector<Bits>& fresh = sViews[list].fresh;
+    ListView& fresh = sViews[list];
+    const std::size_t made = fresh.Size();
     const bool threads = list == sweep_boundaries::kListThreads;
     const std::size_t perPart = threads ? kThreadsPerPart : kPerSweepPart;
     const std::size_t wordsPerPart = perPart / 64u; // of `KeptList::going`
     const std::size_t size = slots.size();
     const std::size_t words = size / 64u + 1u;
-    const std::size_t freshParts = (fresh.size() + perPart - 1u) / perPart;
+    const std::size_t freshParts = (made + perPart - 1u) / perPart;
     const std::size_t mostParts = freshParts + (words + wordsPerPart - 1u) / wordsPerPart;
     if (sSweepParts.size() < mostParts) {
       sSweepParts.resize(mostParts + mostParts / 2u);
@@ -3881,12 +4324,12 @@ namespace gc_update
       sSweepParts[at].live = 0;
       sSweepParts[at].refund = 0;
     }
-    if (sStaysSize < fresh.size()) {
+    if (sStaysSize < made) {
       GiveBack(sStays, std::exchange(sStaysSize, 0u) * sizeof(Bits));
-      const std::size_t most = fresh.size() + fresh.size() / 2u;
+      const std::size_t most = made + made / 2u;
       sStays = TakeMemory<Bits>(most * sizeof(Bits)); // each part touches its own
       if (sStays == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(most * sizeof(Bits));
       }
       sStaysSize = most;
     }
@@ -3903,23 +4346,30 @@ namespace gc_update
     Counter freshNext{freshParts, 1u, {}};
     Counter suspectNext{suspects.size(), 128u, {}};
     Counter headerNext{oldByHeader.size(), 128u, {}};
-    Counter slotNext{size - kept.asked, 1024u, {}};
+    const bool known = plan.last;                               // that nothing in their headers keeps the finalized
+    const std::size_t passed = plan.last ? 0u : kept.finalized; // these wait for no finalizer
+    const std::size_t from = kept.asked + passed;
+    Counter slotNext{size - from, 1024u, {}};
     std::atomic<std::size_t> found{0};
-    const std::size_t work =
-      fresh.size() * 3u + suspects.size() * 2u + oldByHeader.size() * 2u + (size - kept.asked) + alsoWork;
+    const std::size_t work = made * 3u + suspects.size() * 2u + oldByHeader.size() * 2u + (size - from) + alsoWork;
     ForAll(now, work, [&](Participant& p) {
       freshNext.Run([&](const std::size_t at) {
-        SplitFresh(fresh, at, perPart, plan.freeing ? p.dying : sSweepParts[at].dead, goes);
+        SplitFresh(p, fresh, at, perPart, plan.freeing ? p.dying : sSweepParts[at].dead, plan.chain, goes);
         if (plan.freeing) {
-          FreePart(p, at, threads);
+          FreePart(p, at, threads, {});
         }
       });
       std::size_t count = 0;
       const auto ask = [&](const Bits bits, const std::size_t place) {
-        if (goes(bits)) {
+        if (Asks(goes, p, bits)) {
           count += SetBit(kept.going.data(), place) ? 1u : 0u;
-        } else if (plan.last && !Marked(bits)) {
-          p.byHeader.push_back(bits);
+        } else if (plan.last) {
+          if (place - kept.asked < kept.finalized) {
+            EntryOf(bits).place = static_cast<std::uint32_t>(place);
+          }
+          if (!Marked(bits)) {
+            p.byHeader.push_back(bits);
+          }
         }
       };
       const auto askObject = [&](const Bits bits) {
@@ -3938,9 +4388,21 @@ namespace gc_update
         askObject(oldByHeader[index]);
       });
       slotNext.Run([&](const std::size_t index) {
-        const std::size_t place = kept.asked + index;
-        if (place + 16u < size && slots[place + 16u] != 0u && !Marked(slots[place + 16u])) {
+        const std::size_t place = from + index;
+        if (
+          (!known || index + 16u >= kept.finalized) && place + 16u < size && slots[place + 16u] != 0u &&
+          !Marked(slots[place + 16u])
+        ) {
           __builtin_prefetch(ObjectOf(slots[place + 16u]));
+        }
+        if (known && index < kept.finalized) {
+          if (moho::lua_GcCheck && (ObjectOf(slots[place])->gch.marked & 0xF9u) != 0u) {
+            scfa::Warnf("[GCCHECK] lua_GcUpdate: a finalized set has a mark in its header");
+          }
+          if (!Marked(slots[place])) {
+            count += SetBit(kept.going.data(), place) ? 1u : 0u;
+            return;
+          }
         }
         if (slots[place] != 0u) {
           ask(slots[place], place);
@@ -3959,9 +4421,9 @@ namespace gc_update
       ends[at] = size + live;
     }
     if (plan.last) {
-      now.fresh += fresh.size();
-      now.freed += fresh.size() - live + going;
-      now.freedThreads += threads ? fresh.size() - live + going : 0u;
+      now.fresh += made;
+      now.freed += made - live + going;
+      now.freedThreads += threads ? made - live + going : 0u;
     }
     slots.resize(size + live);
     const auto isHole = [&](const std::size_t place) {
@@ -3975,12 +4437,17 @@ namespace gc_update
         const std::size_t stop = words - at * wordsPerPart;
         const std::size_t start = stop > wordsPerPart ? stop - wordsPerPart : 0u;
         std::size_t done = size; // everything from here on is linked
+        FinalizedRun run;
         for (std::size_t word = stop; word-- > start;) {
           for (std::uint64_t bits = kept.going[word]; bits != 0u;) {
             const unsigned bit = 63u - static_cast<unsigned>(std::countl_zero(bits));
             bits &= ~(std::uint64_t{1} << bit);
             const std::size_t place = word * 64u + bit;
-            dead.push_back(slots[place]);
+            if (known && place - kept.asked < kept.finalized) {
+              run.begin = run.begin == run.end ? dead.size() : run.begin;
+              run.end = dead.size() + 1u;
+            }
+            AddDead(dead, slots[place], plan.chain);
             if (place >= done) {
               continue;
             }
@@ -4000,7 +4467,7 @@ namespace gc_update
           }
         }
         if (plan.freeing) {
-          FreePart(p, freshParts + at, threads);
+          FreePart(p, freshParts + at, threads, run);
         }
       });
       placeNext.Run([&](const std::size_t at) {
@@ -4017,6 +4484,7 @@ namespace gc_update
       });
     });
     if (plan.last) {
+      kept.finalized = 0;
       Gather(kept.byHeader, &Participant::byHeader);
     }
     if (going != 0u) {
@@ -4058,7 +4526,7 @@ namespace gc_update
     }
     head = first != 0u ? ObjectOf(first) : nullptr;
     kept.asked = plan.last ? slots.size() : std::min(kept.asked, std::min(size, slots.size()));
-    fresh.clear();
+    fresh.Clear();
     return parts;
   }
 
@@ -4076,7 +4544,9 @@ namespace gc_update
     int end;
   };
 
-  /// Marks a string a weak table names, and says whether `edge` (not 0) has a mark now.
+  /**
+   * Marks a string a weak table names, and says whether `edge` (not 0) has a mark now.
+   */
   [[nodiscard]] inline bool KeptInWeak(
     Participant& p,
     const Bits edge
@@ -4086,7 +4556,8 @@ namespace gc_update
       return true;
     }
     if ((edge & kEdgeString) == 0u) {
-      return false;
+      const GCObject* const object = ObjectOf(edge);
+      return object->gch.tt == LUA_TUSERDATA && (object->gch.marked & 0x1u) != 0u; // see `HoldSet`
     }
     if (Claim(p, edge, kParentHeld)) {
       p.held.push_back(edge);
@@ -4094,7 +4565,9 @@ namespace gc_update
     return true;
   }
 
-  /// `cleartablekeys` and `cleartablevalues` for a range of one table's slots.
+  /**
+   * `cleartablekeys` and `cleartablevalues` for a range of one table's slots.
+   */
   void ClearRange(
     Participant& p,
     const ClearJob& job
@@ -4135,7 +4608,9 @@ namespace gc_update
     }
   }
 
-  /// `ClearRange` for a whole small table whose references are all weak. False: it holds nothing any more.
+  /**
+   * `ClearRange` for a whole small table whose references are all weak. False: it holds nothing any more.
+   */
   [[nodiscard]] bool ClearValues(
     Participant& p,
     const Bits table
@@ -4169,11 +4644,15 @@ namespace gc_update
     return holds;
   }
 
-  /// Tables of many slots to clear, in ranges for whoever has time.
+  /**
+   * Tables of many slots to clear, in ranges for whoever has time.
+   */
   class WeakRanges
   {
   public:
-    /// Clears a small table whole; the caller runs `Drain` later in the same round.
+    /**
+     * Clears a small table whole; the caller runs `Drain` later in the same round.
+     */
     void Clear(
       Participant& p,
       const WeakTable& weak,
@@ -4214,8 +4693,10 @@ namespace gc_update
     Vector<ClearJob> mRanges;
   };
 
-  /// Clears the values of a marked table with weak values only, and keeps it for the next collection. One without an
-  /// entry has nothing to clear until a store reports it: its removed keys are in `sRemoved`.
+  /**
+   * Clears the values of a marked table with weak values only, and keeps it for the next collection. One without an
+   * entry has nothing to clear until a store reports it: its removed keys are in `sRemoved`.
+   */
   void ClearAndKeep(
     Participant& p,
     WeakRanges& ranges,
@@ -4231,7 +4712,9 @@ namespace gc_update
     p.weakKept.push_back(weak);
   }
 
-  /// lua_GcCheck: asks the tables of `sWeakEmpty` as if they weren't known to be empty.
+  /**
+   * lua_GcCheck: asks the tables of `sWeakEmpty` as if they weren't known to be empty.
+   */
   void CheckWeakEmpty(
     const global_State* const g
   )
@@ -4261,8 +4744,10 @@ namespace gc_update
     }
   }
 
-  /// The first weak clear (the values of weak-value tables marked so far); what lost its mark and hasn't got it back is
-  /// sorted by the list it is on in the same round.
+  /**
+   * The first weak clear (the values of weak-value tables marked so far); what lost its mark and hasn't got it back is
+   * sorted by the list it is on in the same round.
+   */
   void ClearWeakValues(
     Collection& now
   )
@@ -4339,8 +4824,10 @@ namespace gc_update
     }
   }
 
-  /// Clears the entries of `lengths` whose keys, of `keys` [begin, end), have no mark. Several threads may: which of
-  /// two that find the same entry clears it, its tag says.
+  /**
+   * Clears the entries of `lengths` whose keys, of `keys` [begin, end), have no mark. Several threads may: which of
+   * two that find the same entry clears it, its tag says.
+   */
   void ClearLengths(
     Table* const lengths,
     const Bits* const begin,
@@ -4380,8 +4867,10 @@ namespace gc_update
     }
   }
 
-  /// After a clear that read the table of lengths whole: follows it from here on, if it holds nothing but lengths of
-  /// tables and its own `__mode`. A script that got hold of it could store anything.
+  /**
+   * After a clear that read the table of lengths whole: follows it from here on, if it holds nothing but lengths of
+   * tables and its own `__mode`. A script that got hold of it could store anything.
+   */
   void FollowLengths(
     const global_State* const g
   )
@@ -4409,7 +4898,9 @@ namespace gc_update
     }
   }
 
-  /// lua_GcCheck: a key of the table of lengths without a mark, which reading it whole would have cleared.
+  /**
+   * lua_GcCheck: a key of the table of lengths without a mark, which reading it whole would have cleared.
+   */
   void CheckLengths(
     const Table* const lengths
   )
@@ -4425,8 +4916,10 @@ namespace gc_update
     }
   }
 
-  /// The second one: the keys of weak-key tables, and all of what was marked through the userdata set aside. What was
-  /// written of the empty tables was read again, and is kept with those.
+  /**
+   * The second one: the keys of weak-key tables, and all of what was marked through the userdata set aside. What was
+   * written of the empty tables was read again, and is kept with those.
+   */
   void ClearWeakRest(
     Collection& now
   )
@@ -4526,35 +5019,99 @@ namespace gc_update
     Gather(sWeak, &Participant::weakKept);
   }
 
-  /// `luaC_separateudata` over the arrays, and the marks of what it set aside. Returns the dead bytes it counts.
+  [[nodiscard]] inline bool IsSet(
+    const GCObject* const object
+  ) noexcept
+  {
+    const scfa::RType* const type = object->u.type;
+    if (type == sSetType.load(std::memory_order_relaxed)) [[likely]] {
+      return true;
+    }
+    const scfa::RType* known = nullptr;
+    return type->dtrFunc_ == &moho::EntityCategoryTypeInfo::Destruct &&
+      (sSetType.compare_exchange_strong(known, type, std::memory_order_relaxed) || known == type);
+  }
+
+  /**
+   * A set of unit types is set aside for its finalizer, with the mark in its header alone: it names nothing but its
+   * metatable. With thousands of them per collection that saves this one and the next several walks over them.
+   */
+  void HoldSet(
+    Participant& p,
+    GCObject* const object
+  )
+  {
+    if (Table* const metatable = object->u.metatable; metatable != nullptr && metatable != sDefaultMetatables[1]) {
+      const Bits edge = lua::PointerBits(metatable);
+      if (!Marked(edge) && (p.heldMetatables.empty() || p.heldMetatables.back() != edge)) {
+        p.heldMetatables.push_back(edge);
+      }
+    }
+    object->gch.marked |= 1u; // the header's mark, until its finalizer runs: one of the others may collect
+    p.asideBytes += static_cast<std::size_t>(LuaX86PayloadSize(object->u.type)); // see `SetAside`
+  }
+
+  /**
+   * `luaC_separateudata` over the arrays, and the marks of what it set aside. Returns the dead bytes it counts.
+   */
   [[nodiscard]] std::size_t SetAside(
     Collection& now
   )
   {
     global_State* const g = now.g;
+    const bool sets = moho::lua_GcSetFinalizers;
+    std::atomic<bool> mixed{false};
+    const auto goes = [sets, &mixed](Participant& p, const Bits bits) {
+      GCObject* const object = ObjectOf(bits);
+      if (Marked(bits) || (object->gch.marked & 0x13u) != 0x02u) {
+        return false;
+      }
+      if (sets && IsSet(object)) {
+        HoldSet(p, object);
+      } else {
+        p.aside.push_back(bits);
+        if (!IsSet(object)) {
+          mixed.store(true, std::memory_order_relaxed);
+        }
+      }
+      return true;
+    };
+    SplitPlan plan;
+    plan.chain = true;
     const std::size_t parts =
-      SplitList(now, sweep_boundaries::kListUserdata, g->rootudata, SplitPlan{}, [](const Bits bits) {
-      return !Marked(bits) && (ObjectOf(bits)->gch.marked & 0x13u) == 0x02u;
-    }, 0u, [](Participant&) {});
+      SplitList(now, sweep_boundaries::kListUserdata, g->rootudata, plan, goes, 0u, [](Participant&) {});
 
-    Vector<Bits>& aside = sAside;
-    aside.clear();
+    sAside.clear();
     for (std::size_t at = 0; at < parts; ++at) {
-      aside.insert(aside.end(), sSweepParts[at].dead.begin(), sSweepParts[at].dead.end());
+      const Vector<Bits>& dead = sSweepParts[at].dead;
+      if (dead.empty()) {
+        continue;
+      }
+      (sAside.empty() ? g->tmudata : ObjectOf(sAside.back())->gch.next) = ObjectOf(dead.front());
+      sAside.insert(sAside.end(), dead.begin(), dead.end());
     }
-    const std::size_t count = aside.size();
-    sSetsAside = false;
-    if (count != 0u) {
-      g->tmudata = ObjectOf(aside.front()); // `Mark` found it empty
-      sSetsAside = ObjectOf(aside.front())->u.type->dtrFunc_ == &moho::EntityCategoryTypeInfo::Destruct;
+    if (!sAside.empty()) {
+      ObjectOf(sAside.back())->gch.next = nullptr;
     }
-    const scfa::RType* const sets = sSetsAside ? ObjectOf(aside.front())->u.type : nullptr;
-    std::atomic<bool> others{false};
+    Vector<Bits> others;
+    Gather(others, &Participant::aside);
+    sSetsAside = !sAside.empty() && !mixed.load(std::memory_order_relaxed);
+    Vector<Bits> metatables;
+    Gather(metatables, &Participant::heldMetatables);
+    for (const Bits edge : metatables) {
+      if (Claim(sParticipants[0], edge, kParentHeld)) {
+        sParticipants[0].held.push_back(edge);
+      }
+    }
+    std::size_t setBytes = 0;
+    for (Participant& p : sParticipants) {
+      setBytes += std::exchange(p.asideBytes, 0u);
+    }
     now.Lap("separate");
 
-    std::atomic<std::size_t> bytes{0};
-    Counter next{aside.size(), 64u, {}};
-    MarkRound(now, aside.size() * 3u, [&](Participant& p) {
+    std::atomic<std::size_t> bytes{setBytes};
+    Counter next{others.size(), 64u, {}};
+    MarkRound(now, others.size() * 3u, [&](Participant& p) {
       std::size_t begin = 0;
       std::size_t end = 0;
       if (!next.Take(begin, end)) {
@@ -4562,29 +5119,49 @@ namespace gc_update
       }
       std::size_t sum = 0;
       for (std::size_t index = begin; index < end; ++index) {
-        if (index + 8u < aside.size()) {
-          __builtin_prefetch(ObjectOf(aside[index + 8u]), 1);
+        if (index + 8u < others.size()) {
+          __builtin_prefetch(ObjectOf(others[index + 8u]), 1);
         }
-        GCObject* const object = ObjectOf(aside[index]);
+        GCObject* const object = ObjectOf(others[index]);
         // The payload's x86 size: deadmem is charged against nblocks (LuaMemAccounting.h).
         sum += static_cast<std::size_t>(LuaX86PayloadSize(object->u.type));
-        if (object->u.type != sets) [[unlikely]] {
-          others.store(true, std::memory_order_relaxed);
-        }
-        object->gch.next = index + 1u < count ? ObjectOf(aside[index + 1u]) : nullptr;
-        object->gch.marked |= 1u; // the header's mark, until its finalizer runs: one of the others may collect
-        if (Claim(p, aside[index], kParentHeld)) {
-          p.held.push_back(aside[index]);
+        object->gch.marked |= 1u; // as in `HoldSet`
+        if (Claim(p, others[index], kParentHeld)) {
+          p.held.push_back(others[index]);
         }
       }
       (void)bytes.fetch_add(sum, std::memory_order_relaxed);
       return true;
     });
-    sSetsAside = sSetsAside && !others.load(std::memory_order_relaxed);
     return bytes.load(std::memory_order_relaxed);
   }
 
-  /// Step 4, and what the marks being final settles: removed keys, dropped lists, the kept lists for next time.
+  /**
+   * What `dead` holds without a mark needs no list any more.
+   */
+  void DropListsOfDead(
+    const Vector<Bits>& dead,
+    Counter& next
+  ) noexcept
+  {
+    next.Run([&dead](const std::size_t index) {
+      if (index + 8u < dead.size()) {
+        __builtin_prefetch(&EntryOf(dead[index + 8u]), 1);
+      }
+      const Bits bits = dead[index];
+      if (Marked(bits)) {
+        return;
+      }
+      Entry& entry = EntryOf(bits);
+      DropList(entry.list);
+      entry.list = kNoList;
+      ClearBit(sMode, IndexOf(bits));
+    });
+  }
+
+  /**
+   * Step 4, and what the marks being final settles: removed keys, dropped lists, the kept lists for next time.
+   */
   [[nodiscard]] std::size_t FinishMarks(
     Collection& now
   )
@@ -4603,15 +5180,12 @@ namespace gc_update
     Gather(freshRemoved, &Participant::removed);
     Counter oldKeys{sRemoved.size(), 1024u, {}};
     Counter freshKeys{freshRemoved.size(), 1024u, {}};
-    std::array<Counter, sweep_boundaries::kListCount> suspectNext{
-      Counter{sSuspects[0].size(), 256u, {}},
-      Counter{sSuspects[1].size(), 256u, {}},
-      Counter{sSuspects[2].size(), 256u, {}}
+    std::array<Counter, sweep_boundaries::kListObjects> suspectNext{
+      Counter{sSuspects[0].size(), 256u, {}}, Counter{sSuspects[1].size(), 256u, {}}
     };
-    ForAll(
-      now,
-      sRemoved.size() + freshRemoved.size() + sSuspects[0].size() + sSuspects[1].size() + sSuspects[2].size(),
-      [&](Participant& p) {
+    // Those of the objects can wait for their sweep: until then nothing takes a dead one's address.
+    static_assert(sweep_boundaries::kListObjects + 1 == sweep_boundaries::kListCount);
+    ForAll(now, sRemoved.size() + freshRemoved.size() + sSuspects[0].size() + sSuspects[1].size(), [&](Participant& p) {
       const auto forget = [&p](const RemovedKey& key) {
         if (!Marked(key.owner)) {
           return;
@@ -4638,22 +5212,13 @@ namespace gc_update
       freshKeys.Run([&](const std::size_t index) {
         forget(freshRemoved[index]);
       });
-      for (int list = 0; list < sweep_boundaries::kListCount; ++list) {
-        suspectNext[list].Run([&](const std::size_t index) {
-          const Bits bits = sSuspects[list][index];
-          if (Marked(bits)) {
-            return;
-          }
-          Entry& entry = EntryOf(bits);
-          DropList(entry.list);
-          entry.list = kNoList;
-          ClearBit(sMode, IndexOf(bits));
-        });
+      for (int list = 0; list < sweep_boundaries::kListObjects; ++list) {
+        DropListsOfDead(sSuspects[list], suspectNext[list]);
       }
-    }
-    );
+    });
     sRemoved.clear();
     Gather(sRemoved, &Participant::removedKept);
+    sAskAll = false; // `TakeBack` has told the lists
 
     const Bits mainBits = lua::PointerBits(now.g->mainthread);
     Gather(sFunctions, &Participant::functions);
@@ -4702,8 +5267,10 @@ namespace gc_update
     return deadBytes;
   }
 
-  /// What the thread between two collections does once a collection that was left to the shipped mark is over: next to
-  /// that mark it would only take a CPU and the memory's bandwidth from it.
+  /**
+   * What the thread between two collections does once a collection that was left to the shipped mark is over: next to
+   * that mark it would only take a CPU and the memory's bandwidth from it.
+   */
   enum class EAfterShipped
   {
     Nothing,
@@ -4713,7 +5280,9 @@ namespace gc_update
   };
   EAfterShipped sAfterShipped = EAfterShipped::Nothing;
 
-  /// The shipped mark and sweep of a collection `Mark` declined are through.
+  /**
+   * The shipped mark and sweep of a collection `Mark` declined are through.
+   */
   void AfterShipped()
   {
     if (!moho::IsSimThread()) {
@@ -4739,10 +5308,51 @@ namespace gc_update
     }
   }
 
+  /**
+   * Whether the marks of `g` can be kept beside it; then there are tables for them.
+   */
+  [[nodiscard]] bool CanFollow(
+    const global_State* const g
+  )
+  {
+    return sKeepWeakTablesOf.load(std::memory_order_relaxed) != g &&
+      g->tmudata == nullptr && // else inside a finalizer, with others waiting: the shipped mark's
+      (g->userGCFunction == nullptr || g->userGCFunction == &LuaPlusGCFunction) &&
+      g->reallocFunc == &luaHelper_ReallocFunction && // else a host's own allocator: blocks outside the range
+      AllocateTables();
+  }
+
+  void LimitSegments() noexcept
+  {
+    sSegmentLimit =
+      std::min({kMaxSegments, std::size_t{moho::gLuaGcUpdateListSegments}, MaxSideBytes() / kSegmentBytes});
+  }
+
+  /**
+   * `now` is a mark of `state`'s heap with these threads.
+   */
+  void Bind(
+    Collection& now,
+    lua_State* const state,
+    const GcWorkerPoolInfo& pool
+  )
+  {
+    now.g = state->l_G;
+    now.state = state;
+    now.pool = pool;
+    if (sParticipants.size() < pool.workerCount + 1u) {
+      Vector<Participant> grown(pool.workerCount + 1u);
+      std::move(sParticipants.begin(), sParticipants.end(), grown.begin());
+      sParticipants = std::move(grown);
+    }
+  }
+
   constinit thread_local char tThisThread = 0;         // only its address is used
   std::atomic<const char*> sSweepAfterThread{nullptr}; // the thread that runs the heap of `lua::gSweepAfterOf`
 
-  /// `mark` by updating the last collection's; false when this one cannot, with nothing changed.
+  /**
+   * `mark` by updating the last collection's; false when this one cannot, with nothing changed.
+   */
   [[nodiscard]] bool Mark(
     lua_State* const state,
     std::size_t& deadBytes
@@ -4762,18 +5372,13 @@ namespace gc_update
     Collection& now = sNow;
     now = Collection{};
     now.last = lua::GcTimer::Current() != nullptr ? lua::GcTimer::Now() : 0;
+    const GcWorkerPoolInfo pool = parallel_mark::GetActiveGcPool();
+    const bool wanted = moho::lua_GcUpdate && (pool.IsParallel() || moho::lua_GcUpdateAlone) && HasRoom(g);
     sBackground.TakeForCollection();
     now.Lap("wait");
-    const GcWorkerPoolInfo pool = parallel_mark::GetActiveGcPool();
-    const bool wanted = moho::lua_GcUpdate && pool.IsParallel() && HasRoom(g);
-    const bool possible = wanted && sKeepWeakTablesOf.load(std::memory_order_relaxed) != g &&
-      g->tmudata == nullptr && // else inside a finalizer, with others waiting: the shipped mark's
-      (g->userGCFunction == nullptr || g->userGCFunction == &LuaPlusGCFunction) &&
-      g->reallocFunc == &luaHelper_ReallocFunction && // else a host's own allocator: blocks outside the range
-      AllocateTables();
+    const bool possible = wanted && CanFollow(g);
     sFollows.store(possible, std::memory_order_relaxed);
-    sSegmentLimit =
-      std::min({kMaxSegments, std::size_t{moho::gLuaGcUpdateListSegments}, MaxSideBytes() / kSegmentBytes});
+    LimitSegments();
     // Two of one heap in a row: a state's first is often its only one (the states of a game's start), and with another
     // heap's in between every one would mark everything.
     const global_State* const kept = sHeap.load(std::memory_order_relaxed);
@@ -4803,15 +5408,10 @@ namespace gc_update
       return false;
     }
 
-    now.g = g;
-    now.state = state;
-    now.pool = pool;
+    Bind(now, state, pool);
+    sHelped = pool.IsParallel();
     ++sCollections;
-    if (sParticipants.size() < pool.workerCount + 1u) {
-      Vector<Participant> grown(pool.workerCount + 1u);
-      std::move(sParticipants.begin(), sParticipants.end(), grown.begin());
-      sParticipants = std::move(grown);
-    }
+    sAlone += sHelped ? 0 : 1;
 
     // Until this collection is through, the kept data is unknown: whatever throws leaves it so.
     const std::uint64_t epoch = sweep_shadow::sRootListEpoch.load(std::memory_order_relaxed);
@@ -4845,6 +5445,7 @@ namespace gc_update
     // Up to the weak clears only the side data and the nil tails of stacks have changed, so whatever fails here (memory
     // for a list, an object outside the range) leaves this collection to the shipped mark, the next one to a full one.
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (unknown == nullptr) {
         sChunksWritten = std::max(sChunksWritten, sChunksUsed);
       }
@@ -4891,7 +5492,9 @@ namespace gc_update
     return true;
   }
 
-  /// The finalizers' loop is at the `index`-th userdata of `g`: asks for one a little ahead.
+  /**
+   * The finalizers' loop is at the `index`-th userdata of `g`: asks for one a little ahead.
+   */
   [[gnu::noinline]] void AskAhead(
     const global_State* const g,
     const std::size_t index
@@ -4905,7 +5508,9 @@ namespace gc_update
     }
   }
 
-  /// The words of a dead set of unit types, null when they lie inside it.
+  /**
+   * The words of a dead set of unit types, null when they lie inside it.
+   */
   [[nodiscard]] unsigned int* WordsOutside(
     GCObject* const object
   ) noexcept
@@ -4915,9 +5520,11 @@ namespace gc_update
     return words.UsingInlineStorage() ? nullptr : words.start_;
   }
 
-  /// lua_GcCheck: what the finalizers one by one would leave: the userdata list, its boundaries, the sets themselves (a
-  /// script can still find one as a key of a weak table), and the order in which the storages that may hold a number
-  /// go.
+  /**
+   * lua_GcCheck: what the finalizers one by one would leave: the userdata list, its boundaries, the sets themselves (a
+   * script can still find one as a key of a weak table), and the order in which the storages that may hold a number
+   * go.
+   */
   struct FinalizersOneByOne
   {
     std::vector<const GCObject*> list; // the new head first
@@ -4927,9 +5534,13 @@ namespace gc_update
     std::size_t countdown = 0;
     std::size_t made = 0;
 
+    bool kept = false; // they went into the kept list instead of the log
+
     explicit FinalizersOneByOne(
-      const global_State* const g
+      const global_State* const g,
+      const bool keeps
     )
+      : kept(keeps)
     {
       list.push_back(g->rootudata);
       const sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
@@ -4937,7 +5548,7 @@ namespace gc_update
         boundaries = b->linked[sweep_boundaries::kListUserdata];
         countdown = b->countdown[sweep_boundaries::kListUserdata];
       }
-      made = lua::gc_log::Current().made[lua::gc_log::kUserdata].size();
+      made = Noted().size();
       for (GCObject* object = g->tmudata; object != nullptr; object = object->gch.next) {
         list.insert(list.begin() + (list.size() - 1u), object);
         // A finalized set is empty: no storage, the rest as it was.
@@ -4960,6 +5571,14 @@ namespace gc_update
       std::reverse(list.begin(), list.end() - 1);
     }
 
+    [[nodiscard]] std::span<const Bits> Noted() const noexcept
+    {
+      if (kept) {
+        return sKept[sweep_boundaries::kListUserdata].slots;
+      }
+      return lua::gc_log::Current().made[lua::gc_log::kUserdata];
+    }
+
     void Compare(
       const global_State* const g,
       const std::vector<const unsigned int*>& went
@@ -4979,7 +5598,7 @@ namespace gc_update
         }
         object = object != nullptr ? object->gch.next : nullptr;
       }
-      const std::vector<Bits>& log = lua::gc_log::Current().made[lua::gc_log::kUserdata];
+      const std::span<const Bits> log = Noted();
       bool logged = log.size() == made + list.size() - 1u;
       for (std::size_t index = 0; logged && index + 1u < list.size(); ++index) {
         logged = log[log.size() - 1u - index] == lua::PointerBits(list[index]);
@@ -5004,21 +5623,29 @@ namespace gc_update
     }
   };
 
-  /// `luaC_callGCTM` when all that wait are sets of unit types: their finalizer runs no script and only gives a block
-  /// of memory back, so the collection's threads share them. False: nothing is done.
+  /**
+   * `luaC_callGCTM` when all that wait are sets of unit types: their finalizer runs no script and only gives a block
+   * of memory back, so the collection's threads share them. False: nothing is done.
+   */
   [[nodiscard]] bool FinalizeSets(
     lua_State* const state
   )
   {
-    constexpr std::size_t kFew = 512u; // below it the threads take longer to wake
     constexpr std::size_t kPerPart = 512u;
     global_State* const g = state->l_G;
     // Every Lua state comes here, on its own thread; what follows is the sim's.
-    if (!moho::IsSimThread() || sHeap.load(std::memory_order_relaxed) != g || !std::exchange(sSetsAside, false)) {
+    if (!moho::IsSimThread()) {
+      return false;
+    }
+    constexpr std::size_t kFew = 512u; // below it the threads take longer to wake
+    if (sHeap.load(std::memory_order_relaxed) != g || !std::exchange(sSetsAside, false)) {
       return false;
     }
     const std::size_t count = sAside.size();
     lua::gc_log::Log& log = lua::gc_log::Current();
+    // Only while the thread between two collections has a sweep to do does it leave the kept lists alone.
+    KeptList& kept = sKept[sweep_boundaries::kListUserdata];
+    const bool keeps = lua::gSweepAfterOf.load(std::memory_order_relaxed) == g;
     if (
       !moho::lua_GcSetFinalizers || count < kFew || g->tmudata != ObjectOf(sAside.front()) || log.g != g ||
       lua::gc_log::gLog.load(std::memory_order_relaxed) != &log
@@ -5033,22 +5660,27 @@ namespace gc_update
     sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
     std::optional<FinalizersOneByOne> expected;
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       sNoted.resize(std::max(sNoted.size(), count));
       sNotedOf.assign(parts, 0u);
+      if (keeps) {
+        kept.slots.reserve(kept.slots.size() + count);
+      }
       made.reserve(made.size() + count);
       if (b != nullptr) {
         std::vector<GCObject*>& linked = b->linked[sweep_boundaries::kListUserdata];
         linked.reserve(linked.size() + count / sweep_boundaries::kObjectsPerBoundary + 1u);
       }
       if (moho::lua_GcCheck) {
-        expected.emplace(g);
+        expected.emplace(g, keeps);
       }
     } catch (const std::bad_alloc&) {
       return false;
     }
 
     GCObject* const before = g->rootudata;
-    const auto part = [count, before](const std::size_t at) {
+    std::atomic<bool> plain{true}; // nothing but a mark keeps them
+    const auto part = [count, before, &plain](const std::size_t at) {
       const std::size_t start = at * kPerPart;
       const std::size_t stop = std::min(count, start + kPerPart);
       std::size_t noted = start;
@@ -5066,6 +5698,9 @@ namespace gc_update
         GCObject* const object = ObjectOf(sAside[index]);
         object->gch.next = index != 0u ? ObjectOf(sAside[index - 1u]) : before; // each goes in front of the list
         object->gch.marked &= 0xFCu;
+        if ((object->gch.marked & 0xF9u) != 0u) {
+          plain.store(false, std::memory_order_relaxed);
+        }
         if (
           const unsigned int* const words = WordsOutside(object);
           words != nullptr && moho::SimBlockLane::MayHoldNumber(words)
@@ -5098,7 +5733,12 @@ namespace gc_update
     g->rootudata = ObjectOf(sAside.back());
     state->top->value.p = g->rootudata; // the slot that held each while its finalizer ran
     state->top->tt = LUA_TUSERDATA;
-    made.insert(made.end(), sAside.begin(), sAside.end());
+    if (keeps && plain.load(std::memory_order_relaxed)) {
+      kept.slots.insert(kept.slots.end(), sAside.begin(), sAside.end());
+      kept.finalized = count;
+    } else {
+      made.insert(made.end(), sAside.begin(), sAside.end());
+    }
     if (b != nullptr) { // NoteLinked for each
       std::size_t& countdown = b->countdown[sweep_boundaries::kListUserdata];
       std::size_t at = countdown - 1u;
@@ -5178,7 +5818,9 @@ namespace gc_update
     sStringCount = static_cast<std::size_t>(g->strt.nuse);
   }
 
-  /// SCFA_LUAGC_TIMING: this collection's laps, its longest shares (what a lap has beyond them is waiting), its sizes.
+  /**
+   * SCFA_LUAGC_TIMING: this collection's laps, its longest shares (what a lap has beyond them is waiting), its sizes.
+   */
   void LogTimes(
     const Collection& now
   )
@@ -5257,12 +5899,16 @@ namespace gc_update
     );
   }
 
-  /// The sweep's question to an object of a list.
+  /**
+   * The sweep's question to an object of a list.
+   */
   constexpr auto kGoes = [](const Bits bits) {
     return !Marked(bits) && (ObjectOf(bits)->gch.marked & 0xF9u) == 0u;
   };
 
-  /// The parallel sweep, should it run next, finds its boundaries.
+  /**
+   * The parallel sweep, should it run next, finds its boundaries.
+   */
   void NoteSurvivors(
     sweep_boundaries::HeapBoundaries& boundaries,
     const int list
@@ -5287,7 +5933,9 @@ namespace gc_update
   )
   {}
 
-  /// lua_GcCheck: what the sweep of the object list in the step would leave.
+  /**
+   * lua_GcCheck: what the sweep of the object list in the step would leave.
+   */
   struct SweepInStep
   {
     std::vector<const GCObject*> list;
@@ -5342,7 +5990,9 @@ namespace gc_update
     }
   };
 
-  /// The sweep of the object list that a collection left for the steps after it.
+  /**
+   * The sweep of the object list that a collection left for the steps after it.
+   */
   struct SweepAfter
   {
     global_State* g = nullptr;
@@ -5361,7 +6011,9 @@ namespace gc_update
   };
   [[clang::no_destroy]] SweepAfter sAfter;
 
-  /// Whether `g`'s last collection left its object list to be swept.
+  /**
+   * Whether `g`'s last collection left its object list to be swept.
+   */
   [[nodiscard]] inline bool SweepsAfter(
     const global_State* const g
   ) noexcept
@@ -5369,22 +6021,35 @@ namespace gc_update
     return lua::gSweepAfterOf.load(std::memory_order_relaxed) == g;
   }
 
-  /// The split and the freeing, on the thread between two collections, or on the heap's own if that one got no core. It
-  /// touches the links of what stays, the blocks of what goes, and what is kept beside the heap.
+  /**
+   * The split and the freeing, on the thread between two collections, or on the heap's own if that one got no core. It
+   * touches the links of what stays, the blocks of what goes, and what is kept beside the heap.
+   */
   void SweepObjects() noexcept
   {
     const long long start = sAfter.timed ? lua::GcTimer::Now() : 0;
     const int rounds = sNow.rounds;
     const int fails = moho::gLuaGcSweepAfterFails.exchange(0, std::memory_order_relaxed);
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (fails == 1) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(0);
       }
+      const Vector<Bits>& suspects = sSuspects[sweep_boundaries::kListObjects];
+      Counter dropNext{suspects.size(), 256u, {}};
       sAfter.parts = SplitList(
-        sNow, sweep_boundaries::kListObjects, sAfter.head, SplitPlan{true, true}, kGoes, 0u, [](Participant&) {}
+        sNow,
+        sweep_boundaries::kListObjects,
+        sAfter.head,
+        SplitPlan{true, true},
+        kGoes,
+        suspects.size(),
+        [&](Participant&) {
+        DropListsOfDead(suspects, dropNext);
+      }
       );
       if (fails == 2) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(0);
       }
     } catch (...) {
       sAfter.failed = true;
@@ -5393,7 +6058,9 @@ namespace gc_update
     sAfter.busy = sAfter.timed ? lua::GcTimer::Now() - start : 0;
   }
 
-  /// The oldest of the objects made since the step, which `newest` leads to.
+  /**
+   * The oldest of the objects made since the step, which `newest` leads to.
+   */
   [[nodiscard]] GCObject* OldestOf(
     const global_State* const g,
     GCObject* const newest
@@ -5410,7 +6077,9 @@ namespace gc_update
     return object;
   }
 
-  /// SCFA_LUAGC_TIMING: what a collection left for later steps cost the sim thread there, and the other thread.
+  /**
+   * SCFA_LUAGC_TIMING: what a collection left for later steps cost the sim thread there, and the other thread.
+   */
   void LogSweepAfter(
     const bool swept,
     const long long start,
@@ -5428,7 +6097,9 @@ namespace gc_update
     );
   }
 
-  /// `LuaGcSweepAfter.h`: the heap's own thread takes over what the sweep left. `workers`: the sim's may help.
+  /**
+   * `LuaGcSweepAfter.h`: the heap's own thread takes over what the sweep left. `workers`: the sim's may help.
+   */
   void FinishSweep(
     const bool workers
   ) noexcept
@@ -5493,8 +6164,10 @@ namespace gc_update
     }
   }
 
-  /// After `checkSizes`: the true limit needs the bytes of what is dead. Until then one that is not above it: with
-  /// L the bytes that stay at least, as many new ones as L less the dead userdata never reach the true one.
+  /**
+   * After `checkSizes`: the true limit needs the bytes of what is dead. Until then one that is not above it: with
+   * L the bytes that stay at least, as many new ones as L less the dead userdata never reach the true one.
+   */
   void LimitAfter(
     global_State* const g,
     const std::size_t deadUserdata
@@ -5520,8 +6193,10 @@ namespace gc_update
     }
   }
 
-  /// The four sweeps of a collection `Mark` marked: the same frees in the same order as `sweeplist`'s. The last of them
-  /// may be left for later (`SweepsAfter`).
+  /**
+   * The four sweeps of a collection `Mark` marked: the same frees in the same order as `sweeplist`'s. The last of them
+   * may be left for later (`SweepsAfter`).
+   */
   void Sweep(
     lua_State* const state
   )
@@ -5597,7 +6272,10 @@ namespace gc_update
     g->rootgc = classified;
     after = after && closed.empty(); // always: `CloseDropped` has closed those in use
     if (!after) {
-      parts = SplitList(now, kListObjects, g->rootgc, plan, kGoes, 0u, [](Participant&) {});
+      Counter dropNext{sSuspects[kListObjects].size(), 256u, {}};
+      parts = SplitList(now, kListObjects, g->rootgc, plan, kGoes, sSuspects[kListObjects].size(), [&](Participant&) {
+        DropListsOfDead(sSuspects[kListObjects], dropNext);
+      });
       KeptList& kept = sKept[kListObjects];
       for (; !closed.empty(); closed.pop_back()) {
         const Bits bits = closed.back();
@@ -5651,7 +6329,15 @@ namespace gc_update
     const std::size_t asked = kept.holes + kept.byHeader.size() + sSuspects[kListObjects].size();
     sAfter.g = g;
     sAfter.head = classified;
-    sAfter.least = kept.asked > asked ? (kept.asked - asked) * kSmallest : 0u;
+    std::size_t stay = kept.asked > asked ? kept.asked - asked : 0u;
+    if (const std::size_t walked = now.full != nullptr ? now.walked : std::exchange(sWalked, 0u); kept.asked == 0u) {
+      // Everything is asked, but each container with a mark stays: those walked, but for what lost its mark since, and
+      // the userdata and coroutines among them, which are on the other lists or, as the main one, on none.
+      const std::size_t others =
+        now.undecided + sKept[kListUserdata].slots.size() + sKept[kListThreads].slots.size() + 1u;
+      stay = walked > others ? walked - others : 0u;
+    }
+    sAfter.least = stay * kSmallest;
     sAfter.limited = false;
     sAfter.steps = 0;
     // With the check every other one ends here, so that the checks behind the sweep see what it left.
@@ -5667,8 +6353,95 @@ namespace gc_update
     }
   }
 
-  /// lua_GcCheck: the arrays are the lists, object for object, and the counts are what the lists of what is marked add
-  /// up to. Data given up since the sweep may be half changed (a tidying without room): nobody reads them again.
+  /**
+   * `lua_GcMarkAtLoad`: gives `state`'s heap the marks and lists that a collection would leave, outside of any. Nothing
+   * in it is cleared, set aside, closed or freed: what has no mark is left to the next collection, which brings these
+   * marks up to date and then asks every object. False when it can't; the next two collections then are as without it.
+   */
+  bool MarkLoaded(
+    lua_State* const state
+  )
+  {
+    global_State* const g = state->l_G;
+    if (!moho::IsSimThread() || lua::gSweepAfterOf.load(std::memory_order_acquire) != nullptr) {
+      return false;
+    }
+    const GcWorkerPoolInfo pool = parallel_mark::GetActiveGcPool();
+    if (!moho::lua_GcUpdate || !(pool.IsParallel() || moho::lua_GcUpdateAlone) || !HasRoom(g)) {
+      return false;
+    }
+    const long long start = lua::GcTimer::Now();
+    sBackground.TakeForCollection();
+    Invalidate();
+    if (!CanFollow(g)) {
+      sBackground.Rest();
+      return false;
+    }
+    Collection& now = sNow;
+    now = Collection{};
+    sFollows.store(true, std::memory_order_relaxed);
+    LimitSegments();
+    sHeap.store(g, std::memory_order_relaxed);
+    sHeapBlocks = g->nblocks;
+    sLast = g; // it counts as the first of two collections in a row
+    sInARow = 1u;
+    if (!CoverRange()) {
+      NoteNoRoom(g);
+      sBackground.RestWithoutHeap();
+      return false;
+    }
+    Bind(now, state, pool);
+    sHelped = pool.IsParallel();
+    sSweeping = false;
+    sMainBits = lua::PointerBits(g->mainthread);
+    sEpoch = sweep_shadow::sRootListEpoch.load(std::memory_order_relaxed);
+    try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
+      Reset(now, "a load");
+      MarkFromRoots(now);
+      Gather(sWeak, &Participant::weak); // none is cleared yet: the next collection goes through all of them
+      Gather(sRemoved, &Participant::removed);
+      Gather(sFunctions, &Participant::functions);
+      Gather(sModes, &Participant::modes);
+      Gather(sStaticChildren, &Participant::staticChildren);
+      for (Participant& p : sParticipants) {
+        p.recent.clear();
+        p.shrink.clear(); // every thread is read again by the next one
+        now.walked += std::exchange(p.walked, 0u);
+      }
+      sweep_shadow::Forget(g);
+      if (sweep_boundaries::HeapBoundaries* const boundaries = sweep_boundaries::ClaimBoundaries(g)) {
+        for (int list = 0; list < sweep_boundaries::kListCount; ++list) {
+          NoteSurvivors(*boundaries, list);
+        }
+      }
+    } catch (const std::exception& error) {
+      ++sFailures;
+      scfa::Warnf("lua_GcMarkAtLoad: %s, the next collections mark everything", error.what());
+      DropLog();
+      if (dynamic_cast<const std::bad_alloc*>(&error) != nullptr) {
+        NoteNoRoom(g);
+        sBackground.RestWithoutHeap();
+      } else {
+        sBackground.Rest();
+      }
+      return false;
+    }
+    link_log::tLog.g = g; // from here on, this thread logs what is linked into rootgc
+    link_log::tLog.objects.clear();
+    sNoRoomFrom = 0;
+    sAskAll = true;
+    sWalked = now.walked;
+    sValid.store(true, std::memory_order_release);
+    sBackground.Start(true);
+    scfa::Logf("lua_GcMarkAtLoad: %zu objects, %.1f ms", sWalked, lua::GcTimer::TicksToMs(lua::GcTimer::Now() - start));
+    return true;
+  }
+
+  /**
+   * lua_GcCheck: the arrays are the lists, object for object, and the counts are what the lists of what is marked add
+   * up to. Data given up since the sweep may be half changed (a tidying without room): nobody reads them again.
+   */
   void CheckArrays(
     const global_State* const g
   )
@@ -5870,6 +6643,13 @@ namespace gc_update
     bool
   ) noexcept
   {}
+  [[nodiscard]] inline bool MarkLoaded(
+    lua_State* const
+  ) noexcept
+  {
+    return false;
+  }
+
   inline void StepEnded(
     const global_State*
   ) noexcept
@@ -5912,6 +6692,14 @@ void lua::SimStepEnded(
   }
 }
 
+bool lua::MarkLoadedHeap(
+  const LuaPlus::LuaState* const state
+)
+{
+  return moho::lua_GcMarkAtLoad && state != nullptr && state->m_state != nullptr &&
+    gc_update::MarkLoaded(state->m_state);
+}
+
 [[gnu::noinline]] void lua::object_links::UnlinkSigned(
   LuaObject& object
 ) noexcept
@@ -5936,7 +6724,9 @@ moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
     gc_update::ScratchBytes(),
     gc_update::sGatherReady.load() * gc_update::kGatherBlock,
     static_cast<long>(gc_update::sGiveBacks.load()),
-    gc_update::sByKeys.load()
+    gc_update::sByKeys.load(),
+    gc_update::sAlone.load(),
+    gc_update::sLost.load()
   };
 #else
   return {};

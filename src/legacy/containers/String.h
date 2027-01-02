@@ -43,7 +43,7 @@ namespace fa
      */
     string(
       const string& other
-    ) noexcept
+    )
     {
       if (other.myRes == 15U && other.mySize <= 15U) {
         bx = other.bx;
@@ -56,7 +56,7 @@ namespace fa
 
     string& operator=(
       const string& other
-    ) noexcept
+    )
     {
       if (myRes == 15U && other.myRes == 15U && other.mySize <= 15U) {
         bx = other.bx;
@@ -129,7 +129,7 @@ namespace fa
      */
     string(
       const char* s
-    ) noexcept
+    )
     {
       InitFrom(s, s != nullptr ? std::strlen(s) : 0U);
     }
@@ -139,7 +139,7 @@ namespace fa
      */
     explicit string(
       std::string_view sv
-    ) noexcept
+    )
     {
       InitFrom(sv.data(), sv.size());
     }
@@ -151,16 +151,18 @@ namespace fa
     explicit string(
       const char* p,
       std::size_t n
-    ) noexcept
+    )
     {
       InitFrom(p, p != nullptr ? n : 0U);
     }
 
-    /** From [first, last) pointer range. */
+    /**
+     * From [first, last) pointer range.
+     */
     explicit string(
       const char* first,
       const char* last
-    ) noexcept
+    )
       : string(first, (first && last && last >= first) ? static_cast<std::size_t>(last - first) : 0u)
     {}
 
@@ -208,7 +210,9 @@ namespace fa
       return is_sso() ? myRes == 15U : bx.ptr != nullptr;
     }
 
-    // ReSharper disable once IdentifierTypo
+    /**
+     * ReSharper disable once IdentifierTypo
+     */
     static constexpr std::size_t npos = static_cast<std::size_t>(-1);
 
     /**
@@ -326,7 +330,7 @@ namespace fa
     /**
      * resize(newSize, ch) - grows the buffer when needed.
      */
-    bool resize(std::size_t newSize, char ch = '\0') noexcept;
+    bool resize(std::size_t newSize, char ch = '\0');
 
     /**
      * append(ptr,len) - grows the buffer when needed. The source may lie
@@ -335,7 +339,7 @@ namespace fa
     bool append(
       const char* s,
       const std::size_t n
-    ) noexcept
+    )
     {
       if (s != nullptr && basic_sanity() && n <= static_cast<std::size_t>(myRes) - mySize) {
         char* const p = raw_data_mut_unsafe();
@@ -352,7 +356,7 @@ namespace fa
      */
     bool append(
       const std::string_view sv
-    ) noexcept
+    )
     {
       return append(sv.data(), sv.size());
     }
@@ -363,7 +367,7 @@ namespace fa
     bool append(
       const std::size_t count,
       const char ch
-    ) noexcept
+    )
     {
       if (basic_sanity() && count <= static_cast<std::size_t>(myRes) - mySize) {
         char* const p = raw_data_mut_unsafe();
@@ -380,7 +384,7 @@ namespace fa
      */
     bool push_back(
       const char ch
-    ) noexcept
+    )
     {
       return append(1uz, ch);
     }
@@ -389,7 +393,7 @@ namespace fa
      * reserve(newCap) - grows the buffer to hold at least `newCap`
      * characters. Never shrinks, matching MSVC8.
      */
-    void reserve(std::size_t newCap) noexcept;
+    void reserve(std::size_t newCap);
 
     /**
      * find(char, pos) - naive scan; returns npos if not found
@@ -403,11 +407,15 @@ namespace fa
     [[nodiscard]]
     std::size_t find(std::string_view needle, std::size_t pos = 0) const noexcept;
 
-    /** find(const char* s, size_t pos, size_t n) - MSVC-compatible overload. Interprets `s[0 .. n-1]` as the needle. */
+    /**
+     * find(const char* s, size_t pos, size_t n) - MSVC-compatible overload. Interprets `s[0 .. n-1]` as the needle.
+     */
     [[nodiscard]]
     std::size_t find(const char* s, std::size_t pos, std::size_t n) const noexcept;
 
-    /// `std::string`'s C++20/23 membership tests, so engine code reads the same for both strings.
+    /**
+     * `std::string`'s C++20/23 membership tests, so engine code reads the same for both strings.
+     */
     [[nodiscard]] bool starts_with(
       const std::string_view prefix
     ) const noexcept
@@ -432,7 +440,9 @@ namespace fa
     {
       return view().ends_with(ch);
     }
-    /// Exactly `find(...) != npos`, the spelling it replaces (a string failing `basic_sanity` holds nothing).
+    /**
+     * Exactly `find(...) != npos`, the spelling it replaces (a string failing `basic_sanity` holds nothing).
+     */
     [[nodiscard]] bool contains(
       const std::string_view needle
     ) const noexcept
@@ -450,7 +460,7 @@ namespace fa
      * replace(pos, count, repl) - in-place only. Replaces range [pos, pos+count) with repl; returns false if size would
      * exceed capacity.
      */
-    bool replace(std::size_t pos, std::size_t count, std::string_view repl) noexcept;
+    bool replace(std::size_t pos, std::size_t count, std::string_view repl);
 
     /**
      * operator[] - unchecked access (like MSVC of that era in Release)
@@ -471,7 +481,7 @@ namespace fa
      * Assign from C-string; in-place when it fits the current capacity,
      * otherwise through `assign_owned`, which takes a block of its own.
      */
-    string& operator=(const char* s) noexcept;
+    string& operator=(const char* s);
 
     /**
      * Implicit view conversion so that std::string can assign/append from us safely.
@@ -498,15 +508,16 @@ namespace fa
     string& assign(
       std::size_t count,
       char ch
-    ) noexcept
+    )
     {
+      (void)ensure_capacity(count); // before the old text goes: a refusal leaves it
       clear();
       (void)append(count, ch);
       return *this;
     }
     string& assign(
       const char* s
-    ) noexcept
+    )
     {
       return (*this = s);
     }
@@ -515,9 +526,9 @@ namespace fa
      * Resets this string to empty SSO state and assigns full contents from
      * another string.
      */
-    string& reset_and_assign(const string& other) noexcept;
+    string& reset_and_assign(const string& other);
 
-    string& assign(const char* data, std::size_t size) noexcept;
+    string& assign(const char* data, std::size_t size);
 
     string& erase(
       const std::size_t pos = 0,
@@ -579,7 +590,9 @@ namespace fa
       return string(src, len);
     }
 
-    /** Compare with another fa::string. */
+    /**
+     * Compare with another fa::string.
+     */
     friend bool operator==(
       const string& a,
       const string& b
@@ -588,7 +601,9 @@ namespace fa
       return eq_buf_(a.raw_data_unsafe(), a.mySize, b.raw_data_unsafe(), b.mySize);
     }
 
-    /** Compare with std::string_view (RHS). */
+    /**
+     * Compare with std::string_view (RHS).
+     */
     friend bool operator==(
       const string& a,
       const std::string_view b
@@ -597,7 +612,9 @@ namespace fa
       return eq_buf_(a.raw_data_unsafe(), a.mySize, b.data(), b.size());
     }
 
-    /** Compare with std::string_view (LHS). */
+    /**
+     * Compare with std::string_view (LHS).
+     */
     friend bool operator==(
       const std::string_view a,
       const string& b
@@ -606,7 +623,9 @@ namespace fa
       return b == a;
     }
 
-    /** Compare with C-string (RHS). Treats nullptr as empty. */
+    /**
+     * Compare with C-string (RHS). Treats nullptr as empty.
+     */
     friend bool operator==(
       const string& a,
       const char* b
@@ -617,7 +636,9 @@ namespace fa
       return eq_buf_(a.raw_data_unsafe(), a.mySize, b, std::char_traits<char>::length(b));
     }
 
-    /** Compare with C-string (LHS). */
+    /**
+     * Compare with C-string (LHS).
+     */
     friend bool operator==(
       const char* a,
       const string& b
@@ -698,21 +719,27 @@ namespace fa
       return compare(rhs.view()) < 0;
     }
 
-    /** string + string */
-    [[nodiscard]] string operator+(const string& rhs) const noexcept;
+    /**
+     * string + string
+     */
+    [[nodiscard]] string operator+(const string& rhs) const;
 
-    /** string + std::string_view */
-    [[nodiscard]] string operator+(std::string_view rhs) const noexcept;
+    /**
+     * string + std::string_view
+     */
+    [[nodiscard]] string operator+(std::string_view rhs) const;
 
-    /** string + C-string */
-    [[nodiscard]] string operator+(const char* rhs) const noexcept;
+    /**
+     * string + C-string
+     */
+    [[nodiscard]] string operator+(const char* rhs) const;
 
     /**
      * operator+= appends in place.
      */
     string& operator+=(
       const string& rhs
-    ) noexcept
+    )
     {
       const std::string_view view = rhs.view();
       (void)append(view.data(), view.size());
@@ -721,7 +748,7 @@ namespace fa
 
     string& operator+=(
       const char* rhs
-    ) noexcept
+    )
     {
       if (rhs != nullptr) {
         (void)append(rhs, std::strlen(rhs));
@@ -731,18 +758,20 @@ namespace fa
 
     string& operator+=(
       const char ch
-    ) noexcept
+    )
     {
       (void)push_back(ch);
       return *this;
     }
 
   private:
-    /** Constructor body: inline up to 15 characters, its own heap block above. */
+    /**
+     * Constructor body: inline up to 15 characters, its own heap block above.
+     */
     void InitFrom(
       const char* const p,
       const std::size_t n
-    ) noexcept
+    )
     {
       if (n <= 15U) {
         if (n != 0U) {
@@ -760,14 +789,14 @@ namespace fa
      * Grows the capacity to at least `need` characters as MSVC8's string does: the request is rounded up with `| 15`,
      * and a growth by less than half becomes a growth by half.
      */
-    bool ensure_capacity(std::size_t need) noexcept;
+    bool ensure_capacity(std::size_t need);
 
-    void InitHeap(const char* p, std::size_t n) noexcept;
+    void InitHeap(const char* p, std::size_t n);
     void TidyHeap(uint32_t newSize) noexcept;
-    void CopySlow(const string& other) noexcept;
-    string& AssignSlow(const string& other) noexcept;
-    bool AppendSlow(const char* s, std::size_t n) noexcept;
-    bool AppendSlow(std::size_t count, char ch) noexcept;
+    void CopySlow(const string& other);
+    string& AssignSlow(const string& other);
+    bool AppendSlow(const char* s, std::size_t n);
+    bool AppendSlow(std::size_t count, char ch);
 
     static unsigned char ascii_tolower_(
       unsigned char ch
@@ -778,7 +807,9 @@ namespace fa
         : ch;
     }
 
-    /** Storage cleared as raw memory and never built: no size, no capacity, no first character. */
+    /**
+     * Storage cleared as raw memory and never built: no size, no capacity, no first character.
+     */
     [[nodiscard]] bool is_zeroed_() const noexcept
     {
       return mySize == 0U && myRes == 0U && bx.buf[0] == '\0';

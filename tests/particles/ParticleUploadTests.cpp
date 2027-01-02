@@ -46,6 +46,7 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "scfa/gal/DepthStencilTarget.hpp"
 #include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/Error.hpp"
@@ -55,6 +56,8 @@ namespace moho
 {
   extern int ren_ParticleLinearUpload;
   extern int ren_ParticleBatch;
+  extern bool ren_ParticleCoarse;
+  extern float ren_ParticleCoarseSteps;
   extern int ren_ParticleMerge;
   extern int ren_ParticleTrim;
   extern int ren_ParticleVertices;
@@ -82,7 +85,9 @@ namespace
 
   using InstanceBytes = std::vector<std::uint8_t>;
 
-  /** A particle whose every value differs from the others', so that two swapped ones show. */
+  /**
+   * A particle whose every value differs from the others', so that two swapped ones show.
+   */
   [[nodiscard]] SWorldParticle Particle(
     const int id,
     const float life = kLife
@@ -106,7 +111,9 @@ namespace
     return particle;
   }
 
-  /** What the vertex shader reads for `Particle(id)`, in the order of its vertex format, put in at `frame`. */
+  /**
+   * What the vertex shader reads for `Particle(id)`, in the order of its vertex format, put in at `frame`.
+   */
   [[nodiscard]] InstanceBytes Expected(
     const int id,
     const float frame
@@ -162,7 +169,9 @@ namespace
     return ids;
   }
 
-  /** A pool of `buffers` buffers and buckets that take from it. */
+  /**
+   * A pool of `buffers` buffers and buckets that take from it.
+   */
   class Pool
   {
   public:
@@ -195,7 +204,9 @@ namespace
       return bucket;
     }
 
-    /** How many buffers no bucket holds. */
+    /**
+     * How many buffers no bucket holds.
+     */
     [[nodiscard]] std::size_t Free()
     {
       std::vector<ParticleBuffer*> taken;
@@ -210,7 +221,9 @@ namespace
       return count;
     }
 
-    /** The buffer taken next. */
+    /**
+     * The buffer taken next.
+     */
     [[nodiscard]] ParticleBuffer& Next()
     {
       return *mBuffers.back();
@@ -222,7 +235,9 @@ namespace
     std::vector<std::unique_ptr<SParticleRenderBucket>> mBuckets;
   };
 
-  /** Lets `count` particles with ids from `first` wait in the bucket; `texture` is both of their textures. */
+  /**
+   * Lets `count` particles with ids from `first` wait in the bucket; `texture` is both of their textures.
+   */
   void AddPending(
     SParticleRenderBucket& bucket,
     const int count,
@@ -249,7 +264,9 @@ namespace
     return *static_cast<const ParticleBuffer*>(item.mParticleBuffer);
   }
 
-  /** The ids of everything that was put into the bucket's buffers, oldest first. */
+  /**
+   * The ids of everything that was put into the bucket's buffers, oldest first.
+   */
   [[nodiscard]] std::vector<int> UploadedIds(
     const SParticleRenderBucket& bucket
   )
@@ -263,7 +280,9 @@ namespace
     return ids;
   }
 
-  /** A texture that says when it is deleted. */
+  /**
+   * A texture that says when it is deleted.
+   */
   class LoggedTexture final : public CParticleTexture
   {
   public:
@@ -286,7 +305,9 @@ namespace
     std::vector<int>& mDeleted;
   };
 
-  /** Puts the recording device in place, and the switches back afterwards. */
+  /**
+   * Puts the recording device in place, and the switches back afterwards.
+   */
   class ParticleTest : public testing::Test
   {
   protected:
@@ -308,7 +329,9 @@ namespace
       SetParticleVerticesReady(false);
     }
 
-    /** Calls `call` each time a buffer is used for the first time, with how many were before it. */
+    /**
+     * Calls `call` each time a buffer is used for the first time, with how many were before it.
+     */
     template <class Call>
     void OnNewBuffer(
       Call call
@@ -329,7 +352,9 @@ namespace
     const int mVertices = ren_ParticleVertices;
   };
 
-  /** Each test runs with `ren_ParticleLinearUpload` off and on: both give the same buffers. */
+  /**
+   * Each test runs with `ren_ParticleLinearUpload` off and on: both give the same buffers.
+   */
   class ParticleUpload : public ParticleTest, public testing::WithParamInterface<int>
   {
   protected:
@@ -349,7 +374,9 @@ namespace
     }
   );
 
-  /** A depth target without a card: what it was made with. */
+  /**
+   * A depth target without a card: what it was made with.
+   */
   class DepthTarget final : public scfa::gal::DepthStencilTarget
   {
   public:
@@ -368,8 +395,10 @@ namespace
     scfa::gal::DepthStencilTargetContext mContext;
   };
 
-  // The map editor's particle preview draws soft particles over a depth target that no shader can read:
-  // there they need a copy of it, whatever the device allows.
+  /**
+   * The map editor's particle preview draws soft particles over a depth target that no shader can read:
+   * there they need a copy of it, whatever the device allows.
+   */
   TEST(
     SharedDepth,
     OnlyATargetMadeForSamplingIsReadInPlace
@@ -612,7 +641,9 @@ namespace
     EXPECT_EQ(deleted, Sequence(0, 802));
   }
 
-  /** Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`). */
+  /**
+   * Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`).
+   */
   void PackPending(
     SParticleRenderBucket& bucket,
     const std::size_t each
@@ -688,7 +719,9 @@ namespace
     EXPECT_TRUE(bucket.pendingParticles.empty());
   }
 
-  /** The particles of one draw, one behind the other, whichever way it hands them to the card. */
+  /**
+   * The particles of one draw, one behind the other, whichever way it hands them to the card.
+   */
   [[nodiscard]] InstanceBytes DrawnParticles(
     const IndexedDraw& draw
   )
@@ -729,7 +762,9 @@ namespace
     return ids;
   }
 
-  /** Adds an effect that has the techniques, and what each draw sent. */
+  /**
+   * Adds an effect that has the techniques, and what each draw sent.
+   */
   class ParticleDraw : public ParticleTest
   {
   protected:
@@ -756,7 +791,9 @@ namespace
       ParticleTest::TearDown();
     }
 
-    /** What drawing the prepared buckets sends to the card, with `batch` as `ren_ParticleBatch`. */
+    /**
+     * What drawing the prepared buckets sends to the card, with `batch` as `ren_ParticleBatch`.
+     */
     [[nodiscard]] InstanceBytes Draw(
       const std::vector<SParticleRenderBucket*>& buckets,
       const int batch
@@ -773,7 +810,9 @@ namespace
       return std::move(sent);
     }
 
-    /** A frame's uploads, as `CWorldParticles::RenderEffects` does them. */
+    /**
+     * A frame's uploads, as `CWorldParticles::RenderEffects` does them.
+     */
     static void Prepare(
       const std::vector<SParticleRenderBucket*>& buckets,
       const int batch,
@@ -842,7 +881,9 @@ namespace
     EXPECT_EQ(techniques, (std::vector<std::string>{"Test_ALPHABLEND"})); // one draw for the three
   }
 
-  /** `ren_ParticleBatch`, and whether its particles are drawn as plain vertices (`ren_ParticleVertices`). */
+  /**
+   * `ren_ParticleBatch`, and whether its particles are drawn as plain vertices (`ren_ParticleVertices`).
+   */
   class GatheredDraw : public ParticleDraw, public testing::WithParamInterface<std::pair<int, int>>
   {};
 
@@ -855,8 +896,10 @@ namespace
     }
   );
 
-  // Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
-  // full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+  /**
+   * Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
+   * full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+   */
   TEST_P(
     GatheredDraw,
     EachFrameSendsWhatTheBuffersSend
@@ -1293,7 +1336,9 @@ namespace
     EXPECT_TRUE(ParticleBatchActive());
   }
 
-  /** A texture sheet with a texture of its own that nobody may use. */
+  /**
+   * A texture sheet with a texture of its own that nobody may use.
+   */
   class NamedSheet final : public RD3DTextureResource
   {
   public:
@@ -1318,7 +1363,9 @@ namespace
     void* mPlace = nullptr;
   };
 
-  /** `ren_ParticleMerge` on a device that can do it, with merged techniques for two blends of the tag Test. */
+  /**
+   * `ren_ParticleMerge` on a device that can do it, with merged techniques for two blends of the tag Test.
+   */
   class MergedDraw : public ParticleDraw
   {
   protected:
@@ -1327,7 +1374,8 @@ namespace
       ParticleDraw::SetUp();
       device->features = scfa::gal::kGpuFeatureEffectTextureList;
       device->onDraw = [this](const IndexedDraw& draw) {
-        if (building && scfa::gal::gPipelineDeferDepth > 0) {
+        const bool lacks = building || (ownBuilding && !draw.technique.starts_with("Merged"));
+        if (lacks && scfa::gal::gPipelineDeferDepth > 0) {
           ++scfa::gal::gDeferredDraws;
           techniques.emplace_back("left out");
           return;
@@ -1361,10 +1409,13 @@ namespace
       GetParticleMergeRunsShaderVar().mEffectVariable.reset();
       D3D_GetDevice()->mResources.mEffects.clear();
       ren_ParticleMerge = mMerge;
+      scfa::gal::gFramePacing = {};
       ParticleDraw::TearDown();
     }
 
-    /** Finds each particle's bucket by its id, and compares what the shaders would look up with it. */
+    /**
+     * Finds each particle's bucket by its id, and compares what the shaders would look up with it.
+     */
     void CheckTable(
       const IndexedDraw& draw
     )
@@ -1425,6 +1476,7 @@ namespace
     };
     std::vector<const SParticleRenderBucket*> bucketOf; // by a particle's id
     bool building = false;                              // draws that may wait for their pipeline have to
+    bool ownBuilding = false;                           // those with a bucket's own technique have to
 
   private:
     const int mMerge = ren_ParticleMerge;
@@ -1507,6 +1559,51 @@ namespace
     EXPECT_EQ(drawn(), each);
   }
 
+  /**
+   * The frames wait for the card: the buckets draw themselves, and share again once they don't.
+   */
+  TEST_F(
+    MergedDraw,
+    BucketsShareOnlyWhileTheFramesDoNotWaitForTheCard
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 3; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    const std::vector<std::string> each(3, "Test_ALPHABLEND");
+    const std::vector<std::string> together{"MergedAlpha"};
+    const auto after = [&](const float cardWaitMs, const int frames) {
+      for (int frame = 0; frame < frames; ++frame) {
+        scfa::gal::gFramePacing = {100.0f, cardWaitMs, scfa::gal::gFramePacing.frame + 1U};
+        Prepare(buckets, 1, 1.0f);
+        const InstanceBytes sent = Draw(buckets, 1);
+        EXPECT_EQ(sent.size(), 30U * kInstance);
+        EXPECT_TRUE(sent == Draw(buckets, 0));
+        Prepare(buckets, 1, 1.0f); // a second view of the same frame
+        EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+      }
+      return techniques;
+    };
+    EXPECT_EQ(after(0.0f, 5), together);
+    ownBuilding = true;
+    EXPECT_EQ(
+      after(50.0f, 100),
+      (std::vector<std::string>{"left out", "MergedAlpha", "left out", "MergedAlpha", "left out", "MergedAlpha"})
+    ) << "the merged pipeline stands in while a bucket's own is built";
+    ownBuilding = false;
+    EXPECT_EQ(after(50.0f, 1), each);
+    for (const int always : {2, 3}) {
+      ren_ParticleMerge = always;
+      EXPECT_EQ(after(50.0f, 1), together) << always;
+    }
+    ren_ParticleMerge = 1;
+    EXPECT_EQ(after(50.0f, 1), each);
+    EXPECT_EQ(after(0.0f, 200), together);
+  }
+
   TEST_F(
     MergedDraw,
     ABucketThatIsGoneTakesNoOtherAlong
@@ -1554,7 +1651,9 @@ namespace
     EXPECT_EQ(techniques, std::vector<std::string>(2, "MergedAlpha"));
   }
 
-  /** `ren_ParticleTrim` with the two techniques, and textures of which a different part shows. */
+  /**
+   * `ren_ParticleTrim` with the two techniques, and textures of which a different part shows.
+   */
   class TrimmedDraw : public MergedDraw
   {
   protected:
@@ -1611,7 +1710,9 @@ namespace
       std::filesystem::remove_all(folder, error);
     }
 
-    /** The corners are numbered from 2, and the triangles use them all. */
+    /**
+     * The corners are numbered from 2, and the triangles use them all.
+     */
     static void CheckFan(
       const IndexedDraw& draw
     )
@@ -1633,7 +1734,9 @@ namespace
       }
     }
 
-    /** What the shader's table should have for a texture. */
+    /**
+     * What the shader's table should have for a texture.
+     */
     [[nodiscard]] std::vector<float> TableOf(
       const std::size_t sheet,
       const particletrim::Shown shown,
@@ -1647,7 +1750,9 @@ namespace
       return floats;
     }
 
-    /** Draws until the thread has the shapes of all; the ids that were drawn last. */
+    /**
+     * Draws until the thread has the shapes of all; the ids that were drawn last.
+     */
     std::vector<int> DrawTrimmed(
       const std::vector<SParticleRenderBucket*>& buckets
     )
@@ -1730,6 +1835,82 @@ namespace
     EXPECT_EQ(corners.back(), 4U);
   }
 
+  /**
+   * ren_ParticleCoarse
+   */
+  TEST_F(
+    TrimmedDraw,
+    ALargeViewDrawsSoftParticlesInBlocksOfPixels
+  )
+  {
+    using scfa::gal::CoarseShading;
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (const int index : {2, 0, 1}) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    ren_ParticleBatch = 1; // on before the first view is told
+    ren_ParticleMerge = 1;
+    device->features |= scfa::gal::kGpuFeatureShadingRates;
+    particlemerge::Techniques built = particlemerge::BuiltTechniques();
+    built.coarse = true;
+    std::vector<CoarseShading> rates;
+    device->onDraw = [&rates, record = device->onDraw](const IndexedDraw& draw) {
+      record(draw);
+      rates.push_back(draw.coarse);
+    };
+    const auto look = [&](const std::uint32_t width, const std::uint32_t height) {
+      device->viewport[0] = width;
+      device->viewport[1] = height;
+      BindParticleTrimView();
+    };
+    const auto table = [&](const float steps) {
+      std::vector<float> together;
+      for (const std::size_t index : {2U, 0U, 1U}) {
+        std::vector<float> one(kFloats);
+        const particletrim::Shape shape = particletrim::FindShape(files[index], particletrim::Shown::Alpha, {});
+        particletrim::WriteShape(&shape, one.data(), steps);
+        together.insert(together.end(), one.begin(), one.end());
+      }
+      return together;
+    };
+    float at = 1.0f;
+    const auto drawn = [&] {
+      Prepare(buckets, 1, at += 1.0f);
+      EXPECT_EQ(DrawTrimmed(buckets), Sequence(0, 30));
+      EXPECT_EQ(tables.size(), 1U);
+      rates.erase(rates.begin(), rates.end() - 1);
+      return std::pair(rates.back(), tables.back());
+    };
+    using Drawn = std::pair<CoarseShading, std::vector<float>>;
+
+    look(3840U, 2160U);
+    EXPECT_TRUE(ParticleCoarseWanted());
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f))) << "not built yet";
+    particlemerge::SetBuiltTechniques(built);
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Drawn, table(6.0f)));
+    EXPECT_EQ(drawn().first, CoarseShading::Drawn) << "each draw says so anew";
+
+    look(1920U, 1080U); // a small second view
+    EXPECT_TRUE(ParticleCoarseWanted()) << "the effect isn't built anew for it";
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f)));
+    look(3840U, 2160U);
+    ren_ParticleCoarseSteps = 12.0f;
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Drawn, table(12.0f)));
+    ren_ParticleCoarseSteps = 6.0f;
+    ren_ParticleCoarse = false;
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f)));
+    ren_ParticleCoarse = true;
+    device->features = scfa::gal::kGpuFeatureEffectTextureList;
+    EXPECT_FALSE(ParticleCoarseWanted()) << "the card shades every pixel";
+    EXPECT_EQ(drawn().first, CoarseShading::Off);
+    ren_ParticleMerge = 0;
+    device->features |= scfa::gal::kGpuFeatureShadingRates;
+    EXPECT_FALSE(ParticleCoarseWanted());
+    look(640U, 480U); // the next test's
+  }
+
   TEST_F(
     TrimmedDraw,
     AnAnimationNeedsParticlesWithTheSameFrames
@@ -1762,7 +1943,9 @@ namespace
     EXPECT_EQ(corners.back(), 4U) << "one shape can't hold for both";
   }
 
-  /** The game's own world of particles, with the effect among the device's. */
+  /**
+   * The game's own world of particles, with the effect among the device's.
+   */
   class WorldParticles : public ParticleDraw
   {
   protected:
@@ -1922,7 +2105,9 @@ namespace
     EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), extra);
   }
 
-  /** The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets. */
+  /**
+   * The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets.
+   */
   class WorldTrails : public WorldParticles
   {
   protected:
@@ -1941,7 +2126,9 @@ namespace
       ren_TrailBatch = mBatch;
     }
 
-    /** Trail segments with ids from `first`: the id is where they start. */
+    /**
+     * Trail segments with ids from `first`: the id is where they start.
+     */
     void Add(
       const int count,
       const int first,
@@ -1958,7 +2145,9 @@ namespace
       }
     }
 
-    /** The ids of the segments drawn in a frame, in the order the card draws them. */
+    /**
+     * The ids of the segments drawn in a frame, in the order the card draws them.
+     */
     [[nodiscard]] const std::vector<int>& Draw(
       const float frame
     )

@@ -22,13 +22,19 @@ namespace scfa::editor
    */
   std::string WriteZip(const std::vector<ZipEntry>& entries);
 
-  /** What packaging a map folder found: the files that go in, and what is wrong (errors) or worth a look (warnings). */
+  /**
+   * What packaging a map folder found: the files that go in, and what is wrong (errors) or worth a look (warnings).
+   */
   struct PackagePlan
   {
-    /** The folder's name, `name.vNNNN`, the zip's only top folder. */
+    /**
+     * The folder's name, `name.vNNNN`, the zip's only top folder.
+     */
     std::string folder;
     int version = 0;
-    /** The files that go in, relative to the folder. */
+    /**
+     * The files that go in, relative to the folder.
+     */
     std::vector<std::string> files;
     std::vector<std::string> errors;
     std::vector<std::string> warnings;
@@ -41,7 +47,9 @@ namespace scfa::editor
   PackagePlan
   PlanPackage(const std::string& folder, const std::string& scenario, const std::vector<std::string>& files);
 
-  /** The version of a `name.vNNNN` folder, or 0. */
+  /**
+   * The version of a `name.vNNNN` folder, or 0.
+   */
   int FolderVersion(const std::string& folder);
 
   /**
@@ -50,6 +58,8 @@ namespace scfa::editor
    */
   std::string WithMapVersion(const std::string& scenario, int version);
 
-  /** Every file under a folder on disk, relative to it with '/' between folders. */
+  /**
+   * Every file under a folder on disk, relative to it with '/' between folders.
+   */
   std::vector<std::string> FilesUnder(const std::filesystem::path& folder);
 } // namespace scfa::editor

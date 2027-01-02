@@ -48,6 +48,7 @@ namespace
                 GameInfo = function() return {PlayerOptions = players} end,
                 LocalPlayerID = function() return 1 end,
                 IsSinglePlayer = function() return false end,
+                SlotMenu = function() return {'remove_to_kik'}, {'Kick Player'} end,
             },
             links = {mode = 'peer', links = 'native', peers = {{id = '77', login = 'Other'}, peer}},
             OpenSlotMenu = function(self, slot) slotMenu = slot end,
@@ -95,7 +96,9 @@ TEST_F(
   )");
 }
 
-// The players' line names the way the game runs, and the chat tells when a link leaves Steam and when it is back.
+/**
+ * The players' line names the way the game runs, and the chat tells when a link leaves Steam and when it is back.
+ */
 TEST_F(
   LuaRoomLinkReconnect,
   AGameOverSteamSaysSoAndTellsWhenALinkLeavesSteam
@@ -136,8 +139,10 @@ TEST_F(
   EXPECT_EQ(Str("return Look('direct')"), "P2P  -  waiting for players | nil");
 }
 
-// The seat can change hands while the menu is open, so the choice names the player too:
-// https://github.com/Draiget/scfa-re/issues/976
+/**
+ * The seat can change hands while the menu is open, so the choice names the player too:
+ * https://github.com/Draiget/scfa-re/issues/976
+ */
 TEST_F(
   LuaRoomLinkReconnect,
   AChoiceInTheSlotMenuNamesThePlayerWhomTheMenuShowed
@@ -255,6 +260,27 @@ TEST_F(
   )");
 }
 
+/**
+ * The lobby changes names, so another player's link can carry the name that this player has in the room.
+ */
+TEST_F(
+  LuaRoomLinkReconnect,
+  APlayerWithTheNameOfAnotherOnesLinkGetsTheirOwn
+)
+{
+  Run(R"(
+    function ScfaNet_ReconnectPeer(id) requested = id; return true end
+    table.insert(view.links.peers, 1, {id = '7', login = 'Guest', connected = true, path = 'relayed'})
+    assert(view:LinkOf(players[2]) == 'direct')
+    assert(click(100) and menu)
+    menu.pick(menu.items[1])
+    assert(requested == '42')
+    players[2] = {Human = true, OwnerID = 9, PlayerName = 'Guest'} -- no link of their own
+    local _, _, link = view:LinkOf(players[2])
+    assert(link == nil)
+  )");
+}
+
 TEST_F(
   LuaRoomLinkReconnect,
   OnlySuccessfulRequestsStartACooldownForThatPeer
@@ -308,7 +334,7 @@ TEST_F(
 {
   Run(R"(
     function ScfaNet_ReconnectPeer(id) error('unexpected reconnect') end
-    assert(not click(100, 'wide', true) and not slotMenu)
+    assert(click(100, 'wide', true) and slotMenu == 2 and not menu) -- the link has no left click of its own
     local function slotClick(x, layout)
         assert(click(x, layout) and slotMenu == 2 and not menu)
     end
@@ -332,8 +358,10 @@ TEST_F(
   )");
 }
 
-// The rows are refreshed on the frame after a seat changed hands. A press before that was meant for the player whom the
-// row still shows: https://github.com/Draiget/scfa-re/issues/967
+/**
+ * The rows are refreshed on the frame after a seat changed hands. A press before that was meant for the player whom the
+ * row still shows: https://github.com/Draiget/scfa-re/issues/967
+ */
 TEST_F(
   LuaRoomLinkReconnect,
   APressOnARowWhoseSeatChangedHandsDoesNothing

@@ -12,9 +12,11 @@
 #include <unistd.h>
 
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 #endif
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cerrno>
 #include <charconv>
@@ -47,7 +49,9 @@ namespace scfa::headless
 {
   namespace
   {
-    /** The first calls of every function: nil, nil and so on, 0 to 15 of them, which say how many it takes. */
+    /**
+     * The first calls of every function: nil, nil and so on, 0 to 15 of them, which say how many it takes.
+     */
     constexpr int kProbeCalls = 16;
 
     enum class EPhase : std::int32_t
@@ -57,7 +61,9 @@ namespace scfa::headless
       Tick,
     };
 
-    /** What a copy of the process tells the one that watches it, and what stays of every function's calls. */
+    /**
+     * What a copy of the process tells the one that watches it, and what stays of every function's calls.
+     */
     struct SProgress
     {
       std::atomic<std::uint32_t> sequence;
@@ -107,7 +113,9 @@ namespace scfa::headless
 
     // ---- what the script calls -------------------------------------------------------------------------------------
 
-    /** `seed(name, call)`: the same call gets the same random numbers in every run. */
+    /**
+     * `seed(name, call)`: the same call gets the same random numbers in every run.
+     */
     int LuaSeed(
       lua_State* const lua
     )
@@ -121,7 +129,9 @@ namespace scfa::headless
       return 0;
     }
 
-    /** `rand(n)`: 1 to n. */
+    /**
+     * `rand(n)`: 1 to n.
+     */
     int LuaRand(
       lua_State* const lua
     )
@@ -131,7 +141,9 @@ namespace scfa::headless
       return 1;
     }
 
-    /** `mark(call, text)`: the call that comes next. */
+    /**
+     * `mark(call, text)`: the call that comes next.
+     */
     int LuaMark(
       lua_State* const lua
     )
@@ -145,7 +157,9 @@ namespace scfa::headless
       return 0;
     }
 
-    /** `done(ok, message, refused count or -1, with good values)`: how it went. */
+    /**
+     * `done(ok, message, refused count or -1, with good values)`: how it went.
+     */
     int LuaDone(
       lua_State* const lua
     )
@@ -166,7 +180,9 @@ namespace scfa::headless
       return 0;
     }
 
-    /** `call(function, arguments, count)`: with `count` arguments, nil ones included. */
+    /**
+     * `call(function, arguments, count)`: with `count` arguments, nil ones included.
+     */
     int LuaCall(
       lua_State* const lua
     )
@@ -201,7 +217,9 @@ namespace scfa::headless
       return true;
     }
 
-    /** Runs the script's function `name` with numbers; its first result as a number, or -1 with the error printed. */
+    /**
+     * Runs the script's function `name` with numbers; its first result as a number, or -1 with the error printed.
+     */
     [[nodiscard]] int CallScript(
       lua_State* const lua,
       const char* const name,
@@ -244,7 +262,9 @@ namespace scfa::headless
       return name;
     }
 
-    /** The calls `from` to `to` of a function, and then the beats in which what they left behind is used. */
+    /**
+     * The calls `from` to `to` of a function, and then the beats in which what they left behind is used.
+     */
     void RunCalls(
       moho::Sim& sim,
       const int function,
@@ -320,7 +340,9 @@ namespace scfa::headless
       return plan;
     }
 
-    /** The script and its functions in the sim's Lua state; the number of functions it found, or -1. */
+    /**
+     * The script and its functions in the sim's Lua state; the number of functions it found, or -1.
+     */
     [[nodiscard]] int LoadScript(
       moho::Sim& sim
     )
@@ -357,7 +379,9 @@ namespace scfa::headless
       std::_Exit(exitCode);
     }
 
-    /** Calls in this process, for a crash to be looked at: "Unit.SetSpeedMult:17-17", or a function's name alone. */
+    /**
+     * Calls in this process, for a crash to be looked at: "Unit.SetSpeedMult:17-17", or a function's name alone.
+     */
     void RunOnly(
       moho::Sim& sim,
       const int functions
@@ -410,7 +434,9 @@ namespace scfa::headless
     constexpr int kExitThrew = 97;
     constexpr int kExitStuck = 98;
 
-    /** A group of calls for one copy of the process. */
+    /**
+     * A group of calls for one copy of the process.
+     */
     struct SJob
     {
       int function = 0;
@@ -484,17 +510,16 @@ namespace scfa::headless
       stack.ss_sp = handlerStack;
       stack.ss_size = sizeof(handlerStack);
       (void)::sigaltstack(&stack, nullptr);
-      struct sigaction action{};
-      action.sa_sigaction = &OnSignal;
-      action.sa_flags = SA_SIGINFO | SA_ONSTACK;
-      sigemptyset(&action.sa_mask);
-      for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGUSR2}) {
-        (void)::sigaction(signalNumber, &action, nullptr);
-      }
+      const int refused = platform::posix::TakeSignals(&OnSignal, SA_ONSTACK);
+      const int refusedToEnd =
+        platform::posix::TakeSignals(&OnSignal, SA_ONSTACK, std::array{SIGUSR2}); // the watcher's
       const int output = ::open(OutputPath("job_" + std::to_string(slot)).c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
       if (output >= 0) {
         (void)::dup2(output, 1);
         (void)::dup2(output, 2);
+      }
+      if (refused != 0 || refusedToEnd != 0) {
+        std::println("BADCALLS the system refused a handler for signal {}", refused != 0 ? refused : refusedToEnd);
       }
       gProgress += slot;
       int exitCode = 0;
@@ -656,7 +681,9 @@ namespace scfa::headless
         }
       }
 
-      /** What became of a copy. Every call of its job is still run once more or answered for. */
+      /**
+       * What became of a copy. Every call of its job is still run once more or answered for.
+       */
       void Finish(
         const std::size_t slot,
         const SRunning& ended,
@@ -715,7 +742,9 @@ namespace scfa::headless
         }
       }
 
-      /** After the first calls: how many arguments the function takes is known, and so are its other calls. */
+      /**
+       * After the first calls: how many arguments the function takes is known, and so are its other calls.
+       */
       void PlanCalls(
         const int function
       )
@@ -836,7 +865,9 @@ namespace scfa::headless
       double mReported = 0.0;
     };
 
-    /** Memory that the copies share with this process. */
+    /**
+     * Memory that the copies share with this process.
+     */
     [[nodiscard]] void* SharedMemory(
       const std::size_t bytes
     )

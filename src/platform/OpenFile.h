@@ -31,7 +31,9 @@
  */
 namespace platform
 {
-  /** A path as UTF-8 text, for a message; path.string() would use the code page. */
+  /**
+   * A path as UTF-8 text, for a message; path.string() would use the code page.
+   */
   [[nodiscard]] inline std::string PathText(
     const std::filesystem::path& path
   )
@@ -40,8 +42,10 @@ namespace platform
     return std::string(text.begin(), text.end());
   }
 
-  /** fopen of a path; nullptr when it can't be opened. On Windows nobody else writes the file meanwhile, and a
-   * `shortLived` one stays off the disk while memory lasts. */
+  /**
+   * fopen of a path; nullptr when it can't be opened. On Windows nobody else writes the file meanwhile, and a
+   * `shortLived` one stays off the disk while memory lasts.
+   */
   [[nodiscard]] inline std::FILE* OpenFile(
     const std::filesystem::path& path,
     const char* const mode,
@@ -61,7 +65,9 @@ namespace platform
 #endif
   }
 
-  /** The same for a file that one process reads while another still writes it: both open it with this. */
+  /**
+   * The same for a file that one process reads while another still writes it: both open it with this.
+   */
   [[nodiscard]] inline std::FILE* OpenSharedFile(
     const std::filesystem::path& path,
     const char* const mode
@@ -74,7 +80,9 @@ namespace platform
 #endif
   }
 
-  /** A new file to write and read back that is gone when it is closed. */
+  /**
+   * A new file to write and read back that is gone when it is closed.
+   */
   [[nodiscard]] inline std::FILE* OpenScratchFile(
     const std::filesystem::path& path,
     const bool shortLived = false
@@ -92,7 +100,9 @@ namespace platform
 #endif
   }
 
-  /** The bytes from here to the end of an open file; nothing for a pipe or a console. */
+  /**
+   * The bytes from here to the end of an open file; nothing for a pipe or a console.
+   */
   [[nodiscard]] inline std::optional<std::uint64_t> BytesLeft(
     std::FILE* const file
   )

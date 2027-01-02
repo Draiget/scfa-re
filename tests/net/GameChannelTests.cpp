@@ -66,8 +66,10 @@ namespace
     }
   };
 
-  // Passes datagrams to the other connector, losing `loss` of the game channel's (never the handshake's: the shipped
-  // handshake repeats itself every second, which would only slow the test).
+  /**
+   * Passes datagrams to the other connector, losing `loss` of the game channel's (never the handshake's: the shipped
+   * handshake repeats itself every second, which would only slow the test).
+   */
   struct Pipe final : INetPeerTransport
   {
     CNetUDPConnector* to = nullptr;

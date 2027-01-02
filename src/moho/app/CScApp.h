@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "scfa/core/time/Timer.h"
@@ -11,6 +12,7 @@
 #include "moho/app/IWinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/DefaultSize.h"
+#include "scfa/view/ResolveScreen.h"
 
 class ShellPoint;
 
@@ -60,18 +62,31 @@ namespace moho
   [[nodiscard]] bool APP_FitsResolution();
 
   /**
-   * @brief The main window goes full screen at a resolution, or in Borderless window without one: the only place that
+   * @brief What the plan of the screen is made from (scfa/view/ResolveScreen.h), but for the 3D resolution: the
+   * resolution that full screen has now, and who can bring it to the display.
+   */
+  void APP_AddResolution(scfa::view::ScreenChoices& choices, scfa::view::ScreenAbilities& can);
+
+  /**
+   * @brief The main window goes full screen at a resolution, or at the display's own without one: the only place that
    * decides whether the display switches to it (APP_FitsResolution) or the picture has it, from the next
    * APP_FitFullscreenHeadToFrame on and also when the display changes. For one head.
    * @param refreshHz The rate to switch the display to, 0 for the desktop's.
+   * @param givesWay Full screen, which makes room for another program (APP_GiveWayToOtherPrograms); false for
+   * Borderless window, which stays in sight.
    * @return True when the display is in a mode of the game's own now. Else the window still has to cover the display as
    * it is (platform::window::SetDesktopFullscreen).
    */
-  [[nodiscard]] bool APP_TakeResolution(ScreenExtent resolution, int refreshHz);
+  [[nodiscard]] bool APP_TakeResolution(ScreenExtent resolution, int refreshHz, bool givesWay);
 
   /**
-   * @brief On Windows, minimize a fitted fullscreen game on the only display when another program takes the
-   * keyboard. Elsewhere SDL and the window manager handle focus loss.
+   * @brief The options Display mode and Resolution as the profile holds them, for ReadScreenMode.
+   */
+  [[nodiscard]] std::string APP_SavedScreenMode();
+
+  /**
+   * @brief On Windows, minimizes the game on the only display in Full screen when another program takes the
+   * keyboard. Elsewhere SDL and the window manager handle focus loss, and a display in a mode of the game's own.
    */
   void APP_GiveWayToOtherPrograms();
 
@@ -90,11 +105,14 @@ namespace moho
    */
   bool APP_BindDevice(CD3DDevice& device, scfa::gal::DeviceContext& context);
 
-  /** @brief Whether a mode of the game waits for the system to open or close a full-screen space (SC_PrimaryAdapter).
+  /**
+   * @brief Whether a mode of the game waits for the system to open or close a full-screen space (SC_PrimaryAdapter).
    */
   [[nodiscard]] bool APP_ModeWaits();
 
-  /** @brief Asks for the waiting mode again. It waits anew when the space is not settled yet. */
+  /**
+   * @brief Asks for the waiting mode again. It waits anew when the space is not settled yet.
+   */
   void APP_TakeUpWaitingMode();
 
   /**
@@ -104,7 +122,9 @@ namespace moho
    */
   void APP_LeaveModeWaiting(int tries, float milliseconds);
 
-  /** @brief Moves the game to the display that was chosen while a mode waited (SC_Display), once none waits. */
+  /**
+   * @brief Moves the game to the display that was chosen while a mode waited (SC_Display), once none waits.
+   */
   void APP_MoveDisplayIfDue();
 
   /**
@@ -127,7 +147,9 @@ namespace moho
    */
   void APP_WaitForFullscreenStart(bool refused);
 
-  /** @brief Whether the last APP_BindDevice failed. */
+  /**
+   * @brief Whether the device has nothing to draw into, as its last rebind failed (CD3DDevice::RebindFailed).
+   */
   [[nodiscard]] bool APP_DeviceUnbound();
 
   /**
@@ -199,8 +221,10 @@ public:
     [[nodiscard]]
     float Median() const;
 
-    /// Added in our engine implementation (`wld_FrameClock`): the mean of the
-    /// samples `Median` looks at.
+    /**
+     * Added in our engine implementation (`wld_FrameClock`): the mean of the
+     * samples `Median` looks at.
+     */
     [[nodiscard]] float Mean() const;
   };
 
@@ -253,18 +277,26 @@ public:
   bool AppDoSuppressWindowsKeys() const override;
 
 public:
-  // In FA complete-object layout. Constructor leaves this slot untouched.
+  /**
+   * In FA complete-object layout. Constructor leaves this slot untouched.
+   */
   std::uint32_t unknown40;
-  // (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
+  /**
+   * (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
+   */
   std::uint32_t usingScreensaver;
   std::uint8_t initialized;
   std::uint8_t isMinimized;
   std::uint8_t reserved4A[2];
   WSupComFrame* supcomFrame;
-  // The second head's frame, a WSupComFrame like the first
-  // (CreateAppFrame builds it through the same constructor).
+  /**
+   * The second head's frame, a WSupComFrame like the first
+   * (CreateAppFrame builds it through the same constructor).
+   */
   WSupComFrame* frame;
-  // First-frame timing gate
+  /**
+   * First-frame timing gate
+   */
   std::uint8_t firstFramePending;
   std::uint8_t reserved55[3];
   scfa::time::Timer curTime;

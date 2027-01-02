@@ -271,7 +271,9 @@ if not rawget(getfenv(1), 'GetSessionClients') then
             slot.eject:Hide()
             slot.ping:Show()
             if client.connected then
-                slot.ping:SetText(LOCF("%s: %d", "<LOC UI_Disco0003>Ping (ms)", client.ping))
+                -- 0 until it is measured
+                slot.ping:SetText(LOCF("%s: %s", "<LOC UI_Disco0003>Ping (ms)",
+                    client.ping > 0 and string.format('%d', client.ping) or '-'))
                 slot.ping:SetColor('FFbadbdb')
             else
                 slot.ping:SetText(LOC("<LOC connectivity_0003>Not Connected"))

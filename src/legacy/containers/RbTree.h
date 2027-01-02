@@ -47,7 +47,9 @@ namespace fa
     struct rb_links
     {
       rb_links* next;
-      /** The parent (the header for the root, the root for the header) with the colour in bit 0: set means black. */
+      /**
+       * The parent (the header for the root, the root for the header) with the colour in bit 0: set means black.
+       */
       std::uintptr_t parentAndColor;
       rb_links* left;
       rb_links* right;
@@ -75,7 +77,9 @@ namespace fa
       {
         parentAndColor &= ~std::uintptr_t{1};
       }
-      /** Gives this node the colour of `other`. */
+      /**
+       * Gives this node the colour of `other`.
+       */
       void set_color_of(
         const rb_links* const other
       ) noexcept
@@ -83,7 +87,9 @@ namespace fa
         parentAndColor = (parentAndColor & ~std::uintptr_t{1}) | (other->parentAndColor & std::uintptr_t{1});
       }
 
-      /** True for a header: the only links whose `next` is themselves. */
+      /**
+       * True for a header: the only links whose `next` is themselves.
+       */
       [[nodiscard]] bool is_header() const noexcept
       {
         return next == this;
@@ -92,14 +98,18 @@ namespace fa
 
     static_assert(alignof(rb_links) >= 2, "bit 0 of a node's address holds the colour");
 
-    /** One tree node: the links, then the value. */
+    /**
+     * One tree node: the links, then the value.
+     */
     template <class V>
     struct rb_node : rb_links
     {
       V value;
     };
 
-    /** True for a red node; a missing child counts as black. */
+    /**
+     * True for a red node; a missing child counts as black.
+     */
     [[nodiscard]] inline bool rb_is_red(
       const rb_links* const n
     ) noexcept
@@ -107,7 +117,9 @@ namespace fa
       return n != nullptr && !n->is_black();
     }
 
-    /** Rightmost (largest) node of the subtree rooted at `n`. */
+    /**
+     * Rightmost (largest) node of the subtree rooted at `n`.
+     */
     [[nodiscard]] inline rb_links* rb_max(
       rb_links* n
     ) noexcept
@@ -118,7 +130,9 @@ namespace fa
       return n;
     }
 
-    /** The node before `n` in key order: the largest node from the header, and the header from the smallest node. */
+    /**
+     * The node before `n` in key order: the largest node from the header, and the header from the smallest node.
+     */
     [[nodiscard]] inline rb_links* rb_prev(
       rb_links* n
     ) noexcept
@@ -139,7 +153,9 @@ namespace fa
       return ancestor;
     }
 
-    /** Lifts `n`'s right child into `n`'s place. */
+    /**
+     * Lifts `n`'s right child into `n`'s place.
+     */
     inline void rb_rotate_left(
       rb_links* const head,
       rb_links* const n
@@ -165,7 +181,9 @@ namespace fa
       n->set_parent(pivot);
     }
 
-    /** Lifts `n`'s left child into `n`'s place. */
+    /**
+     * Lifts `n`'s left child into `n`'s place.
+     */
     inline void rb_rotate_right(
       rb_links* const head,
       rb_links* const n
@@ -275,7 +293,9 @@ namespace fa
       head->parent()->set_black();
     }
 
-    /** Restores the black heights after a black node was unlinked from under `fixParent`; `fix` took its place. */
+    /**
+     * Restores the black heights after a black node was unlinked from under `fixParent`; `fix` took its place.
+     */
     inline void rb_erase_fixup(
       rb_links* const head,
       rb_links* fix,
@@ -450,12 +470,16 @@ namespace fa
 // 64-bit tree object at a pointer, a count and its allocator without padding.
 #pragma pack(push, 4)
 
-    /** Holds the key comparator; an empty comparator is a base class and takes no room. */
+    /**
+     * Holds the key comparator; an empty comparator is a base class and takes no room.
+     */
     template <class Compare, bool = std::is_empty_v<Compare> && !std::is_final_v<Compare>>
     class rb_compare_carrier;
 
-    // Public inheritance: a private base would make comp() unusable when Compare is a private nested type of the
-    // owning class (CD3DTextureBatcher::TextureAtlasEntryLess).
+    /**
+     * Public inheritance: a private base would make comp() unusable when Compare is a private nested type of the
+     * owning class (CD3DTextureBatcher::TextureAtlasEntryLess).
+     */
     template <class Compare>
     class rb_compare_carrier<Compare, true> : public Compare
     {
@@ -501,7 +525,9 @@ namespace fa
       Compare comp_{};
     };
 
-    /** Holds the node allocator the same way. */
+    /**
+     * Holds the node allocator the same way.
+     */
     template <class Alloc, bool = std::is_empty_v<Alloc> && !std::is_final_v<Alloc>>
     class rb_alloc_carrier;
 
@@ -564,7 +590,9 @@ namespace fa
       Alloc alloc_{};
     };
 
-    /** Bidirectional iterator over a tree: one pointer, to a node's links or to the header. */
+    /**
+     * Bidirectional iterator over a tree: one pointer, to a node's links or to the header.
+     */
     template <class Traits, bool IsConst>
     class rb_iterator
     {
@@ -583,7 +611,9 @@ namespace fa
         : node_(n)
       {}
 
-      /** Implicit non-const to const conversion, as in the standard containers. */
+      /**
+       * Implicit non-const to const conversion, as in the standard containers.
+       */
       template <bool OtherConst>
         requires(IsConst && !OtherConst)
       rb_iterator(
@@ -642,7 +672,9 @@ namespace fa
         return copy;
       }
 
-      /** The node this iterator stands on; not to be read through for `end()`, which has no value. */
+      /**
+       * The node this iterator stands on; not to be read through for `end()`, which has no value.
+       */
       [[nodiscard]] node_type* node() const noexcept
       {
         return static_cast<node_type*>(node_);
@@ -671,7 +703,9 @@ namespace fa
       rb_links* node_ = nullptr;
     };
 
-    /** `fa::set` traits: the key is the stored value. */
+    /**
+     * `fa::set` traits: the key is the stored value.
+     */
     template <class Key, class Less = std::less<Key>, class Alloc = default_rb_allocator<Key>>
     struct rb_set_traits
     {
@@ -688,7 +722,9 @@ namespace fa
       }
     };
 
-    /** `fa::map` traits: the key is `value_type::first`. */
+    /**
+     * `fa::map` traits: the key is `value_type::first`.
+     */
     template <
       class Key,
       class T,
@@ -735,12 +771,16 @@ namespace fa
       using iterator = rb_iterator<Traits, false>;
       using const_iterator = rb_iterator<Traits, true>;
 
-      /** Whether the `*_unique` lookups and `find_or_emplace` may search once (`rb_is_builtin_order`). */
+      /**
+       * Whether the `*_unique` lookups and `find_or_emplace` may search once (`rb_is_builtin_order`).
+       */
       static constexpr bool one_search = rb_is_builtin_order<key_compare, key_type>;
 
       // ---- lifetime ----------------------------------------------------
 
-      /** An empty tree: buys the header. */
+      /**
+       * An empty tree: buys the header.
+       */
       rb_tree()
         : head_(buy_head())
         , size_(0)
@@ -877,7 +917,9 @@ namespace fa
         return *this;
       }
 
-      /** Destroys every element, largest key first, then frees the header. */
+      /**
+       * Destroys every element, largest key first, then frees the header.
+       */
       ~rb_tree()
       {
         clear();
@@ -892,22 +934,30 @@ namespace fa
         return this->comp();
       }
 
-      /** The header, which is `end()`. */
+      /**
+       * The header, which is `end()`.
+       */
       [[nodiscard]] rb_links* header() const noexcept
       {
         return head_;
       }
-      /** The root node, null in an empty tree. */
+      /**
+       * The root node, null in an empty tree.
+       */
       [[nodiscard]] rb_links* root() const noexcept
       {
         return head_->parent();
       }
-      /** The smallest node, the header in an empty tree. */
+      /**
+       * The smallest node, the header in an empty tree.
+       */
       [[nodiscard]] rb_links* leftmost() const noexcept
       {
         return head_->left;
       }
-      /** The largest node, the header in an empty tree. */
+      /**
+       * The largest node, the header in an empty tree.
+       */
       [[nodiscard]] rb_links* rightmost() const noexcept
       {
         return head_->right;
@@ -922,7 +972,9 @@ namespace fa
         return size_ == 0;
       }
 
-      /** Most elements a tree may hold: the values that fit 32 bits of bytes. */
+      /**
+       * Most elements a tree may hold: the values that fit 32 bits of bytes.
+       */
       [[nodiscard]] static constexpr size_type max_size() noexcept
       {
         constexpr std::uint32_t count = 0xFFFFFFFFu / sizeof(value_type);
@@ -931,7 +983,9 @@ namespace fa
 
       // ---- lookup ------------------------------------------------------
 
-      /** First node whose key does not order before `k`, or the header. */
+      /**
+       * First node whose key does not order before `k`, or the header.
+       */
       [[nodiscard]] rb_links* lower_bound_node(
         const key_type& k
       ) const
@@ -948,7 +1002,9 @@ namespace fa
         return found;
       }
 
-      /** First node whose key orders after `k`, or the header. */
+      /**
+       * First node whose key orders after `k`, or the header.
+       */
       [[nodiscard]] rb_links* upper_bound_node(
         const key_type& k
       ) const
@@ -984,7 +1040,9 @@ namespace fa
         return result;
       }
 
-      /** `equal_range` for a tree of unique keys. */
+      /**
+       * `equal_range` for a tree of unique keys.
+       */
       [[nodiscard]] std::pair<rb_links*, rb_links*> equal_range_unique(
         const key_type& k
       ) const
@@ -1000,7 +1058,9 @@ namespace fa
         }
       }
 
-      /** `count` for a tree of unique keys. */
+      /**
+       * `count` for a tree of unique keys.
+       */
       [[nodiscard]] size_type count_unique(
         const key_type& k
       ) const
@@ -1012,7 +1072,9 @@ namespace fa
         }
       }
 
-      /** Node holding `k` (the first of equal keys), or the header when absent. */
+      /**
+       * Node holding `k` (the first of equal keys), or the header when absent.
+       */
       [[nodiscard]] rb_links* find_node(
         const key_type& k
       ) const
@@ -1026,7 +1088,9 @@ namespace fa
 
       // ---- modifiers ---------------------------------------------------
 
-      /** Inserts `v` behind every equal key, so equal keys stay in insertion order. */
+      /**
+       * Inserts `v` behind every equal key, so equal keys stay in insertion order.
+       */
       node_type* insert_equal(
         const value_type& v
       )
@@ -1048,7 +1112,9 @@ namespace fa
         return insert_at(addLeft, where, before, v);
       }
 
-      /** Inserts `v` unless its key is present; then answers with the node that holds the key and `false`. */
+      /**
+       * Inserts `v` unless its key is present; then answers with the node that holds the key and `false`.
+       */
       std::pair<node_type*, bool> insert_unique(
         const value_type& v
       )
@@ -1074,8 +1140,10 @@ namespace fa
         return {insert_at(addLeft, where, before, v), true};
       }
 
-      /** Unique insert that tries the gap at `hint` first and falls back to `insert_unique` when `v` does not belong
-       * there. */
+      /**
+       * Unique insert that tries the gap at `hint` first and falls back to `insert_unique` when `v` does not belong
+       * there.
+       */
       node_type* insert_hint(
         const_iterator hint,
         const value_type& v
@@ -1109,7 +1177,9 @@ namespace fa
         return insert_unique(v).first;
       }
 
-      /** The hinted insert of the multi containers: an equal key may go on either side of the hint. */
+      /**
+       * The hinted insert of the multi containers: an equal key may go on either side of the hint.
+       */
       node_type* insert_hint_equal(
         const_iterator hint,
         const value_type& v
@@ -1245,7 +1315,9 @@ namespace fa
         return next;
       }
 
-      /** Erases `[first, last)` in ascending order and returns `last`; the whole tree goes through `clear()`. */
+      /**
+       * Erases `[first, last)` in ascending order and returns `last`; the whole tree goes through `clear()`.
+       */
       rb_links* erase_range(
         rb_links* first,
         rb_links* const last
@@ -1262,7 +1334,9 @@ namespace fa
         return first;
       }
 
-      /** Erases every element equal to `k` and returns how many there were. */
+      /**
+       * Erases every element equal to `k` and returns how many there were.
+       */
       size_type erase(
         const key_type& k
       )
@@ -1276,7 +1350,9 @@ namespace fa
         return count;
       }
 
-      /** `erase` by key for a tree of unique keys. */
+      /**
+       * `erase` by key for a tree of unique keys.
+       */
       size_type erase_unique(
         const key_type& k
       )
@@ -1293,7 +1369,9 @@ namespace fa
         }
       }
 
-      /** Destroys every element, largest key first, and leaves the tree empty. */
+      /**
+       * Destroys every element, largest key first, and leaves the tree empty.
+       */
       void clear() noexcept
       {
         destroy_subtree(root());
@@ -1333,7 +1411,9 @@ namespace fa
         return Traits::key_of(static_cast<const node_type*>(n)->value);
       }
 
-      /** Storage for one node. */
+      /**
+       * Storage for one node.
+       */
       [[nodiscard]] node_type* alloc_raw()
       {
         return std::allocator_traits<node_allocator_type>::allocate(this->alloc(), 1);
@@ -1346,7 +1426,9 @@ namespace fa
         std::allocator_traits<node_allocator_type>::deallocate(this->alloc(), n, 1);
       }
 
-      /** The links of an empty tree's header: black, no root, itself as the smallest, the largest and the next. */
+      /**
+       * The links of an empty tree's header: black, no root, itself as the smallest, the largest and the next.
+       */
       static void reset_head(
         rb_links* const h
       ) noexcept
@@ -1357,7 +1439,9 @@ namespace fa
         h->right = h;
       }
 
-      /** Allocates a header, straight from the heap: it is links only, so it does not take a node's room. */
+      /**
+       * Allocates a header, straight from the heap: it is links only, so it does not take a node's room.
+       */
       [[nodiscard]] static rb_links* buy_head()
       {
         rb_links* const h = static_cast<rb_links*>(::operator new(sizeof(rb_links)));
@@ -1372,7 +1456,9 @@ namespace fa
         ::operator delete(h);
       }
 
-      /** Allocates a node and builds its value; frees the node if that throws. `rb_link` sets the links. */
+      /**
+       * Allocates a node and builds its value; frees the node if that throws. `rb_link` sets the links.
+       */
       template <class... Args>
       [[nodiscard]] node_type* buy_node(
         Args&&... args
@@ -1396,7 +1482,9 @@ namespace fa
         free_raw(n);
       }
 
-      /** Destroys the subtree at `rootNode`, largest key first: a call for each right child, a loop to the left. */
+      /**
+       * Destroys the subtree at `rootNode`, largest key first: a call for each right child, a loop to the left.
+       */
       void destroy_subtree(
         rb_links* rootNode
       ) noexcept
@@ -1431,8 +1519,10 @@ namespace fa
         other.size_ = 0;
       }
 
-      /** Buys a node and links it under `where` on the given side (`rb_link` explains `before`); throws
-       * `std::length_error` at `max_size() - 1` elements. */
+      /**
+       * Buys a node and links it under `where` on the given side (`rb_link` explains `before`); throws
+       * `std::length_error` at `max_size() - 1` elements.
+       */
       template <class... Args>
       node_type* insert_at(
         const bool addLeft,

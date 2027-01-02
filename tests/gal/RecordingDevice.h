@@ -31,7 +31,9 @@
  */
 namespace scfa::gal::recording
 {
-  /** One `VertexBuffer::Lock`, in bytes. */
+  /**
+   * One `VertexBuffer::Lock`, in bytes.
+   */
   struct BufferLock
   {
     std::size_t offset = 0;
@@ -147,7 +149,9 @@ namespace scfa::gal::recording
     }
   };
 
-  /** One indexed draw, with what was bound for it. */
+  /**
+   * One indexed draw, with what was bound for it.
+   */
   struct IndexedDraw
   {
     struct Stream
@@ -167,6 +171,7 @@ namespace scfa::gal::recording
     Stream streams[2];
     std::vector<std::uint8_t> contents[2];             // the streams' buffers as they were at the draw
     std::vector<std::shared_ptr<Texture>> textureList; // SetEffectTextureList's
+    CoarseShading coarse = CoarseShading::Off;         // SetCoarseShading's
 
     [[nodiscard]] const std::uint8_t* At(
       const std::size_t stream,
@@ -195,9 +200,14 @@ namespace scfa::gal::recording
     std::string technique;                                            // the one that is drawing
     std::function<bool(std::uint32_t)> allowVertexBuffer;             // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
+    std::function<void(DeviceContext&)> onReset;                      // without it a reset throws
+    std::function<void()> onPresent;
+    bool showsAhead = false;  // each picture is shown when it is drawn, as by d3d_ShowAhead
+    int cooperativeLevel = 0; // 0 fine, 1 wants a reset, 2 lost
     std::uint32_t verifiedPaths = 0U;
     std::uint32_t features = 0U; // of the kGpuFeature... bits
     bool samplesBoundDepth = false;
+    std::uint32_t viewport[2] = {0U, 0U};           // width and height, for a test that asks for them
     std::map<std::uint32_t, std::uint32_t> strides; // bytes a vertex, of the formats with one stream that a test needs
 
     void* GetLog() override
@@ -361,10 +371,13 @@ namespace scfa::gal::recording
       NotRecorded();
     }
     void Reset(
-      DeviceContext*
+      DeviceContext* const context
     ) override
     {
-      NotRecorded();
+      if (!onReset) {
+        NotRecorded();
+      }
+      onReset(*context);
     }
     void Reset() override
     {
@@ -372,11 +385,22 @@ namespace scfa::gal::recording
     }
     int TestCooperativeLevel() override
     {
-      return 0;
+      return cooperativeLevel;
     }
     void BeginScene() override {}
     void EndScene() override {}
-    void Present() override {}
+    void Present() override
+    {
+      if (onPresent) {
+        onPresent();
+      }
+    }
+    bool EndFrame(
+      bool
+    ) override
+    {
+      return showsAhead;
+    }
     void SetCursor(
       const CursorContext*
     ) override
@@ -393,10 +417,15 @@ namespace scfa::gal::recording
     ) override
     {}
     void GetViewport(
-      D3DVIEWPORT9*
+      D3DVIEWPORT9* const out
     ) override
     {
-      NotRecorded();
+      if (viewport[0] == 0U) {
+        NotRecorded();
+      }
+      *out = D3DVIEWPORT9{};
+      out->Width = viewport[0];
+      out->Height = viewport[1];
     }
     void Clear(
       bool,
@@ -501,8 +530,16 @@ namespace scfa::gal::recording
     {
       mBound.textureList.assign(textures, textures + count);
     }
+    void SetCoarseShading(
+      const CoarseShading how
+    ) override
+    {
+      mBound.coarse = how;
+    }
 
-    /** Off when `onDraw` takes what it needs itself: the buffers of a large scene are not copied per draw then. */
+    /**
+     * Off when `onDraw` takes what it needs itself: the buffers of a large scene are not copied per draw then.
+     */
     bool keepContents = true;
     std::function<void(const IndexedDraw&)> onDraw;
 
@@ -511,7 +548,9 @@ namespace scfa::gal::recording
     IndexedDraw mBound;
   };
 
-  /** A technique of one pass that tells the device its name while it draws. */
+  /**
+   * A technique of one pass that tells the device its name while it draws.
+   */
   class RecordedTechnique final : public EffectTechnique
   {
   public:
@@ -575,7 +614,9 @@ namespace scfa::gal::recording
     RecordingDevice& mDevice;
   };
 
-  /** A variable that keeps the last vectors it was given. What no test needed yet throws. */
+  /**
+   * A variable that keeps the last vectors it was given. What no test needed yet throws.
+   */
   class RecordedVectors final : public EffectVariable
   {
   public:
@@ -694,7 +735,9 @@ namespace scfa::gal::recording
     fa::string mName;
   };
 
-  /** An effect that has a technique of every name, and the variables a test gives it. */
+  /**
+   * An effect that has a technique of every name, and the variables a test gives it.
+   */
   class RecordedEffect final : public Effect
   {
   public:

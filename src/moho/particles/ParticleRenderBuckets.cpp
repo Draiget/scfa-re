@@ -11,6 +11,8 @@
 #include <cstring>
 #include <limits>
 #include <new>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
@@ -47,11 +49,13 @@
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/VertexBuffer.hpp"
 #include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "moho/console/CConCommand.h"
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/PipelineDefer.h"
 #include "moho/render/GpuPathSettings.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace
 {
@@ -187,7 +191,9 @@ namespace
 
   static_assert(sizeof(STrailVertex) == 0x34, "STrailVertex size must be 0x34");
 
-  /// Vertices emitted per trail segment: two ribbon ends, two sides each.
+  /**
+   * Vertices emitted per trail segment: two ribbon ends, two sides each.
+   */
   inline constexpr std::size_t kTrailSegmentVertexCount = 4U;
 
   /**
@@ -339,8 +345,10 @@ namespace moho
     };
 
     std::unordered_map<const ParticleBuffer*, ParticleBufferShadow> sParticleShadows;
-    // The refracting particles', always kept: the frame copy they read is made only around them
-    // (ren_RefractionCopyRect).
+    /**
+     * The refracting particles', always kept: the frame copy they read is made only around them
+     * (ren_RefractionCopyRect).
+     */
     std::unordered_map<const ParticleBuffer*, ParticleBufferShadow> sRefractingParticles;
 
     constexpr std::int32_t kRefractingBlendMode = 5;
@@ -379,7 +387,9 @@ namespace moho
       out.reach = (speed + 0.5f * acceleration * particle.lifetime) * particle.lifetime;
     }
 
-    /** Where the vertex shader puts the particle's middle, `t` after its start (particle.fx WorldVS). */
+    /**
+     * Where the vertex shader puts the particle's middle, `t` after its start (particle.fx WorldVS).
+     */
     void PlaceShadow(
       const ShadowParticle& p,
       const bool drag,
@@ -458,19 +468,25 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation: consume a bucket linearly instead of
-    // moving its whole remaining vector after every 200-particle upload. The
-    // public one-batch entry point uses the same guard and keeps its
-    // consumed-prefix contract.
+    /**
+     * Added in our engine implementation: consume a bucket linearly instead of
+     * moving its whole remaining vector after every 200-particle upload. The
+     * public one-batch entry point uses the same guard and keeps its
+     * consumed-prefix contract.
+     */
     struct ParticlePendingCursor
     {
       fa::vector<SWorldParticle>& particles;
-      // Capture the switch once: a callback cannot change cursor semantics mid-call.
+      /**
+       * Capture the switch once: a callback cannot change cursor semantics mid-call.
+       */
       const bool linearUpload;
       std::size_t consumed = 0U;
 
-      // Vector3<float> is trivially copyable (moho/math/Vector3.h), so only the
-      // owning members can make a particle move throw: they are checked here.
+      /**
+       * Vector3<float> is trivially copyable (moho/math/Vector3.h), so only the
+       * owning members can make a particle move throw: they are checked here.
+       */
       static_assert(
         std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTexture)> &&
           std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mRampTexture)> &&
@@ -534,7 +550,9 @@ namespace moho
       }
     };
 
-    /** Added in our engine implementation (`wld_BeatAhead`): the same for the packed runs, one of them at a time. */
+    /**
+     * Added in our engine implementation (`wld_BeatAhead`): the same for the packed runs, one of them at a time.
+     */
     struct PackedRunCursor
     {
       std::vector<PackedParticleRun>& runs;
@@ -780,7 +798,9 @@ namespace moho
 
   namespace
   {
-    /** Uploads all that `pending` has, into the bucket's last work item and new ones; false without a free buffer. */
+    /**
+     * Uploads all that `pending` has, into the bucket's last work item and new ones; false without a free buffer.
+     */
     template <class Source>
     bool FillParticleBucketFrom(
       SParticleRenderBucket& bucket,
@@ -874,9 +894,10 @@ namespace moho
   TConVar<int> gTConVar_ren_ParticleMerge(
     "ren_ParticleMerge",
     "Draw gathered particle buckets (ren_ParticleBatch) that follow one another and blend alike with one instanced "
-    "draw, which looks each bucket's textures up in a list: the same particles in the same order. 1 (the default) with "
-    "Direct3D 12, 0 never. 2 is as 1, with a count of buckets and draws in the log now and then. Turning it on in a "
-    "game builds the particle effect anew, with the shaders for it.",
+    "draw, which looks each bucket's textures up in a list: the same particles in the same order. That saves processor "
+    "time and costs the card some. 1 (the default) with Direct3D 12, except while the frames wait for the card; 0 "
+    "never, 3 with Direct3D 12 in every frame. 2 is as 3, with a count of buckets and draws in the log now and then. "
+    "Turning it on in a game builds the particle effect anew, with the shaders for it.",
     &ren_ParticleMerge
   );
 
@@ -932,12 +953,104 @@ namespace moho
     return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
   }
 
+  bool ren_ParticleCoarse = true;
+  float ren_ParticleCoarseSteps = 6.0f;
+
+  TConVar<bool> gTConVar_ren_ParticleCoarse(
+    "ren_ParticleCoarse",
+    "Shade particles once for a block of 2x2 pixels where that can't be seen: those whose picture is soft at the size "
+    "they have on the screen, as smoke, dust and glows are. Sparks and other sharp ones, and the edges of all of them, "
+    "keep every pixel. On views of 5 million pixels and more (4K), with Direct3D 12 on cards that can shade in blocks, "
+    "and with ren_ParticleMerge and ren_ParticleTrim on. Turning it on in a game builds the particle effect anew.",
+    &ren_ParticleCoarse
+  );
+
+  TConVar<float> gTConVar_ren_ParticleCoarseSteps(
+    "ren_ParticleCoarseSteps",
+    "How much a particle that ren_ParticleCoarse shades in blocks may differ from one shaded for every pixel, in steps "
+    "of 255, but for a few of its pixels. The default is 6; 0 shades every pixel, 1000 nearly all particles in blocks.",
+    &ren_ParticleCoarseSteps
+  );
+
+  namespace
+  {
+    /**
+     * Added in our engine implementation (`ren_ParticleCoarse`): smaller views have too few pixels to save, and there a
+     * block of them is a larger part of the picture.
+     */
+    constexpr float kCoarseViewPixels = 5.0e6f;
+    bool sCoarseView = false;     // of the pass that is drawn now
+    bool sCoarseViewSeen = false; // of any so far
+
+    /**
+     * The steps of 255 that particles may change by in the pass that is drawn now; 0: every pixel is shaded.
+     */
+    [[nodiscard]] float CoarseSteps()
+    {
+      return sCoarseView && particlemerge::BuiltTechniques().coarse && ParticleCoarseWanted() ? ren_ParticleCoarseSteps
+                                                                                              : 0.0f;
+    }
+
+    /**
+     * While it lives, draws are shaded as coarsely as their vertex shader says.
+     */
+    class CoarseDraws
+    {
+    public:
+      explicit CoarseDraws(
+        scfa::gal::Device* const device
+      )
+        : mDevice(device)
+      {
+        if (mDevice != nullptr) {
+          mDevice->SetCoarseShading(scfa::gal::CoarseShading::Drawn);
+        }
+      }
+      CoarseDraws(const CoarseDraws&) = delete;
+      CoarseDraws& operator=(const CoarseDraws&) = delete;
+      ~CoarseDraws()
+      {
+        if (mDevice != nullptr) {
+          mDevice->SetCoarseShading(scfa::gal::CoarseShading::Off);
+        }
+      }
+
+    private:
+      scfa::gal::Device* mDevice; // nullptr: every pixel is shaded
+    };
+  } // namespace
+
+  bool ParticleCoarseWanted()
+  {
+    if (!ren_ParticleCoarse || !(ren_ParticleCoarseSteps > 0.0f) || !ParticleMergeWanted() || !ParticleTrimWanted()) {
+      return false;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    if ((device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureShadingRates) == 0U) {
+      return false;
+    }
+    if (sCoarseViewSeen) {
+      return true;
+    }
+    // Until a large view was drawn the window's size stands in, so that the effect is built once.
+    const scfa::gal::DeviceContext* const context = device->GetDeviceContext();
+    if (context == nullptr || context->GetHeadCount() <= 0) {
+      return false;
+    }
+    const scfa::gal::Head& head = context->GetHead(0U);
+    return static_cast<float>(head.mWidth) * static_cast<float>(head.mHeight) >= kCoarseViewPixels;
+  }
+
   void BindParticleTrimView()
   {
     if (ParticleTrimWanted() && particletrim::TechniquesBuilt()) {
       D3DVIEWPORT9 viewport{};
       scfa::gal::Device::GetInstance()->GetViewport(&viewport);
-      SetParticleTrimView(static_cast<float>(viewport.Width), static_cast<float>(viewport.Height));
+      const auto width = static_cast<float>(viewport.Width);
+      const auto height = static_cast<float>(viewport.Height);
+      SetParticleTrimView(width, height);
+      sCoarseView = width * height >= kCoarseViewPixels;
+      sCoarseViewSeen = sCoarseViewSeen || sCoarseView;
     }
   }
 
@@ -957,11 +1070,15 @@ namespace moho
       bool mirrored = false;    // `ren_ParticleBatch 2`: the store's `written` holds this run too
       // `ren_ParticleMerge`: the draw the bucket shares since the store's last gather, counted from 1; 0 for its own.
       std::uint32_t shared = 0U;
-      // And its technique among the merged ones, as looked up for `variantOf` (VariantKey).
+      /**
+       * And its technique among the merged ones, as looked up for `variantOf` (VariantKey).
+       */
       std::uint32_t variantOf = 0U;
       std::int32_t family = -1;
       std::uint32_t flags = 0U;
-      // `ren_ParticleTrim`: its technique, as looked up for `shownOf`, and the shape of its texture; none yet: nullptr.
+      /**
+       * `ren_ParticleTrim`: its technique, as looked up for `shownOf`, and the shape of its texture; none yet: nullptr.
+       */
       std::uint32_t shownOf = 0U;
       particletrim::Shown shown = particletrim::Shown::Unknown;
       bool animated = false;
@@ -969,7 +1086,9 @@ namespace moho
       const particletrim::Shape* shape = nullptr;
     };
 
-    /** Added in our engine implementation (`ren_ParticleMerge`): buckets that are drawn together. */
+    /**
+     * Added in our engine implementation (`ren_ParticleMerge`): buckets that are drawn together.
+     */
     struct SharedDraw : particlemerge::Group
     {
       bool drawn = false;
@@ -1018,7 +1137,10 @@ namespace moho
       const scfa::gal::Effect* mergedEffect = nullptr;    // what `mergedStates` was asked of, and at which build
       std::uint32_t mergedVersion = 0U;
       std::vector<scfa::gal::Effect::TechniqueState> mergedStates; // of BuiltTechniques().families
-      std::uint64_t talliedBuckets = 0U;                           // `ren_ParticleMerge 2`
+      particlemerge::Payoff payoff;
+      std::uint32_t pacedFrame = 0U;     // the last one `payoff` was told of
+      bool apart = false;                // the buckets of the last gather could share draws, but it doesn't pay now
+      std::uint64_t talliedBuckets = 0U; // `ren_ParticleMerge 2`
       std::uint64_t talliedDraws = 0U;
       std::uint32_t gathers = 0U; // GatherParticleBucketsAhead calls so far
       bool saidOverfull = false;  // it is in the log that not every run fits
@@ -1028,7 +1150,9 @@ namespace moho
       std::uint64_t compared = 0U;
       std::uint64_t differed = 0U;
 
-      // A smaller allocation can work immediately, even if the first allocation of the world failed.
+      /**
+       * A smaller allocation can work immediately, even if the first allocation of the world failed.
+       */
       void BackOff(
         const std::uint32_t size
       )
@@ -1069,7 +1193,9 @@ namespace moho
         return std::min(wanted, (byteLimit - extra) / Step());
       }
 
-      /** Whether `count` more instances fit behind the last run. */
+      /**
+       * Whether `count` more instances fit behind the last run.
+       */
       [[nodiscard]] bool Fits(
         const std::uint32_t count
       ) const noexcept
@@ -1132,6 +1258,7 @@ namespace moho
           context.vertexCount_ = asVertices ? ParticleVertices::VertexCount(wanted) : wanted;
           std::shared_ptr<scfa::gal::VertexBuffer> replacement;
           try {
+            const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
             replacement = device->CreateVertexBuffer(&context);
           } catch (const scfa::gal::OutOfMemory&) {
             // A missing replacement below keeps the earlier passes and pauses further growth.
@@ -1157,19 +1284,25 @@ namespace moho
         return true;
       }
 
-      /** From one particle to the next in the buffer, in bytes. */
+      /**
+       * From one particle to the next in the buffer, in bytes.
+       */
       [[nodiscard]] std::uint32_t Step() const noexcept
       {
         return asVertices ? ParticleVertices::kRecord : kStride;
       }
 
-      /** Where the buffer's first particle lies, in bytes. */
+      /**
+       * Where the buffer's first particle lies, in bytes.
+       */
       [[nodiscard]] std::uint32_t Lead() const noexcept
       {
         return asVertices ? ParticleVertices::kLead : 0U;
       }
 
-      /** Every run is out of date, and the next goes to the front. */
+      /**
+       * Every run is out of date, and the next goes to the front.
+       */
       void ForgetRuns() noexcept
       {
         next = 0U;
@@ -1178,7 +1311,9 @@ namespace moho
         }
       }
 
-      /** Takes up `ren_ParticleVertices`, with a new buffer when it changed. */
+      /**
+       * Takes up `ren_ParticleVertices`, with a new buffer when it changed.
+       */
       void FollowSwitch()
       {
         const bool wanted = ParticleVerticesWanted() && ParticleVerticesReady();
@@ -1209,7 +1344,9 @@ namespace moho
 
     ParticleGatherStore sParticleGather;
 
-    /** `RenderParticleBucket`'s drawn range of one work item, with `ParticleBuffer::Render`'s own clamp. */
+    /**
+     * `RenderParticleBucket`'s drawn range of one work item, with `ParticleBuffer::Render`'s own clamp.
+     */
     [[nodiscard]] int DrawnParticleCount(
       const SParticleRenderWorkItem& workItem,
       const ParticleBuffer& particleBuffer
@@ -1259,7 +1396,9 @@ namespace moho
       return total;
     }
 
-    /** The gather store on the current device, emptied when that changed; nullptr without a device. */
+    /**
+     * The gather store on the current device, emptied when that changed; nullptr without a device.
+     */
     [[nodiscard]] ParticleGatherStore* CurrentGatherStore()
     {
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -1397,7 +1536,9 @@ namespace moho
       }
     }
 
-    /** Added in our engine implementation: brings `mergedStates` up to date with the effect that draws. */
+    /**
+     * Added in our engine implementation: brings `mergedStates` up to date with the effect that draws.
+     */
     void FollowMergedTechniques(
       ParticleGatherStore& store
     )
@@ -1421,7 +1562,9 @@ namespace moho
       }
     }
 
-    /** Added in our engine implementation: fills in what the grouping needs to know of a bucket about to be drawn. */
+    /**
+     * Added in our engine implementation: fills in what the grouping needs to know of a bucket about to be drawn.
+     */
     void DescribeCandidate(
       ParticleGatherStore& store,
       const SParticleRenderBucket& bucket,
@@ -1452,6 +1595,22 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (`ren_ParticleMerge`): whether the frame drawn now merges. Where the last pass
+     * was shaded in blocks of pixels (`ren_ParticleCoarse`) it does: they come with the merged draws and spare the card
+     * more.
+     */
+    [[nodiscard]] bool MergesNow(
+      ParticleGatherStore& store
+    )
+    {
+      const scfa::gal::FramePacing& pacing = scfa::gal::gFramePacing;
+      if (std::exchange(store.pacedFrame, pacing.frame) != pacing.frame) {
+        store.payoff.Frame(pacing.frameMs, pacing.gpuWaitMs);
+      }
+      return ren_ParticleMerge != 1 || store.payoff.Merges() || CoarseSteps() > 0.0f;
+    }
+
+    /**
      * Added in our engine implementation (`ren_ParticleMerge`): which of the coming draws take several buckets. Their
      * runs have to lie one behind the other: where they don't, all of them are to be written again.
      */
@@ -1459,12 +1618,17 @@ namespace moho
       ParticleGatherStore& store
     )
     {
+      store.apart = false;
       if (!ParticleMergeWanted() || store.asVertices || particlemerge::BuiltTechniques().families.empty()) {
         return;
       }
       FollowMergedTechniques(store);
       for (std::size_t index = 0U; index < store.ahead.size(); ++index) {
         DescribeCandidate(store, *store.ahead[index], store.candidates[index]);
+      }
+      if (!MergesNow(store)) {
+        store.apart = true;
+        return;
       }
       std::uint32_t end = 0U;
       for (std::uint32_t first = 0U; first < store.ahead.size(); first = end) {
@@ -1507,11 +1671,13 @@ namespace moho
 
     /**
      * Added in our engine implementation (`ren_ParticleTrim`): what the bucket's particles are drawn as; nullptr for
-     * the square, also while their texture's shape is being worked out.
+     * the square, also while their texture's shape is being worked out. With `coarse` (`ren_ParticleCoarse`) also a
+     * shape that is the square, for how soft its texture is.
      */
     [[nodiscard]] const particletrim::Shape* ShapeOf(
       GatheredParticles& gathered,
-      const SParticleRenderBucket& bucket
+      const SParticleRenderBucket& bucket,
+      const bool coarse = false
     )
     {
       const std::uint32_t key =
@@ -1541,7 +1707,8 @@ namespace moho
             )
           : nullptr;
       }
-      return gathered.shape != nullptr && gathered.shape->Trims() ? gathered.shape : nullptr;
+      const particletrim::Shape* const shape = gathered.shape;
+      return shape != nullptr && (shape->Trims() || (coarse && shape->softness.levels != 0U)) ? shape : nullptr;
     }
 
     /**
@@ -1557,6 +1724,7 @@ namespace moho
       ParticleBuffer* quad = nullptr;
       std::uint32_t next = 0U;
       const bool trims = ParticleTrimWanted() && particletrim::TechniquesBuilt();
+      const float coarse = trims ? CoarseSteps() : 0.0f;
       constexpr std::size_t kShapeFloats = std::size_t{4U} * particletrim::kVectors;
       std::array<float, kShapeFloats * particlemerge::kMaxRuns> shapes; // of the runs, when it trims
       std::uint32_t run = 0U;
@@ -1576,8 +1744,8 @@ namespace moho
         }
         next = found->second.first + count;
         if (trims) {
-          const particletrim::Shape* const shape = ShapeOf(found->second, bucket);
-          particletrim::WriteShape(shape, shapes.data() + kShapeFloats * run++);
+          const particletrim::Shape* const shape = ShapeOf(found->second, bucket, coarse > 0.0f);
+          particletrim::WriteShape(shape, shapes.data() + kShapeFloats * run++, coarse);
           mesh = shape != nullptr ? ParticleMesh::Polygon : mesh;
         }
         if (start == nullptr) {
@@ -1616,10 +1784,30 @@ namespace moho
       const std::uint32_t waited = scfa::gal::gDeferredDraws;
       {
         const scfa::gal::PipelineDeferScope mayWait;
+        const CoarseDraws rates(coarse > 0.0f && mesh == ParticleMesh::Polygon ? store.device : nullptr);
         quad->RenderInstances(store.buffer, static_cast<int>(draw.count), static_cast<int>(start->first), mesh);
       }
       store.device->SetEffectTextureList(nullptr, 0U);
       return scfa::gal::gDeferredDraws == waited;
+    }
+
+    /**
+     * Added in our engine implementation (`ren_ParticleMerge`): draws one bucket of the last gather with the merged
+     * technique, while the pipeline of its own is being built.
+     */
+    bool DrawBucketMerged(
+      ParticleGatherStore& store,
+      const SParticleRenderBucket& bucket
+    )
+    {
+      const auto found = std::find(store.gathered.begin(), store.gathered.end(), &bucket);
+      const auto index = static_cast<std::size_t>(found - store.gathered.begin());
+      if (index >= store.gathered.size() || index >= store.candidates.size()) {
+        return false;
+      }
+      SharedDraw draw;
+      particlemerge::MakeGroup(std::span(store.candidates).first(index + 1U), static_cast<std::uint32_t>(index), draw);
+      return DrawSharedBuckets(store, draw);
     }
 
     /**
@@ -1675,11 +1863,23 @@ namespace moho
               mesh = SetParticleShapes(floats.data(), 1U) ? ParticleMesh::Polygon : mesh;
             }
           }
-          static_cast<ParticleBuffer*>(workItem->mParticleBuffer)
-            ->RenderInstances(
-              store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first), mesh
-            );
-          return true;
+          // Where merging has just stopped, the pipeline of its own may be missing: it is built beside the game, and
+          // the merged one, which has drawn so far, stands in.
+          const bool mayWait = store->apart && found->second.family >= 0 &&
+            store->mergedStates[static_cast<std::size_t>(found->second.family)] ==
+              scfa::gal::Effect::TechniqueState::Ready;
+          const std::uint32_t waited = scfa::gal::gDeferredDraws;
+          {
+            std::optional<scfa::gal::PipelineDeferScope> scope;
+            if (mayWait) {
+              scope.emplace();
+            }
+            static_cast<ParticleBuffer*>(workItem->mParticleBuffer)
+              ->RenderInstances(
+                store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first), mesh
+              );
+          }
+          return scfa::gal::gDeferredDraws == waited || DrawBucketMerged(*store, bucket);
         }
       }
       return false;
@@ -1712,6 +1912,7 @@ namespace moho
     if (store != nullptr && !sParticleGather.ahead.empty()) {
       ++store->gathers;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
         PlanSharedDraws(*store);
         (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
       } catch (const scfa::gal::OutOfMemory&) {
@@ -1754,6 +1955,7 @@ namespace moho
     ParticleGatherStore& store = sParticleGather;
     store.buckets.erase(&bucket);
     store.shared.clear(); // it may be in one of them: until the next gather every bucket draws itself
+    store.apart = false;
     for (std::size_t index = store.ahead.size(); index > 0U; --index) {
       const auto at = static_cast<std::ptrdiff_t>(index - 1U);
       if (store.ahead[index - 1U] != &bucket) {
@@ -1872,6 +2074,13 @@ namespace moho
         cover.AddBall(position, radius);
       }
     }
+  }
+
+  std::uint32_t ParticleBucketCount(
+    const SParticleRenderBucket& bucket
+  )
+  {
+    return GatherParticleRanges(bucket, nullptr);
   }
 
   void ParticleBucketLargeStats(

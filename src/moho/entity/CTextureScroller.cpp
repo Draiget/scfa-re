@@ -18,6 +18,7 @@
 #include "moho/entity/Entity.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/ui/EScrollTypeTypeInfo.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 
 namespace
 {
@@ -39,8 +40,7 @@ namespace
    */
   scfa::RRef NewTextureScrollerRef()
   {
-    auto* const object = new (std::nothrow) moho::CTextureScroller(nullptr);
-    return MakeTextureScrollerRef(object);
+    return scfa::NewObjectRef<moho::CTextureScroller>(nullptr);
   }
 
   /**
@@ -310,7 +310,9 @@ namespace moho
     }
   }
 
-  /// Runs `SCROLL_Advance` on this scroller and its entity.
+  /**
+   * Runs `SCROLL_Advance` on this scroller and its entity.
+   */
   void CTextureScroller::Tick()
   {
     if (mEntity == nullptr) {

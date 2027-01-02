@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -12,8 +13,10 @@
 
 namespace moho
 {
-  /// Added in our engine implementation: a fixed-size block allocator with a free list, growing by whole chunks
-  /// (used by EntityPool).
+  /**
+   * Added in our engine implementation: a fixed-size block allocator with a free list, growing by whole chunks
+   * (used by EntityPool).
+   */
   class MemoryPool
   {
   public:
@@ -51,8 +54,10 @@ namespace moho
   private:
     void* AllocateChunk(size_t capacity);
 
-    /// Blocks start on a cache line in 64-bit builds, so an object's lines are the ones its layout says. x86 keeps
-    /// the blocks side by side.
+    /**
+     * Blocks start on a cache line in 64-bit builds, so an object's lines are the ones its layout says. x86 keeps
+     * the blocks side by side.
+     */
     // GUARDED(sim-parity): equal results, shown by MemoryPool.BlocksArePlacedAndOwned.
 #if SCFA_ARCH_64BIT
     static constexpr std::size_t kBlockAlignment = 64u;
@@ -95,7 +100,9 @@ namespace moho
       m_pools.emplace_back(blockSize, nextCapacity);
     }
 
-    /// True when a pool hands out blocks of exactly `size` bytes.
+    /**
+     * True when a pool hands out blocks of exactly `size` bytes.
+     */
     bool Has(
       std::size_t size
     ) const noexcept
@@ -117,7 +124,7 @@ namespace moho
           return pool.Allocate();
         }
       }
-      throw std::bad_alloc();
+      scfa::MemoryRefused::Throw(size);
     }
 
     void Deallocate(

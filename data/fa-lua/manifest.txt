@@ -1,4 +1,4 @@
-# Written by tools/fa-lua/refresh.py; don't edit by hand.
+# Written by tools/fa-lua/Refresh.cmake; don't edit by hand.
 # <SHA-256 of FAF's file> <game path> <replacement in this archive> <pull requests and local patches> <FAF branches>
 d9426e68a1b49a40e24ecc4a61893443c7ea2da366a8b24c7ff0c1ffa08362e1 /lua/keymap/hotbuild.lua files/d9426e68a1b4/lua/keymap/hotbuild.lua FAForever/fa#7415 deploy/faf,deploy/fafbeta
 73f1e6bd3283d165d54b82ad19dbef23a3e2c9fdaac951f16ab220b98c366c0e /lua/ui/controls/specialgrid.lua files/73f1e6bd3283/lua/ui/controls/specialgrid.lua FAForever/fa#7414,local:ui-specialgrid-holes deploy/faf

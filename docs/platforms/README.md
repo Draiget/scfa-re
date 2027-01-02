@@ -34,17 +34,17 @@ All players compute the whole game, and one other bit on one computer ends it fo
 
 ## Where GitHub runs the tests
 
-The marks name 70 tests.
+The marks name 73 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 68 |
-| Android x64 | 33 |
-| ARM64 with Android's C library | 29 |
-| Windows x64 | 63 |
+| Linux x64 | 71 |
+| Android x64 | 34 |
+| ARM64 with Android's C library | 30 |
+| Windows x64 | 65 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 59 |
+| macOS ARM64 | 62 |
 
 ## Branches without a mark
 
@@ -65,7 +65,7 @@ What a class forbids in a decision, in the simulation's files: a clock for a mea
 | [`math/conversions`](math/conversions.md) | 11 |
 | [`math/math-library`](math/math-library.md) | 6 |
 | [`math/simd`](math/simd.md) | 10 |
-| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 49 |
+| [`order/containers-and-sorting`](order/containers-and-sorting.md) | 48 |
 | [`system/files-and-paths`](system/files-and-paths.md) | 7 |
 | [`system/network`](system/network.md) | 9 |
 | [`system/time`](system/time.md) | 128 |

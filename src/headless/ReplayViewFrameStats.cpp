@@ -21,11 +21,15 @@ namespace scfa::headless
 {
   namespace
   {
-    /** The fields a record names other entities in (the spy's reference check). */
+    /**
+     * The fields a record names other entities in (the spy's reference check).
+     */
     constexpr const char* kSpyFields[7] =
       {"attachment parent", "attachment", "creator", "selection inheritor", "focus", "guarded unit", "target blip"};
 
-    /** The codec `--wire-stats` uses: positions over the map, no dead reckoning. */
+    /**
+     * The codec `--wire-stats` uses: positions over the map, no dead reckoning.
+     */
     [[nodiscard]] remote::wire::SFrameCodec MakeCodec(
       const float mapSizeX,
       const float mapSizeZ

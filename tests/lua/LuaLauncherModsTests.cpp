@@ -52,7 +52,9 @@ namespace
       Run(source);
     }
 
-    // One visible card. The pages keep their own refresh, selection and filter logic.
+    /**
+     * One visible card. The pages keep their own refresh, selection and filter logic.
+     */
     void BuildPage(
       const char* page
     )
@@ -134,7 +136,9 @@ namespace
     EXPECT_EQ(Str("return list.items[1].key"), "other");
   }
 
-  // A LAN game's lobby opens on the files the game is for: the launcher goes to those first and comes back to it.
+  /**
+   * A LAN game's lobby opens on the files the game is for: the launcher goes to those first and comes back to it.
+   */
   TEST_F(
     LuaLauncherMods,
     ALanGameOpensOnTheFilesItIsFor
@@ -225,7 +229,9 @@ namespace
     EXPECT_TRUE(Bool("return calls == 2 and view.shownBig == 'preview.dds' and not view:ThumbsBusy()"));
   }
 
-  // Host on the Maps page asks where the game runs, Host on the Co-op page whether it runs over Steam.
+  /**
+   * Host on the Maps page asks where the game runs, Host on the Co-op page whether it runs over Steam.
+   */
   TEST_F(
     LuaLauncherMods,
     TheMapsAndCoopPagesOfferSteamToo

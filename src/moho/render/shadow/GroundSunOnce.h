@@ -19,7 +19,9 @@ namespace moho
 
 namespace moho::groundsun
 {
-  /** `ren_GroundSunOnce`: 1 (the default) stores the ground's sun term once a frame, 0 looks it up per layer. */
+  /**
+   * `ren_GroundSunOnce`: 1 (the default) stores the ground's sun term once a frame, 0 looks it up per layer.
+   */
   extern bool ren_GroundSunOnce;
 
   /**
@@ -28,19 +30,29 @@ namespace moho::groundsun
    */
   extern bool ren_GroundSunSnow;
 
-  /** Whether this frame's ground can store its sun term: the patched terrain effect, a valid parallel light. */
+  /**
+   * Whether this frame's ground can store its sun term: the patched terrain effect, a valid parallel light.
+   */
   [[nodiscard]] bool Wanted(const Shadow& shadow);
 
-  /** The pass drew: the picture of the ground's normals holds the term of `shadow`'s light in its alpha. */
+  /**
+   * The pass drew: the picture of the ground's normals holds the term of `shadow`'s light in its alpha.
+   */
   void Stored(const Shadow& shadow);
 
-  /** The picture of the ground's normals was drawn again or the view changed: nothing is stored. */
+  /**
+   * The picture of the ground's normals was drawn again or the view changed: nothing is stored.
+   */
   void Drop();
 
-  /** Whether the term is stored, for a pass that is drawn only then. */
+  /**
+   * Whether the term is stored, for a pass that is drawn only then.
+   */
   [[nodiscard]] bool IsStored();
 
-  /** The terrain effect's lookups take the stored term (`on`, and only while one is stored) or work it out. */
+  /**
+   * The terrain effect's lookups take the stored term (`on`, and only while one is stored) or work it out.
+   */
   void Reuse(bool on);
 
   /**
@@ -49,6 +61,8 @@ namespace moho::groundsun
    */
   [[nodiscard]] bool StoredFine();
 
-  /** As `Reuse`, for the pass of the lying snow. */
+  /**
+   * As `Reuse`, for the pass of the lying snow.
+   */
   void ReuseForSnow(bool on);
 } // namespace moho::groundsun

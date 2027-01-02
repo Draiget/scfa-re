@@ -57,6 +57,7 @@ namespace moho::water
   static int ren_WaterAbsorb = 1;
   static int ren_WaterAbsorbDepth = 10;
   static int ren_WaterDepthLook = -1;
+  static int ren_WaterDepthHue = 100;
   static int ren_WaterUnitShapes = -1;
   static int ren_WaterUnitShapesSkip = 1;
   static int ren_WaterSkipUnseen = 2;
@@ -110,6 +111,12 @@ namespace moho::water
     "ren_ModernLighting. "
     "ren_WaterAbsorbDepth sets how far one sees. Direct3D 11, 12 and Vulkan.",
     &ren_WaterDepthLook
+  );
+  static TConVar<int> gTConVar_ren_WaterDepthHue(
+    "ren_WaterDepthHue",
+    "With ren_WaterDepthLook: a sea is navy where it is deep and turquoise over a bed, in percent (100 the default). "
+    "0: its colour goes toward a pale grey with depth. Direct3D 11, 12 and Vulkan.",
+    &ren_WaterDepthHue
   );
   static TConVar<int> gTConVar_ren_WaterUnitShapes(
     "ren_WaterUnitShapes",
@@ -246,7 +253,9 @@ namespace moho::water
       bool failed = false;
       bool shared = false;        // the water effect holds the depth target itself
       bool meshUnderWater = true; // whether a mesh of this view reaches under water (NoteMeshesUnderWater)
-      // The height of the ground for the shapes of units under deep water, and what it was made from.
+      /**
+       * The height of the ground for the shapes of units under deep water, and what it was made from.
+       */
       std::shared_ptr<Texture> bed;
       const CHeightField* bedField = nullptr;
       std::uint64_t bedRevision = 0U;
@@ -266,10 +275,14 @@ namespace moho::water
       return ren_WaterDepthLook > 0 || (ren_WaterDepthLook < 0 && lighting::ModernLightingWanted());
     }
 
-    // Two half floats a texel, the format the strategic map's heights have; the shader reads the first.
+    /**
+     * Two half floats a texel, the format the strategic map's heights have; the shader reads the first.
+     */
     constexpr std::uint32_t kBedFormat = 14U;
 
-    // Sends the kept heights to the texture.
+    /**
+     * Sends the kept heights to the texture.
+     */
     bool SendBed(
       State& s
     )
@@ -294,8 +307,10 @@ namespace moho::water
       return true;
     }
 
-    // The heights of the ground as a texture: made once a map, and sent again when a foundation, a crater or a script
-    // moved the ground.
+    /**
+     * The heights of the ground as a texture: made once a map, and sent again when a foundation, a crater or a script
+     * moved the ground.
+     */
     bool PrepareBed(
       State& s,
       Device& device,
@@ -343,7 +358,9 @@ namespace moho::water
       return true;
     }
 
-    // Binds the bed and returns how dark a unit under deep water shows (0: off).
+    /**
+     * Binds the bed and returns how dark a unit under deep water shows (0: off).
+     */
     float BindBed(
       State& s,
       Device& device,
@@ -366,8 +383,10 @@ namespace moho::water
       return 0.01f * static_cast<float>(percent);
     }
 
-    // The shader constants of the sheen, the caustics' strength and the debug view. `depthBound`: the scene depth copy
-    // is bound (params2.w), so a traced reflection can be checked against it and the thickness can be on.
+    /**
+     * The shader constants of the sheen, the caustics' strength and the debug view. `depthBound`: the scene depth copy
+     * is bound (params2.w), so a traced reflection can be checked against it and the thickness can be on.
+     */
     void BindSheen(
       State& s,
       const bool depthBound = false,
@@ -376,7 +395,7 @@ namespace moho::water
     {
       const float absorb[4] = {
         !depthBound     ? 0.0f
-          : DepthLook() ? 3.0f
+          : DepthLook() ? 3.0f + 0.01f * static_cast<float>(std::clamp(ren_WaterDepthHue, 0, 100))
                         : static_cast<float>(std::clamp(ren_WaterAbsorb, 0, 2)),
         static_cast<float>(std::max(ren_WaterAbsorbDepth, 1)),
         0.005f * static_cast<float>(std::max(ren_WaterCaustics, 0)),
@@ -402,7 +421,9 @@ namespace moho::water
       }
     }
 
-    // The scene depth is not available: the march, the thickness, the caustics and the shadow are off, the sheen stays.
+    /**
+     * The scene depth is not available: the march, the thickness, the caustics and the shadow are off, the sheen stays.
+     */
     void BindOff(
       State& s
     )
@@ -417,21 +438,27 @@ namespace moho::water
       BindSheen(s);
     }
 
-    // Where the water traces its reflections (ren_RayWaterReflections, a ray-tracing device) the marched ones step
-    // aside: the traced ones are exact where the march is approximate. The frame's scene must be published.
+    /**
+     * Where the water traces its reflections (ren_RayWaterReflections, a ray-tracing device) the marched ones step
+     * aside: the traced ones are exact where the march is approximate. The frame's scene must be published.
+     */
     bool TracedReflections()
     {
       return scfa::gal::effects::gRayShadows.vectors[8][0] > 0.0f;
     }
 
-    // The traced reflections check their hit against the scene depth, so they need its copy as well.
+    /**
+     * The traced reflections check their hit against the scene depth, so they need its copy as well.
+     */
     bool AnythingOn()
     {
       return ren_WaterSSR > 0 || ren_WaterAbsorb > 0 || DepthLook() || ren_WaterCaustics > 0 ||
         ren_WaterUnitShadows > 0 || TracedReflections();
     }
 
-    // Another device: nothing made on the last one is of use.
+    /**
+     * Another device: nothing made on the last one is of use.
+     */
     void TakeDevice(
       State& s,
       Device& device
@@ -448,8 +475,10 @@ namespace moho::water
       s.device = &device;
     }
 
-    // The march reads a copy of the depth where the depth buffer itself has to stay a depth output while the water pass
-    // draws into it.
+    /**
+     * The march reads a copy of the depth where the depth buffer itself has to stay a depth output while the water pass
+     * draws into it.
+     */
     bool CopyDepth(
       State& s,
       Device& device,
@@ -562,8 +591,10 @@ namespace moho::water
 
   namespace
   {
-    // The largest a texel of the simulation's result can be in this view (ResultCell): it grows with the width of the
-    // water across the middle row, up to 8 cells of half a unit.
+    /**
+     * The largest a texel of the simulation's result can be in this view (ResultCell): it grows with the width of the
+     * water across the middle row, up to 8 cells of half a unit.
+     */
     float WidestWaveCell(
       const GeomCamera3& camera,
       const float level

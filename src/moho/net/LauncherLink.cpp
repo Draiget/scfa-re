@@ -69,7 +69,9 @@ namespace
   constexpr const char* kLauncherLinkActiveHelpText = "bool GpgNetActive()";
   constexpr const char* kLauncherLinkSendHelpText = "GpgNetSend(cmd,args...)";
 
-  // Stopped before the end by `LAUNCHLINK_Shutdown`.
+  /**
+   * Stopped before the end by `LAUNCHLINK_Shutdown`.
+   */
   std::shared_ptr<CLauncherLink> sLauncherLink;
   std::atomic<bool> sLauncherLinkActive{false}; // whether sLauncherLink holds one, for other threads
 
@@ -1218,7 +1220,9 @@ LuaPlus::LuaObject* moho::NET_MakeNATTraversal(
   return out;
 }
 
-/** Calls Lua-side `CreateLobby` factory and stores returned lobby object. */
+/**
+ * Calls Lua-side `CreateLobby` factory and stores returned lobby object.
+ */
 void CLauncherLink::CreateLobby(
   fa::vector<SNetCommandArg>& args
 )

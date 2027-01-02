@@ -1,5 +1,5 @@
-# Counted by cmake/ScfaPgoShare.cmake on 2026-12-30, linux x64, LLVM version 23.1.7.
-# Recorded on 2026-12-30 with 3 sim workers, from f59ea76fc, each game as a server and as a player: 26902315 26881085 26930624 26943656 26883423 26989770 26928211 27004084. 26902315 once more as a player with 0 sim workers.
+# Counted by cmake/ScfaPgoShare.cmake on 2026-12-31, linux x64, LLVM version 23.1.7.
+# Recorded for commit 89389a26156ff0dd275087e82d26e27f5015aca5 of 2026-12-31, each game as a server and as a player: 26902315 26881085 26930624 26943656 26883423 26989770 26928211 27004084.
 0 src/moho/net/INetConnector.cpp
 16 src/moho/task/CWaitForTask.cpp
 50 src/moho/lua/SCR_Math.cpp
@@ -7,7 +7,7 @@
 5 src/moho/animation/CAniSkelTypeInfo.cpp
 6 src/moho/ai/IAiCommandDispatchTypeInfo.cpp
 7 src/moho/ai/ESearchTypeTypeInfo.cpp
-26 src/moho/unit/tasks/CUnitPatrolTask.cpp
+28 src/moho/unit/tasks/CUnitPatrolTask.cpp
 7 src/moho/unit/tasks/CUnitReclaimTaskTypeInfo.cpp
 17 src/moho/unit/tasks/CUnitReclaimTask.cpp
 1 src/moho/serialization/SBuildReserveInfo.cpp
@@ -19,6 +19,6 @@
 4 src/moho/net/CLocalClient.cpp
 1 src/remote/wire/PathLane.cpp
 104 src/headless/ReplayRunner.cpp
-2 src/moho/render/lights/LightGrid.cpp
+4 src/moho/render/lights/LightGrid.cpp
 18 src/online/FafServerSession.cpp
 16 src/update/PhoneShareApk.cpp

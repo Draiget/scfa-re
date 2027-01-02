@@ -25,7 +25,9 @@ namespace
   class LuaProfileText : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** The JSON text of the table `source` returns. */
+    /**
+     * The JSON text of the table `source` returns.
+     */
     std::string TextOf(
       const std::string& source
     )
@@ -37,7 +39,9 @@ namespace
       return text ? *text : "error: " + text.error();
     }
 
-    /** Reads `text` into the global `read`; the error, or nothing. */
+    /**
+     * Reads `text` into the global `read`; the error, or nothing.
+     */
     std::string ReadText(
       const std::string& text
     )
@@ -138,7 +142,9 @@ namespace
       Run(source);
     }
 
-    /** The engine, FAF's Lua and the player's preferences, for an export or import from its button to its end. */
+    /**
+     * The engine, FAF's Lua and the player's preferences, for an export or import from its button to its end.
+     */
     void StandIns()
     {
       Run(R"(
@@ -245,15 +251,18 @@ namespace
     Run(R"(
       file = {name = 'Ann', device = phone, profile = {Name = 'Ann', NetName = 'theirs', skin = 'uef',
         scfa_device_class = 'high',
-        options = {resolution = 'theirs', ui_scale = 1.75, zoom = 9, names = 'off', mod_option = true}}}
+        options = {resolution = 'theirs', primary_adapter = 'windowed', ui_scale = 1.75, zoom = 9, names = 'off',
+          mod_option = true}}}
       current = {Name = 'Bo', NetName = 'mine', scfa_device_class = 'low',
-        options = {resolution = 'mine', ui_scale = 1, zoom = 1, touch_scheme = 'griff'}}
+        options = {resolution = 'mine', primary_adapter = 'borderless', ui_scale = 1, zoom = 1,
+          touch_scheme = 'griff'}}
       same = Imported(file, 'Ann 2', current, items, phone)
       other = Imported(file, 'Ann 2', current, items, {platform = 'windows', screen = '2316x1080'})
     )");
     EXPECT_EQ(Str("return same.Name .. same.NetName .. same.skin"), "Ann 2mineuef");
     EXPECT_EQ(Str("return same.options.resolution .. same.options.ui_scale"), "theirs1.75");
     EXPECT_EQ(Str("return other.options.resolution .. other.options.ui_scale"), "mine1");
+    EXPECT_EQ(Str("return same.options.primary_adapter .. other.options.primary_adapter"), "windowedborderless");
     EXPECT_EQ(Num("return other.options.zoom"), 9);
     EXPECT_TRUE(Bool("return other.options.names == 'off' and other.options.mod_option"));
     // The class goes with the options that were filled for it; what the file's device doesn't know stays.
@@ -261,9 +270,11 @@ namespace
     EXPECT_EQ(Str("return other.options.touch_scheme"), "griff");
   }
 
-  // FAF puts some of a profile's own values into console commands too, beside its options (its overlay filters and
-  // range rings: ConExecute(key .. ' ' .. tostring(value))), and the console runs what follows a ';' as a command of
-  // its own. A table goes into none whole: FAF's escaped notify messages stay.
+  /**
+   * FAF puts some of a profile's own values into console commands too, beside its options (its overlay filters and
+   * range rings: ConExecute(key .. ' ' .. tostring(value))), and the console runs what follows a ';' as a command of
+   * its own. A table goes into none whole: FAF's escaped notify messages stay.
+   */
   TEST_F(
     LuaLauncherProfileFile,
     AnImportLeavesOutWhatCouldEndACommandOutsideTheOptionsToo
@@ -426,7 +437,9 @@ namespace
     }
   }
 
-  /** An archive that lists the empty file `name`, which is all a lookup reads of one. */
+  /**
+   * An archive that lists the empty file `name`, which is all a lookup reads of one.
+   */
   void WriteArchive(
     const std::filesystem::path& path,
     const std::string& name

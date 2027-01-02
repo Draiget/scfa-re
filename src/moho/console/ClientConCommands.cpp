@@ -88,17 +88,22 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UnitAttributes.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/unit/core/UserUnit.h"
 namespace moho
 {
-  // Defined in CConCommand.cpp.
+  /**
+   * Defined in CConCommand.cpp.
+   */
   extern bool sPathDebuggerEnabled;
 } // namespace moho
 
 using namespace moho;
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   // ---- UISelectionByCategory support ----
@@ -111,7 +116,9 @@ namespace
   constexpr const char* kConsoleStartupSCLuaDebuggerDescription = "Open Lua debugger window";
   constexpr const char* kConsoleStartupWLDAdvanceBeatDescription = "Advance the sim one beat.";
 
-  /// Help text of the `AddSplat` console command.
+  /**
+   * Help text of the `AddSplat` console command.
+   */
   constexpr const char* kConsoleStartupConAddSplatDescription = "Add a splat to the world underneath the cursor";
   constexpr const char* kConsoleStartupConDebugClearBuildTemplatesDescription =
     "debug clear and disable the build templates.";
@@ -154,9 +161,11 @@ namespace
     }
     return iunit->GetAttributes().commandCapsMask;
   }
-  /// The screen point `CON_CreateUnit` last projected through the world camera.
-  /// Repeating the same point makes the command fall back to the live cursor
-  /// world position instead of re-projecting.
+  /**
+   * The screen point `CON_CreateUnit` last projected through the world camera.
+   * Repeating the same point makes the command fall back to the live cursor
+   * world position instead of re-projecting.
+   */
   moho::math::Vector2f lastMouseScreenPos{};
   struct LowercasedCopyResult
   {
@@ -299,7 +308,9 @@ namespace
   constexpr const char* kConsoleStartupConDebugGenerateBuildTemplateDescription =
     "debug generate and enable build templates from the current selection.";
   constexpr const char* kConsoleStartupConDumpPreloadedTexturesDescription = "Dump debug texture info";
-  /// Help text of the `EFX_CreateEmitterWindow` console command.
+  /**
+   * Help text of the `EFX_CreateEmitterWindow` console command.
+   */
   constexpr const char* kConsoleStartupConEfxCreateEmitterWindowDescription = "Create emitter control window";
   constexpr const char* kConsoleStartupConExecutePasteBufferDescription = "Execute paste buffer in clipboard.";
   constexpr const char* kConsoleStartupConExitDescription = "Exit the application.";
@@ -446,10 +457,12 @@ namespace
   constexpr const char* kConsoleStartupUiRenderUnitBarsDescription = "render unit life/fuel bars?";
   constexpr const char* kConsoleStartupUIRenProectileTrailWidthDescription =
     "The half width, in pixels, of the projectile trail";
-  // This convar's description text is inferred from the toggle's documented
-  // behavior ("Gates the whole arc pass", ProjectileArcRenderer.h) and this
-  // file's "toggle X on/off" phrasing; the original game carries no usable
-  // string for it.
+  /**
+   * This convar's description text is inferred from the toggle's documented
+   * behavior ("Gates the whole arc pass", ProjectileArcRenderer.h) and this
+   * file's "toggle X on/off" phrasing; the original game carries no usable
+   * string for it.
+   */
   constexpr const char* kConsoleStartupUIRenProjectileArcsDescription = "toggle projectile trails on/off";
   constexpr const char* kConsoleStartupUIRenProjectileArcsSampleIntervalDescription =
     "How often the position is updated for the projectile trail";
@@ -1124,7 +1137,10 @@ void moho::CON_PopupCreateUnitMenu(
 
   LuaPlus::LuaObject createDialogObject = moduleObject["CreateDialog"];
   LuaPlus::LuaFunction<> createDialogFunction(createDialogObject);
-  createDialogFunction(session->mCursorInfo.mMouseScreenPos.x, session->mCursorInfo.mMouseScreenPos.y);
+  // Changed in our engine implementation (issue #1113): in units of the interface, as the dialog is placed by them.
+  const moho::math::Vector2f place =
+    UI_InterfacePlacement().ToLayout(session->mCursorInfo.mMouseScreenPos.x, session->mCursorInfo.mMouseScreenPos.y);
+  createDialogFunction(place.x, place.y);
 }
 
 /**
@@ -1155,7 +1171,9 @@ void moho::CON_CreateProp(
   WLD_GetDriver()->CreateProp(normalizedBlueprintPath.c_str(), session->mCursorInfo.mMouseWorldPos);
 }
 
-/** `CreateUnit <blueprintId> [armyIndex] [screenX screenY]`. */
+/**
+ * `CreateUnit <blueprintId> [armyIndex] [screenX screenY]`.
+ */
 void moho::CON_CreateUnit(
   const fa::vector<fa::string>& args
 )
@@ -1184,7 +1202,9 @@ void moho::CON_CreateUnit(
 
     if (cmp_LastMouseScreenPos(screenPoint) != 0) {
       CameraImpl* const worldCamera = CAM_GetCamera(kCreateUnitWorldCameraName);
-      const moho::math::Vector3f surfacePoint = worldCamera->CameraScreenToSurface(screenPoint);
+      // the dialog's point is in units of the interface
+      const moho::math::Vector3f surfacePoint =
+        worldCamera->CameraScreenToSurface(UI_InterfacePlacement().ToScreen(screenPoint.x, screenPoint.y));
       spawnPos.x = surfacePoint.x;
       spawnPos.z = surfacePoint.z;
       lastMouseScreenPos = screenPoint;
@@ -1852,7 +1872,9 @@ void moho::CON_mesh_Rebatch(
   MeshRenderer::GetInstance()->Reset();
 }
 
-/** `EFX_CreateEmitterWindow [boneName]` console command - see the declaration. */
+/**
+ * `EFX_CreateEmitterWindow [boneName]` console command - see the declaration.
+ */
 void moho::EFX_CreateEmitterWindow(
   const fa::vector<fa::string>& args
 )
@@ -3295,7 +3317,9 @@ namespace moho
 
 namespace
 {
-  /// Help text of the `ANI_DumpSkeleton` console command.
+  /**
+   * Help text of the `ANI_DumpSkeleton` console command.
+   */
   constexpr const char* kConsoleStartupConAniDumpSkeletonDescription = "Dump the skeleton for the selected entity";
 
   CConFunc gCConFunc_ANI_DumpSkeleton(

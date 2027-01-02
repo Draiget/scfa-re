@@ -46,8 +46,10 @@ namespace scfa::online
     std::string id;                     ///< one game, by its id (a FAF replay's uid); the dates don't apply then
     bool ratedOnly = false;             ///< games that counted for rating (validity VALID)
     bool rankedMapOnly = false;
-    /// A player's displayed rating before the game, as both FAF clients read it: the API keeps only the mean, so the
-    /// bound is on mean - 300 (a deviation of about 100 assumed).
+    /**
+     * A player's displayed rating before the game, as both FAF clients read it: the API keeps only the mean, so the
+     * bound is on mean - 300 (a deviation of about 100 assumed).
+     */
     std::optional<int> minRating;
     std::optional<int> maxRating;
     std::optional<int> minMinutes; ///< game time (the replay's ticks, 600 a minute)
@@ -60,10 +62,19 @@ namespace scfa::online
     std::string sort = "-startTime"; ///< one of ReplaySorts(); anything else is newest first
     int page = 1;                    ///< from 1
     int pageSize = 30;               ///< 1 to 100 (the API caps at 100)
+    bool totals = true;              ///< the answer counts all the games it fits, which costs the API a second query
   };
 
-  /** The orders a replay search may ask for: -startTime, startTime, -replayTicks, replayTicks, ... */
+  /**
+   * The orders a replay search may ask for: -startTime, startTime, -replayTicks, replayTicks, ...
+   */
   [[nodiscard]] const std::vector<std::string>& ReplaySorts();
+
+  /**
+   * Whether `sort` is an order by the players' average rating ("-averageRating", "averageRating"). FAF's API has none:
+   * the games are read newest first and put in order here (SortByAverageRating).
+   */
+  [[nodiscard]] bool IsRatingSort(const std::string& sort);
 
   /**
    * `/data/player?...`: up to `limit` players whose login has `text` anywhere in it, ids and logins only, by login.
@@ -77,7 +88,9 @@ namespace scfa::online
     std::string login;
   };
 
-  /** A /data/player answer read into ids and logins; the error when it isn't one. */
+  /**
+   * A /data/player answer read into ids and logins; the error when it isn't one.
+   */
   [[nodiscard]] std::expected<std::vector<VaultPlayer>, std::string>
   ReadPlayerPage(const std::string& body, VaultPage* page = nullptr);
 
@@ -112,14 +125,36 @@ namespace scfa::online
     std::vector<VaultReplayPlayer> players;
   };
 
-  /** `/data/game?...` for the query, on `apiBase` (https://api.faforever.com). */
+  /**
+   * `/data/game?...` for the query, on `apiBase` (https://api.faforever.com).
+   */
   [[nodiscard]] std::string ReplaySearchUrl(const std::string& apiBase, const ReplayQuery& query);
 
-  /** A /data/game answer read into rows, newest first as the API sorted them; the error when it isn't one. */
+  /**
+   * A /data/game answer read into rows, newest first as the API sorted them; the error when it isn't one.
+   */
   [[nodiscard]] std::expected<std::vector<VaultReplay>, std::string>
   ReadReplayPage(const std::string& body, VaultPage* page = nullptr);
 
-  /** Where a replay downloads from: the replay host follows on to the file (no sign-in). */
+  /**
+   * The average rating of a game's rated players before it, as the launcher shows it; none when nobody was rated.
+   */
+  [[nodiscard]] std::optional<int> AverageRating(const VaultReplay& replay);
+
+  /**
+   * Adds the games of one more page to `rows`, without those already there: while the pages are read, new games move
+   * the last ones of a page onto the next.
+   */
+  void AddReplayPage(std::vector<VaultReplay>& rows, std::vector<VaultReplay> page);
+
+  /**
+   * Puts the games in order by AverageRating; games with the same one stay as they were, those with none go last.
+   */
+  void SortByAverageRating(std::vector<VaultReplay>& rows, bool highestFirst);
+
+  /**
+   * Where a replay downloads from: the replay host follows on to the file (no sign-in).
+   */
   [[nodiscard]] std::string ReplayDownloadUrl(const std::string& replayBase, const std::string& id);
 
   /**
@@ -139,7 +174,9 @@ namespace scfa::online
     const std::string& extension
   );
 
-  /** What a mod search asks for. */
+  /**
+   * What a mod search asks for.
+   */
   struct ModQuery
   {
     std::string name;   ///< each word must be in the mod's name, or in its author's or uploader's
@@ -180,20 +217,29 @@ namespace scfa::online
     const std::vector<std::pair<std::string, std::string>>& parameters
   );
 
-  /** `/data/mod?...` for the query. */
+  /**
+   * `/data/mod?...` for the query.
+   */
   [[nodiscard]] std::string ModSearchUrl(const std::string& apiBase, const ModQuery& query);
 
-  /** A /data/mod answer read into rows; the error when it isn't one. */
+  /**
+   * A /data/mod answer read into rows; the error when it isn't one.
+   */
   [[nodiscard]] std::expected<std::vector<VaultMod>, std::string>
   ReadModPage(const std::string& body, VaultPage* page = nullptr);
 
-  /** An ISO 8601 UTC time as FAF's API writes it ("2026-11-27T10:05:00Z") in seconds since 1970; 0 when it isn't one.
+  /**
+   * An ISO 8601 UTC time as FAF's API writes it ("2026-11-27T10:05:00Z") in seconds since 1970; 0 when it isn't one.
    */
   [[nodiscard]] double IsoSeconds(const std::string& text);
 
-  /** Seconds since 1970 as FAF's API writes a UTC time: "2026-11-27T10:05:00Z". */
+  /**
+   * Seconds since 1970 as FAF's API writes a UTC time: "2026-11-27T10:05:00Z".
+   */
   [[nodiscard]] std::string IsoTime(double seconds);
 
-  /** Text as it may go into an RSQL value: the characters that would end or widen it ("\*;(),') taken out. */
+  /**
+   * Text as it may go into an RSQL value: the characters that would end or widen it ("\*;(),') taken out.
+   */
   [[nodiscard]] std::string RsqlSafe(const std::string& text);
 } // namespace scfa::online

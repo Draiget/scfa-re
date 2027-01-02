@@ -31,7 +31,9 @@ namespace
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
 
-  // Heights at whole units, and the lowest of each tile, as a map keeps them: with the samples on its far edges.
+  /**
+   * Heights at whole units, and the lowest of each tile, as a map keeps them: with the samples on its far edges.
+   */
   struct Ground
   {
     int width = 200;
@@ -83,7 +85,9 @@ namespace
     }
   };
 
-  // A camera over `at`, looking down by `pitch` along `heading`: 65 degrees wide, 16 to 9.
+  /**
+   * A camera over `at`, looking down by `pitch` along `heading`: 65 degrees wide, 16 to 9.
+   */
   struct View
   {
     Point eye{};
@@ -121,7 +125,9 @@ namespace
       return depth > 0.1f && std::fabs(Dot(to, right)) <= depth * wide && std::fabs(Dot(to, up)) <= depth * tall;
     }
 
-    // Whether no side of the view has the whole box behind it, as the engine asks its camera.
+    /**
+     * Whether no side of the view has the whole box behind it, as the engine asks its camera.
+     */
     [[nodiscard]] bool Reaches(
       const Point& low,
       const Point& high
@@ -144,7 +150,9 @@ namespace
       return true;
     }
 
-    // As WaterInView makes it, for waves that lift the surface by `lift`.
+    /**
+     * As WaterInView makes it, for waves that lift the surface by `lift`.
+     */
     [[nodiscard]] WaterSight Narrow(
       const float lift
     ) const
@@ -190,7 +198,9 @@ namespace
       }, ground.width, ground.height, 8);
     }
 
-    // Where the ray through a place on the screen (-1 to 1 across and up) meets the water's level; false over it.
+    /**
+     * Where the ray through a place on the screen (-1 to 1 across and up) meets the water's level; false over it.
+     */
     [[nodiscard]] bool OnWater(
       const float x,
       const float y,
@@ -389,7 +399,9 @@ namespace
     EXPECT_NEAR(height, moho::water::SwellHeight(), 0.01f);
   }
 
-  // Frames of one large view, a sixtieth of a second each; how many of them moved the waves.
+  /**
+   * Frames of one large view, a sixtieth of a second each; how many of them moved the waves.
+   */
   int Play(
     WaterRest& rest,
     const float seconds,

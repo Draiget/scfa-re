@@ -31,7 +31,9 @@ namespace moho
   class Unit;
   struct CEntityDbBoundedPropQueueNode;
 
-  /** One node of `EntityDB::mAllUnits`; the walks over an id range hold pointers to two of them. */
+  /**
+   * One node of `EntityDB::mAllUnits`; the walks over an id range hold pointers to two of them.
+   */
   using CEntityDbAllUnitsNode = fa::map<std::uint32_t, Entity*>::const_iterator::node_type;
 
   /**
@@ -120,6 +122,7 @@ namespace moho
     Unit* mCur;
   };
 
+  extern bool sim_IdleEntitySets;
   extern bool sim_EntityFlatLists;
 
   /**
@@ -143,15 +146,7 @@ namespace moho
       TVisit&& visit
     ) const
     {
-      std::size_t i = 0u;
-      while (i < mEntries.size()) {
-        const std::uint32_t id = mEntries[i].mId;
-        const std::uint32_t version = mVersion;
-        if (!visit(mEntries[i].mEntity)) {
-          return;
-        }
-        i = version == mVersion ? i + 1u : PlaceAfter(id);
-      }
+      WalkFrom(0u, std::forward<TVisit>(visit));
     }
 
     /**
@@ -184,7 +179,56 @@ namespace moho
       }
     }
 
-    /// The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
+    /**
+     * Walk, from place `first` on.
+     */
+    template <class TVisit>
+    void WalkFrom(
+      const std::size_t first,
+      TVisit&& visit
+    ) const
+    {
+      std::size_t i = first;
+      while (i < mEntries.size()) {
+        const std::uint32_t id = mEntries[i].mId;
+        const std::uint32_t version = mVersion;
+        if (!visit(mEntries[i].mEntity)) {
+          return;
+        }
+        i = version == mVersion ? i + 1u : PlaceAfter(id);
+      }
+    }
+
+    /**
+     * Changes with every insert and erase.
+     */
+    [[nodiscard]] std::uint32_t Version() const noexcept
+    {
+      return mVersion;
+    }
+    /**
+     * Reads only, as Find.
+     */
+    [[nodiscard]] Entity* At(
+      const std::size_t place
+    ) const noexcept
+    {
+      return mEntries[place].mEntity;
+    }
+    [[nodiscard]] std::uint32_t IdAt(
+      const std::size_t place
+    ) const noexcept
+    {
+      return mEntries[place].mId;
+    }
+    /**
+     * The place of the first entry behind id `id`.
+     */
+    [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;
+
+    /**
+     * The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
+     */
     [[nodiscard]] Entity* Find(std::uint32_t id) const;
 
     [[nodiscard]] std::size_t Size() const noexcept
@@ -220,7 +264,9 @@ namespace moho
       }
     }
 
-    /// Appends the entries behind id `id`, in id order.
+    /**
+     * Appends the entries behind id `id`, in id order.
+     */
     void CollectAfter(
       const std::uint32_t id,
       std::vector<std::pair<std::uint32_t, Entity*>>& out
@@ -235,18 +281,21 @@ namespace moho
     struct SEntry
     {
       std::uint32_t mId;
-      // The blueprint's ordinal, read at the first WalkBlueprints after the entity is stored: an entity keeps the
-      // blueprint it is made or loaded with. Only the sim thread reads or writes it.
+      /**
+       * The blueprint's ordinal, read at the first WalkBlueprints after the entity is stored: an entity keeps the
+       * blueprint it is made or loaded with. Only the sim thread reads or writes it.
+       */
       mutable std::uint32_t mOrdinal;
       Entity* mEntity;
     };
 
     static constexpr std::uint32_t kOrdinalUnread = 0xFFFFFFFFu;
-    /// kOrdinalUnread for no entity and for one without a blueprint (yet).
+    /**
+     * kOrdinalUnread for no entity and for one without a blueprint (yet).
+     */
     [[nodiscard]] static std::uint32_t ReadOrdinal(const Entity* entity) noexcept;
 
     [[nodiscard]] std::size_t PlaceOf(std::uint32_t id) const;
-    [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;
 
     std::vector<SEntry> mEntries;
     std::uint32_t mVersion = 0u; // counts inserts and erases
@@ -268,7 +317,9 @@ namespace moho
     void Insert(std::uint32_t id, Entity* entity);
     void Assign(std::uint32_t id, Entity* entity);
     void Erase(std::uint32_t id);
-    /// The unit's UNITSTATE_NoCost bit may have changed: it is read again at the next sum.
+    /**
+     * The unit's UNITSTATE_NoCost bit may have changed: it is read again at the next sum.
+     */
     void NoteCostState(std::uint32_t id) noexcept;
 
     /**
@@ -301,24 +352,32 @@ namespace moho
   class EntityDB
   {
   public:
-    /// The flat list of the units.
+    /**
+     * The flat list of the units.
+     */
     [[nodiscard]] const CEntityFlatList* FlatUnits() const noexcept
     {
       return sim_EntityFlatLists ? &mFlatUnits : nullptr;
     }
 
-    /// The flat list of the recon blips, likewise.
+    /**
+     * The flat list of the recon blips, likewise.
+     */
     [[nodiscard]] const CEntityFlatList* FlatBlips() const noexcept
     {
       return sim_EntityFlatLists ? &mFlatBlips : nullptr;
     }
 
-    /// Stores the entity an id was reserved for: `mAllUnits.find(id)->second = entity`.
+    /**
+     * Stores the entity an id was reserved for: `mAllUnits.find(id)->second = entity`.
+     */
     void StoreEntity(std::uint32_t id, Entity* entity);
 
-    // Reflection RTTI cache slot -- confirmed against the real
-    // `EntityDBSerializer::Init()` body, which reads/writes
-    // `moho::EntityDB::sType` directly (not a local/file-static cache).
+    /**
+     * Reflection RTTI cache slot -- confirmed against the real
+     * `EntityDBSerializer::Init()` body, which reads/writes
+     * `moho::EntityDB::sType` directly (not a local/file-static cache).
+     */
     inline static scfa::RType* sType = nullptr;
 
     /**
@@ -403,6 +462,12 @@ namespace moho
     void RegisterEntitySet(EntitySetBase& set) noexcept;
 
     /**
+     * Added in our engine implementation (sim_IdleEntitySets): registers an empty set whose owner calls
+     * `RegisterEntitySet` again before the first entity goes in.
+     */
+    void RegisterIdleEntitySet(EntitySetBase& set) noexcept;
+
+    /**
      * Loads EntityDB-owned entity/id-pool/set payload lanes from a read archive.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
@@ -436,36 +501,53 @@ namespace moho
     void SerSets(scfa::WriteArchive* archive);
 
   public:
-    // `std::map<moho::EntId, moho::Entity*>`: every live entity by id.
+    /**
+     * `std::map<moho::EntId, moho::Entity*>`: every live entity by id.
+     */
     fa::map<std::uint32_t, Entity*> mAllUnits;
-    // `std::map<unsigned int, moho::IdPool>`. Confirmed against
-    // `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
-    // reflection typing, both of which read this field through
-    // `typeid(std::map<unsigned int, moho::IdPool>)`.
+    /**
+     * `std::map<unsigned int, moho::IdPool>`. Confirmed against
+     * `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
+     * reflection typing, both of which read this field through
+     * `typeid(std::map<unsigned int, moho::IdPool>)`.
+     */
     fa::map<std::uint32_t, IdPool> mIdPoolTree;
-    // Every live entity set (`EntitySetBase` and each `EntitySetTemplate<T>`),
-    // for `Purge` to drop destroyed entities from and `SerSets` to save.
+    /**
+     * Every live entity set (`EntitySetBase` and each `EntitySetTemplate<T>`),
+     * for `Purge` to drop destroyed entities from and `SerSets` to save.
+     */
     TDatList<EntitySetBase, void> mRegisteredEntitySets;
-    // `std::list<moho::Entity*>` (`moho::EntityDB::mEntList`): the entities
-    // waiting for `Purge` to destroy them. `Entity::OnDestroy` appends with
-    // `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole.
-    // Every live entity is in `mAllUnits`, not here.
+    /**
+     * `std::list<moho::Entity*>` (`moho::EntityDB::mEntList`): the entities
+     * waiting for `Purge` to destroy them. `Entity::OnDestroy` appends with
+     * `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole.
+     * Every live entity is in `mAllUnits`, not here.
+     */
     fa::list<Entity*> mEntList;
     CEntityDbBoundedPropQueue mBoundedProps;
     CEntityFlatList mFlatUnits;
     CEntityFlatList mFlatBlips;
 #if SCFA_ARCH_64BIT
     CUnitCapLists mUnitCaps; // Added in our engine implementation (sim_SubsetUnitCap)
+    /**
+     * Added in our engine implementation (sim_IdleEntitySets): live entity sets that hold nothing, which `Purge` need
+     * not look at. Whoever puts the first entity into one moves it to `mRegisteredEntitySets`.
+     */
+    TDatList<EntitySetBase, void> mIdleEntitySets;
 #endif
 
   private:
-    /// The flat list `id` belongs in, null for the other families.
+    /**
+     * The flat list `id` belongs in, null for the other families.
+     */
     [[nodiscard]] CEntityFlatList* FlatListOf(std::uint32_t id) noexcept;
   };
 
 #if SCFA_ARCH_64BIT
-  /// Added in our engine implementation (sim_SubsetUnitCap): a write to the unit's UNITSTATE_NoCost bit; its army's
-  /// unit-cap total reads the unit again. Every writer of that bit on a sim unit calls it.
+  /**
+   * Added in our engine implementation (sim_SubsetUnitCap): a write to the unit's UNITSTATE_NoCost bit; its army's
+   * unit-cap total reads the unit again. Every writer of that bit on a sim unit calls it.
+   */
   void SIM_NoteUnitCostState(Entity* unit) noexcept;
 #endif
 } // namespace moho

@@ -27,7 +27,9 @@ namespace scfa::online
     Refused,   ///< the match runs, and the player can't come back
   };
 
-  /** What is known of the match now. */
+  /**
+   * What is known of the match now.
+   */
   struct ReturnFacts
   {
     std::string account;     ///< the signed-in player's FAF id; empty while signing in
@@ -46,7 +48,9 @@ namespace scfa::online
     std::string why; ///< Ended, Refused: a sentence for the player; Waiting: why the last try failed, if any
   };
 
-  /** A match's kRejoinWaitOption as seconds: 300 without one, 0 when the match has no such limit. */
+  /**
+   * A match's kRejoinWaitOption as seconds: 300 without one, 0 when the match has no such limit.
+   */
   [[nodiscard]] int RejoinWaitSeconds(const std::string& option);
   /**
    * How long the match still waits for the player at `now`: its limit less every absence so far. Every player's game
@@ -54,7 +58,9 @@ namespace scfa::online
    * away.
    */
   [[nodiscard]] double SeatSecondsLeft(const RunningMatch& match, std::int64_t now);
-  /** The player plays again at `now`: the absence that ends is used up for good. */
+  /**
+   * The player plays again at `now`: the absence that ends is used up for good.
+   */
   void EndAbsence(RunningMatch& match, std::int64_t now);
 
   /**
@@ -66,19 +72,27 @@ namespace scfa::online
 
   [[nodiscard]] ReturnAnswer DecideReturn(const RunningMatch& match, const ReturnFacts& facts);
 
-  /** Asked each frame of a match: its game has run and is gone. `ran` is the match's own note of the first half. */
+  /**
+   * Asked each frame of a match: its game has run and is gone. `ran` is the match's own note of the first half.
+   */
   [[nodiscard]] bool GameIsGone(bool& ran, bool runs);
 
-  /** What the returning game does otherwise than the first time. */
+  /**
+   * What the returning game does otherwise than the first time.
+   */
   struct ReturnLocal
   {
     std::uint16_t replayPort = 0; ///< this start's replay relay; 0: no /savereplay
     bool forceRelay = false;      ///< the new ICE session's forceRelay
   };
 
-  /** The match's switches for the restarted game: its own again, with /rejoin and this start's replay port. */
+  /**
+   * The match's switches for the restarted game: its own again, with /rejoin and this start's replay port.
+   */
   [[nodiscard]] std::vector<std::string> BuildReturnArgs(const RunningMatch& match, const ReturnLocal& local);
-  /** /rejoin's list of players, "<FAF id>=<place in the order stream>,...": the first sends the recording. */
+  /**
+   * /rejoin's list of players, "<FAF id>=<place in the order stream>,...": the first sends the recording.
+   */
   [[nodiscard]] std::string ReturnPeers(const RunningMatch& match);
   /**
    * What the game's launcher link gets at once: the ICE servers, who the player is, and the links the lobby once
@@ -87,8 +101,10 @@ namespace scfa::online
   [[nodiscard]] std::vector<link::LinkMessage>
   ReturnLinkMessages(const RunningMatch& match, const std::string& iceServersJson);
 
-  /** The players' places from the game's RejoinOffer ("<own>", "<id>=<place>,...", and since then the match's
-   * kRejoinWaitOption, which the launcher reads from the running game); nothing for another text. */
+  /**
+   * The players' places from the game's RejoinOffer ("<own>", "<id>=<place>,...", and since then the match's
+   * kRejoinWaitOption, which the launcher reads from the running game); nothing for another text.
+   */
   struct SeatPlaces
   {
     int own = -1;
@@ -96,9 +112,13 @@ namespace scfa::online
   };
   [[nodiscard]] std::optional<SeatPlaces> ReadRejoinOffer(const link::LinkMessage& message);
 
-  /** The private key of `player`'s seat in match `uid` (/rejoinkeyfile), in `folder`: one file for each match. */
+  /**
+   * The private key of `player`'s seat in match `uid` (/rejoinkeyfile), in `folder`: one file for each match.
+   */
   [[nodiscard]] std::filesystem::path
   SeatKeyFile(const std::filesystem::path& folder, const std::string& uid, const std::string& player);
-  /** Removes the keys of matches long over: every key file in `folder` older than a day but `keep`. */
+  /**
+   * Removes the keys of matches long over: every key file in `folder` older than a day but `keep`.
+   */
   void DropOldSeatKeys(const std::filesystem::path& folder, const std::filesystem::path& keep);
 } // namespace scfa::online

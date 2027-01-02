@@ -22,20 +22,26 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaArenaBufferTests.cpp
   LuaBaseLibTests.cpp
   LuaEmptyMethodTests.cpp
+  LuaMemoryRefusalTests.cpp
   LuaStringLibTests.cpp
   LuaTableLibTests.cpp
+  LuaTableSortTests.cpp
+  LuaTableSortKeysTests.cpp
   LuaMathLibTests.cpp
   LuaDebugLibTests.cpp
   LuaBadArgumentTests.cpp
   LuaObjectApiTests.cpp
   LuaSaveDialogTests.cpp
+  LuaWindowLookTests.cpp
   LuaChatSettingsTests.cpp
   LuaMissionLogTests.cpp
   LuaNotifyTests.cpp
   LuaLoadingScreenTests.cpp
   LuaClientArmiesTests.cpp
   LuaWaitingTests.cpp
+  LuaWatchedBattleChatTests.cpp
   LuaGlassLevelTests.cpp
+  LuaFrameCounterTests.cpp
   LuaHotbuildSetsTests.cpp
   LuaKeyBindingsTests.cpp
   LuaKeysPageTests.cpp
@@ -58,6 +64,12 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaScriptEndTests.cpp
   LuaScriptWatchTests.cpp
   LuaTailDispatchTests.cpp
+  LuaJoinedOpsTests.cpp
+  LuaNameRecordsTests.cpp
+  LuaProfileTests.cpp
+  LuaQuickCategoriesTests.cpp
+  LuaQuickTablesTests.cpp
+  LuaShortWaysTests.cpp
   LuaGlobalCacheTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp
@@ -88,10 +100,12 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLeaveLoadTests.cpp
   LuaServerFocusNoticeTests.cpp
   LuaServerGameLostTests.cpp
+  LuaMapMarksTests.cpp
   LuaMatchResultTests.cpp
   LuaSmallKeyboardTests.cpp
   LuaMassFabsTests.cpp
   LuaWindowedMenuTests.cpp
+  LuaScreenModeTests.cpp
   LuaLauncherModsTests.cpp
   LuaLobbyRoomTests.cpp
   LuaRoomAlertsTests.cpp
@@ -102,6 +116,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyKickTests.cpp
   LuaLobbyReloadTests.cpp
   LuaLobbyRestoreTests.cpp
+  LuaOptionNamesTests.cpp
   LuaOptionsAdvancedTests.cpp
   LuaOptionsDeviceClassTests.cpp
   LuaPrefsMoveTests.cpp
@@ -135,12 +150,14 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyWeatherTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
+  LuaSkyWindowTests.cpp
   LuaChromeTests.cpp
   LuaLobbyLanFilesTests.cpp
   LuaLanModTests.cpp
   LanPackTests.cpp
   LuaLobbyMapTests.cpp
   LuaLauncherJoinModsTests.cpp
+  LuaLauncherPeopleTests.cpp
   LuaEscQuitTests.cpp
   LuaFastBuiltinsTests.cpp
   LuaCampaignBriefingTests.cpp

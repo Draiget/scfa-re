@@ -6,7 +6,7 @@ The prediction model of [issue #779](https://github.com/Draiget/scfa-re/issues/7
 |---|---|
 | `simspeed.py` | the model as functions: the engine's speed rules (4), throughput (4.4), mean and mixture p99 (5), the monotone probe curve (6), the prediction on a reference replay (7.2), and the series file reader |
 | `report.py` | checks the model on replay series and writes `simspeed.md` and `simspeed.json` |
-| `mkprobe.py` | writes the probe replay (6.1) for headless; `--vault <dir>` copies the probe's map folder into a vault |
+| [`scfa_replays probe`](../replays/README.md) | writes the probe replay (6.1) for headless and its map folder |
 | `probe.py` | turns one or more probe runs of one PC into its curve file: mean regular dispatch per unit step, the collections and G(H) |
 | `predict.py` | predicts each PC's dispatch times on a replay from another PC's run and the two curves (7.2), and compares them with the PC's own run |
 | `lobby.py` | the lobby's prediction (2, 7.2) and its reference file: `mkref` writes `data/scfa/simspeed/reference.txt` from Replay parity results, `check` prints what the lobby would show for some curves, `validate` predicts each reference game from the others |
@@ -29,7 +29,7 @@ The model's prediction (7.2) scales the regular part of a reference PC's dispatc
 
 The probe's workload is the map script `data/scfa/maps/scfa_probe/scfa_probe_script.lua` on Hanna Oasis (the stock SCMP_028 map and save). Its replay holds no commands: the script adds units in steps of 500, 1,500, 3,000, 5,000 and 8,000 (60 % moving, 15 % in two blocks firing at each other, 25 % idle buildings, every unit invulnerable so the count holds), waits 30 ticks, measures 80 ticks and forces two Lua collections per step. It logs `PROBE STEP`, `PROBE GC` and `PROBE END` lines with their ticks.
 
-Headless plays it like any replay: `mkprobe.py probe.scfareplay --vault <vault> --stock <SCMP_028 folder>` writes the replay and fills `<vault>/maps/simprobe` with the script, the scenario and copies of the stock map and save named `scfa_probe.scmap` and `scfa_probe_save.lua` (a vault folder is mounted only with all four files). The folder name differs from `scfa_probe` on purpose: a Windows build carries `data/scfa` mounted at `/scfa`, and its hooks would append the carried copy of the script to one at `/maps/scfa_probe`. Then
+Headless plays it like any replay: `scfa_replays probe --out probe.scfareplay --vault <vault> --stock <SCMP_028 folder>` writes the replay and fills `<vault>/maps/simprobe` with the script, the scenario and copies of the stock map and save named `scfa_probe.scmap` and `scfa_probe_save.lua` (a vault folder is mounted only with all four files). The folder name differs from `scfa_probe` on purpose: a Windows build carries `data/scfa` mounted at `/scfa`, and its hooks would append the carried copy of the script to one at `/maps/scfa_probe`. Then
 
 ```
 SCFA_LUAGC_TIMING=1 headless --replay probe.scfareplay ... /simworkers 0 --tick-times p.tt --load-trace p.lt /log p.log
@@ -110,4 +110,4 @@ The same margin decides whether one PC is at least as slow as another on every b
 
 **What is trusted.** Both files come with the game. The checksum finds damage by accident, not a file made to deceive. The reader also refuses numbers that can't belong to one game, and games other than the reference file's. What slips through both can make the first answer wrong. The exact calculation that follows compares the two answers, gives its own, and stops using the compact file when they differ. One stored number is compared with nothing: the ratio a played game is judged against, which only corrects this PC's own forecast, by a factor of 2 at most. The forecast is only shown: no command, checksum or game speed depends on it.
 
-`mkref` keeps every replay played to its last beat and draws 65 of them by a hash of their id. The draw looks at nothing about the games on purpose: a set that favours the games with the most units promises slowdowns too often. Armies and AI come from the replay's header, civilians left out, as the lobby counts them. A run older than those fields needs its replay files (`--replays <dir>`).
+`mkref` keeps every replay played to its last beat and draws 65 of them by a hash of their id. The draw looks at nothing about the games on purpose: a set that favours the games with the most units promises slowdowns too often. Armies and AI come from the replay's header, civilians left out, as the lobby counts them. A run older than those fields is left out.

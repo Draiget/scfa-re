@@ -577,7 +577,9 @@ namespace moho
     // Both members build their own header sentinel and zero their own size.
   }
 
-  /** Explicitly tears down the trigger list, then returns. */
+  /**
+   * Explicitly tears down the trigger list, then returns.
+   */
   CArmyStats::~CArmyStats()
   {
     // Added in our engine implementation: the economy's stat cache
@@ -807,11 +809,15 @@ namespace moho
     return item;
   }
 
-  // Added in our engine implementation (dedicated-server plan WPL.4), declared
-  // in CArmyStats.h.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4), declared
+   * in CArmyStats.h.
+   */
   SnapshotDirectoryPrompt sSnapshotDirectoryPrompt = nullptr;
 
-  /** Writes one army snapshot to `<snapshotDir>/SnapShot<N>.txt` and mirrors it to the engine log. */
+  /**
+   * Writes one army snapshot to `<snapshotDir>/SnapShot<N>.txt` and mirrors it to the engine log.
+   */
   void CArmyStats::DumpStats()
   {
     // Both tables are materialized on the frame per call and are NUL-terminated
