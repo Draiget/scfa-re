@@ -15,6 +15,7 @@ on:
       - "CONTRIBUTING.md"
       - "tools/docs/**"
       - "design/**" # the website shows the design preview, at design/
+      - "tools/interface-book/**" # goes with the website
       - ".github/actions/**"
       - "cmake/ScfaTools.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
       - "cmake/settings/tools.cmake"
