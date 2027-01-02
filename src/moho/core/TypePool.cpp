@@ -60,7 +60,7 @@ namespace moho
 
   CTypePool::CTypePool(
     const std::size_t blockSize,
-    const bool& wanted,
+    const scfa::TSharedSetting<bool>& wanted,
     const std::size_t chunkBlocks
   ) noexcept
     : mBlockSize(blockSize)
