@@ -185,7 +185,9 @@ All render only, live unless noted.
 |---|---|---|
 | `ren_WaterSim` | 1 | The simulation; 0 the shipped water. The shader patch applies at the next map load |
 | `ren_WaterSimShowFoam` | 1 | Draw the simulation's foam and whitecaps. Leaves the foam strengths alone |
-| `ren_WaterSimHullWaves` | 1 | Moving hulls make waves. Independent of the wake and displacement strengths |
+| `ren_WaterSimHullWaves` | 1 | Moving hulls add waves to the simulation. Off lets existing waves fade. |
+| `ren_WaterSimBow` | 2 | Close waterline detail. 0 off, 1 on, 2 follows hull displacement. Requires Water Simulation. |
+| `ren_WaterSimWash` | 2 | Propeller wash. 0 off, 1 on, 2 follows hull displacement. Requires Water Simulation. Direct3D 9 keeps its own switch. |
 | `ren_WaterGrid` | 1 | The projected grid (one per water on a map with water bodies); 0 the flat quad or the meshes |
 | `ren_WaterDomains` | 1 | A map with water bodies: each water (the sea, every lake at its own level) is simulated in its own domain and drawn with its own grid; 0 the earlier behaviour (one level of simulation, the water bodies drawn as flat meshes). Live |
 | `ren_WaterDisplace` | 100 | How far the simulated height lifts the geometry, percent |

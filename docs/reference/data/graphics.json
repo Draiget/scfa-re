@@ -1540,8 +1540,8 @@
     {
      "key": "water_sim_wakes",
      "from": "registry",
-     "title": "Ship wakes",
-     "tip": "Waves at the bow and behind units moving through water. Off keeps the original unit effects. Existing waves fade away. Requires Water Simulation.",
+     "title": "Hull displacement",
+     "tip": "Moving hulls push waves through the water. Off lets existing waves fade. Requires Water Simulation.",
      "console": "ren_WaterSimHullWaves",
      "states": [
       {
@@ -1568,9 +1568,65 @@
      }
     },
     {
-     "key": "water_particle_wakes",
+     "key": "water_sim_bow",
+     "from": "registry",
+     "title": "Bow detail",
+     "tip": "Follow the outline of a ship at the waterline. Auto follows Hull displacement. Requires Water Simulation.",
+     "console": "ren_WaterSimBow",
+     "states": [
+      {
+       "text": "Auto",
+       "key": "2"
+      },
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "2",
+     "renderers": [
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp"
+    },
+    {
+     "key": "water_sim_wash",
      "from": "registry",
      "title": "Propeller wash",
+     "tip": "Start the white wake at the stern. Off keeps the original trail. Auto follows Hull displacement. Requires Water Simulation.",
+     "console": "ren_WaterSimWash",
+     "states": [
+      {
+       "text": "Auto",
+       "key": "2"
+      },
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "2",
+     "renderers": [
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp"
+    },
+    {
+     "key": "water_particle_wakes",
+     "from": "registry",
+     "title": "Propeller wash (D3D9)",
      "tip": "Start the white wake at the stern of moving ships. Off keeps the original wakes.",
      "console": "ren_WaterParticleWakes",
      "states": [

@@ -495,10 +495,11 @@ namespace moho::water
     bool AddWaterBody(
       const MeshInstance& instance,
       const MeshLOD& lod,
-      const float waterElevation
+      const float waterElevation,
+      const bool displace
     )
     {
-      if (water::SimBodyScale() <= 0.0f) {
+      if (displace && water::SimBodyScale() <= 0.0f) {
         return false;
       }
       const SScmFile* file = FootFile(lod);
@@ -574,6 +575,9 @@ namespace moho::water
         move.vz = 10.f * (instance.startTransform.pos_.z - instance.endTransform.pos_.z);
       }
       RegisterBow(instance, file, move);
+      if (!displace) {
+        return true; // Contact only. Do not track volumes, queue changes or start the fallback wake.
+      }
       if (ren_WaterBodyHold != 0 && Bodies().Hold(&instance, pose)) {
         return true;
       }
@@ -806,7 +810,6 @@ namespace moho::water
     if (!wakes) {
       // Forget the old wake arms. EndFrame drops the unvisited body poses so switching back on starts fresh.
       gHulls.clear();
-      Flows().clear();
     }
     Bodies().BeginFrame();
     for (const MeshBatchBucket& bucket : renderer.meshes) {
@@ -840,7 +843,10 @@ namespace moho::water
           }
         }
         // Keep the ocean from lifting through a hull even when neither wake model should push the water.
-        if (wakes && !AddWaterBody(*instance, *lod, level)) {
+        if (!wakes && !InBowView(instance->interpolatedPosition.x, instance->interpolatedPosition.z)) {
+          continue;
+        }
+        if (!AddWaterBody(*instance, *lod, level, wakes) && wakes) {
           AddWaterSource(*instance, *lod, level);
         }
       }
