@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "4364957f0fef9b5e4c3ae2ac0b08bf0add60df48",
+  "commit": "c11b6a902488046deb832669c492dafda39895f7",
   "areas": [
     {
       "name": "Interface",
@@ -300,6 +300,7 @@
     "079fa2902",
     "e956fcd05",
     "cf75ab75f",
-    "4364957f0"
+    "4364957f0",
+    "00d06770b"
   ]
 }
