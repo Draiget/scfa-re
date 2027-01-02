@@ -15,15 +15,13 @@ include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaTools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaDownloads.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaGlob.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaHostProcessor.cmake")
 
 # Sets <out> to this computer as the rows name it, such as linux-x64.
 function(scfa_this_computer out)
   string(TOLOWER "${CMAKE_HOST_SYSTEM_NAME}" system)
   string(REPLACE "darwin" "macos" system "${system}")
-  cmake_host_system_information(RESULT processor QUERY OS_PLATFORM)
-  string(TOLOWER "${processor}" processor)
-  string(REGEX REPLACE "^(x86_64|amd64)$" "x64" processor "${processor}")
-  string(REGEX REPLACE "^aarch64$" "arm64" processor "${processor}")
+  scfa_host_processor(processor)
   set(${out} "${system}-${processor}" PARENT_SCOPE)
 endfunction()
 

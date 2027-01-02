@@ -2,9 +2,9 @@
 # Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 # Engine addition: https://github.com/Draiget/scfa-re/issues/610
 #
-# Configures each preset of this system, also those of the tests, the coverage and the profiles, and looks whether the
-# engine has its settings there (cmake/ScfaCheckSettings.cmake) and whether the plan takes something of this computer that
-# no other has (cmake/ScfaCheckPlanPaths.cmake). It compiles nothing. A new preset is found by its name.
+# Configures each preset that this computer can build, also those of the tests, the coverage and the profiles, and looks
+# whether the engine has its settings there (cmake/ScfaCheckSettings.cmake) and whether the plan takes something of this
+# computer that no other has (cmake/ScfaCheckPlanPaths.cmake). It compiles nothing. A new preset is found by its name.
 #
 #   cmake -DWORK=<folder> [-DANDROID=ON] -P cmake/ScfaCheckPresets.cmake
 #
@@ -32,7 +32,9 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
   set(names "^(clang|(release-)?windows)-")
 elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
   set(names "^(release-)?macos-")
-else()
+else() # a build is for the processor of this computer there: cmake/toolchains/linux-clang.cmake
+  include("${CMAKE_CURRENT_LIST_DIR}/ScfaHostProcessor.cmake")
+  scfa_host_processor(processor)
   set(names "^(release-)?linux-")
 endif()
 
@@ -40,6 +42,7 @@ file(READ "${ROOT}/CMakePresets.json" json)
 string(JSON count LENGTH "${json}" configurePresets)
 math(EXPR last "${count} - 1")
 set(presets "")
+set(others "") # of another processor
 foreach(index RANGE ${last})
   string(JSON name GET "${json}" configurePresets ${index} name)
   string(JSON hidden ERROR_VARIABLE none GET "${json}" configurePresets ${index} hidden)
@@ -47,9 +50,18 @@ foreach(index RANGE ${last})
   if(NOT name MATCHES "^[A-Za-z0-9._-]+$" OR name MATCHES "[.][.]")
     message(FATAL_ERROR "CMakePresets.json: \"${name}\" is no name for a preset. Take letters, digits, -, _ and single dots.")
   endif()
-  if(name MATCHES "${names}" AND NOT hidden STREQUAL "ON")
-    list(APPEND presets "${name}")
+  if(NOT name MATCHES "${names}" OR hidden STREQUAL "ON")
+    continue()
   endif()
+  if(processor)
+    if(NOT name MATCHES "-(x64|arm64)(-|$)")
+      message(FATAL_ERROR "CMakePresets.json: \"${name}\" does not say for which processor it is, so no computer would check it. Put x64 or arm64 into its name.")
+    elseif(NOT CMAKE_MATCH_1 STREQUAL processor)
+      list(APPEND others "${name}")
+      continue()
+    endif()
+  endif()
+  list(APPEND presets "${name}")
 endforeach()
 if(NOT presets)
   message(FATAL_ERROR "CMakePresets.json has no preset whose name matches ${names}")
@@ -203,3 +215,7 @@ elseif(statuses)
 endif()
 list(JOIN presets ", " presets)
 message(STATUS "Right: ${presets}")
+if(others)
+  list(JOIN others ", " others)
+  message(STATUS "Not checked here, as they are for another processor than ${processor}: ${others}")
+endif()

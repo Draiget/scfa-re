@@ -5,6 +5,7 @@
 
 # Engine addition: https://github.com/Draiget/scfa-re/issues/941
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
+include("${CMAKE_CURRENT_LIST_DIR}/ScfaHostProcessor.cmake")
 
 # scfa_small_tool(<out> <target> <source> <build>)
 #
@@ -26,12 +27,8 @@ function(scfa_small_tool out target source build)
   elseif(CMAKE_HOST_APPLE)
     set(toolchain macos-clang-arm64)
   else()
-    cmake_host_system_information(RESULT processor QUERY OS_PLATFORM)
-    if(processor STREQUAL "aarch64")
-      set(toolchain linux-clang-arm64)
-    else()
-      set(toolchain linux-clang-x64)
-    endif()
+    scfa_host_processor(processor)
+    set(toolchain linux-clang-${processor})
   endif()
   if(NOT EXISTS "${build}/build.ninja")
     # With the compiler of this computer's builds; one that only runs these programs has none, and any for C++23 will do.
