@@ -1019,6 +1019,32 @@
      }
     },
     {
+     "key": "ground_marks",
+     "from": "registry",
+     "title": "Ground contact marks",
+     "tip": "Replace original tracks, tyre marks and footprints with marks fitted to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit.",
+     "console": "ren_GroundMarks",
+     "states": [
+      {
+       "text": "Off",
+       "key": "0"
+      },
+      {
+       "text": "On",
+       "key": "1"
+      }
+     ],
+     "default": "0",
+     "renderers": [
+      "D3D9",
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/ImageQualityFeatures.cpp",
+     "help": "Replace original tracks, tyre marks and footprints with marks fitted to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit."
+    },
+    {
      "key": "wreck_glow",
      "from": "registry",
      "title": "Glowing wrecks",

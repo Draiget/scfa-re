@@ -1492,6 +1492,7 @@ add_test(NAME water_waterfalls COMMAND scfa_waterfall_tests)
 
 # Rendering-only bounded terrain splat output; no game data or renderer required.
 add_executable(scfa_splat_budget_tests EXCLUDE_FROM_ALL terrain/splat_budget/SplatBudgetTests.cpp)
+target_sources(scfa_splat_budget_tests PRIVATE terrain/splat_budget/GroundMarkTests.cpp)
 target_link_libraries(scfa_splat_budget_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_splat_budget_tests PROPERTIES FOLDER "Tests/Terrain")
 add_test(NAME splat_budget COMMAND scfa_splat_budget_tests)

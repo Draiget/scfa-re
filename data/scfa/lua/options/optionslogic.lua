@@ -101,7 +101,7 @@ local scfaVideoGroups = {
         'ambient_occlusion', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynlights_quality', 'particle_quality', 'soft_particles',
-        'movement_dust', 'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'unit_wet',
+        'movement_dust', 'splat_stack', 'ground_marks', 'wreck_glow', 'hit_marks', 'shield_ripples', 'unit_wet',
         'hidden_units' } },
     { name = 'shadows', keys = { 'shadow_quality', 'shadow_resolution', 'shadow_render_distance', 'shadow_filtering',
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },

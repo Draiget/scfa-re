@@ -21,6 +21,10 @@ namespace scfa
 
 namespace moho
 {
+  namespace groundmarks
+  {
+    struct History;
+  }
   class CD3DBatchTexture;
   class CD3DTextureBatcher;
   class CDecalGroup;
@@ -139,6 +143,14 @@ namespace moho
       In in = In::Nowhere;
     };
     StackCells mStackCells;
+    /** Classification against the current client's movement textures. */
+    enum class Contact : std::uint8_t
+    {
+      Unchecked,
+      Ordinary,
+      Movement
+    };
+    Contact mContact = Contact::Unchecked;
 
   private:
     /**
@@ -534,6 +546,8 @@ namespace moho
     fa::vector<CDecalGroup*> mDecalGroups;
     fa::map<std::uint32_t, CDecalGroup*> mDecalGroupLookupBySplatIndex;
     fa::vector<CWldSplat*> mSplats;
+    /** Client-only history dies with the map, including on replay seeks. */
+    std::shared_ptr<groundmarks::History> mGroundMarks;
     SpatialDB<CWldTerrainDecal> mSpatialDb; // the database ctor
     IWldTerrainRes* mWldTerrain;
     float mLodThresholds[10]; // decal-area decile LOD histogram

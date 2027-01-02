@@ -915,6 +915,7 @@ namespace moho
 
   void CDecalManager::RemoveAllDecals()
   {
+    mGroundMarks.reset();
     while (!mDecals.empty()) {
       (void)RemoveDecalFromManagerAndReturnNextSlot(*this, mDecals.end()[-1]);
     }
@@ -1025,6 +1026,7 @@ namespace moho
   {
     (void)slot;
 
+    mContact = Contact::Unchecked;
     mNames[0] = name;
     if (mNames[0].empty()) {
       return;

@@ -5,6 +5,7 @@
 #include "moho/render/GrassCover.h"
 #include "moho/terrain/SplatChunkRenderer.h"
 #include "moho/terrain/SplatBudget.h"
+#include "moho/terrain/GroundMarks.h"
 #include "moho/terrain/TerrainIndexBudget.h"
 
 #include <utility>
@@ -939,6 +940,7 @@ namespace moho
 
       scfa::fastvector<CWldTerrainDecal*> visibleSplats;
       (void)decalManager->PropsInView(mCamera, visibleSplats, ren_IgnoreDecalLOD);
+      groundmarks::Prepare(*decalManager, *mCamera, visibleSplats, splatOutputBudget.limit);
 
       auto& splatVertexLane = mSplatVertices;
 
@@ -1008,6 +1010,7 @@ namespace moho
         // per-view budget so restart does not bypass guarded growth.
         splatVertexLane.Clear();
       }
+      groundmarks::Append(*decalManager, *mCamera, texture_batcher, mSplatVertices, splatOutputBudget);
     }
 
     const std::int32_t rectCacheCount = mTesselator->GetRectCacheCount();
