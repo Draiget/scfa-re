@@ -22,6 +22,7 @@
 #include "moho/animation/CAniPose.h"
 #include "moho/animation/CAniSkel.h"
 #include "moho/console/CConCommand.h"
+#include "moho/entity/EntityAttributes.h"
 #include "moho/entity/UserEntity.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/particles/CWorldParticles.h"
@@ -94,9 +95,10 @@ namespace moho::movementdust
       std::array<Mount, kMaxContacts> mounts{};
       int count = 0;
       bool walking = false;
+      bool waterOnly = false;
       unsigned wake = 0;
       std::vector<std::pair<int, int>> stock;
-      float width = 1, length = 1, height = 1, middle = .8f, upper = .48f;
+      float width = 1, length = 1, height = 1, middle = .8f;
       Timing timing{};
     };
     struct Contact
@@ -178,6 +180,7 @@ namespace moho::movementdust
        */
       std::vector<const GeomCamera3*> views;
       std::array<CountedPtr_CParticleTexture, 24> textures;
+      std::vector<unsigned char> waterSides;
       std::vector<Candidate> candidates;
       std::vector<std::unique_ptr<Lane>> lanes;
       int remaining = 0;
@@ -245,7 +248,6 @@ namespace moho::movementdust
       out.height = tune->height * ratio;
       const auto section = WaterSection(tune->mesh);
       out.middle = section.middle;
-      out.upper = section.upper;
       out.timing = tune->timing;
       // Keep contact spacing when a mod also changes cruise speed.
       const float speed = bp.Physics.MaxSpeed / std::max(.01f, tune->speed);
@@ -896,26 +898,39 @@ namespace moho::movementdust
         const auto motion = bp.Physics.MotionType;
         if (
           (motion == RULEUMT_Biped || motion == RULEUMT_Land || motion == RULEUMT_Hover ||
-           motion == RULEUMT_Amphibious || motion == RULEUMT_AmphibiousFloating) &&
+           motion == RULEUMT_SurfacingSub || motion == RULEUMT_Amphibious || motion == RULEUMT_AmphibiousFloating) &&
           bp.Physics.MaxSpeed > 0 && bp.Display.UniformScale > 0 && bp.IsMobile() && unit.IsInCategory("MOBILE") &&
           !unit.IsInCategory("AIR") && !unit.IsInCategory("STRUCTURE") &&
-          (!unit.IsInCategory("NAVAL") || motion == RULEUMT_AmphibiousFloating ||
+          (!unit.IsInCategory("NAVAL") || motion == RULEUMT_AmphibiousFloating || motion == RULEUMT_SurfacingSub ||
            (motion == RULEUMT_Hover && unit.IsInCategory("LAND"))) &&
           !unit.IsInCategory("INSIGNIFICANTUNIT") && !unit.IsInCategory("DEBUG")
         ) {
-          const bool fitted = LoadRig(bp, *skel, rig);
-          if (!fitted) {
-            rig = Infer(bp, *mesh.curPose);
+          if (motion == RULEUMT_SurfacingSub) {
+            rig.waterOnly = true;
+          } else {
+            const bool fitted = LoadRig(bp, *skel, rig);
+            if (!fitted) {
+              rig = Infer(bp, *mesh.curPose);
+            }
+            ReadAttachments(rig, bp, *skel, session, fitted);
+            if (motion == RULEUMT_Hover)
+              ReadWake(rig, bp, *skel, session);
+            // A walker whose feet aren't known (a mod's) keeps its own dust: a vehicle's trail doesn't fit it.
+            if (
+              !fitted && !rig.walking && motion != RULEUMT_Hover &&
+              (motion == RULEUMT_Biped || unit.IsInCategory("BOT"))
+            )
+              rig.count = 0;
+            // An amphibian can lack known foot sockets and still have a hull.
+            rig.waterOnly = !rig.count && motion == RULEUMT_Amphibious;
           }
-          ReadAttachments(rig, bp, *skel, session, fitted);
-          if (motion == RULEUMT_Hover)
-            ReadWake(rig, bp, *skel, session);
-          // A walker whose feet aren't known (a mod's) keeps its own dust: a vehicle's trail doesn't fit it.
-          if (
-            !fitted && !rig.walking && motion != RULEUMT_Hover && (motion == RULEUMT_Biped || unit.IsInCategory("BOT"))
-          )
-            rig.count = 0;
         }
+      }
+      if (rig.waterOnly) {
+        // A surfaced sub already has the game's ship effects. Check its
+        // current layer for each instance, never cache it on the blueprint.
+        const auto layer = bp.Physics.MotionType == RULEUMT_SurfacingSub ? LAYER_Sub : LAYER_Seabed;
+        return unit.mVariableData.mLayerMask == layer ? &rig : nullptr;
       }
       return rig.count == 0 ? nullptr : &rig;
     }
@@ -942,6 +957,87 @@ namespace moho::movementdust
       return unit;
     }
 
+    // Match the rigid skin palette in HardwareMeshBatch. Test the bone
+    // bounds first so a submerged column never walks its triangles.
+    Waterline<Point> CutHull(
+      State& s,
+      const MeshInstance& mesh,
+      float level,
+      bool ends
+    )
+    {
+      Waterline<Point> cut;
+      const auto& pose = *mesh.curPose;
+      const auto skel = pose.GetSkeleton();
+      if (!skel || !skel->mFile)
+        return cut;
+      const auto& file = *skel->mFile;
+      // A skin index in the file is one byte.
+      struct Plane
+      {
+        float x, y, z, offset;
+      };
+      std::array<Plane, 256> planes;
+      const auto count =
+        std::min<std::size_t>({planes.size(), file.mSkinBoneCount, skel->mBones.size(), pose.mBones.size()});
+      const float scale = mesh.scale.x;
+      bool reaches = false;
+      for (std::size_t i = 0; i < count; ++i) {
+        if (!pose.mBones[i].mVisible)
+          continue;
+        const auto& b = skel->mBones[i];
+        const auto& transform = pose.mBones[i].GetCompositeTransform();
+        const auto up = transform.Inverse().orient_.Rotate(Point(0, 1, 0)) * scale;
+        const float top = std::max(up.x * b.mBoundsMinX, up.x * b.mBoundsMaxX) +
+          std::max(up.y * b.mBoundsMinY, up.y * b.mBoundsMaxY) + std::max(up.z * b.mBoundsMinZ, up.z * b.mBoundsMaxZ);
+        reaches |= transform.pos_.y + top > level;
+        // Project the water plane into bind space once per visible bone.
+        const auto axis = b.mBoneTransform.Inverse().orient_.Rotate(up);
+        const auto& p = b.mBoneTransform.pos_;
+        planes[i] = {axis.x, axis.y, axis.z, transform.pos_.y - level + up.x * p.x + up.y * p.y + up.z * p.z};
+      }
+      if (!reaches)
+        return cut;
+
+      const auto* vertices = scm_file::GetVertices(file);
+      const auto* indices = scm_file::GetIndices(file);
+      const auto forward = mesh.curOrientation.Rotate(Point(0, 0, 1));
+      // Transform only triangles that can cross the plane. Include vertices
+      // close to it on both sides, then clip in world space at the actual level.
+      auto& sides = s.waterSides;
+      sides.resize(file.mVertexCount);
+      for (unsigned i = 0; i < file.mVertexCount; ++i) {
+        const auto& v = vertices[i];
+        const auto bone = v.mBoneIndex;
+        if (bone >= count || !pose.mBones[bone].mVisible) {
+          sides[i] = 0;
+          continue;
+        }
+        const auto& n = planes[bone];
+        const float d = n.x * v.mLocalPositionX + n.y * v.mLocalPositionY + n.z * v.mLocalPositionZ + n.offset;
+        sides[i] = WaterSide(d);
+      }
+      const auto vertex = [&](unsigned i) {
+        const auto& v = vertices[i];
+        const auto bone = v.mBoneIndex;
+        Point local, world;
+        (void)skel->mBones[bone].mBoneTransform.Apply(
+          Point(v.mLocalPositionX, v.mLocalPositionY, v.mLocalPositionZ), &local
+        );
+        (void)pose.mBones[bone].GetCompositeTransform().Apply(local * scale, &world);
+        return world;
+      };
+      for (unsigned i = 2; i < file.mIndexCount; i += 3) {
+        const auto a = indices[i - 2], b = indices[i - 1], c = indices[i];
+        if (a >= sides.size() || b >= sides.size() || c >= sides.size() || !MayCrossWater(sides[a], sides[b], sides[c]))
+          continue;
+        cut.Triangle(vertex(a), vertex(b), vertex(c), level, forward);
+        if (!ends && cut.found)
+          break;
+      }
+      return cut;
+    }
+
     bool Replaced(
       State& s,
       CWldSession& session,
@@ -955,15 +1051,20 @@ namespace moho::movementdust
       if (!bp)
         return false;
       const auto* rig = Resolve(s, *unit, *bp, session);
-      if (!rig || !std::ranges::any_of(rig->stock, [&](const auto& socket) {
+      if (!rig || rig->waterOnly || !std::ranges::any_of(rig->stock, [&](const auto& socket) {
         return socket.first == source.bone && socket.second == source.group;
       }))
         return false;
-      const auto& p = unit->mMeshInstance->interpolatedPosition;
+      auto& mesh = *unit->mMeshInstance;
+      const auto& p = mesh.interpolatedPosition;
       // A marked land kick-up may outlive the layer change for a beat.
       // Leave the stock underwater effects (and everything fully submerged) alone.
       const float water = Water(*s.map, p);
-      return !Wet(water, Ground(*s.map, p)) || water - p.y < rig->height;
+      if (!Wet(water, Ground(*s.map, p)) || water <= p.y)
+        return true;
+      if (mesh.InterpolatedFieldsStale())
+        mesh.UpdateInterpolatedFields();
+      return CutHull(s, mesh, Water(*s.map, p), false).found;
     }
 
     /**
@@ -1052,13 +1153,14 @@ namespace moho::movementdust
     // The water mesh already supplies the wave itself. Use the ship foam on
     // the waterline, in travel coordinates so a strafing hovercraft cannot
     // leave the wake ahead of its hull. Sample by distance, never at rest.
-    void HoverWake(
+    void SurfaceWake(
       State& s,
       Trail& trail,
       const Rig& rig,
       const Point& aft,
       float step,
-      int elapsed
+      int elapsed,
+      const Waterline<Point>* cut
     )
     {
       if (step <= .0004f || rig.wake == 7u) {
@@ -1067,7 +1169,7 @@ namespace moho::movementdust
       }
       const float speed = std::sqrt(step) / elapsed;
       const float drive = std::min(1.f, speed / .32f);
-      const float beam = std::clamp(rig.width, .38f, 24.f);
+      const float beam = std::clamp(cut ? cut->high - cut->low : rig.width, .38f, 24.f);
       const float bow = std::clamp(rig.length, .40f, 28.f);
       // The two arms follow the hull all the way out to the shoulders.
       // Each strip of foam grows more slowly than the gap between them.
@@ -1079,12 +1181,20 @@ namespace moho::movementdust
           continue;
         auto& c = trail.hull[i];
         const bool wash = i == 2;
+        // A submerged hull stirs the surface at the exposed edges only.
+        // A narrow mast leaves one ribbon behind it.
+        if (cut && wash != (beam <= .85f)) {
+          c = {};
+          continue;
+        }
         const float side = i == 0 ? -1.f : i == 1 ? 1.f : 0.f;
         const float along = (wash ? .36f : -.19f) * bow;
         const float across = side * .34f * beam;
         Point pt{trail.centre.x + aft.x * along - aft.z * across, 0.f, trail.centre.z + aft.z * along + aft.x * across};
+        if (cut)
+          pt = i == 1 ? cut->right : cut->left;
         const float water = Water(*s.map, pt);
-        if (!Wet(water, Ground(*s.map, pt))) {
+        if (!Wet(water, Ground(*s.map, pt)) || (cut && Material(*s.map, pt).row == 230)) {
           c = {};
           continue;
         }
@@ -1192,7 +1302,7 @@ namespace moho::movementdust
       trail.settle = walking ? (rig.walking ? 5 : 0) : std::max(0, trail.settle - elapsed);
       Point drift{-forward.x, 0, -forward.z};
       const bool hover = bp.Physics.MotionType == RULEUMT_Hover;
-      if ((rig.walking || hover) && step > .0004f) {
+      if ((rig.walking || hover || rig.waterOnly) && step > .0004f) {
         const float inverse = 1.f / std::sqrt(step);
         drift = Point(dx * inverse, 0, dz * inverse);
       }
@@ -1205,7 +1315,10 @@ namespace moho::movementdust
       const bool overWater = Wet(level, Ground(map, centre));
       const float depth = overWater ? level - centre.y : 0.f;
       const float ratio = depth / std::max(.1f, rig.height);
-      if (ratio >= 1.f) {
+      const bool deep = rig.waterOnly || ratio >= .74f;
+      const bool check = rig.waterOnly || depth > 0.f;
+      const auto line = check && overWater ? CutHull(s, mesh, level, deep) : Waterline<Point>{};
+      if (check && !line.found) {
         trail.contacts = {};
         trail.hull = {};
         return;
@@ -1276,10 +1389,13 @@ namespace moho::movementdust
         bp.Physics.MotionType == RULEUMT_AmphibiousFloating,
         dry,
         !resting && (wet || overWater),
-        ratio
+        ratio,
+        line.found
       );
-      if (mode == WaterContact::Hover) {
-        HoverWake(s, trail, rig, drift, step, elapsed);
+      if (
+        mode == WaterContact::Hover || (mode == WaterContact::Hull && bp.Physics.MotionType == RULEUMT_SurfacingSub)
+      ) {
+        SurfaceWake(s, trail, rig, drift, step, elapsed, hover ? nullptr : &line);
         return;
       }
       if (mode != WaterContact::Hull)
@@ -1303,10 +1419,13 @@ namespace moho::movementdust
       }
       if (mode != WaterContact::Hull)
         return;
-      const bool upper = ratio >= .74f, middle = ratio >= .46f;
-      const float width = rig.width * (upper ? rig.upper : middle ? rig.middle : 1.f);
+      // At depth a tower can be far from the centre. Use the cut in
+      // place of the estimated footprint, with one contact for a thin mast.
+      const bool upper = deep && line.found, middle = ratio >= .46f;
+      const float width = upper ? line.high - line.low : rig.width * (middle ? rig.middle : 1.f);
       const float side = width > .85f ? width * .39f : 0.f;
       const float reach = !upper && rig.length > 3.2f ? rig.length * (middle ? .19f : .31f) : 0.f;
+      const float size = upper ? std::clamp(.28f + .18f * width, .3f, 1.32f) : wakeSize * (middle ? .86f : 1.f);
       for (int i = 0; i < 4 && s.remaining > 0; ++i) {
         auto& c = trail.hull[i];
         if ((!side && i % 2) || (!reach && i >= 2)) {
@@ -1314,14 +1433,17 @@ namespace moho::movementdust
           continue;
         }
         Point p;
-        (void)now.Apply(Point(i % 2 ? -side : side, 0, i >= 2 ? -reach : reach), &p);
+        if (upper)
+          p = i ? line.right : line.left;
+        else
+          (void)now.Apply(Point(i % 2 ? -side : side, 0, i >= 2 ? -reach : reach), &p);
         p.y = Water(map, p);
         if (!Wet(p.y, Ground(map, p)) || Material(map, p).row == 230) {
           c.state = 0;
           continue;
         }
         p.y += .012f;
-        Spray(s, trail, c, p, wakeSize * (upper ? .55f : middle ? .86f : 1.f), elapsed);
+        Spray(s, trail, c, p, size, elapsed);
       }
     }
 

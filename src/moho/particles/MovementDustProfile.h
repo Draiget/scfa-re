@@ -427,6 +427,73 @@ namespace moho::movementdust
     return water > ground + .02f;
   }
 
+  // Zero marks a hidden vertex. Keep both sides for a point near
+  // the plane so rounding here cannot discard a crossing.
+  constexpr unsigned char WaterSide(
+    float distance
+  )
+  {
+    return distance > .001f ? 1 : distance < -.001f ? 2 : 3;
+  }
+
+  constexpr bool MayCrossWater(
+    unsigned char a,
+    unsigned char b,
+    unsigned char c
+  )
+  {
+    return a && b && c && (a | b | c) == 3;
+  }
+
+  // A helper bone or a tilted bounding box can stick out of the sea even
+  // when the hull does not. Only edges of visible triangles can make spray.
+  template <class Point>
+  struct Waterline
+  {
+    Point left{}, right{};
+    float low = 0, high = 0;
+    bool found = false;
+
+    void Triangle(
+      const Point& a,
+      const Point& b,
+      const Point& c,
+      float level,
+      const Point& forward
+    )
+    {
+      if ((a.y > level) == (b.y > level) && (a.y > level) == (c.y > level))
+        return;
+      Edge(a, b, level, forward);
+      Edge(b, c, level, forward);
+      Edge(c, a, level, forward);
+    }
+
+  private:
+    void Edge(
+      const Point& a,
+      const Point& b,
+      float level,
+      const Point& forward
+    )
+    {
+      if ((a.y > level) == (b.y > level))
+        return;
+      const float t = (level - a.y) / (b.y - a.y);
+      const Point p{a.x + (b.x - a.x) * t, level, a.z + (b.z - a.z) * t};
+      const float across = forward.z * p.x - forward.x * p.z;
+      if (!found || across < low) {
+        low = across;
+        left = p;
+      }
+      if (!found || across > high) {
+        high = across;
+        right = p;
+      }
+      found = true;
+    }
+  };
+
   enum class WaterContact
   {
     None,
@@ -443,10 +510,12 @@ namespace moho::movementdust
     bool floating,
     bool dry,
     bool wet,
-    float depth
+    float depth,
+    bool intersects = false
   )
   {
-    if (!wet || depth >= 1.f)
+    // A raised or offset part can still break the surface below the estimated cutoff.
+    if (!wet || (depth >= 1.f && !intersects))
       return WaterContact::None;
     if (hover)
       return WaterContact::Hover;
