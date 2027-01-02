@@ -14,14 +14,14 @@ const IN_GAME = (() => {
 })();
 
 // The launcher's pages that the launcher's screen shows as its states, and windows that are drawn with another screen.
-const DRAWN_WITH = ['launcher/matchpage', 'launcher/trainingpage', 'launcher/lanpage', 'launcher/chatpage', 'launcher/mapspage', 'launcher/modspage', 'launcher/unitspage', 'launcher/optionspage', 'launcher/presetwindow', 'game/savevote'].map(name => `data/scfa/modules/lua/ui/${name}.lua`);
+const DRAWN_WITH = ['launcher/matchpage', 'launcher/trainingpage', 'launcher/lanpage', 'launcher/chatpage', 'launcher/mapspage', 'launcher/modspage', 'launcher/unitspage', 'launcher/optionspage', 'launcher/presetwindow', 'launcher/newspage', 'launcher/bugreport', 'game/savevote'].map(name => `data/scfa/modules/lua/ui/${name}.lua`);
 
 // What the game has and the book doesn't draw yet: [its name, the game's file]. check.js wants every page and window of the
 // launcher (launcher/*page.lua, *window.lua) and every window of a game (game/*glass.lua) in one of these three lists;
 // a window whose file is called otherwise is added here by hand.
 const NOT_DRAWN = [
-  ['Launcher: news', 'launcher/newspage'], ['Launcher: events', 'launcher/eventspage'], ['Launcher: links', 'launcher/linkspage'], ['Launcher: tournaments', 'launcher/tournamentspage'], ['Launcher: contacts', 'launcher/contactspage'],
-  ['Launcher: share to phone', 'launcher/phonepage'], ['Launcher: report a bug', 'launcher/bugreport'], ['The Classic look of the launcher and the room', 'launcher/classic'],
+  ['Launcher: events', 'launcher/eventspage'], ['Launcher: links', 'launcher/linkspage'], ['Launcher: tournaments', 'launcher/tournamentspage'], ['Launcher: contacts', 'launcher/contactspage'],
+  ['Launcher: share to phone', 'launcher/phonepage'], ['The Classic look of the launcher and the room', 'launcher/classic'],
   ["Launcher: a player's profile", 'launcher/profile'], ["Launcher: this computer's profiles", 'launcher/profilewindow'], ['Launcher: saved games and replays', 'launcher/savewindow'],
   ['Launcher: report a player', 'launcher/report'], ['Launcher: reviews of a map or mod', 'launcher/reviews'], ['Launcher: upload a map or mod', 'launcher/upload'],
   ['Launcher: a room on the room server', 'launcher/roombox'], ['Launcher: no graphics card in use', 'launcher/softwarerenderer'],

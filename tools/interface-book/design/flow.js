@@ -23,9 +23,9 @@ function toFront(s) { FL.game = null; FL.ask = null; FL.tx = false; LN.lobby = n
 
 // ---- The room stays open while the launcher is browsed. LN.lobby is the room the player is in (host or guest): the header
 // shows it, Esc and Return go back to it, and what would start another game first says so, as the engine does. ----
-const LBP0 = LBP.map(p => p && [...p]);
+const LBP0 = LBP.map(p => p && [...p]), LBOBS = LBO.map(o => [...o]);
 function enterRoom(host, o = {}) {
-  LBP.length = 8; LB.away = null; LBP0.forEach((p, i) => { LBP[i] = o.empty && i ? null : p && [...p]; }); LB.host = host; LB.me = 0; LB.hostName = host ? 'Draiget' : 'Kazbek_77'; LB.menu = LB.pick = LB.swap = null;
+  LBP.length = 8; LBO.splice(0, LBO.length, ...LBOBS.map(o => [...o])); LB.away = null; LBP0.forEach((p, i) => { LBP[i] = o.empty && i ? null : p && [...p]; }); LB.host = host; LB.me = 0; LB.hostName = host ? 'Draiget' : 'Kazbek_77'; LB.menu = LB.pick = LB.swap = null;
   LB.ready.clear(); if (!o.empty) [2, 4, 5, 6].forEach(i => LB.ready.add(i));
   LN.lobby = { t: o.t ?? LBTITLE, m: o.m ?? 'scmp_009', kind: o.kind ?? 0, seats: LNPLY[o.m ?? 'scmp_009'], host, joined: [], ready: 0, q: LNPL.map((p, i) => i).filter(i => i !== ME && !LBP.some(q => q?.[0] === LNPL[i][0])).slice(0, 7) };
   LN.menu = null; LN.toast = null; syncRoom();
@@ -43,7 +43,7 @@ function flowClick(id) {
   // the room under the launcher
   if (LN.lobby && s !== 'lobby') {
     if (ENDS.test(id) || (id === 'ln_vhost' && !LN.lobby.host)) return inRoom();
-    if (id === 'ln_join' || id === 'ln_b_join' || id === 'cm_join') { ask('Switch Games', LN.lobby.host ? 'Close your lobby and join this game? Everyone in your room will be disconnected.' : 'Leave this lobby and join the other game?', [LN.lobby.host ? 'Close and join' : 'Leave and join', 'Stay'], [() => { enterRoom(false); go('lobby'); }, back]); return true; }
+    if (id === 'ln_join' || id === 'ln_b_join' || id === 'ln_cj' || id === 'ln_watch' || id === 'cm_join') { ask('Switch Games', LN.lobby.host ? 'Close your lobby and join this game? Everyone in your room will be disconnected.' : 'Leave this lobby and join the other game?', [LN.lobby.host ? 'Close and join' : 'Leave and join', 'Stay'], [() => { enterRoom(false); go('lobby'); }, back]); return true; }
     if (id === 'ln_lclose') { leaveRoom(); return true; }
     if (/^ln_(way\d|srv_)/.test(id) || id === 'ln_a_swap' || id === 'ln_a_logout') { LN.menu = null; ask('In a Lobby', 'Leave the lobby before starting another session or changing accounts.', ['Back to the lobby', 'OK'], [() => go('lobby'), back]); return true; }
   }
@@ -114,7 +114,7 @@ function dragSlider(e, el) { const [x, w, a, b] = el.dataset.r.split(',').map(Nu
 // Esc closes what is open, or opens the game menu in a battle; Enter opens the chat; F10 the menu.
 function flowKey(e) {
   if (e.target.closest?.('button,select')) return false; if (V.scr === 'keys' && keysKey(e)) return true; const s = V.scr, game = s === 'hud' || s === 'pause';
-  if (e.key === 'Escape') { if (s === 'launcher') { if (!LN.lobby || LN.menu || LN.fopen || LN.hostOpen || LN.cl != null) return false; go('lobby'); return true; } if (FL.ask && s === 'confirm') { const a = FL.ask.act; const f = a[a.length - 1]; f === back ? back() : f(); } else if (game) over('menu'); else if (s === 'loading') startGame(); else if (s === 'lobby') flowClick('lb_exit'); else if (s === 'skirmish') go('launcher'); else if (s === 'briefing') flowClick('bf_back'); else if (s === 'end') flowClick('es_exit'); else if (s === 'replay') over('menu'); else back(); return true; }
+  if (e.key === 'Escape') { if (s === 'launcher') { if (!LN.lobby || LN.menu || LN.fopen || LN.hostOpen || LN.cl != null || LN.bug.open) return false; go('lobby'); return true; } if (FL.ask && s === 'confirm') { const a = FL.ask.act; const f = a[a.length - 1]; f === back ? back() : f(); } else if (game) over('menu'); else if (s === 'loading') startGame(); else if (s === 'lobby') flowClick('lb_exit'); else if (s === 'skirmish') go('launcher'); else if (s === 'briefing') flowClick('bf_back'); else if (s === 'end') flowClick('es_exit'); else if (s === 'replay') over('menu'); else back(); return true; }
   if (e.key === 'Enter' && s === 'hud') { over('chat'); return true; } if (e.key === 'F10' && (game || s === 'replay')) { over('menu'); return true; }
   return false;
 }

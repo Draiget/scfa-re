@@ -29,15 +29,15 @@ const MAP = ['launcher', '', [
   ['launcher/rp', 'Replays in the bar', [['launcher/savewindow', 'Saved games and replays']]],
   ['launcher/vault', 'Vault in the bar', [['launcher/vault/vt1', 'Mods in the strip'], ['launcher/reviews', 'Stars of a map or mod'], ['launcher/upload', 'Upload']]],
   ['launcher/units', 'Units in the bar'],
-  ['launcher/newspage', 'News in the bar', [['launcher/eventspage', 'Events in the strip'], ['launcher/linkspage', 'Links in the strip'], ['patchnotes']]],
+  ['launcher/news', 'News in the bar', [['launcher/eventspage', 'Events in the strip'], ['launcher/linkspage', 'Links in the strip'], ['patchnotes']]],
   ['launcher/set', 'The sliders', [['launcher/phonepage', 'Share to phone']]],
   ['launcher/acct', 'Your name', [['launcher/profile', 'Your profile'], ['launcher/profilewindow', 'Manage profiles']]],
-  ['launcher/srv', 'The server’s name'], ['launcher/bell', 'The bell'], ['launcher/bugreport', 'The beetle'],
+  ['launcher/srv', 'The server’s name'], ['launcher/bell', 'The bell'], ['launcher/bug', 'The beetle'], ['launcher/downloads', 'The download in the status line'],
   ['*Back after a crash', 'The launcher starts again', [['rejoin'], ['rejoinkept', 'Later'], ['fafreturn', 'In the FAF client']]],
   ['*Its looks', 'Settings', [['launcher/modern'], ['launcher/modern/list'], ['launcher/classic', 'The Classic look'], ['launcher/softwarerenderer', 'No graphics card']]],
 ]];
 // The launcher's own pages: states of its screen here, pages in the game.
-const MAP_PAGES = ['mm', 'lan', 'tr', 'chat', 'lb', 'rp', 'vault', 'vault/vt1', 'units', 'set'];
+const MAP_PAGES = ['mm', 'lan', 'tr', 'chat', 'lb', 'rp', 'vault', 'vault/vt1', 'units', 'set', 'news', 'bug'];
 // Each item with its name, where it opens, and how far it is.
 function mapOf([key, by = '', under = []], from = 'launcher', placed = mapPlaced()) {
   const [id, ...words] = key.split('/'), entry = LISTG.flatMap(g => g[1]).find(s => s[0] === id), state = words.length && (SCREEN_STATES[id] || []).find(([w]) => w === words.join('/'));

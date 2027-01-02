@@ -71,11 +71,11 @@ const gRel = (g, r) => gFilled(g).filter(p => LNPL[p][5] === r);
 const LNRR = { any: [0, 2500, 'Any'], low: [0, 1000, 'Under 1000'], mid: [1000, 1500, '1000–1500'], high: [1500, 2500, '1500+'] };
 function lnList() {
   const f = LN.f, [a, b] = LNRR[f.rr];
-  let v = LNG.map((g, i) => [g, i]).filter(([g]) => (!LN.paused || g.k === 'server') && (f.kind === 'all' || g.k === f.kind) && (!f.fits || gFits(g)) && (!f.pw || !g.pw) && (!f.full || !gFull(g)) && (!f.friends || gRel(g, 'friend').length) && (!f.foes || !gRel(g, 'foe').length)
+  let v = LNG.map((g, i) => [g, i]).filter(([g]) => (!LN.paused || g.k === 'server') && finds('ln_q', g.t, LNMAP[g.m][0], LNPL[g.h][0], ...gFilled(g).map(p => LNPL[p][0])) && (f.kind === 'all' || g.k === f.kind) && (!f.fits || gFits(g)) && (!f.pw || !g.pw) && (!f.full || !gFull(g)) && (!f.friends || gRel(g, 'friend').length) && (!f.foes || !gRel(g, 'foe').length)
     && (!f.sizes.size || f.sizes.has(g.ffa ? 'FFA' : g.coop ? 'Co-op' : g.teams[0].length + 'v' + g.teams[0].length)) && (!f.maps.size || f.maps.has(LNMAP[g.m][1])) && (!f.mods.size || f.mods.has(g.mod))
     && (!g.r || ((g.r[1] ?? 9999) >= a && (g.r[0] ?? 0) <= b)));
-  const key = { kind: ([g, i]) => (g.k === 'server' ? 0 : 100) + i, new: ([g]) => g.open, players: ([g]) => -gFilled(g).length, seats: ([g]) => gSeats(g).length - gFilled(g).length, rating: ([g]) => -(g.r ? g.r[0] ?? 0 : -1), size: ([g]) => -LNMAP[g.m][1] }[LN.sort];
-  return v.sort((x, y) => key(x) - key(y));
+  const key = { kind: ([g, i]) => (g.k === 'server' ? 0 : 100) + i, new: ([g]) => g.open, players: ([g]) => -gFilled(g).length, seats: ([g]) => gSeats(g).length - gFilled(g).length, rating: ([g]) => -(g.r ? g.r[0] ?? 0 : -1), size: ([g]) => -LNMAP[g.m][1], host: ([g]) => LNPL[g.h][0].toLowerCase(), where: ([g]) => g.srv ? g.srv.id : 'zz' }[LN.sort];
+  return v.sort((x, y) => { const a = key(x), b = key(y); return typeof a === 'string' ? a.localeCompare(b) : a - b; });
 }
 function lnActive() { // the filters that hide something, as chips
   const f = LN.f, a = [];
@@ -140,19 +140,21 @@ const lnWatching = () => `<image href="${IMG.world}" width="1920" height="1080" 
 
 // ---- the screen ----
 function launcher() {
+  LN.drop = {};
   if (LN.watch) { sbClear(); return lnWatching(); }
   const M = LN.look === 'metal', K = lnKit(M); LN.K = K; LN.M = M; LN.pos = {};
   const L = M ? WM + 48 : 40, R = 1920 - L, ty = M ? WM + 14 : 0, ay0 = M ? WM + 112 : 104, ay1 = M ? 1036 - WM : 1026;
   let s = K.bg() + lnTop(K, M, L, R, ty);
-  const P = { custom: lnCustom, mm: lnMM, chat: lnChat, lb: lnBoards, rp: lnReplays, vault: lnVault, set: lnSettings, tr: lnTraining, camp: lnCamp, lan: lnLan, units: lnUnits }[LN.page];
+  const P = { custom: lnCustom, mm: lnMM, chat: lnChat, lb: lnBoards, rp: lnReplays, vault: lnVault, set: lnSettings, tr: lnTraining, camp: lnCamp, lan: lnLan, units: lnUnits, news: lnNews }[LN.page];
   s += P(K, M, L, R, ay0, ay1);
   s += lnStatus(K, M, L, R);
-  if (LN.menu || LN.fopen || LN.hostOpen || LN.cl != null) sbClear();
+  if (LN.menu || LN.fopen || LN.hostOpen || LN.cl != null || LN.bug.open) sbClear();
   if (LN.menu || LN.fopen) s += btn('ln_close', '', `<rect width="1920" height="1080" fill="transparent"/>`);
-  if (LN.fopen) s += lnFilters(K, M); if (LN.menu === 'sort') s += lnSortMenu(K); if (LN.menu === 'acct') s += lnAcct(K, R, ty); if (LN.menu === 'srv') s += lnServers(K); if (LN.menu === 'bell') s += lnBell(K, R, ty);
-  if (LN.lobby) s += lnToastDraw(K, M, R, ay0);
+  if (LN.fopen) s += lnFilters(K, M); if (LN.menu === 'sort') s += lnSortMenu(K); if (LN.menu === 'acct') s += lnAcct(K, R, ty); if (LN.menu === 'srv') s += lnServers(K); if (LN.menu === 'bell') s += lnBell(K, R, ty); if (LN.menu === 'dl') s += lnDownloads(K); if (LN.menu === 'hosts') s += lnHosts(K); if (LN.drop[LN.menu]) s += lnPicker(K);
   if (LN.hostOpen) s += lnHostDlg(K, M);
   if (LN.cl != null) s += lnChangelog(K, M);
+  if (LN.bug.open) s += lnBugDlg(K, M);
+  s += lnToastDraw(K, M, R, ay0);
   return s + `<g id="lnpop" pointer-events="none">${LN.hov != null ? lnPop(LN.hov) : ''}</g>`;
 }
 
@@ -178,9 +180,9 @@ function lnTop(K, M, L, R, ty) {
   rx -= nw + 100;
   // from the account inward, in groups parted by thin lines: settings | report, changelog, news, notifications | the battle
   const IX = {}, part = () => { s += `<path d="M${n(rx - 5) + .5} ${cy - 13}V${cy + 13}" stroke="${M ? T.glow : '#fff'}" stroke-opacity="${M ? .3 : .14}"/>`; rx -= 15; }; part();
-  [['gear', 'Settings', 'ln_set'], 0, ['bug', 'Report a bug: sends the logs and the last crashes (not in this mock-up)', 'ln_bug'], ['book', 'Changelog: what’s new in 2026.12.004', 'ln_book'], ['news', 'News: FAF’s news page (not in this mock-up)', 'ln_news'], ['bell', `Notifications: ${LN.bellN} new`, 'ln_bell'], 0, ['eye', 'Watch the battle: the launcher steps aside until a click or Esc', 'ln_eye']].forEach(q => { if (!q) return part(); const [k, tip, id] = q; IX[k] = rx;
-    s += btn(id, tip, `<rect x="${rx - 40}" y="${cy - 20}" width="40" height="40" rx="8" fill="${(id === 'ln_bell' && LN.menu === 'bell') || (id === 'ln_set' && LN.page === 'set') ? '#fff' : 'transparent'}" fill-opacity=".08"/>` + lic(k, rx - 31, cy - 11, 22, '#d5dee0')); rx -= 46; });
-  s += `<circle cx="${n(IX.bell - 12)}" cy="${cy - 10}" r="8" fill="#ff5a4a" stroke="#05080b" stroke-width="2"/>` + txt(IX.bell - 12, cy - 6, String(LN.bellN), { s: 10.5, w: 700, a: 'middle', f: '#fff' }) + `<g>${title('New in 2026.12.004')}<circle cx="${n(IX.book - 11)}" cy="${cy - 11}" r="4" fill="${T.glow}"/></g>`;
+  [['gear', 'Settings', 'ln_set'], 0, ['bug', 'Report a bug: sends the logs and the last crashes', 'ln_bug'], ['book', 'Changelog: what’s new in 2026.12.004', 'ln_book'], ['news', 'News: what FAF’s website says', 'ln_news'], ['bell', `Notifications: ${LN.bellN} new`, 'ln_bell'], 0, ['eye', 'Watch the battle: the launcher steps aside until a click or Esc', 'ln_eye']].forEach(q => { if (!q) return part(); const [k, tip, id] = q; IX[k] = rx;
+    s += btn(id, tip, `<rect x="${rx - 40}" y="${cy - 20}" width="40" height="40" rx="8" fill="${(id === 'ln_bell' && LN.menu === 'bell') || (id === 'ln_set' && LN.page === 'set') || (id === 'ln_news' && LN.page === 'news') ? '#fff' : 'transparent'}" fill-opacity=".08"/>` + lic(k, rx - 31, cy - 11, 22, '#d5dee0')); rx -= 46; });
+  s += (LN.bellN ? `<circle cx="${n(IX.bell - 12)}" cy="${cy - 10}" r="8" fill="#ff5a4a" stroke="#05080b" stroke-width="2"/>` + txt(IX.bell - 12, cy - 6, String(LN.bellN), { s: 10.5, w: 700, a: 'middle', f: '#fff' }) : '') + `<g>${title('New in 2026.12.004')}<circle cx="${n(IX.book - 11)}" cy="${cy - 11}" r="4" fill="${T.glow}"/></g>`;
   if (M) s += hair(L - 10, ty + 82, R + 10, ty + 82, .5);
   return s;
 }
@@ -189,7 +191,7 @@ function lnTop(K, M, L, R, ty) {
 function lnStatus(K, M, L, R) {
   // Metal: three glass tabs grow out of the frame's bottom edge (its light runs along their tops) and the frame's middle step
   // is the download's progress; Modern: the same groups flat in the bar, split by hairlines, progress along the bar's top edge
-  const B = 1080 - WM, y = M ? B - 22 : 1060, top = B - 39, st0 = B - 7, dy = M ? (top + st0) / 2 : 1060, MONO = 'Consolas, ui-monospace, monospace', pc = .64;
+  const B = 1080 - WM, y = M ? B - 22 : 1060, top = B - 39, st0 = B - 7, dy = M ? (top + st0) / 2 : 1060, MONO = 'Consolas, ui-monospace, monospace', dl = LN.dls.find(d => !d.off) ?? LN.dls[0], pc = dl ? dl.got : 0;
   const tab = (x0, x1, base) => { const o = `M${n(x0)} ${base}L${n(x0 + 16)} ${top}H${n(x1 - 16)}L${n(x1)} ${base}`; return glass(o + 'Z', { a: .8, shadow: 0 }) + `<path d="${o}Z" fill="#03070a" opacity=".3"/>` + tube(o, 1.1, .75); };
   const sep = x => M ? `<path d="M${n(x)} ${y - 9}V${y + 9}" stroke="${T.glow}" stroke-opacity=".35"/>` : `<path d="M${n(x) + .5} ${y - 10}V${y + 10}" stroke="#fff" stroke-opacity=".1"/>`;
   const led = (x, c) => `<circle cx="${n(x)}" cy="${y}" r="7" fill="${c}" opacity=".45" filter="url(#bl4)"/><circle cx="${n(x)}" cy="${y}" r="3.6" fill="${c}"/><circle cx="${n(x - 1)}" cy="${y - 1}" r="1.2" fill="#fff" opacity=".8"/>`;
@@ -204,14 +206,14 @@ function lnStatus(K, M, L, R) {
   { const x0 = 660, x1 = 1260, fx = x0 + (x1 - x0) * pc, ly = M ? st0 : 1040;
     if (M) s += tab(x0 + 12, x1 - 12, st0) + `<path d="M${n(fx)} ${ly}H${x1}" stroke="#04080a" stroke-width="5" opacity=".8"/><path d="M${n(fx)} ${ly}H${x1}" stroke="${T.glow}" stroke-opacity=".3" stroke-dasharray="3 5"/>` + tube(`M${x0} ${ly}H${n(fx)}`, 2.6, 1.4) + `<circle cx="${n(fx)}" cy="${ly}" r="9" fill="${T.core}" opacity=".55" filter="url(#bl4)"/><circle cx="${n(fx)}" cy="${ly}" r="2.6" fill="#fff"/>`;
     else s += `<rect x="${x0}" y="${ly - 1}" width="${x1 - x0}" height="2" fill="#fff" fill-opacity=".08"/><rect x="${x0}" y="${ly - 1}" width="${n(fx - x0)}" height="2" fill="${T.glow}"/><rect x="${x0}" y="${ly - 3}" width="${n(fx - x0)}" height="6" fill="${T.glow}" opacity=".35" filter="url(#bl4)"/>`;
-    const a = 'Hanna Oasis', b = '64 %', c = '3.1 MB/s  ·  1 s left', tw = 26 + mw(a, 13.5, 700) + 14 + mw(b, 13.5, 700) + 12 + mw(c, 12.5), tx = 960 - tw / 2;
-    s += btn('ln_dl', 'Map download for the game you looked at: 2.6 of 4.1 MB. Click for all downloads', `<rect x="${x0 + 30}" y="${dy - 16}" width="${x1 - x0 - 60}" height="32" fill="transparent"/>` + lic('download', tx, dy - 8, 16, T.glow, 2.4) +
+    const a = dl ? dl.t : 'Downloads', b = dl ? Math.floor(pc * 100) + ' %' : '', c = !dl ? 'nothing to get' : dl.off ? 'paused' : `3.1 MB/s  ·  ${Math.max(1, Math.ceil(dl.mb * (1 - pc) / 3.1))} s left`, tw = 26 + mw(a, 13.5, 700) + 14 + mw(b, 13.5, 700) + 12 + mw(c, 12.5), tx = 960 - tw / 2;
+    s += btn('ln_dl', dl ? `${(dl.mb * pc).toFixed(1)} of ${dl.mb} MB. Click for all downloads` : 'Downloads', `<rect x="${x0 + 30}" y="${dy - 16}" width="${x1 - x0 - 60}" height="32" fill="transparent"/>` + lic('download', tx, dy - 8, 16, T.glow, 2.4) +
       txt(n(tx + 26), dy + 4.5, a, { s: 13.5, w: 700, f: TXT }) + txt(n(tx + 40 + mw(a, 13.5, 700)), dy + 4.5, b, { s: 13.5, w: 700, f: T.glow }) + txt(n(tx + 52 + mw(a, 13.5, 700) + mw(b, 13.5, 700)), dy + 4.5, c, { s: 12.5, f: SUB })); }
   // right: the two services as lights in one group
   const st = [LN.paused ? [lnShort() + ' not connected', '', '#ffc04a', 'You left FAF’s lobby and are still signed in. Click to reconnect'] : [lnShort() + ' connected', LN.way ? '63 ms' : '41 ms', '#7fe08a', 'FAF’s lobby server: games, chat, matchmaking. Click for the server and the way to it'], ['Client-server', 'ru-1  ·  38 ms', '#7fe08a', 'Our game servers for client-server games: 3 answer (ru-1, eu-1, us-1); the nearest is ru-1, 38 ms away']];
   const iw = st.map(([k, d], i) => 20 + mw(k, 13, 700) + 8 + mw(d, 12.5) + (i ? 0 : 24)), gw = iw.reduce((a, v) => a + v, 0) + 33; let x = R - gw;
   st.forEach(([k, d, c, tip], i) => { if (i) { s += sep(x + 4); x += 33 - 25; }
-    s += btn('ln_st' + i, tip, `<rect x="${n(x)}" y="${y - 14}" width="${n(iw[i])}" height="28" fill="transparent"/>` + led(x + 5, c) + txt(n(x + 20), y + 5, k, { s: 13, w: 700, f: TXT }) + txt(n(x + 28 + mw(k, 13, 700)), y + 5, d, { s: 12.5, f: SUB }) + (i ? '' : `<path d="M${n(x + iw[0] - 13)} ${y + 2}l5 -5l5 5" fill="none" stroke="${SUB}" stroke-width="1.8"/>`)); if (!i) LN.pos.faf = [n(x - 8), y - 14]; x += iw[i] + 25; });
+    s += btn('ln_st' + i, tip, `<rect x="${n(x)}" y="${y - 14}" width="${n(iw[i])}" height="28" fill="transparent"/>` + led(x + 5, c) + txt(n(x + 20), y + 5, k, { s: 13, w: 700, f: TXT }) + txt(n(x + 28 + mw(k, 13, 700)), y + 5, d, { s: 12.5, f: SUB }) + (i ? '' : `<path d="M${n(x + iw[0] - 13)} ${y + 2}l5 -5l5 5" fill="none" stroke="${SUB}" stroke-width="1.8"/>`)); LN.pos[i ? 'hosts' : 'faf'] = [n(x - 8), y - 14]; x += iw[i] + 25; });
   let lx = 438; for (const [k, t] of [['metal', 'Look: Metal'], ['modern', 'Look: Modern']]) { const on = LN.look === k, w = 100, y0 = y - 13;
     s += btn('ln_l_' + k, 'The mock-up’s switch between the two looks', `<rect class="rim" x="${lx}" y="${y0}" width="${w}" height="26" rx="6" fill="${on ? '#e8ecec' : '#16191b'}" stroke="#000" stroke-opacity=".6"/>` + txt(lx + w / 2, y0 + 17.5, t, { s: 12.5, w: 700, a: 'middle', f: on ? '#101314' : '#a9b2b5' })); lx += w + 8; }
   return s;
@@ -238,8 +240,8 @@ function lnCustom(K, M, L, R, ay0, ay1) {
   let s = lnPlayTabs(K, M, L, ay0 + 16);
   const DW = Math.round(Math.min(460, (R - L) * .27)), GX = L, GW = R - L - DW - 24, DX = R - DW, ty = ay0 + 44, list = lnList(), act = lnActive(), pool = LNG.filter(g => !LN.paused || g.k === 'server');
   // toolbar: search, kind, filters, count, sort, view, host
-  s += K.field(GX, ty, 224, 34, true) + lic('search', GX + 13, ty + 9, 17, SUB) + txt(GX + 38, ty + 22, 'Games, maps, players', { s: 13.5, f: DIM }) + `<rect x="${GX + 36}" y="${ty + 9}" width="1.5" height="17" fill="${T.core}"/>`;
-  s += `<rect x="${GX + 177}" y="${ty + 8}" width="40" height="18" rx="4" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".18"/>` + txt(GX + 197, ty + 21, 'Ctrl F', { s: 10.5, w: 700, a: 'middle', f: SUB });
+  s += lnFind(K, 'ln_q', GX, ty, 224, 'Games, maps, players', { s: 13.5, auto: 1 });
+  if (!said('ln_q') && FIELD.on !== 'ln_q') s += `<rect x="${GX + 177}" y="${ty + 8}" width="40" height="18" rx="4" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".18"/>` + txt(GX + 197, ty + 21, 'Ctrl F', { s: 10.5, w: 700, a: 'middle', f: SUB });
   let x = GX + 232;
   const cnt = k => pool.filter(g => k === 'all' || g.k === k).length;
   const kx = x; let seg = ''; // the kinds are one framed group
@@ -250,7 +252,7 @@ function lnCustom(K, M, L, R, ay0, ay1) {
   let rx = GX + GW - hw - 8;
   for (const [v, ic, tip] of [['list', 'list', 'List view'], ['cards', 'grid', 'Card view']]) { const on = LN.view === v; rx -= 36;
     s += btn('ln_v_' + v, tip, (M ? `<path class="rim" d="${box(rx, ty + 2, 34, 30, 5)}" fill="${on ? T.glow : '#04080a'}" fill-opacity="${on ? .85 : .7}" stroke="${on ? T.core : T.dim}"/>` : `<rect class="rim" x="${rx}" y="${ty + 2}" width="34" height="30" rx="8" fill="${on ? T.glow : '#fff'}" fill-opacity="${on ? .95 : .06}"/>`) + lic(ic, rx + 8, ty + 8, 18, on ? '#061014' : SUB)); }
-  const so = { kind: 'Client-server first', new: 'Newest', players: 'Most players', seats: 'Fewest open seats', rating: 'Highest rating', size: 'Largest map' }[LN.sort], sl = so, sw = mw(sl, 13.5, M ? 700 : 600) + 4 + (M ? 26 : 30) + 20 + 18; rx -= sw + 6;
+  const so = { kind: 'Client-server first', new: 'Newest', players: 'Most players', seats: 'Fewest open seats', rating: 'Highest rating', size: 'Largest map', host: 'Host’s name', where: 'Where it runs' }[LN.sort], sl = so, sw = mw(sl, 13.5, M ? 700 : 600) + 4 + (M ? 26 : 30) + 20 + 18; rx -= sw + 6;
   { const [c] = K.chip('ln_sort', rx, ty + 2, sl, LN.menu === 'sort', { ic: 'sort', w: mw(sl, 13.5, M ? 700 : 600) + 22, tip: 'Sort the games' }); s += c + lic('chev', rx + sw - 26, ty + 11, 12, LN.menu === 'sort' ? '#061014' : SUB, 2.4); LN.pos.sort = [rx, ty + 34]; }
   // active filters
   const cy = ty + 46; x = GX;
@@ -314,10 +316,10 @@ function lnCards(K, M, list, GX, top, GW, ay1) {
 }
 function lnRows(K, M, list, GX, top, GW, ay1) {
   const cols = [['', 34], ['Game', 0], ['Host', 170], ['Players', 120], ['Rating', 120], ['Where', 210], ['Open', 64]], fixed = cols.reduce((a, [, w]) => a + w, 0), gw = GW - fixed - 16;
-  const sk = { Players: 'players', Rating: 'rating', Open: 'new', Game: 'kind' };
+  const sk = { Players: 'players', Rating: 'rating', Open: 'new', Game: 'kind', Host: 'host', Where: 'where' };
   let s = K.sec(GX, top, GW, 30), x = GX + 8;
   const xs = cols.map(([, w]) => { const x0 = x; x += w || gw; return x0; });
-  cols.forEach(([t], k) => { if (!t) return; const on = sk[t] === LN.sort; s += btn(sk[t] ? 'ln_so_' + sk[t] : 'ln_nosort', sk[t] ? 'Sort by ' + t.toLowerCase() : '', `<rect x="${xs[k]}" y="${top}" width="${(cols[k][1] || gw)}" height="30" fill="transparent"/>` + txt(xs[k] + 6, top + 20, t, { s: 12.5, w: 700, f: on ? T.glow : SUB }) + (on ? lic('chev', xs[k] + 10 + mw(t, 12.5, 700), top + 9, 12, T.glow, 2.6) : '')); });
+  cols.forEach(([t], k) => { if (!t) return; const on = sk[t] === LN.sort; s += btn('ln_so_' + sk[t], 'Sort by ' + t.toLowerCase(), `<rect x="${xs[k]}" y="${top}" width="${(cols[k][1] || gw)}" height="30" fill="transparent"/>` + txt(xs[k] + 6, top + 20, t, { s: 12.5, w: 700, f: on ? T.glow : SUB }) + (on ? lic('chev', xs[k] + 10 + mw(t, 12.5, 700), top + 9, 12, T.glow, 2.6) : '')); });
   const RH = 50; let y = top + 38; const y0 = y, hd = s; s = ''; if (rjOn()) { s = rjRow(K, M, GX, y, GW, RH, xs, gw); y += RH + 4; }
   list.forEach(([g, i]) => { const on = LN.sel === i; LN.pos['g' + i] = [GX, y, GW, RH];
     let c = K.row(GX, y, GW, RH, on) + `<rect class="hov" x="${GX}" y="${y}" width="${GW}" height="${RH}" rx="8" fill="#fff"/>`;
@@ -474,15 +476,21 @@ function lnAcct(K, R, ty) {
   return s + lnMenuRows(items, x, y + 112, w);
 }
 function lnBell(K, R, ty) {
-  const w = 440, x = R - 330 - 110, y = ty + 74, n3 = [['users', 'Kazbek_77 invites you', 'to “2v2 on our server, all welcome” on ru-1', '2 min ago', 1, 1], ['download', 'Update 2026.12.005 is ready', 'Restart to update; your settings stay', '1 h ago', 1, 0], ['check', 'Hanna Oasis downloaded', 'Ready for the game you looked at', 'yesterday', 0, 0]], h = 64 + n3.length * 92 + 36;
+  const w = 440, x = R - 330 - 110, y = ty + 74, n3 = LN.bell.map(b => [b.ic, b.t, b.d, b.when, b.un, b.act === 'join']), h = 64 + Math.max(1, n3.length) * 92 + 36;
+  if (!n3.length) return K.pop(x, y, w, h) + txt(x + 20, y + 32, 'Notifications', { s: 16, w: 700, f: '#f4fbfc' }) + txt(x + w / 2, y + 104, 'Nothing new', { s: 14, a: 'middle', f: SUB }) + lnBellSet(x, y, h);
   let s = K.pop(x, y, w, h) + txt(x + 20, y + 32, 'Notifications', { s: 16, w: 700, f: '#f4fbfc' }) + btn('ln_b_read', '', `<rect x="${x + w - 120}" y="${y + 14}" width="104" height="26" fill="transparent"/>` + txt(x + w - 20, y + 32, 'Mark all read', { s: 13, w: 700, a: 'end', f: T.glow }));
   n3.forEach(([ic, t, d, when, unread, act], j) => { const yy = y + 52 + j * 92;
     s += `<path d="M${x + 14} ${yy}H${x + w - 14}" stroke="#fff" stroke-opacity=".08"/>` + (unread ? `<circle cx="${x + 18}" cy="${yy + 28}" r="4" fill="${T.glow}"/>` : '') + `<circle cx="${x + 48}" cy="${yy + 30}" r="17" fill="#fff" fill-opacity=".07"/>` + lic(ic, x + 38, yy + 20, 20, unread ? T.glow : SUB);
     s += txt(x + 76, yy + 26, t, { s: 14, w: unread ? 700 : 600, f: '#f4fbfc' }) + txt(x + w - 20, yy + 26, when, { s: 12, a: 'end', f: DIM }) + txt(x + 76, yy + 46, d, { s: 12.5, f: SUB });
-    if (act) { const [c1, w1] = K.chip('ln_b_join', x + 76, yy + 56, 'Join', true); s += c1 + K.chip('ln_b_no', x + 76 + w1 + 8, yy + 56, 'Dismiss', false)[0]; }
-    else if (ic === 'download') s += btn('ln_b_rs', '', `<rect x="${x + 72}" y="${yy + 58}" width="100" height="22" fill="transparent"/>` + txt(x + 76, yy + 72, 'Restart now', { s: 13, w: 700, f: T.glow })); });
-  return s + txt(x + 20, y + h - 14, 'Notification settings', { s: 13, w: 600, f: SUB });
+    if (act) { const [c1, w1] = K.chip('ln_b_join', x + 76, yy + 56, 'Join', true); s += c1 + K.chip('ln_bd' + j, x + 76 + w1 + 8, yy + 56, 'Dismiss', false)[0]; }
+    else if (ic === 'download') s += btn('ln_b_rs', '', `<rect x="${x + 72}" y="${yy + 58}" width="100" height="22" fill="transparent"/>` + txt(x + 76, yy + 72, 'Restart now', { s: 13, w: 700, f: T.glow }));
+    if (!act) s += btn('ln_bd' + j, 'Dismiss', `<rect x="${x + w - 46}" y="${yy + 50}" width="30" height="30" fill="transparent"/>` + lic('x', x + w - 38, yy + 58, 14, SUB, 2.4)); });
+  return s + lnBellSet(x, y, h);
 }
+const lnBellSet = (x, y, h) => btn('ln_b_set', '', `<rect x="${x + 12}" y="${y + h - 32}" width="170" height="26" fill="transparent"/>` + txt(x + 20, y + h - 14, 'Notification settings', { s: 13, w: 600, f: SUB }));
+// our own game servers, over the status line: the one that your games run on
+function lnHosts(K) { const [x, y] = LN.pos.hosts || [1700, 1030], L0 = LNLIST.hsrv, w = 330, h = 50 + L0.length * 36, px = Math.min(x, 1920 - 52 - w), py = y - h - 8;
+  return K.pop(px, py, w, h) + txt(px + 18, py + 28, 'Your games run on', { s: 13, w: 700, f: SUB }) + lnMenuRows(L0.map((t, i) => ({ id: 'ln_ho' + i, ic: 'server', t, on: i === lnPicked('ln_sx_hsrv') })), px, py + 40, w); }
 
 // ---- Play > Matchmaking: queues with your rating, who is searching, map pools; the party beside them ----
 function lnMM(K, M, L, R, ay0, ay1) {
@@ -497,16 +505,16 @@ function lnMM(K, M, L, R, ay0, ay1) {
     c += txt(hx, hy + hh + 16, '600', { s: 11, f: DIM }) + txt(hx + hw, hy + hh + 16, '2200', { s: 11, a: 'end', f: DIM }) + txt(n(hx + 4.5 * hw / 10), hy + hh + 16, 'you', { s: 11, w: 700, a: 'middle', f: T.glow }) + txt(n(hx + hw / 2), hy + hh + 16, '', {});
     c += K.head(x + 22, y + 184, 'Map pool  ·  ' + (12 + i * 3) + ' maps'); maps.forEach((m, k) => { const mx = x + 22 + k * 86; c += `<image href="${IMG['mp_' + m]}" x="${mx}" y="${y + 194}" width="78" height="78"/>` + txt(mx, y + 288, fitW(LNMAP[m][0], 78, 11.5), { s: 11.5, f: SUB }); });
     c += txt(x + 22 + 4 * 86 + 4, y + 238, '+' + (8 + i * 3), { s: 15, w: 700, f: SUB });
-    s += btn('ln_q' + i, '', c);
-    s += on ? K.go('ln_qx', x + cw - 222, y + ch - 66, 200, M ? 48 : 44, 'Cancel  0:42') : K.but('ln_qs' + i, x + cw - 172, y + ch - 62, 150, 40, 'Search');
+    s += c;
+    s += on ? K.go('ln_qx', x + cw - 222, y + ch - 66, 200, M ? 48 : 44, lnWaits()) : K.but('ln_qs' + i, x + cw - 172, y + ch - 62, 150, 40, 'Search');
     if (on) s += txt(x + cw - 240, y + ch - 37, 'Searching', { s: 13.5, w: 700, a: 'end', f: T.glow }) + `<circle cx="${x + cw - 330 - 14}" cy="${y + ch - 42}" r="10" fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="3"/><path d="M${x + cw - 344} ${y + ch - 52}a10 10 0 0 1 10 10" fill="none" stroke="${T.glow}" stroke-width="3" stroke-linecap="round"/>`; });
   // party
-  const px = R - DW; s += K.big(px, top, DW, ay1 - top) + K.title(px + 22, top + 40, 'Party', 22) + txt(px + DW - 22, top + 38, '2 of 4', { s: 13.5, a: 'end', f: SUB });
-  [[0, 'Leader · ready'], [1, 'Ready'], [7, 'Invited · waiting'], [null]].forEach(([p, st], j) => { const y = top + 62 + j * 52; s += K.row(px + 22, y, DW - 44, 44, false);
-    if (p == null) { s += btn('ln_inv', 'Invite a friend to the party', lic('plus', px + 36, y + 13, 18, T.glow) + txt(px + 64, y + 27, 'Invite a friend', { s: 14, w: 700, f: T.glow })); return; }
-    const P = LNPL[p]; s += cflag(P[1], px + 34, y + 16, 18, 12) + lbNameTxt(px + 60, y + 27, P[0], P[4], roleOf(p), 14.5, 200)[0] + (j === 0 ? lic('crown', px + DW - 160, y + 12, 18, '#ffd47a') : '') + txt(px + DW - 36, y + 27, st, { s: 12.5, a: 'end', f: /waiting/.test(st) ? '#ffd98a' : '#8fe06a' }); });
+  const px = R - DW; s += K.big(px, top, DW, ay1 - top) + K.title(px + 22, top + 40, 'Party', 22) + txt(px + DW - 22, top + 38, `${LN.party.filter(m => !/waiting/.test(m[1])).length} of 4`, { s: 13.5, a: 'end', f: SUB });
+  [...LN.party, ...(LN.party.length < 4 ? [[null]] : [])].forEach(([p, st], j) => { const y = top + 62 + j * 52; s += K.row(px + 22, y, DW - 44, 44, false);
+    if (p == null) { const who = lnInvites(); lnOpens('ln_inv', px + 22, y, DW - 44, 44, who.map(i => `${LNPL[i][0]}  ·  ${LNPL[i][2]}`), i => lnInvite(who[i])); s += btn('ln_inv', 'Invite a friend to the party', lic('plus', px + 36, y + 13, 18, T.glow) + txt(px + 64, y + 27, 'Invite a friend', { s: 14, w: 700, f: T.glow })); return; }
+    const P = LNPL[p]; s += cflag(P[1], px + 34, y + 16, 18, 12) + lbNameTxt(px + 60, y + 27, P[0], P[4], roleOf(p), 14.5, 200)[0] + (j === 0 ? lic('crown', px + DW - 160, y + 12, 18, '#ffd47a') : '') + txt(px + DW - (j ? 66 : 36), y + 27, st, { s: 12.5, a: 'end', f: /waiting/.test(st) ? '#ffd98a' : '#8fe06a' }) + (j ? btn('ln_pt' + j, 'Remove from the party', `<rect x="${px + DW - 58}" y="${y + 8}" width="28" height="28" fill="transparent"/>` + lic('x', px + DW - 52, y + 14, 16, SUB, 2.4)) : ''); });
   let y = top + 290; s += K.head(px + 22, y, 'Factions for this search');
-  ['uef', 'cybran', 'aeon', 'seraphim'].forEach((f, k) => { const on = k !== 2, bx = px + 22 + k * 74; s += btn('ln_ff' + k, FACN[f], (M ? `<path class="rim" d="${box(bx, y + 12, 64, 56, 6)}" fill="${on ? '#04080a' : '#000'}" fill-opacity=".7" stroke="${on ? FACC[f] : T.dim}"/>` : `<rect class="rim" x="${bx}" y="${y + 12}" width="64" height="56" rx="10" fill="#fff" fill-opacity="${on ? .08 : .03}" stroke="${on ? FACC[f] : '#fff'}" stroke-opacity="${on ? .9 : .1}" stroke-width="1.6"/>`) + `<g opacity="${on ? 1 : .35}">${flag(f, FACC[f], bx + 20, y + 20, 24)}</g>` + txt(bx + 32, y + 62, FACN[f], { s: 10.5, w: 700, a: 'middle', f: on ? TXT : DIM })); });
+  ['uef', 'cybran', 'aeon', 'seraphim'].forEach((f, k) => { const on = LN.ff.has(k), bx = px + 22 + k * 74; s += btn('ln_ff' + k, FACN[f], (M ? `<path class="rim" d="${box(bx, y + 12, 64, 56, 6)}" fill="${on ? '#04080a' : '#000'}" fill-opacity=".7" stroke="${on ? FACC[f] : T.dim}"/>` : `<rect class="rim" x="${bx}" y="${y + 12}" width="64" height="56" rx="10" fill="#fff" fill-opacity="${on ? .08 : .03}" stroke="${on ? FACC[f] : '#fff'}" stroke-opacity="${on ? .9 : .1}" stroke-width="1.6"/>`) + `<g opacity="${on ? 1 : .35}">${flag(f, FACC[f], bx + 20, y + 20, 24)}</g>` + txt(bx + 32, y + 62, FACN[f], { s: 10.5, w: 700, a: 'middle', f: on ? TXT : DIM })); });
   s += txt(px + 22, y + 92, 'The queue picks one of the lit factions for you.', { s: 13, f: SUB });
   y += 124; s += K.head(px + 22, y, 'Searching, last 24 h'); const hx = px + 22, hw = DW - 44;
   for (let k = 0; k < 24; k++) { const v = .25 + .75 * Math.max(0, Math.sin((k - 8) / 24 * Math.PI * 2) * .5 + .5); s += `<rect x="${n(hx + k * hw / 24 + 1)}" y="${n(y + 82 - v * 60)}" width="${n(hw / 24 - 3)}" height="${n(v * 60)}" rx="2" fill="${k === 19 ? T.glow : '#fff'}" fill-opacity="${k === 19 ? .9 : .16}"/>`; }
@@ -518,28 +526,29 @@ function lnMM(K, M, L, R, ay0, ay1) {
 // ---- Chat: channels, the conversation, who is here ----
 function lnChat(K, M, L, R, ay0, ay1) {
   const CW = 300, UW = 340, MX = L + CW + 18, MW = R - L - CW - UW - 36, top = ay0 + 6; let s = K.big(L, top, CW, ay1 - top) + K.big(MX, top, MW, ay1 - top) + K.big(R - UW, top, UW, ay1 - top);
-  s += K.head(L + 20, top + 34, 'Channels'); const ch = [['hash', '#aeolus', '312', 0], ['hash', '#newbie', '88', 0], ['hash', '#clan-SNF', '12', 3], ['user', 'Kazbek_77', '', 2], ['user', 'Nadir', '', 0]];
-  let y = top + 50; ch.forEach(([ic, t, c, un], j) => { if (j === 3) { s += K.head(L + 20, y + 22, 'Private'); y += 34; } const on = LN.chan === j;
-    s += btn('ln_ch' + j, '', K.row(L + 12, y, CW - 24, 38, on) + lic(ic, L + 26, y + 10, 18, on ? T.glow : SUB) + txt(L + 54, y + 25, t, { s: 14.5, w: on || un ? 700 : 500, f: on ? '#f4fbfc' : TXT }) + (c ? txt(L + CW - (un ? 62 : 30), y + 25, c, { s: 12, a: 'end', f: DIM }) : '') +
+  s += K.head(L + 20, top + 34, 'Channels'); const here = LN.chs[LN.chan] ?? LN.chs[0], first = LN.chs.findIndex(c => c.who !== undefined);
+  let y = top + 50; LN.chs.forEach(({ t, here: c, un, who }, j) => { if (j === first) { s += K.head(L + 20, y + 22, 'Private'); y += 34; } const on = LN.chan === j, ic = who === undefined ? 'hash' : 'user';
+    s += btn('ln_ch' + j, '', K.row(L + 12, y, CW - 24, 38, on) + lic(ic, L + 26, y + 10, 18, on ? T.glow : SUB) + txt(L + 54, y + 25, fitW(t, CW - 130, 14.5, 700), { s: 14.5, w: on || un ? 700 : 500, f: on ? '#f4fbfc' : TXT }) + (c ? txt(L + CW - (un ? 62 : 30), y + 25, c, { s: 12, a: 'end', f: DIM }) : '') +
       (un ? `<rect x="${L + CW - 54}" y="${y + 10}" width="24" height="18" rx="9" fill="${T.glow}"/>` + txt(L + CW - 42, y + 23.5, un, { s: 11.5, w: 700, a: 'middle', f: '#061014' }) : '')); y += 44; });
-  s += K.field(L + 12, ay1 - 52, CW - 24, 38, false) + lic('plus', L + 26, ay1 - 42, 17, SUB) + txt(L + 52, ay1 - 28, 'Join a channel', { s: 14, f: DIM });
+  s += K.field(L + 12, ay1 - 52, CW - 24, 38, FIELD.on === 'ln_join') + lic('plus', L + 26, ay1 - 42, 17, SUB) + typed('ln_join', L + 44, ay1 - 52, CW - 56, 38, { hint: 'Join a channel', s: 14, pad: 8, max: 24, enter: t => { FIELD.said.ln_join = ''; if (/\w/.test(t)) lnChannel('#' + t.replace(/^#/, '')); } });
   // the conversation
-  s += txt(MX + 22, top + 36, '#aeolus', { s: 18, w: 700, f: '#f4fbfc' }) + txt(n(MX + 22 + mw('#aeolus', 18, 700) + 12), top + 36, '312 here  ·  FAF’s main channel: be kind, no spam', { s: 13, f: SUB });
+  s += txt(MX + 22, top + 36, here.t, { s: 18, w: 700, f: '#f4fbfc' }) + txt(n(MX + 22 + mw(here.t, 18, 700) + 12), top + 36, here.who === undefined ? `${here.here} here  ·  ${here.about}` : LNPL[here.who][7], { s: 13, f: SUB });
+  if (here.t !== '#aeolus') s += btn('ln_chx', here.who === undefined ? 'Leave this channel' : 'Close this talk', `<rect x="${MX + MW - 52}" y="${top + 16}" width="32" height="32" fill="transparent"/>` + lic('x', MX + MW - 44, top + 23, 17, SUB, 2.4));
   s += M ? hair(MX + 14, top + 54, MX + MW - 14, top + 54, .45) : `<path d="M${MX} ${top + 54.5}H${MX + MW}" stroke="#fff" stroke-opacity=".08"/>`;
-  const msgs = [['19:02', 14, 'Seton’s tonight at 20:00, casting it on stream'], ['19:03', 7, 'gl! anyone for 2v2 on our server? ru-1 has seats'], ['19:03', 1, 'Draiget: joining yours, give me a sec', 1], ['19:04', 3, 'server games are cheating, p2p or nothing'], ['19:04', 14, 'Tuskhorn, keep it civil please'],
-    [null, 'Kazbek_77 invited you to “2v2 on our server, all welcome”'], ['19:05', 10, 'new patch notes are up, the Jester change is big'], ['19:06', 11, 'how do i get the map generator to work?'], ['19:06', 8, 'tank_kid: Vault, then Map generator, it downloads what it needs'], ['19:07', 2, 'brb']];
-  { const say = ['anyone up for a 1v1?', 'the new water looks great', 'gg all, close one', 'who hosts dual gap?', 'my rating dropped 40 today, new keyboard', 'watch the replay, minute 14', 'lf2m Open Palms', 'ping is fine here', 'brb food', 'who wants coop, Red Flag hard', 'nice nuke', 'that was my nuke :(']; msgs.unshift(...Array.from({ length: 26 }, (_, i) => [`18:${String(20 + i).padStart(2, '0')}`, 16 + (i * 7) % 40, say[(i * 5) % 12]])); if (LN.said) msgs.push(...LN.said); }
+  const msgs = here.talk;
   y = top + 90; const hd = s; s = ''; msgs.forEach(([t, p, m, men]) => { if (t == null) { s += K.row(MX + 16, y - 20, MW - 32, 34, true) + lic('users', MX + 28, y - 12, 16, T.glow) + txt(MX + 52, y + 2, p, { s: 13.5, w: 600, f: TXT }) + K.chip('ln_cj', MX + MW - 100, y - 18, 'Join', true)[0]; y += 46; return; }
     if (men) s += `<rect x="${MX + 14}" y="${y - 19}" width="${MW - 28}" height="28" rx="4" fill="${T.glow}" opacity=".1"/><rect x="${MX + 14}" y="${y - 19}" width="3" height="28" fill="${T.glow}"/>`;
     const P = LNPL[p], mod = p === 14, nx = MX + (mod ? 88 : 70); s += txt(MX + 24, y, t, { s: 12.5, f: DIM }) + (mod ? `<g>${title('Moderator')}${lic('shield', MX + 68, y - 13, 15, '#ffd47a')}</g>` : '');
     const [ng, nw] = lbNameTxt(nx, y, P[0], P[4], mod ? 'host' : roleOf(p), 14, 220); s += ng + txt(n(nx + nw + 10), y, m, { s: 14, f: P[5] === 'foe' ? SUB : TXT }); y += 42; });
-  s = hd + sbox('lnchat', MX + 6, top + 58, MW - 10, ay1 - 92 - top - 58, y - top - 78, s, { end: 1 });
-  s += txt(MX + 18, ay1 - 70, 'Enter sends  ·  Shift+Enter: new line  ·  /w name: private message', { s: 12, f: DIM });
-  s += K.field(MX + 16, ay1 - 56, MW - 32 - 124, 40, true) + txt(MX + 34, ay1 - 30, 'Write to #aeolus', { s: 14, f: DIM }) + `<rect x="${n(MX + 34 + mw('Write to #aeolus', 14) + 4)}" y="${ay1 - 45}" width="1.5" height="18" fill="${T.core}"/>` + K.go('ln_send', MX + MW - 132, ay1 - (M ? 62 : 56), 116, M ? 48 : 40, 'Send');
+  if (!msgs.length) s = txt(MX + MW / 2, top + 130, 'Nobody has written here yet', { s: 15, a: 'middle', f: DIM });
+  s = hd + sbox('lnchat' + LN.chan, MX + 6, top + 58, MW - 10, ay1 - 92 - top - 58, y - top - 78, s, { end: 1 });
+  s += txt(MX + 18, ay1 - 70, 'Enter sends  ·  /w name: private message  ·  a click on a player opens a private talk', { s: 12, f: DIM });
+  const say = 'ln_say' + here.t; s += K.field(MX + 16, ay1 - 56, MW - 32 - 124, 40, true) + typed(say, MX + 16, ay1 - 56, MW - 32 - 124, 40, { hint: 'Write to ' + here.t, s: 14, pad: 18, max: 300, auto: 1, clear: 1, enter: lnWrite }) + K.go('ln_send', MX + MW - 132, ay1 - (M ? 62 : 56), 116, M ? 48 : 40, 'Send');
   // who is here
   const ux = R - UW; y = top + 34; const grp = [['Friends  ·  2 online', [1, 7]], ['Moderators', [14]], ['Players  ·  309', [10, 4, 8, 13, 2, 11, 3, 12, ...Array.from({ length: 40 }, (_, i) => 16 + i)]]], h2 = s, u0 = y - 22; s = '';
   grp.forEach(([h, ps]) => { s += K.head(ux + 20, y, h); y += 14; ps.forEach(p => { const P = LNPL[p], foe = P[5] === 'foe';
-    s += `<g opacity="${foe ? .65 : 1}">` + cflag(P[1], ux + 20, y + 8, 18, 12) + lbNameTxt(ux + 46, y + 18, P[0], P[4], p === 14 ? 'host' : roleOf(p), 14, 210)[0] + txt(ux + 46, y + 36, P[7], { s: 12, f: /In game/.test(P[7]) ? '#8fe06a' : DIM }) + txt(ux + UW - 20, y + 18, P[2], { s: 12, a: 'end', f: DIM }) + '</g>'; y += 46; }); y += 16; });
+    const who = `<g opacity="${foe ? .65 : 1}">` + cflag(P[1], ux + 20, y + 8, 18, 12) + lbNameTxt(ux + 46, y + 18, P[0], P[4], p === 14 ? 'host' : roleOf(p), 14, 210)[0] + txt(ux + 46, y + 36, P[7], { s: 12, f: /In game/.test(P[7]) ? '#8fe06a' : DIM }) + txt(ux + UW - 20, y + 18, P[2], { s: 12, a: 'end', f: DIM }) + '</g>';
+    s += btn('ln_pm' + p, 'Write to ' + P[0], `<rect class="hov" x="${ux + 12}" y="${y}" width="${UW - 28}" height="44" rx="6" fill="#fff"/>` + who).replace('class="b"', 'class="row b"'); y += 46; }); y += 16; });
   return h2 + sbox('lnusers', ux + 4, u0, UW - 8, ay1 - u0 - 10, y - u0, s);
 }
 
@@ -556,13 +565,14 @@ function lnBoards(K, M, L, R, ay0, ay1) {
   const y0 = ay0 + 16; let s = lnSubTabs(K, M, L, y0, [['1v1'], ['2v2'], ['4v4 Full Share'], ['Global']], LN.lbq, 'ln_lq');
   s += txt(R, y0, 'Season 2026.4  ·  ends in 9 days', { s: 13.5, w: 600, a: 'end', f: SUB });
   const DW = 460, TW = R - L - DW - 24, top = ay0 + 44;
-  s += K.field(L, top, 300, 34, false) + lic('search', L + 13, top + 9, 17, SUB) + txt(L + 40, top + 22, 'Find a player', { s: 14, f: DIM });
-  { let cx = L + 316; for (const [k, t] of [['all', 'Everyone'], ['fr', 'Friends'], ['cl', 'My clan'], ['co', 'Germany']]) { const [c, w] = K.chip('ln_lf_' + k, cx, top + 2, t, k === 'all'); s += c; cx += w + 6; } }
+  s += lnFind(K, 'ln_qb', L, top, 300, 'Find a player');
+  { let cx = L + 316; for (const [k, t] of [['all', 'Everyone'], ['fr', 'Friends'], ['cl', 'My clan'], ['co', 'Germany']]) { const [c, w] = K.chip('ln_lf_' + k, cx, top + 2, t, k === LN.lbf); s += c; cx += w + 6; } }
   const cols = [['#', 70, 'end'], ['Player', 0, 'start'], ['Rating', 90, 'end'], ['Games', 80, 'end'], ['Win rate', 150, 'start'], ['30 days', 130, 'start'], ['Last game', 110, 'end']];
   const fixed = cols.reduce((a, [, w]) => a + w, 0), pw = TW - fixed - 24; let cx = L + 12; const X = cols.map(([, w]) => { const a = cx; cx += w || pw; return a; });
   s += K.back(L - 8, top + 42, TW + 26, ay1 - top - 42);
-  let y = top + 50; s += K.sec(L, y, TW, 30); cols.forEach(([t, w, a], k) => { s += txt(a === 'end' ? X[k] + (w || pw) - 8 : X[k] + 8, y + 20, t, { s: 12.5, w: 700, a, f: t === 'Rating' ? T.glow : SUB }); }); s += lic('chev', n(X[2] + 82 - mw('Rating', 12.5, 700) - 16), y + 9, 12, T.glow, 2.6);
-  const rows = [[1, 14, 2210, 5120, 61], [2, 10, 2144, 4410, 58], [3, 6, 2087, 3120, 57], [4, 1, 2031, 2306, 55], [5, 12, 1998, 980, 60], [6, 4, 1972, 1520, 54], [7, 13, 1940, 701, 56], [8, 8, 1921, 520, 53], [9, 9, 1904, 1730, 52], [10, 3, 1888, 960, 51], [11, 15, 1876, 260, 59], [12, 5, 1860, 388, 50], ...Array.from({ length: 48 }, (_, i) => [13 + i, 16 + i, 1856 - i * 7, 200 + (i * 613) % 3000, 46 + (i * 5) % 14])];
+  let y = top + 50; s += K.sec(L, y, TW, 30); cols.forEach(([t, w, a], k) => { const on = k === LN.lbs, by = k === 2 || k === 3 || k === 4, c = txt(a === 'end' ? X[k] + (w || pw) - 8 : X[k] + 8, y + 20, t, { s: 12.5, w: 700, a, f: on ? T.glow : SUB }) + (on ? lic('chev', n(a === 'end' ? X[k] + w - 8 - mw(t, 12.5, 700) - 16 : X[k] + 12 + mw(t, 12.5, 700)), y + 9, 12, T.glow, 2.6) : ''); s += by ? btn('ln_ls' + k, 'Sort by ' + t.toLowerCase(), `<rect x="${n(X[k])}" y="${y}" width="${w}" height="30" fill="transparent"/>` + c) : c; });
+  const Q = LN.lbq, rows = [[1, 14, 2210, 5120, 61], [2, 10, 2144, 4410, 58], [3, 6, 2087, 3120, 57], [4, 1, 2031, 2306, 55], [5, 12, 1998, 980, 60], [6, 4, 1972, 1520, 54], [7, 13, 1940, 701, 56], [8, 8, 1921, 520, 53], [9, 9, 1904, 1730, 52], [10, 3, 1888, 960, 51], [11, 15, 1876, 260, 59], [12, 5, 1860, 388, 50], ...Array.from({ length: 48 }, (_, i) => [13 + i, 16 + i, 1856 - i * 7, 200 + (i * 613) % 3000, 46 + (i * 5) % 14])].map(([rk, p, r, gm, wr], i, all) => Q ? [rk, all[(i * 7 + Q * 5) % all.length][1], r - Q * 31, 60 + (gm * (Q + 2)) % 2600, 44 + (wr * (Q + 1)) % 17] : [rk, p, r, gm, wr])
+    .filter(([, p]) => finds('ln_qb', LNPL[p][0], LNPL[p][4]) && (LN.lbf === 'fr' ? LNPL[p][5] === 'friend' : LN.lbf === 'cl' ? LNPL[p][4] === 'SNF' : LN.lbf === 'co' ? LNPL[p][1] === 'DE' : true)).sort((a, b) => LN.lbs === 2 ? a[0] - b[0] : b[LN.lbs] - a[LN.lbs]);
   y += 38; const RH = 46;
   const row = ([rk, p, r, gm, wr], yy, me) => { const P = LNPL[p]; let c = K.row(L, yy, TW, RH - 4, me), cy = yy + (RH - 4) / 2 + 5;
     c += rk <= 3 ? lic('trophy', X[0] + 40, cy - 16, 18, ['#ffd47a', '#cfd8db', '#d9955a'][rk - 1]) : txt(X[0] + 62, cy, rk.toLocaleString('en'), { s: 14, w: 700, a: 'end', f: me ? T.glow : TXT });
@@ -573,14 +583,14 @@ function lnBoards(K, M, L, R, ay0, ay1) {
     c += `<path d="${sp.map((v, k) => `${k ? 'L' : 'M'}${n(X[5] + 8 + k * 7)} ${n(cy - (v - mn) / (mx2 - mn || 1) * 14)}`).join('')}" fill="none" stroke="${up ? '#8fe06a' : '#ff8a7a'}" stroke-width="1.6"/>` + txt(X[5] + 122, cy, (up ? '+' : '−') + Math.abs(Math.round(sp[11] - sp[0])), { s: 12, w: 700, a: 'end', f: up ? '#8fe06a' : '#ff8a7a' });
     c += txt(X[6] + 102, cy, ['2 h ago', 'today', '1 day ago', '3 h ago', 'today', '5 days ago'][p % 6], { s: 13, a: 'end', f: SUB });
     return c; };
-  s += sbox('lnrank' + LN.lbq, L - 2, y - 2, TW + 18, ay1 - y - 56, rows.length * RH + 2, rows.map((r, k) => row(r, y + k * RH, false)).join(''), { bar: 9 }) + (M ? hair(L, ay1 - 51, L + TW, ay1 - 51, .4) : '') + row([4812, 0, 1240, 812, 49], ay1 - 44, true);
+  s += sbox('lnrank' + LN.lbq, L - 2, y - 2, TW + 18, ay1 - y - 56, rows.length * RH + 2, rows.map((r, k) => row(r, y + k * RH, false)).join('') || txt(L + TW / 2, y + 60, 'Nobody of that name in this list', { s: 15, a: 'middle', f: SUB }), { bar: 9 }) + (M ? hair(L, ay1 - 51, L + TW, ay1 - 51, .4) : '') + row([[4812, 0, 1240, 812, 49], [2207, 0, 1310, 188, 53], [3140, 0, 1288, 64, 47], [3896, 0, 1262, 1064, 50]][Q], ay1 - 44, true);
   // your standing
   const px = R - DW; s += K.big(px, top, DW, ay1 - top) + K.title(px + 22, top + 40, 'Your standing', 21);
-  [['Rank', '4,812'], ['Top', '38 %'], ['Rating', '1240'], ['Best', '1302']].forEach(([k, v], j) => { const bx = px + 22 + j * 104; s += txt(bx, top + 72, k, { s: 12.5, f: SUB }) + txt(bx, top + 100, v, { s: 22, w: 700, f: j === 1 ? T.glow : '#f4fbfc' }); });
-  let yy = top + 134; s += K.head(px + 22, yy, 'Rating, last 40 games'); const cw = DW - 44, chh = 120, pts = Array.from({ length: 40 }, (_, k) => 1180 + k * 1.6 + Math.sin(k / 3) * 26 + Math.cos(k / 7) * 14), mn = Math.min(...pts), mx2 = Math.max(...pts);
+  [[['Rank', '4,812'], ['Top', '38 %'], ['Rating', '1240'], ['Best', '1302']], [['Rank', '2,207'], ['Top', '29 %'], ['Rating', '1310'], ['Best', '1344']], [['Rank', '3,140'], ['Top', '33 %'], ['Rating', '1288'], ['Best', '1301']], [['Rank', '3,896'], ['Top', '36 %'], ['Rating', '1262'], ['Best', '1290']]][Q].forEach(([k, v], j) => { const bx = px + 22 + j * 104; s += txt(bx, top + 72, k, { s: 12.5, f: SUB }) + txt(bx, top + 100, v, { s: 22, w: 700, f: j === 1 ? T.glow : '#f4fbfc' }); });
+  let yy = top + 134; s += K.head(px + 22, yy, 'Rating, last 40 games'); const cw = DW - 44, chh = 120, pts = Array.from({ length: 40 }, (_, k) => [1180, 1250, 1228, 1202][Q] + k * 1.6 + Math.sin(k / (3 + Q)) * 26 + Math.cos(k / 7) * 14), mn = Math.min(...pts), mx2 = Math.max(...pts);
   const P2 = pts.map((v, k) => `${n(px + 22 + k / 39 * cw)} ${n(yy + 16 + chh - (v - mn) / (mx2 - mn) * chh)}`); s += `<path d="M${P2.join('L')}L${px + 22 + cw} ${yy + 16 + chh}L${px + 22} ${yy + 16 + chh}Z" fill="${T.glow}" opacity=".12"/><path d="M${P2.join('L')}" fill="none" stroke="${T.glow}" stroke-width="2"/>`;
   s += txt(px + 22, yy + chh + 34, Math.round(mn), { s: 11, f: DIM }) + txt(px + 22 + cw, yy + chh + 34, 'now ' + Math.round(pts[39]), { s: 11, w: 700, a: 'end', f: T.glow });
-  yy += chh + 66; s += K.head(px + 22, yy, 'Everyone in 1v1, by rating'); const bins = [2, 5, 11, 19, 27, 31, 26, 18, 10, 5, 2, 1];
+  yy += chh + 66; s += K.head(px + 22, yy, `Everyone in ${['1v1', '2v2', '4v4', 'all games'][Q]}, by rating`); const bins = [2, 5, 11, 19, 27, 31, 26, 18, 10, 5, 2, 1];
   bins.forEach((v, k) => { s += `<rect x="${n(px + 22 + k * cw / 12 + 2)}" y="${n(yy + 16 + 100 - v / 31 * 100)}" width="${n(cw / 12 - 4)}" height="${n(v / 31 * 100)}" rx="2" fill="${k === 5 ? T.glow : '#fff'}" fill-opacity="${k === 5 ? .9 : .16}"/>`; });
   s += txt(px + 22, yy + 134, '0', { s: 11, f: DIM }) + txt(px + 22 + cw, yy + 134, '2400', { s: 11, a: 'end', f: DIM }) + txt(n(px + 22 + 5.5 * cw / 12), yy + 134, 'you', { s: 11, w: 700, a: 'middle', f: T.glow });
   return s;
@@ -592,28 +602,34 @@ const lnTimeMask = (x, cy) => [0, 8, 22, 30].map(dx => `<rect x="${x + dx}" y="$
 function lnReplays(K, M, L, R, ay0, ay1) {
   const y0 = ay0 + 16; let s = lnSubTabs(K, M, L, y0, [['Online vault'], ['On this PC', '124'], ['Live games', '6']], LN.rt, 'ln_rt');
   const DW = 500, TW = R - L - DW - 24, top = ay0 + 44;
-  s += K.field(L, top, 300, 34, false) + lic('search', L + 13, top + 9, 17, SUB) + txt(L + 40, top + 22, 'Player, map or replay ID', { s: 14, f: DIM });
-  { let cx = L + 316; for (const [k, t, on] of [['me', 'My games', 1], ['fr', 'With friends', 0], ['rt', 'Rated', 0], ['wk', 'This week', 0]]) { const [c, w] = K.chip('ln_rf_' + k, cx, top + 2, t, !!on, { x: on ? 1 : 0 }); s += c; cx += w + 6; } }
+  s += lnFind(K, 'ln_qr', L, top, 300, 'Player, map or replay ID');
+  { let cx = L + 316; for (const [k, t] of [['me', 'My games'], ['fr', 'With friends'], ['rt', 'Rated'], ['wk', 'This week']]) { const on = LN.rf.has(k), [c, w] = K.chip('ln_rf_' + k, cx, top + 2, t, !!on, { x: on ? 1 : 0 }); s += c; cx += w + 6; } }
   const RP = [['scmp_009', '4v4 Seton’s, 1200+ please', [0, 1, 4, 9], [14, 10, 8, 13], 'Win', '42:13', '2 h ago', '+12'], ['scmp_040', 'The Ditch 1v1', [0], [5], 'Loss', '18:40', 'yesterday', '−9'], ['scmp_026', 'Vya-3 2v2, no rush 10', [0, 7], [12, 3], 'Win', '27:55', 'yesterday', '+8'],
     ['scmp_028', 'Hanna Oasis FFA', [0, 3, 4, 5], [6, 7, 11, 2], '3rd', '51:02', '2 days ago', '—'], ['scmp_013', 'Winter Duel 1v1', [0], [11], 'Win', '09:12', '3 days ago', '+3'], ['scmp_024', 'Crossfire Canal 3v3', [0, 2, 15], [5, 11, 8], 'Loss', '33:20', '4 days ago', '−11'], ['scmp_001', 'Burial Mounds co-op', [0, 6], [], 'Done', '48:30', '6 days ago', '—']];
   const RPX = [['47:05', '21 Dec, 16:31', 'Rated · global', [], 'FAF 3841', 14, 28104412], ['19:02', '20 Dec, 22:10', 'Rated · 1v1', [], 'FAF 3841', 3, 28101187], ['31:40', '20 Dec, 19:55', 'Rated · global', [], 'FAF 3840', 6, 28099520],
     ['58:44', '19 Dec, 21:03', 'Unrated', ['BlackOps Unleashed'], 'FAF 3840', 9, 28093011], ['09:30', '18 Dec, 20:12', 'Rated · 1v1', [], 'FAF 3839', 1, 28088456], ['36:18', '17 Dec, 23:40', 'Rated · global', [], 'FAF 3839', 4, 28083390], ['50:02', '15 Dec, 18:05', 'Unrated · co-op', [], 'FAF 3836', 2, 28071942]];
-  Object.keys(LNMAP).slice(8, 30).forEach((m, i) => { const w = Math.min(4, Math.ceil(MAPD[m][2] / 2)) || 1, res = i % 3 === 1 ? 'Loss' : 'Win', mm = 12 + (i * 17) % 40, ss = String((i * 23) % 60).padStart(2, '0'); RP.push([m, `${LNMAP[m][0]} ${w}v${w}`, [0, ...Array.from({ length: w - 1 }, (_, j) => 17 + i + j)], Array.from({ length: w }, (_, j) => 40 + (i + j) % 38), res, `${mm}:${ss}`, `${8 + i * 2} days ago`, res === 'Win' ? '+' + (6 + i % 7) : '−' + (5 + i % 8)]); RPX.push([`${mm + 3}:${ss}`, `${1 + (i * 5) % 14} Dec, 20:${10 + i}`, w === 1 ? 'Rated · 1v1' : 'Rated · global', [], 'FAF 3836', 1 + i, 28070000 - i * 3211]); });
+  Object.keys(LNMAP).slice(8, 30).forEach((m, i) => { const w = Math.min(4, Math.ceil(MAPD[m][2] / 2)) || 1, own = i % 4 !== 3, res = !own ? 'Team ' + (1 + i % 2) : i % 3 === 1 ? 'Loss' : 'Win', mm = 12 + (i * 17) % 40, ss = String((i * 23) % 60).padStart(2, '0'); RP.push([m, `${LNMAP[m][0]} ${w}v${w}`, [own ? 0 : 16 + i, ...Array.from({ length: w - 1 }, (_, j) => j || own ? 17 + i + j : 1)], Array.from({ length: w }, (_, j) => 40 + (i + j) % 38), res, `${mm}:${ss}`, `${8 + i * 2} days ago`, !own ? '—' : res === 'Win' ? '+' + (6 + i % 7) : '−' + (5 + i % 8)]); RPX.push([`${mm + 3}:${ss}`, `${1 + (i * 5) % 14} Dec, 20:${10 + i}`, w === 1 ? 'Rated · 1v1' : 'Rated · global', [], 'FAF 3836', 1 + i, 28070000 - i * 3211]); });
+  // games that run now: their result is nobody's yet
+  LNG.filter(g => gFilled(g).length > 1).slice(0, 6).forEach((g, i) => { const t = g.teams.map(t => t.filter(p => p != null)); RP.push([g.m, g.t, t[0], t[1] ?? [], 'Live', `${4 + i * 7}:${10 + i * 8}`, 'now', '—']); RPX.push([`${4 + i * 7}:${20 + i * 6}`, 'now', 'Live', [], g.mod === 'FAF' ? 'FAF 3841' : g.mod, 3 + i, 28104600 + i]); });
+  const mine = k => [...RP[k][2], ...RP[k][3]], rtab = k => LN.rt === 2 ? RP[k][4] === 'Live' : RP[k][4] !== 'Live' && (!LN.rt || k % 2 === 0), week = w => /h ago|yesterday|now|^[2-7] days/.test(w);
+  const shown = RP.map((r, i) => i).filter(i => rtab(i) && finds('ln_qr', RP[i][1], LNMAP[RP[i][0]][0], RPX[i][6], ...mine(i).map(p => LNPL[p][0])) && (LN.rt === 2 || !LN.rf.has('me') || mine(i).includes(ME)) && (!LN.rf.has('fr') || mine(i).some(p => LNPL[p][5] === 'friend')) && (!LN.rf.has('rt') || /^Rated/.test(RPX[i][2])) && (!LN.rf.has('wk') || week(RP[i][6])));
+  if (shown.length && !shown.includes(LN.rsel)) LN.rsel = shown[0];
   // results stay hidden until asked for (on by default, also in Settings > General), so replays can be watched on stream
-  const hid = lnSt('spoil'), seen = i => !hid || LN.peek.has(i);
+  const hid = lnSt('spoil'), seen = i => !hid || LN.peek.has(i) || RP[i][4] === 'Live';
   { const t = hid ? 'Results hidden' : 'Results shown', w = mw(t, 13.5, M ? 700 : 600) + (M ? 26 : 30) + 20; s += K.chip('ln_spoil', L + TW - w, top + 2, t, hid, { ic: hid ? 'eyeoff' : 'eye', w: mw(t, 13.5, M ? 700 : 600), tip: hid ? 'Who won and the rating changes stay hidden, so you can watch on stream without spoilers. Click to show them' : 'Click to hide who won and the rating changes' })[0]; }
   if (LN.paused && LN.rt === 2) return s + lnOff(K, L, top + 50, TW) + K.big(R - DW, top - 6, DW, ay1 - top + 6); // live games come from FAF's lobby
   s += K.back(L - 8, top + 42, TW + 26, ay1 - top - 42); let y = top + 50; const RH = 66;
   const mask = (x, y, w, id, tip) => btn(id, tip, (M ? `<path class="rim" d="${box(x, y, w, 24, 4)}" fill="#04080a" fill-opacity=".8" stroke="${T.dim}" stroke-dasharray="3 3"/>` : `<rect class="rim" x="${x}" y="${y}" width="${w}" height="24" rx="12" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".18" stroke-dasharray="3 3"/>`) + lic('eyeoff', x + 9, y + 5, 14, SUB, 2.2) + txt(x + 29, y + 16.5, 'Hidden', { s: 12, w: 700, f: SUB }));
   const peeks = [], rh0 = s, ry0 = y; s = '';
-  RP.forEach(([m, t, a, b, res, len, when, d], i) => { const on = LN.rsel === i, rc = res === 'Win' ? '#8fe06a' : res === 'Loss' ? '#ff8a7a' : SUB;
+  shown.forEach(i => { const [m, t, a, b, res, len, when, d] = RP[i], on = LN.rsel === i, rc = res === 'Win' ? '#8fe06a' : res === 'Loss' ? '#ff8a7a' : SUB;
     let c = K.row(L, y, TW, RH - 6, on) + `<rect class="hov" x="${L}" y="${y}" width="${TW}" height="${RH - 6}" rx="8" fill="#fff"/>` + `<image href="${IMG['mp_' + m]}" x="${L + 10}" y="${y + 7}" width="46" height="46"/>`;
     c += txt(L + 70, y + 25, t, { s: 15, w: 700, f: '#f4fbfc' }) + txt(L + 70, y + 46, fitW(a.map(p => LNPL[p][0]).join(', ') + (b.length ? '   vs   ' + b.map(p => LNPL[p][0]).join(', ') : ''), TW - 400, 12.5), { s: 12.5, f: SUB });
     const rx = L + TW; if (seen(i)) c += (M ? `<path d="${box(rx - 300, y + 17, 56, 24, 4)}" fill="${rc}" fill-opacity=".16" stroke="${rc}" stroke-opacity=".7"/>` : `<rect x="${rx - 300}" y="${y + 17}" width="56" height="24" rx="12" fill="${rc}" fill-opacity=".18"/>`) + txt(rx - 272, y + 34, res, { s: 12.5, w: 700, a: 'middle', f: rc });
     else peeks.push(mask(rx - 310, y + 17, 92, 'ln_peek' + i, 'Show this replay’s result'));
     c += txt(rx - 196, y + 34, seen(i) ? d : '', { s: 14, w: 700, a: 'end', f: d.startsWith('+') ? '#8fe06a' : d.startsWith('−') ? '#ff8a7a' : DIM }) + lic('clock', rx - 180, y + 21, 14, DIM) + (seen(i) ? txt(rx - 160, y + 34, len, { s: 13, f: TXT }) : lnTimeMask(rx - 160, y + 28)) + txt(rx - 14, y + 34, when, { s: 12.5, a: 'end', f: SUB });
     s += btn('ln_rp' + i, '', c).replace('class="b"', 'class="row b"'); y += RH; });
-  s += peeks.join(''); s = rh0 + sbox('lnrep', L - 2, ry0 - 2, TW + 18, ay1 - ry0 + 2, y - ry0 + 46, s + `<circle cx="${n(L + TW / 2 - mw('Loading older games…', 13) / 2 - 16)}" cy="${y + 15}" r="6" fill="none" stroke="${T.glow}" stroke-width="2" stroke-dasharray="20 18"/>` + txt(L + TW / 2, y + 20, 'Loading older games…', { s: 13, a: 'middle', f: DIM }), { bar: 9 });
+  if (!shown.length) s = txt(L + TW / 2, ry0 + 90, 'No replay matches', { s: 18, w: 700, a: 'middle', f: TXT }) + txt(L + TW / 2, ry0 + 116, 'Take a filter away, or search for something else.', { s: 14, a: 'middle', f: SUB });
+  s += peeks.join(''); s = rh0 + sbox('lnrep' + LN.rt, L - 2, ry0 - 2, TW + 18, ay1 - ry0 + 2, y - ry0 + 46, s + (LN.rt || !shown.length ? '' : `<circle cx="${n(L + TW / 2 - mw('Loading older games…', 13) / 2 - 16)}" cy="${y + 15}" r="6" fill="none" stroke="${T.glow}" stroke-width="2" stroke-dasharray="20 18"/>` + txt(L + TW / 2, y + 20, 'Loading older games…', { s: 13, a: 'middle', f: DIM })), { bar: 9 });
   // the chosen replay: map and result, then its facts as tiles (icon, label, value; the detail in the tooltip), the teams, Watch
   const [m, t, a, b, res, len, when, d] = RP[LN.rsel], [real, played, rated, mods, ver, views, rid] = RPX[LN.rsel], px = R - DW, ms = 132, _ = LN.rid = rid, rc = res === 'Win' ? '#8fe06a' : res === 'Loss' ? '#ff8a7a' : SUB;
   s += K.big(px, top - 6, DW, ay1 - top + 6) + `<image href="${IMG['mp_' + m]}" x="${px + 18}" y="${top + 12}" width="${ms}" height="${ms}"/>` + (M ? `<path d="${box(px + 18, top + 12, ms, ms, 6)}" fill="none" stroke="${T.dim}"/>` : '');
@@ -636,9 +652,9 @@ function lnReplays(K, M, L, R, ay0, ay1) {
     ['hash', 'Replay ID', String(rid), 'Click to copy the replay ID']];
   const tg = 8, tw = (DW - 36 - 2 * tg) / 3, th = 46; let ty = top + ms + 26;
   tiles.forEach(([ic, k, v, tip], j) => { const x = n(px + 18 + (j % 3) * (tw + tg)), y = ty + Math.floor(j / 3) * (th + 6);
-    s += btn('ln_fact' + j, tip, K.row(x, y, tw, th, false) + lic(ic, x + 10, y + 15, 16, k === 'Rating' && /^Rated/.test(v) ? '#ffcf3a' : T.glow, 2) + txt(x + 34, y + 19, k, { s: 11.5, w: 600, f: DIM }) + txt(x + 34, y + 37, fitW(v, tw - 42, 13.5, 700), { s: 13.5, w: 700, f: TXT }) + (k === 'Real time' && sh && slow > 0 ? txt(x + 40 + mw(v, 13.5, 700), y + 37, `+${Math.floor(slow / 60)}:${String(slow % 60).padStart(2, '0')}`, { s: 12, w: 600, f: '#ffc04a' }) : '')); });
-  y = ty + 3 * (th + 6) + 18; [[a, !seen(LN.rsel) ? 'Team 1' : res === 'Win' ? 'Winners' : 'Team 1'], [b, !seen(LN.rsel) ? 'Team 2' : res === 'Win' ? 'Lost' : 'Team 2']].forEach(([ps, h], k) => { if (!ps.length) return; s += K.head(px + 18, y, h); y += 10;
-    ps.forEach((p, j) => { const P = LNPL[p], dd = (k === 0) === (res === 'Win') ? 12 - j * 2 : -(9 + j); s += K.row(px + 18, y, DW - 36, 28, false) + cflag(P[1], px + 28, y + 8, 18, 12) + lbNameTxt(px + 54, y + 19, P[0], P[4], roleOf(p), 14, 200)[0] + txt(px + DW - 96, y + 19, P[2], { s: 13, a: 'end', f: SUB }) + (/^Rated/.test(rated) && seen(LN.rsel) ? txt(px + DW - 30, y + 19, (dd > 0 ? '+' : '−') + Math.abs(dd), { s: 13.5, w: 700, a: 'end', f: dd > 0 ? '#8fe06a' : '#ff8a7a' }) : ''); y += 32; }); y += 14; });
+    const tile = K.row(x, y, tw, th, false) + lic(ic, x + 10, y + 15, 16, k === 'Rating' && /^Rated/.test(v) ? '#ffcf3a' : T.glow, 2) + txt(x + 34, y + 19, k, { s: 11.5, w: 600, f: DIM }) + txt(x + 34, y + 37, fitW(v, tw - 42, 13.5, 700), { s: 13.5, w: 700, f: TXT }) + (k === 'Real time' && sh && slow > 0 ? txt(x + 40 + mw(v, 13.5, 700), y + 37, `+${Math.floor(slow / 60)}:${String(slow % 60).padStart(2, '0')}`, { s: 12, w: 600, f: '#ffc04a' }) : ''); s += j === 8 ? btn('ln_fact8', tip, tile) : `<g>${title(tip)}${tile}</g>`; });
+  y = ty + 3 * (th + 6) + 18; [[a, !seen(LN.rsel) ? 'Team 1' : res === 'Win' || res === 'Team 1' ? 'Winners' : 'Team 1'], [b, !seen(LN.rsel) ? 'Team 2' : res === 'Win' || res === 'Team 1' ? 'Lost' : 'Team 2']].forEach(([ps, h], k) => { if (!ps.length) return; s += K.head(px + 18, y, h); y += 10;
+    ps.forEach((p, j) => { const P = LNPL[p], dd = (k === 0) === (res === 'Win' || res === 'Team 1') ? 12 - j * 2 : -(9 + j); s += K.row(px + 18, y, DW - 36, 28, false) + cflag(P[1], px + 28, y + 8, 18, 12) + lbNameTxt(px + 54, y + 19, P[0], P[4], roleOf(p), 14, 200)[0] + txt(px + DW - 96, y + 19, P[2], { s: 13, a: 'end', f: SUB }) + (/^Rated/.test(rated) && seen(LN.rsel) ? txt(px + DW - 30, y + 19, (dd > 0 ? '+' : '−') + Math.abs(dd), { s: 13.5, w: 700, a: 'end', f: dd > 0 ? '#8fe06a' : '#ff8a7a' }) : ''); y += 32; }); y += 14; });
   const jy = ay1 - (M ? 72 : 60); s += K.go('ln_watch2', px + 18, jy, DW - 36 - 112, M ? 52 : 46, 'Watch');
   for (const [k, ic, tip] of [['dl', 'download', 'Download the replay file'], ['id', 'link', 'Copy the replay ID']]) { const bx = px + DW - 18 - (k === 'dl' ? 104 : 50);
     s += btn('ln_r' + k, tip, (M ? `<path class="rim" d="${box(bx, jy + 3, 48, 46, 6)}" fill="#04080a" fill-opacity=".75" stroke="${T.dim}"/>` : `<rect class="rim" x="${bx}" y="${jy}" width="48" height="46" rx="10" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".12"/>`) + lic(ic, bx + 13, jy + (M ? 15 : 12), 22, TXT)); }
@@ -652,32 +668,33 @@ function lnClick(id) {
   else if (id === 'ln_eye') { LN.watch = true; LN.menu = null; } else if (id === 'ln_unwatch') LN.watch = false; else if (id === 'ln_tx') LN.toast = null;
   else if (id === 'ln_dc') { LN.paused = true; LN.menu = null; } else if (id === 'ln_rc') { LN.paused = false; LN.menu = null; }
   else if (id === 'ln_set') { LN.page = 'set'; LN.menu = null; LN.fopen = false; }
-  else if (/^ln_sc\d/.test(id)) LN.scat = +id.slice(5);
+  else if (lnLive(id)) { if (V.scr !== 'launcher') return true; } else if (/^ln_sc\d/.test(id)) { LN.scat = +id.slice(5); FIELD.said.ln_qs = ''; }
+  else if (id === 'ln_st1') { LN.menu = LN.menu === 'hosts' ? null : 'hosts'; LN.fopen = false; } else if (/^ln_ho\d/.test(id)) { LN.val.ln_sx_hsrv = +id.slice(5); LN.menu = null; }
   else if (sx) { const [, k, sl, i] = sx, row = LNSET.flatMap(c => c[4]).find(r => r[1] === k);
-    if (!row || row[0] === 'sel' || row[0] === 'path' || row[0] === 'btnv') return true;
-    if (row[0] === 'tog') { LN.st[k] = !lnSt(k); if (k === 'spoil') LN.peek.clear(); } else if (row[0] === 'sld') LN.st[k] = Math.round(row[4][0] + (row[4][1] - row[4][0]) * +i / 10);
+    if (!row) return true; if (row[0] === 'btnv') LNDO[k]()[2](); else
+    if (row[0] === 'tog') { LN.st[k] = !lnSt(k); if (k === 'spoil') LN.peek.clear(); } else if (row[0] === 'sld') LN.st[k] = Math.round(row[4][0] + (row[4][1] - row[4][0]) * +i / 100);
     else if (k === 'look') LN.look = +i ? 'modern' : 'metal'; else if (k === 'fac') V.fac = LNFAC[+i]; else LN.st[k] = +i; }
   else if (id === 'ln_host') LN.hostOpen = true; else if (id === 'ln_hclose') LN.hostOpen = false; else if (id === 'ln_hcreate') lnHost();
   else if (id === 'ln_hmap') { const ks = Object.keys(LNMAP); hs.m = ks[(ks.indexOf(hs.m) + 1) % ks.length]; } else if (id === 'ln_hvault') { LN.hostOpen = false; LN.page = 'vault'; LN.vt = 0; LN.vsel = Object.keys(LNMAP).indexOf(hs.m); }
   else if (/^ln_hk_/.test(id)) hs.kind = LNHK[+id.slice(6)]; else if (/^ln_hv_/.test(id)) hs.vis = +id.slice(6); else if (/^ln_hr_/.test(id)) hs.rr = +id.slice(6); else if (/^ln_hm_/.test(id)) hs.mod = +id.slice(6);
   else if (id === 'ln_hrated') hs.rated = !hs.rated; else if (id === 'ln_hobs') hs.obs = !hs.obs;
   else if (id === 'ln_lret') { LN.toast = null; go('lobby'); return true; } else if (id === 'ln_lclose') { LN.lobby = null; LN.toast = null; }
-  else if (id === 'ln_send') (LN.said ??= []).push(['19:08', 0, 'on my way']); else if (/^ln_vm\d/.test(id)) LN.vsel = +id.slice(5); else if (/^ln_md\d/.test(id)) LN.msel = +id.slice(5); else if (/^ln_mdon\d/.test(id)) { const r = LNMODS[+id.slice(7)]; r[6] = r[6] ? 0 : 1; }
+  else if (id === 'ln_send') { lnWrite(said('ln_say' + LN.chs[LN.chan].t).trim()); FIELD.said['ln_say' + LN.chs[LN.chan].t] = ''; } else if (/^ln_vm\d/.test(id)) LN.vsel = +id.slice(5); else if (/^ln_md\d/.test(id)) LN.msel = +id.slice(5); else if (/^ln_mdon\d/.test(id)) { const r = LNMODS[+id.slice(7)]; r[6] = r[6] ? 0 : 1; }
   else if (id === 'ln_mdgo') { const r = LNMODS[LN.msel]; if (r[2] === 'UI' || !r[6]) r[6] = r[6] && r[2] === 'UI' ? 0 : 1; else LN.hostOpen = true; }
-  else if (id === 'ln_vhost') { const m = LN.vt === 2 ? Object.keys(LNMAP)[(LN.gen.pl * 3 + LN.gen.sz + LN.gen.ter) % 8] : Object.keys(LNMAP)[LN.vsel]; if (LN.lobby) { const lb = LN.lobby; lb.m = m; lb.seats = LNPLY[m]; const ex = lb.joined.splice(lb.seats); lb.obs = (lb.obs || []).concat(ex); lb.ready = Math.min(lb.ready, lb.joined.length - 1); LN.toast = { t: 'Map changed in your lobby', sub: LNMAP[m][0] + (ex.length ? `: ${ex.length} moved to watch, no seat left` : ': players are told'), at: Date.now() }; } else { hs.m = m; LN.hostOpen = true; } }
+  else if (id === 'ln_vhost') { const m = LN.vt === 2 ? lnGenMap() : Object.keys(LNMAP)[LN.vsel]; if (LN.lobby) { const lb = LN.lobby; lb.m = m; lb.seats = LNPLY[m]; const ex = lb.joined.splice(lb.seats); lb.obs = (lb.obs || []).concat(ex); lb.ready = Math.min(lb.ready, lb.joined.length - 1); LN.toast = { t: 'Map changed in your lobby', sub: LNMAP[m][0] + (ex.length ? `: ${ex.length} moved to watch, no seat left` : ': players are told'), at: Date.now() }; } else { hs.m = m; LN.hostOpen = true; } }
   else if (/^ln_gp_/.test(id)) LN.gen.pl = +id.slice(6); else if (/^ln_gs_/.test(id)) LN.gen.sz = +id.slice(6); else if (/^ln_gt_/.test(id)) LN.gen.ter = +id.slice(6);
-  else if (/^ln_gw_s/.test(id)) LN.gen.water = +id.slice(7) * 10; else if (/^ln_gm_s/.test(id)) LN.gen.mex = +id.slice(7) * 10;
+  else if (/^ln_gw_s/.test(id)) LN.gen.water = +id.slice(7); else if (/^ln_gm_s/.test(id)) LN.gen.mex = +id.slice(7);
   else if (/^ln_l_/.test(id)) LN.look = id.slice(5);
   else if (/^ln_nav_/.test(id)) { const p = id.slice(7); if (p === 'units') return true; LN.page = p; LN.menu = null; LN.fopen = false; }
   else if (/^ln_tab_/.test(id)) { const p = id.slice(7); if (p !== 'custom' && p !== 'mm' && p !== 'camp') return true; LN.page = p; }
   else if (/^ln_k_/.test(id)) f.kind = id.slice(5);
   else if (id === 'ln_spoil') { LN.st.spoil = !lnSt('spoil'); LN.peek.clear(); } else if (/^ln_peek\d/.test(id)) LN.peek.add(+id.slice(7));
-  else if (id === 'ln_rid' || id === 'ln_fact8') navigator.clipboard?.writeText(String(LN.rid)).catch(() => {});
+  
   else if (id === 'ln_ver' || id === 'ln_book') { LN.cl = 0; LN.clS = 0; LN.menu = null; } else if (/^ln_clv\d/.test(id)) { LN.cl = +id.slice(6); LN.clS = 0; } else if (id === 'ln_clx') LN.cl = null;
-  else if (id === 'ln_clcopy') navigator.clipboard?.writeText('scfa-re 2026.12.004 x64 6b48060').catch(() => {});
+  else if (id === 'ln_clcopy') lnCopy('scfa-re 2026.12.004 x64 6b48060', 'Build line copied');
   else if (id === 'ln_fa' || id === 'ln_clfa') { LN.cl = null; PNS.v = Math.max(0, PN_LIST.findIndex(p => p[0] === 3841)); go('patchnotes'); return true; }
   else if (id === 'ln_fo') { LN.fopen = !LN.fopen; LN.menu = null; }
-  else if (id === 'ln_fclear') { Object.assign(f, { fits: false, pw: false, full: false, friends: false, foes: false, rr: 'any' }); f.sizes.clear(); f.maps.clear(); f.mods.clear(); }
+  else if (id === 'ln_fclear') { Object.assign(f, { fits: false, pw: false, full: false, friends: false, foes: false, rr: 'any' }); f.sizes.clear(); f.maps.clear(); f.mods.clear(); FIELD.said.ln_q = ''; }
   else if (/^ln_fr_/.test(id)) f.rr = id.slice(6);
   else if (/^ln_ft_/.test(id)) { const k = id.slice(6); f[k] = !f[k]; }
   else if (/^ln_fs_/.test(id)) tg(f.sizes, id.slice(6)); else if (/^ln_fm_/.test(id)) tg(f.maps, +id.slice(6)); else if (/^ln_fd_/.test(id)) tg(f.mods, id.slice(6).replace('_', ' '));
@@ -690,14 +707,14 @@ function lnClick(id) {
   else if (id === 'ln_st0') { LN.menu = LN.menu === 'srv' ? null : 'srv'; LN.fopen = false; }
   else if (/^ln_(way\d|srv_)/.test(id)) { if (id[3] === 'w') LN.way = +id.slice(6); else LN.srv = id.slice(7); LN.menu = null; LN.paused = false; }
   else if (/^ln_(a_|b_)/.test(id)) LN.menu = null;
-  else if (/^ln_qs\d/.test(id)) LN.mmq = +id.slice(5); else if (id === 'ln_qx') LN.mmq = -1; else if (/^ln_q\d/.test(id)) return true;
-  else if (/^ln_ch\d/.test(id)) LN.chan = +id.slice(5); else if (/^ln_lq\d/.test(id)) LN.lbq = +id.slice(5); else if (/^ln_rp\d/.test(id)) LN.rsel = +id.slice(5);
+  else if (/^ln_qs\d/.test(id)) { LN.mmq = +id.slice(5); LN.mmAt = Date.now(); } else if (id === 'ln_qx') LN.mmq = -1;
+  else if (/^ln_ch\d/.test(id)) { LN.chan = +id.slice(5); LN.chs[LN.chan].un = 0; } else if (/^ln_lq\d/.test(id)) LN.lbq = +id.slice(5); else if (/^ln_rp\d/.test(id)) LN.rsel = +id.slice(5);
   else if (/^ln_rt\d/.test(id)) LN.rt = +id.slice(5); else if (/^ln_vt\d/.test(id)) LN.vt = +id.slice(5);
   else return /^ln_/.test(id); // the rest are for show
   const v = lnList(); if (LN.page === 'custom' && v.length && !v.some(([, i]) => i === LN.sel)) LN.sel = v[0][1];
   LN.hov = null; render(); return true;
 }
-addEventListener('keydown', e => { if (V.scr !== 'launcher') return; if (e.key === 'Escape' && LN.watch) { LN.watch = false; e.stopImmediatePropagation(); render(); } else if (e.key === 'Escape' && (LN.menu || LN.fopen || LN.hostOpen || LN.cl != null)) { LN.menu = null; LN.fopen = false; LN.hostOpen = false; LN.cl = null; render(); } else if (e.ctrlKey && e.key.toLowerCase() === 'l' && LN.lobby) { e.preventDefault(); go('lobby'); } });
+addEventListener('keydown', e => { if (V.scr !== 'launcher') return; if (e.key === 'Escape' && LN.watch) { LN.watch = false; e.stopImmediatePropagation(); render(); } else if (e.key === 'Escape' && (LN.menu || LN.fopen || LN.hostOpen || LN.cl != null || LN.bug.open)) { LN.menu = null; LN.fopen = false; LN.hostOpen = false; LN.cl = null; LN.bug.open = false; render(); } else if (e.ctrlKey && e.key.toLowerCase() === 'l' && LN.lobby) { e.preventDefault(); go('lobby'); } });
 // Words of the address: modern, list, page names (mm tr lan chat lb rp vault units), filters, sort, acct, bell, paused (left FAF's lobby), watch (the battle), g<n> (chosen game), hov<n> (hover card)
 { const r = location.hash.slice(1).split('/'); if (r.includes('modern')) LN.look = 'modern'; if (r.includes('list')) LN.view = 'list';
   for (const p of ['mm', 'camp', 'tr', 'lan', 'chat', 'lb', 'rp', 'vault', 'units']) if (r.includes(p)) LN.page = p; if (r.includes('filters')) LN.fopen = true; for (const m of ['sort', 'acct', 'bell', 'srv']) if (r.includes(m)) LN.menu = m; if (r.includes('relay')) LN.way = 1; if (r.includes('paused')) LN.paused = true; if (r.includes('watch')) LN.watch = true; if (r.includes('testsrv')) LN.srv = 'test';

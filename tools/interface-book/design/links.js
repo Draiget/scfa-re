@@ -2,7 +2,7 @@
 // button, and on which screens a part is. Don't change it by hand.
 const LINKS = {
   leads: {
-    "launcher": {"lobby":"Take a seat","skirmish":"SKIRMISH","camp":"CAMPAIGN","loading":"Start","patchnotes":"The game’s own files, FAF’s Forged Alliance 3841","confirm":"Quit to desktop"},
+    "launcher": {"lobby":"Take a seat","skirmish":"SKIRMISH","camp":"CAMPAIGN","loading":"Start","patchnotes":"The game’s own files, FAF’s Forged Alliance 3841","options":"Graphics, sound and interface inside the game","keys":"Opens the game’s key bindings","confirm":"Quit to desktop"},
     "lobby": {"launcher":"Launcher","room":"Change Map","restrict":"Unit Manager","loading":"Launch Game","confirm":"Exit"},
     "room": {"lobby":"Close (Esc)"},
     "restrict": {"lobby":"Close (Esc)"},

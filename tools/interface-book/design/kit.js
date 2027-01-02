@@ -64,12 +64,13 @@ function arm(x1, y1, x2, y2, w = 8) {
 }
 // The panel's edge at the screen side: its light tube and the collapse button, nothing running along the edge.
 // Local: the screen's edge at 0, the panel's light tube at 17.
-function clamp(y, h, right, ay = h / 2, tip = 'Collapse panel') {
-  let g = '';
+// With an `id` it folds that panel away, and is all that stays of it.
+function clamp(y, h, right, ay = h / 2, tip = 'Collapse panel', id = '') {
+  let g = ''; const off = id && B.off.has(id); if (off) tip = 'Show the panel';
   // its own light tube, on the panel's side
   g += tube(`M25 1L17 9V${h - 9}L25 ${h - 1}`, 1.8, .9);
   const d = `M-1 ${ay - 15}H8L14 ${ay - 9}V${ay + 9}L8 ${ay + 15}H-1Z`;
-  g += `<g class="b">${title(tip)}<path d="${d}" fill="#04080a" fill-opacity=".82"/><path class="ring" d="${d}" fill="${T.glow}" opacity=".14"/><path d="${d}" fill="none" stroke="${T.glow}" stroke-width="3.500" opacity=".3" filter="url(#bl2)"/><path d="${d}" fill="none" stroke="${T.core}" stroke-width="1.200"/><path class="lit" d="${d}" fill="${T.glow}"/><path class="ic" d="M9.400 ${ay - 7}V${ay + 7}L2.2 ${ay}Z" fill="${T.arrow}"/></g>`;
+  g += `<g class="b"${id ? ` data-id="c_${id}"` : ''}>${title(tip)}<path d="${d}" fill="#04080a" fill-opacity=".82"/><path class="ring" d="${d}" fill="${T.glow}" opacity=".14"/><path d="${d}" fill="none" stroke="${T.glow}" stroke-width="3.500" opacity=".3" filter="url(#bl2)"/><path d="${d}" fill="none" stroke="${T.core}" stroke-width="1.200"/><path class="lit" d="${d}" fill="${T.glow}"/><path class="ic" d="${off ? `M3.600 ${ay - 7}V${ay + 7}L10.800 ${ay}Z` : `M9.400 ${ay - 7}V${ay + 7}L2.2 ${ay}Z`}" fill="${T.arrow}"/></g>`;
   return `<g transform="translate(${right ? 1920 : 0} ${y})${right ? ' scale(-1 1)' : ''}">${g}</g>`;
 }
 // A frame's corner joint, after options-panel/options_brd_ul of each faction. Local: the frame's corner at 0,0,
