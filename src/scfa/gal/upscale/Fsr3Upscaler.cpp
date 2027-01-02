@@ -241,6 +241,22 @@ namespace scfa::gal
 
   Fsr3Upscaler::~Fsr3Upscaler() = default;
 
+  bool Fsr3Upscaler::RunsOn(
+    Device& device
+  )
+  {
+    constexpr std::uint32_t kNeeded =
+      kGpuFeatureVertexPulling | kGpuFeatureCompute | kGpuFeatureTextureWrites | kGpuFeatureManyTextures;
+    if ((device.GetGpuDrivenFeatures() & kNeeded) != kNeeded) {
+      return false;
+    }
+    // Windows' own software renderer ends the program inside its d3d10warp.dll in these programs, on x64 (10.0.26100)
+    // and ARM64 (10.0.26200) alike.
+    constexpr std::uint32_t kMicrosoft = 0x1414;
+    DeviceRuntimeInfo info;
+    return !device.GetRuntimeInfo(info) || !info.softwareRenderer || info.vendorId != kMicrosoft;
+  }
+
   void Fsr3Upscaler::Prepare(
     Device& device,
     const view::Extent window
@@ -256,9 +272,7 @@ namespace scfa::gal
     Free();
     mDevice = &device;
     mPrograms = std::make_shared<Programs>();
-    constexpr std::uint32_t kNeeded =
-      kGpuFeatureVertexPulling | kGpuFeatureCompute | kGpuFeatureTextureWrites | kGpuFeatureManyTextures;
-    if ((device.GetGpuDrivenFeatures() & kNeeded) != kNeeded) {
+    if (!RunsOn(device)) {
       mPrograms->failed = true;
       scfa::Logf("FSR 3.1: not on this renderer or graphics card (ren_Upscaler)");
       return;
