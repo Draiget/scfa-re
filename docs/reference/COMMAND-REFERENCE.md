@@ -435,6 +435,28 @@ Exit:      0 when everything was built and passed; else not 0, and the last
 
 ## Look for faults
 
+### compare
+
+Systems: Linux, macOS, Windows
+
+```text
+compare A.zip B.zip [more dumps] [options]: finds the first difference between desync dumps
+
+Group:     Look for faults
+For:       Players who lost sync and saved dumps of the same game.
+Runs:      Builds the small C++ reader if needed. Reads each ZIP or tar.gz
+           locally and compares every other dump with the first.
+Arguments: Give two or more paths from the checkout root or absolute paths.
+           -C, --context <lines>   lines around the difference (default 10)
+           --states <number>       state changes to show (default 20)
+           --threads <number>      total threads, 1 to 8 (default up to 4)
+           --force                 compare even when the games differ
+Example:   scfa compare first.zip second.tar.gz -C 2 --states 5
+Time:      Seconds, longer for the first build.
+Results:   The header, reported hashes, beat logs and state in the terminal.
+Exit:      0 for a match, 1 for differences, 2 for bad input.
+```
+
 ### debug
 
 Systems: Linux, macOS, Windows

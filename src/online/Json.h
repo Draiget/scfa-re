@@ -6,6 +6,7 @@
 // for FAF's API answers (src/editor/doc/EdFafApi before WP1), shared with the game's launcher. Unchanged
 // in behaviour.
 
+#include <cstddef>
 #include <expected>
 #include <string>
 #include <utility>
@@ -50,6 +51,28 @@ namespace scfa::online
    * `text` read as JSON (strings with their \u escapes as UTF-8); the error otherwise.
    */
   [[nodiscard]] std::expected<JsonNode, std::string> ParseJson(const std::string& text);
+
+  /**
+   * Where parsing failed for callers that provide their own diagnostics. An offset at the end means EOF.
+   */
+  struct JsonErrorLocation
+  {
+    enum class Context
+    {
+      Other,
+      Value,
+      ObjectKey,
+      AfterKey,
+      AfterMember,
+      AfterElement,
+      AfterDocument
+    };
+    std::size_t offset = 0;
+    Context context = Context::Other;
+  };
+
+  [[nodiscard]] std::expected<JsonNode, std::string>
+  ParseJsonWithLocation(const std::string& text, JsonErrorLocation& failure);
 
   /**
    * Added in our engine implementation (in-game launcher plan, WP2): building and writing the messages the

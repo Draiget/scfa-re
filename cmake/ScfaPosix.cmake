@@ -790,6 +790,7 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/launch" "${CMAKE_BINARY_DIR}/launch-tests")
   # The planner of `scfa check --plan`.
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/plan" "${CMAKE_BINARY_DIR}/plan-tests")
+  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/desync-diff" "${CMAKE_BINARY_DIR}/desync-tests")
   # The network model.
   add_subdirectory("${PROJECT_SOURCE_DIR}/tests/netmodel" "${CMAKE_BINARY_DIR}/netmodel-tests")
 endif()

@@ -6,8 +6,13 @@
 #include "online/Zip.h"
 
 #include <algorithm>
+#include <array>
+#include <future>
+#include <mutex>
+#include <stdexcept>
 #include <cstdint>
 #include <cstring>
+#include <string_view>
 #include <utility>
 
 #include "scfa/core/memory/MemoryRefusal.h"
@@ -58,15 +63,75 @@ namespace scfa::online
       entry.data = std::move(*room);
       return true;
     }
+
+    int InflatePacked(
+      std::string_view packed,
+      std::string& result
+    )
+    {
+      z_stream stream{};
+      stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(packed.data()));
+      stream.avail_in = static_cast<uInt>(packed.size());
+      stream.next_out = reinterpret_cast<Bytef*>(result.data());
+      stream.avail_out = static_cast<uInt>(result.size());
+      int status = inflateInit2(&stream, -MAX_WBITS);
+      if (status == Z_OK) {
+        status = inflate(&stream, Z_FINISH);
+        inflateEnd(&stream);
+      }
+      if (status == Z_STREAM_END && stream.total_out != result.size())
+        return Z_DATA_ERROR;
+      return status;
+    }
+
+    constexpr std::size_t kVerifyChunk = 64 * 1024;
+
+    // Check even the members a comparison never asks for. Do not retain their expanded bytes.
+    std::expected<void, std::string> VerifyPacked(
+      const std::string& name,
+      std::string_view packed,
+      std::uint32_t size,
+      std::uint32_t crc
+    )
+    {
+      z_stream stream{};
+      stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(packed.data()));
+      stream.avail_in = static_cast<uInt>(packed.size());
+      std::array<Bytef, kVerifyChunk> buffer;
+      auto checksum = crc32(0, nullptr, 0);
+      int status = inflateInit2(&stream, -MAX_WBITS);
+      if (status == Z_OK) {
+        do {
+          stream.next_out = buffer.data();
+          stream.avail_out = static_cast<uInt>(buffer.size());
+          status = inflate(&stream, Z_NO_FLUSH);
+          if (stream.total_out > size)
+            break;
+          checksum = crc32(checksum, buffer.data(), static_cast<uInt>(buffer.size()) - stream.avail_out);
+        } while (status == Z_OK);
+        inflateEnd(&stream);
+      }
+      if (status == Z_MEM_ERROR)
+        return std::unexpected("the archive's entry " + name + " needs more memory than there is");
+      if (status != Z_STREAM_END || stream.total_out != size)
+        return std::unexpected("the archive's entry " + name + " doesn't unpack");
+      if (checksum != crc)
+        return std::unexpected("the archive's entry " + name + " is damaged (its checksum differs)");
+      return {};
+    }
   } // namespace
 
-  std::expected<std::vector<ZipEntry>, std::string> ReadZip(
+  template <class Reuse, class Store>
+  static std::expected<void, std::string> ReadEntries(
     const std::string& zip,
     const std::uint64_t most,
-    const std::atomic<bool>* const stop
+    const std::atomic<bool>* const stop,
+    Reuse reuse,
+    Store store,
+    ZipBatch::Select select = nullptr,
+    std::uint64_t* expanded = nullptr
   )
   {
-    std::vector<ZipEntry> entries;
     std::uint64_t unpacked = 0;
     std::uint64_t taken = 0; // the entries' bytes in the archive: more than it has when they share some
     // The end of central directory record: its signature within the last 64 KB and 22 bytes.
@@ -133,26 +198,27 @@ namespace scfa::online
       if (method == 8 && size > (std::uint64_t{packed} + 1) * 1032) {
         return std::unexpected("the archive's entry " + entry.name + " is broken");
       }
+      if (select && !select(entry.name))
+        continue;
+      const std::string_view payload(zip.data() + data, packed);
+      if (method == 8) {
+        auto reused = reuse(entry.name, payload, size, crc);
+        if (!reused)
+          return std::unexpected(reused.error());
+        if (*reused)
+          continue;
+      }
       if ((method == 0 || method == 8) && !MakeRoom(entry, size)) {
         return std::unexpected("the archive's entry " + entry.name + " needs more memory than there is");
       }
       if (method == 0) {
         std::copy_n(zip.data() + data, packed, entry.data.data());
       } else if (method == 8) {
-        z_stream stream{};
-        stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(zip.data() + data));
-        stream.avail_in = packed;
-        stream.next_out = reinterpret_cast<Bytef*>(entry.data.data());
-        stream.avail_out = size;
-        int result = inflateInit2(&stream, -MAX_WBITS);
-        if (result == Z_OK) {
-          result = inflate(&stream, Z_FINISH);
-        }
-        inflateEnd(&stream);
+        const int result = InflatePacked(payload, entry.data);
         if (result == Z_MEM_ERROR) {
           return std::unexpected("the archive's entry " + entry.name + " needs more memory than there is");
         }
-        if (result != Z_STREAM_END || stream.total_out != size) {
+        if (result != Z_STREAM_END) {
           return std::unexpected("the archive's entry " + entry.name + " doesn't unpack");
         }
       } else {
@@ -164,9 +230,157 @@ namespace scfa::online
       if (crc32(0, reinterpret_cast<const Bytef*>(entry.data.data()), static_cast<uInt>(entry.data.size())) != crc) {
         return std::unexpected("the archive's entry " + entry.name + " is damaged (its checksum differs)");
       }
-      entries.push_back(std::move(entry));
+      store(std::move(entry), method == 8 ? payload : std::string_view{}, crc);
     }
+    if (expanded)
+      *expanded = unpacked;
+    return {};
+  }
+
+  std::expected<std::vector<ZipEntry>, std::string> ReadZip(
+    const std::string& zip,
+    const std::uint64_t most,
+    const std::atomic<bool>* const stop
+  )
+  {
+    std::vector<ZipEntry> entries;
+    const auto result = ReadEntries(zip, most, stop, [](const auto&...) -> std::expected<bool, std::string> {
+      return false;
+    }, [&](ZipEntry&& entry, std::string_view, std::uint32_t) {
+      entries.push_back(std::move(entry));
+    });
+    if (!result)
+      return std::unexpected(result.error());
     return entries;
+  }
+
+  // Copies of a batch may read separate archives concurrently. A cache hit shares both the
+  // immutable member and its verification result. No reader publishes files before that check.
+  struct ZipBatch::Cache
+  {
+    std::mutex mutex;
+    std::weak_ptr<const SharedBytes> previous;
+    std::shared_ptr<const std::string> packed;
+    std::uint32_t size = 0;
+    std::uint32_t crc = 0;
+    std::string name;
+    std::shared_future<Check> check;
+  };
+
+  ZipBatch::ZipBatch(
+    Schedule schedule
+  )
+    : schedule_(std::move(schedule))
+    , cache_(std::make_shared<Cache>())
+  {}
+
+  std::expected<ZipBatch::Files, std::string> ZipBatch::Read(
+    const std::string& zip,
+    std::uint64_t most,
+    const Defer& defer,
+    Select select,
+    std::uint64_t* expanded
+  )
+  {
+    Files files;
+    // At most one large member is verified off-thread. The worker owns its input, never the batch cache.
+    auto& cache = *cache_;
+    std::shared_future<Check> pending;
+    const auto finish = [&]() -> std::expected<void, std::string> {
+      if (pending.valid())
+        return std::exchange(pending, {}).get();
+      return {};
+    };
+    const auto worthKeeping = [](std::string_view packed, std::size_t size) {
+      return !packed.empty() && packed.size() <= 4u * 1024 * 1024 && packed.size() < size / 2;
+    };
+    const auto reuse = [&](
+                         const std::string& name, std::string_view packed, std::uint32_t size, std::uint32_t crc
+                       ) -> std::expected<bool, std::string> {
+      if (!worthKeeping(packed, size))
+        return false;
+      // For small files the verification buffer and a second decode can cost more than they save.
+      const bool lazy = defer && size >= 4 * kVerifyChunk && defer(name, files);
+      if (lazy) {
+        if (auto verified = finish(); !verified)
+          return std::unexpected(verified.error());
+      }
+
+      std::unique_lock lock(cache.mutex);
+      if (
+        crc == cache.crc && size == cache.size && cache.packed && packed == *cache.packed &&
+        (!cache.check.valid() || cache.name == name)
+      ) {
+        if (auto previous = cache.previous.lock()) {
+          auto check = cache.check;
+          lock.unlock();
+          if (check.valid()) {
+            if (auto verified = finish(); !verified)
+              return std::unexpected(verified.error());
+            pending = std::move(check);
+          }
+          files[name] = std::move(previous);
+          return true;
+        }
+      }
+      if (!lazy)
+        return false;
+
+      auto source = std::make_shared<const std::string>(packed);
+      const auto verify = [source, name, size, crc] {
+        return VerifyPacked(name, *source, size, crc);
+      };
+      if (schedule_)
+        pending = schedule_(verify).share();
+      // Publish the future before doing a synchronous check. A second reader can unpack the
+      // rest of its archive while this thread verifies the shared member.
+      std::packaged_task<Check()> inlineCheck;
+      if (!pending.valid()) {
+        inlineCheck = std::packaged_task<Check()>(verify);
+        pending = inlineCheck.get_future().share();
+      }
+      auto bytes = std::make_shared<const SharedBytes>([source, size] {
+        ZipEntry entry;
+        if (!MakeRoom(entry, size) || InflatePacked(*source, entry.data) != Z_STREAM_END)
+          throw std::runtime_error("cannot unpack a previously verified ZIP entry");
+        return std::move(entry.data);
+      });
+      if (cache.size < size || cache.previous.expired()) {
+        cache.name = name;
+        cache.packed = source;
+        cache.size = size;
+        cache.crc = crc;
+        cache.previous = bytes;
+        cache.check = pending;
+      }
+      lock.unlock();
+      if (inlineCheck.valid())
+        inlineCheck();
+      files[name] = std::move(bytes);
+      return true;
+    };
+    const auto store = [&](ZipEntry&& entry, std::string_view packed, std::uint32_t crc) {
+      const auto size = static_cast<std::uint32_t>(entry.data.size());
+      auto bytes = std::make_shared<const SharedBytes>(std::move(entry.data));
+      if (worthKeeping(packed, size)) {
+        std::lock_guard lock(cache.mutex);
+        if (cache.size < size || cache.previous.expired()) {
+          cache.packed = std::make_shared<const std::string>(packed);
+          cache.size = size;
+          cache.crc = crc;
+          cache.previous = bytes;
+          cache.check = {};
+        }
+      }
+      files[std::move(entry.name)] = std::move(bytes);
+    };
+    const auto result = ReadEntries(zip, most, nullptr, reuse, store, select, expanded);
+    // The pending entry precedes a later failure in the directory. Report failures in archive order.
+    if (auto verified = finish(); !verified)
+      return std::unexpected(verified.error());
+    if (!result)
+      return std::unexpected(result.error());
+    return files;
   }
 
   namespace
