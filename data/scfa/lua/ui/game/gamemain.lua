@@ -502,6 +502,25 @@ function CreateUI(isReplay)
 end
 
 -- ============================================================================
+-- The battle's panels stand over the chat (/scfa/modules/lua/ui/game/paneldepth.lua), and the ping flash of a UI mod's
+-- score panel leaves a folded panel hidden (/scfa/modules/lua/ui/game/pingflash.lua).
+-- ============================================================================
+local panelDepthCreateUI = CreateUI
+function CreateUI(isReplay)
+    panelDepthCreateUI(isReplay)
+    local ok, why = pcall(function() import('/scfa/modules/lua/ui/game/paneldepth.lua').LiftAll() end)
+    if not ok then
+        WARN('panel depth: ' .. tostring(why))
+    end
+    ok, why = pcall(function()
+        import('/scfa/modules/lua/ui/game/pingflash.lua').Install(rawget(_G, '__active_mods'))
+    end)
+    if not ok then
+        WARN('ping flash: ' .. tostring(why))
+    end
+end
+
+-- ============================================================================
 -- A phone-sized window (theme.lua Low: under 600 layout units high) with the updated visuals: the score board and the
 -- minimap's button panel start folded behind their edge tabs once the game has run 3 s (after FAF's opening
 -- animations, which expand them as the game starts running), so the battle
