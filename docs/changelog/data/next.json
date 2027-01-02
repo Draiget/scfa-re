@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "cb712a351420994b5fddbf26a8c3f7cfc2d899c1",
+  "commit": "62bfb43f8c0326d8454ad07cd31c37188688876f",
   "areas": [
     {
       "name": "Interface",
@@ -68,6 +68,76 @@
           "text": "A long name in the performance and network panels is cut between letters, not through the middle of one.",
           "commits": [
             "b687bdcaf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The menus no longer end in a black window when a mod or a leftover setting breaks the battle behind them.",
+          "commits": [
+            "a4d26dd0d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby shows the default value of every map option, also of those nobody has changed.",
+          "commits": [
+            "9afe500cf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The in-game chat window resizes in one piece, and the \"move to marker\" icon no longer covers \"to allies\".",
+          "commits": [
+            "767bf5e97"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Chat no longer covers the unit panels, and folding the score panel away no longer leaves faction icons behind.",
+          "commits": [
+            "2982f21b0"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With an enlarged interface, small units are easier to hit with a click.",
+          "commits": [
+            "7c7fde270"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The unit panel's texts (veterancy, missiles, costs) are as large as in the original again with the Remastered UI look.",
+          "commits": [
+            "b25258228"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Opening the options no longer darkens the rest of the screen.",
+          "commits": [
+            "e6a94dd50"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Lag Test button of the classic lobby no longer floats over the new lobby's player list.",
+          "commits": [
+            "8af67faed"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the Russian lobby the network column reads clearly and the team's number is no longer cut off.",
+          "commits": [
+            "b10fdfb53"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The Remastered UI look and its fonts are on by default; turn them off in Options > Interface. Games started by FAF's client keep FAF's look unless you turn it on.",
+          "commits": [
+            "1a035e644"
           ]
         }
       ]
@@ -144,6 +214,13 @@
           "text": "HDR lighting has softer shadows and less contrast, and the Ultra preset no longer brightens maps so much.",
           "commits": [
             "b3cc76a8a"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Interface text no longer shows thin slivers beside letters and digits, seen mostly with Supreme Score Board.",
+          "commits": [
+            "f8e2a9b9e"
           ]
         }
       ]
