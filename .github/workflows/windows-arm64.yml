@@ -1,8 +1,8 @@
 name: Windows ARM64
 
-# Every test on a Windows computer with an ARM64 processor, on the code that people will download: with the recorded
-# profile and ThinLTO. There is no package for it yet (https://github.com/Draiget/scfa-re/issues/1159), so no release asks
-# for this. When it fails at night, shipped-form.yml opens an issue.
+# Every test on a Windows computer with an ARM64 processor. There is no package for it yet
+# (https://github.com/Draiget/scfa-re/issues/1159): no release asks for this, and the code that people download
+# (`test shipped`) is not built before replays were played with it. When it fails at night, shipped-form.yml opens an issue.
 on:
   schedule:
     - cron: '45 4 * * *'
@@ -30,6 +30,6 @@ jobs:
           cmake "-DFOLDER=$env:RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
           "SCFA_STOCK_FX_DIR=$env:RUNNER_TEMP/effects" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
         shell: pwsh
-      - run: ./scfa.cmd test shipped
+      - run: ./scfa.cmd test release
         timeout-minutes: 330 # below GitHub's own six hours, which end a job as cancelled: this one is a failure, and told
         shell: pwsh

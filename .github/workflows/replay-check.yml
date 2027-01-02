@@ -411,7 +411,10 @@ jobs:
           PRESET: ${{ matrix.preset }}
           TESTS: ${{ matrix.tests }} # empty for a build without the server
         run: |
-          cmake --preset $env:PRESET
+          # The preset for ARM64 stops until replays were played with its options, which is what this job is for. So it is
+          # built without the mark that people download it.
+          $mark = @(if ($env:ARCH -eq "arm64") { "-DSCFA_RELEASED=OFF" })
+          cmake --preset $env:PRESET @mark
           $tests = @(-split $env:TESTS | Where-Object { $_ })
           # The math test runs as it is built: another release of the runner's Windows SDK must not change a result.
           cmake --build --preset $env:PRESET --target headless @tests

@@ -389,6 +389,59 @@ namespace
   }
 
   /**
+   * The presets that CMake configures a build with, but that have no name to build it by.
+   */
+  Breaches PresetsWithoutABuild(
+    const Texts& texts
+  )
+  {
+    const Presets presets(texts);
+    std::set<std::string> built;
+    if (const auto* const all = presets.json.Get("buildPresets")) {
+      for (const auto& preset : all->items) {
+        built.insert(preset.String("configurePreset"));
+      }
+    }
+    Breaches breaches;
+    const auto* const all = presets.json.Get("configurePresets");
+    for (const auto& preset : all == nullptr ? decltype(presets.json.items){} : all->items) {
+      const std::string name = preset.String("name");
+      if (preset.Get("hidden") == nullptr && !built.contains(name)) {
+        breaches.push_back(
+          {kPresets,
+           presets.LineOf(name),
+           name + " has no build preset",
+           "the workflows build by the preset's name, so the build of this one ends at once",
+           "Add one with \"configurePreset\": \"" + name + "\" to buildPresets"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ScriptRules,
+    EachPresetCanBeBuilt
+  )
+  {
+    ExpectKept(PresetsWithoutABuild);
+  }
+
+  TEST(
+    ScriptRules,
+    EachPresetCanBeBuilt_FindsTheMissingOne
+  )
+  {
+    constexpr const char* kName = "\"configurePreset\": \"clang-arm64-release\"";
+    ExpectFound(
+      PresetsWithoutABuild,
+      Planted(Checkout(), kPresets, kName, "\"configurePreset\": \"clang-x64-release\""),
+      kPresets,
+      "clang-arm64-release has no build preset"
+    );
+  }
+
+  /**
    * Each file that a shell reads has Unix line ends in every checkout. In .gitattributes the last pattern counts.
    */
   Breaches ShellFilesWithWindowsLineEnds(
