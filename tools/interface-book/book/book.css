@@ -86,31 +86,44 @@ figcaption { padding: 7px 2px; color: var(--soft); font-size: 14px; }
 .time em { font-style: normal; color: var(--soft); text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---- the map of the screens ---- */
-.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
-.screens a { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 13px; border-radius: 7px; background: var(--raised); color: var(--text); text-decoration: none; }
-.screens a:hover { box-shadow: 0 0 0 1px var(--light); }
-.state { font-size: 13px; color: var(--soft); white-space: nowrap; }
-.state[data-state="1"] { color: var(--good); }
-.state[data-state="2"], .state[data-state="3"] { color: var(--warn); }
-.sum { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 16px 0 4px; }
-.sum b { font-size: 24px; margin-right: 7px; font-variant-numeric: tabular-nums; }
 
-.views { width: max-content; margin: 18px 0; }
 .beside { display: flex; justify-content: space-between; gap: 20px; margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); }
-/* What leads where: a tree that grows to the right, its lines drawn by the items themselves. */
-.leads { overflow-x: auto; padding-bottom: 14px; }
-.leads ul { list-style: none; margin: 0; padding: 0; }
-.leads li { display: flex; align-items: center; position: relative; padding: 4px 0; }
-.leads li > a { display: grid; width: 212px; flex: none; padding: 7px 12px; border-radius: 7px; background: var(--raised); color: var(--text); text-decoration: none; line-height: 1.35; }
-.leads li > a:hover { box-shadow: 0 0 0 1px var(--light); }
-.leads small { color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.leads li > ul { margin-left: 44px; position: relative; }
-.leads li > ul::before { content: ""; position: absolute; left: -44px; top: 50%; width: 22px; border-top: 1px solid #46545b; }
-.leads ul ul > li::before { content: ""; position: absolute; left: -22px; top: 50%; width: 22px; border-top: 1px solid #46545b; }
-.leads ul ul > li::after { content: ""; position: absolute; left: -22px; top: 0; bottom: 0; border-left: 1px solid #46545b; }
-.leads ul ul > li:first-child::after { top: 50%; }
-.leads ul ul > li:last-child::after { bottom: 50%; }
-.leads ul ul > li:only-child::after { display: none; }
+body.mapped #page { display: flex; flex-direction: column; overflow: hidden; padding: 22px 24px 20px; }
+.maphead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin: 8px 0 14px; }
+.maphead p { margin: 0; }
+.only { display: flex; flex-wrap: wrap; gap: 8px; }
+.only button { background: var(--raised); border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font-variant-numeric: tabular-nums; }
+.only button:hover { border-color: var(--light); }
+.only button[aria-pressed="true"] { border-color: var(--light); background: #24343a; }
+.done { color: var(--good); }
+.some { color: var(--warn); }
+.todo { background: #ffdf2b; color: #15181a; border-radius: 4px; padding: 2px 7px; }
+#map { position: relative; flex: 1; min-height: 240px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; cursor: grab; touch-action: none; user-select: none; background: radial-gradient(circle at 1px 1px, #232c31 1px, transparent 1.5px) 0 0 / 28px 28px; }
+#map.held, #map.held * { cursor: grabbing; }
+#map > div:first-child { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.lines { position: absolute; width: 1px; height: 1px; overflow: visible; fill: none; stroke: #46606a; stroke-width: 1.5; }
+.lines g { stroke: var(--light); stroke-dasharray: 5 4; }
+.lines circle { fill: var(--light); stroke: none; }
+.at { position: absolute; display: flex; width: 250px; height: 48px; border: 1px solid #3d555e; border-radius: 6px; background: #1b2a30; line-height: 1.25; }
+.at.branch { background: #1a2023; border-color: #37444a; }
+.at.state { background: #12181b; border-color: #2c383e; }
+.at.undrawn { border: 1px dashed #ffdf2b; background: repeating-linear-gradient(135deg, #2b2c12 0 9px, #3b3b17 9px 18px); }
+.at.dim { opacity: .55; }
+.at:hover, .at.led { border-color: var(--light); opacity: 1; }
+.at > button, .at > .name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 9px 0 12px; border: 0; background: none; color: var(--text); text-align: left; text-decoration: none; }
+.at span { flex: 1; min-width: 0; }
+.at b, .at small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at b { font-size: 14px; font-weight: 700; }
+.at small { font-size: 12.5px; color: var(--soft); }
+.at small:empty { display: none; }
+.at.undrawn small { color: #e9e3a0; }
+.at em { font-style: normal; font-weight: 700; font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.at i { font-style: normal; color: var(--light); font-size: 17px; width: 11px; text-align: center; }
+.eye { display: grid; place-items: center; width: 34px; border-left: 1px solid #ffffff1c; color: var(--soft); }
+.eye:hover { color: #fff; background: #ffffff12; }
+.eye svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+.mapkeys { position: absolute; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; cursor: default; }
+.mapkeys .plain { background: var(--raised); }
 
 /* ---- a screen on its display ---- */
 /* Under the page while no screen is shown, never without a size: the parts are measured on the stage. */

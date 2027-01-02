@@ -58,7 +58,7 @@ const valueOf = (p, v) => v === undefined ? (typeof p.is === 'string' && !p.of ?
 let partsMade = 0;
 const Stage = window.Stage = {
   screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: SCREEN_STATES[id] || [], file: IN_GAME[id], leads: LINKS.leads[id] || {} })) })),
-  missing: () => NOT_DRAWN,
+  map: () => mapOf(MAP),
   // Opens a screen as it starts in the game, or as the words of the stage's address have set it. What was clicked before
   // stays in the page, so the book loads the stage again for each screen that it opens.
   show(screen, faction, words) {

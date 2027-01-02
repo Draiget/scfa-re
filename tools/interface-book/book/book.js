@@ -1,7 +1,7 @@
 // The book: pages around the stage. What is shown is all in the address, so a link opens exactly the same thing:
 //   #/library   #/part/<id>?w=300   #/foundations   #/screens   #/screen/<id>   #/checks
 //   and for each of them faction, display, zoom, still, marks; for a screen also state, one of those it can be opened in;
-//   for the screen map view=leads.
+//   for the screen map only, which shows those that are in the game (1), only drawn (0) or still to draw (undrawn).
 // What is clicked inside a screen afterwards isn't in the address, only the screen that it led to.
 const $ = s => document.querySelector(s), frame = $('#stage');
 const escape = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -124,25 +124,6 @@ function foundations() {
     `<h2>Motion</h2><p>How a thing comes and goes, in milliseconds. <a href="${address('screen', 'effects')}">See each of them play</a>.</p>${v.motion.map(m => `<h2>${m.name}: opens in ${m.open}, closes in ${m.close}</h2><div class="time">${m.parts.map(([p, , end, gone]) => `<span>${p}</span><div><i style="width:${end / 9.35}%"></i></div><em>${end} / ${gone}</em>`).join('')}</div>`).join('')}` +
     v.signs.map(([name, list]) => `<h2>Signs: ${name}</h2><div class="signs">${list.map(s => `<div><svg viewBox="${s.view}">${s.svg}</svg><span>${escape(s.name)}</span></div>`).join('')}</div>`).join('');
 }
-// What leads where, from the launcher on. Each screen stands once, under the one from which the fewest clicks lead to it.
-function leading() {
-  const all = groups.flatMap(g => g.screens), under = {}, met = new Set(['launcher']), queue = ['launcher'];
-  while (queue.length) { const id = queue.shift(); under[id] = Object.entries(screenOf(id).leads).filter(([to]) => screenOf(to) && !met.has(to) && met.add(to)); queue.push(...under[id].map(([to]) => to)); }
-  const card = (id, words) => { const s = screenOf(id); return `<a href="${address('screen', id)}"><span>${escape(s.name)}</span>${words ? `<small>${escape(words)}</small>` : ''}<span class="state" data-state="${s.state}">${STATES[s.state]}</span></a>`; };
-  const branch = ([id, words]) => `<li>${card(id, words)}${under[id].length ? `<ul>${under[id].map(branch).join('')}</ul>` : ''}</li>`;
-  const rest = all.filter(s => !met.has(s.id));
-  return `<p>From the launcher to the right, by the fewest clicks. The small words are the button that leads there; without them it comes by itself. A screen can be reached in more ways than the one shown: its page names them all.</p><div class="leads"><ul>${branch(['launcher', ''])}</ul></div>` +
-    (rest.length ? `<h2>What no button leads to</h2><p>These come when something happens in the game, or by a key.</p><div class="screens">${rest.map(s => card(s.id, '')).join('')}</div>` : '');
-}
-function map() {
-  const tree = at.set.view === 'leads', all = groups.flatMap(g => g.screens), count = s => all.filter(x => x.state === s).length;
-  const missing = Stage.missing(), source = file => `https://github.com/Draiget/scfa-re/blob/master/${file}`;
-  return `<h1>Screen map</h1><p>Every screen of the design and how far the game has it. Click one to open it: its buttons work, and lead on as they do in the game. A screen that is in the game can have other rows and words there by now; its page links the game’s file.</p>` +
-    `<div class="sum">${STATES.map((t, i) => count(i) ? `<span><b>${count(i)}</b><span class="state" data-state="${i}">${t}</span></span>` : '').join('')}<span><b>${missing.length}</b><span class="state">In the game, not drawn here</span></span></div>` +
-    `<div class="choice views" role="group"><button data-set="view" data-to="" aria-pressed="${!tree}">By part of the game</button><button data-set="view" data-to="leads" aria-pressed="${tree}">What leads where</button></div>` + (tree ? leading() :
-    groups.map(g => `<h2>${escape(g.name)}</h2><div class="screens">${g.screens.map(s => `<a href="${address('screen', s.id)}"><span>${escape(s.name)}</span><span class="state" data-state="${s.state}">${STATES[s.state]}</span></a>`).join('')}</div>`).join('') +
-    `<h2>In the game, and not drawn here yet</h2><div class="screens">${missing.map(m => `<a href="${source(m.file)}"><span>${escape(m.name)}</span><span class="state">${m.file.split('/').pop()}</span></a>`).join('')}</div>`);
-}
 
 // ---- a screen on its display ----
 // What one of the interface's pixels is on this page. Real size: as large as on a display of its kind, measured against the
@@ -229,13 +210,14 @@ function show() {
   const part = parts.find(p => p.id === at.id), moved = before.page !== at.page || before.id !== at.id;
   if ((at.page === 'part' && !part) || (at.page === 'screen' && !nameOf(at.id)) || !['library', 'part', 'foundations', 'screens', 'screen', 'checks'].includes(at.page)) { location.replace('#/library'); return; }
   document.documentElement.dataset.faction = at.set.faction; document.documentElement.classList.toggle('still', !!at.set.still);
-  document.body.classList.toggle('screen', at.page === 'screen');
+  document.body.classList.toggle('screen', at.page === 'screen'); document.body.classList.toggle('mapped', at.page === 'screens');
   if (at.page !== 'screen' && stands) { stands = ''; $('#page').scrollTop = 0; fresh('launcher', at.set.faction).then(() => { if (at.page !== 'screen') show(); }); return; } // parts are drawn from a stage nobody clicked in
   document.title = `${at.page === 'part' ? part.name : at.page === 'screen' ? nameOf(at.id) : { library: 'Library', foundations: 'Foundations', screens: 'Screen map', checks: 'Checks' }[at.page]} - Interface book`;
   Stage.still(!!at.set.still);
   bar(); side();
   if (at.page === 'screen') return screenPage();
-  $('#page').innerHTML = { library, part: () => partPage(part), foundations, screens: map, checks: checksPage }[at.page]();
+  $('#page').innerHTML = { library, part: () => partPage(part), foundations, screens: mapPage, checks: checksPage }[at.page]();
+  if (at.page === 'screens') mapShown(before.set.only !== at.set.only && 'filter');
   if (moved) $('#page').scrollTop = 0;
 }
 

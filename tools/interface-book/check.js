@@ -191,6 +191,10 @@ for (const [folder, name] of [['launcher', /(page|window)\.lua$/], ['game', /gla
   if (!listed.has(`data/scfa/modules/lua/ui/${folder}/${file}`)) fault('the screen map', `the game has ${folder}/${file}, and design/in-game.js doesn't say whether it is drawn here`);
 }
 for (const file of listed) if (!fs.existsSync(path.join(__dirname, '../..', file))) fault('the screen map', `in-game.js names ${file}, which isn't there`);
+// The screen map has each of them once.
+const placed = []; (function walk(n) { if (!n) return; placed.push(n.key); n.under.forEach(walk); })(ask('the screen map', 'Stage.map()'));
+const toPlace = [...screens.flatMap(g => g.screens).flatMap(s => [s.id, ...s.states.map(([words]) => `${s.id}/${words}`)]), ...ask('in-game.js', 'NOT_DRAWN.map(m => m.file)').map(f => f.slice('data/scfa/modules/lua/ui/'.length, -4))];
+for (const key of toPlace) { const times = placed.filter(k => k === key).length; if (times !== 1) fault('the screen map', `${key} is on it ${times} times: design/map.js says where it stands`); }
 // The factions' colours are written in the game as well: both have to say the same.
 const palettes = fs.readFileSync(path.join(game, 'remaster/vector.lua'), 'utf8').split('local Palettes = {')[1]?.split('\n}')[0] || '', colours = ask('kit.js', 'F');
 for (const faction of Object.keys(colours)) {

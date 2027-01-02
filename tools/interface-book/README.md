@@ -14,7 +14,7 @@ Open the address it prints. There is nothing to install: the book is plain scrip
 |---|---|
 | Library | Each part alone: its switches, how it looks under the pointer and pressed, each of its choices, all four factions, the screens it is on, and the call that draws it |
 | Foundations | The colours of each faction's light, metal and glass, type, signs, and how long each movement takes |
-| Screen map | The screens, how far the game has each, and what the game has that isn't drawn here; or what leads where, from the launcher on |
+| Screen map | Every screen and window as a tree from the launcher on, to drag, zoom and unfold: what is in the game, what is only drawn, and what the game has that is still to draw here. The eye opens one, and the one under the pointer shows where its buttons lead |
 | A screen | The screen on one of 18 displays, as it opens or in another of its states (the room as a guest or an observer, the launcher's pages, sixteen places, a window that is open). Its buttons work and lead on to the next screen. Under it: its parts, where it leads and where one comes from. Zoom from 25 to 300 %, or as large as on a real display of that kind once you have said how many inches your own screen has |
 | Checks | Opens every screen and state on the chosen display and measures it: words that are cut, lie over other words, leave the screen or are too small, buttons that are too small or covered, and what lies behind a phone's camera |
 
@@ -38,13 +38,14 @@ A picture's file has the name that the design asks for: `u_uel0401.png` for a un
 | `design/kit.js`, `design/metal.js` | What everything is drawn from: glass, light, brackets, buttons, signs, the factions' colours |
 | `design/parts.js` | The library's list. A new part gets a line here |
 | `design/screens-table.js`, `LISTG` in `design/flow.js` | The screens, and the screen map with how far the game has each |
+| `design/map.js` | What stands under what on the screen map |
 | `design/states.js` | The states that a screen can be opened in |
 | `design/links.js` | What leads where and which parts a screen has. `check.js --write` writes it, from pressing the buttons |
 | `design/in-game.js` | The game's file for each screen that it has, and the game's pages and windows that aren't drawn here |
 | `design/art.js` | The stand-ins for pictures |
 | `design/data/` | Units, maps and patch notes that the screens show |
 | `book/` | The book around it. It knows the design only through `Stage` in `design/stage.js` |
-| `check.js` | Draws every screen and part for every faction without a browser, and fails for a missing value, markup that doesn't close, a script that stops, a state that changes nothing, a screen of the game whose file is gone or a faction's colour that isn't the game's |
+| `check.js` | Draws every screen and part for every faction without a browser, and fails for a missing value, markup that doesn't close, a script that stops, a state that changes nothing, a screen that isn't on the map, a screen of the game whose file is gone or a faction's colour that isn't the game's |
 
 `stage.html#lobby/aeon` opens one screen alone. Words after the faction set its state, such as `stage.html#lobby/uef/guest` for a player who isn't the host; the comment at the end of each file in `design/` lists its words.
 
@@ -52,4 +53,4 @@ After a change run `node tools/interface-book/check.js --write`, which also brin
 
 ## What it doesn't show yet
 
-Only the game room and the patch notes have layouts of their own for small displays and for touch. Every other screen is drawn for 1920 x 1080 and scaled, with empty sides on a display of another shape. In the game, panels stand at the edges of any display. The library shows a part at rest, under the pointer and pressed, and not how it looks with the keyboard's focus or switched off. The screen map ends with the game's pages and windows that the book doesn't draw. The phone's camera lies over the picture; in the game the interface moves away from it. The game doesn't read its colours and sizes from here: `check.js` only compares the factions' colours with the game's. Players, chat and games in the book are made up; a name that a real player has is there by chance.
+Only the game room and the patch notes have layouts of their own for small displays and for touch. Every other screen is drawn for 1920 x 1080 and scaled, with empty sides on a display of another shape. In the game, panels stand at the edges of any display. The library shows a part at rest, under the pointer and pressed, and not how it looks with the keyboard's focus or switched off. The pages and windows marked "to draw" on the screen map are in the game and not in the book. The phone's camera lies over the picture; in the game the interface moves away from it. The game doesn't read its colours and sizes from here: `check.js` only compares the factions' colours with the game's. Players, chat and games in the book are made up; a name that a real player has is there by chance.
