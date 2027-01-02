@@ -231,7 +231,8 @@ scfa_setting(x87-optimize compile "the software x87 is optimized for speed in ev
   MACOS -O3
   ANDROID -O3)
 
-# Other files keep errno. A square root needs no call beside its instruction.
+# Other files keep errno, but on Windows ARM64 (sqrt-nan in exact.cmake). A square root needs no call beside its
+# instruction.
 scfa_setting(x87-errno compile "no routine of the software x87 reads errno" FOR x87
   WINDOWS "-- it computes on the x87 unit (https://github.com/Draiget/scfa-re/blob/master/docs/development/X87_MATH.md#compiler-settings)"
   WINDOWS+ARM64 /clang:-fno-math-errno

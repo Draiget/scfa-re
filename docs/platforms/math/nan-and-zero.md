@@ -6,6 +6,7 @@
 
 - **Use:** the functions of [`NanSign.h`](../../../src/platform/NanSign.h): `NanToPc` and `NanFromPc` where a number leaves or enters the engine, `Minus`, `Abs`, `SignBit` and `CopySign` inside.
 - **Never:** `std::fabs`, `std::signbit`, `std::copysign`, `quiet_NaN`, or a minus before a product.
+- **Square roots:** `std::sqrt`. [A setting](../../../cmake/settings/exact.cmake) keeps Microsoft's library out of it on ARM64, which gives a PC's NaN by itself.
 - **Why:** the sign is part of the bits that players compare. ARM64 gives the other one ([#978](https://github.com/Draiget/scfa-re/issues/978)).
 - **Check:** [`NanSignTests.cpp`](../../../tests/platform/NanSignTests.cpp) reads the simulation's sources for these forms, and [`ScfaCheckNanSign.cmake`](../../../cmake/ScfaCheckNanSign.cmake) its ARM64 machine code.
 
